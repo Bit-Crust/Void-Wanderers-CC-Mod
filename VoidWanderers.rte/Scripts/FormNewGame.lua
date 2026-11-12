@@ -32,7 +32,7 @@ function VoidWanderers:FormLoad()
 	
 	self.LargestFactionDescriptionHeight = math.ceil(self.LargestFactionDescriptionHeight) * 10 + 20
 
-	self.MaxCPUPlayersSelectable = #CF.Factions - 1
+	self.MaxCPUPlayersSelectable = #CF.Factions
 
 	self.FactionButtonsPerRow = math.floor(FrameMan.PlayerScreenWidth / (self.TileW + 1)) -- Plates per row
 

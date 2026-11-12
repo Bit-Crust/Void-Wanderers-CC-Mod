@@ -118,3 +118,5 @@
 	- giving a prosthetic head to a dead unit puts it on your team
 	- brains refuse both, and aren't polite about it, since a brain's head can't be replaced
 	- brains suffocate outside the ship like everyone else
+	- miranda zone reavers is now its own module, MirandaZoneReavers.rte, shipped alongside void wanderers, and so it is a selectable faction
+	- the reaver encounter moved into the reavers module and is skipped if that module is not installed

@@ -101,18 +101,16 @@ CF["ReadExtensionsList"] = function(filename, defaultpath)
 				local supportpath = s .. "/Support/VoidWanderers.lua"
 				if CF["IsFilePathExists"](supportpath) then
 					print("EXTENSION SUPPORT " .. supportpath .. " FOUND, EXECUTING")
-					local paths
-					local f = loadfile(supportpath)
-					if f ~= nil then
-						paths = f()
-
+					-- dofile, like the faction loader, since module paths resolve relative to the mods folder
+					local loaded, paths = pcall(dofile, supportpath)
+					if loaded then
 						if paths ~= nil then
 							for i = 1, #paths do
 								config[#config + 1] = paths[i]
 							end
 						end
 					else
-						print("ERR: CAN'T LOAD " .. supportpath .. " SUPPORT, EXTENSIONS DISABLED")
+						print("ERR: CAN'T LOAD " .. supportpath .. " SUPPORT, EXTENSIONS DISABLED: " .. tostring(paths))
 					end
 				else
 					print("ERR: FILE " .. supportpath .. " NOT FOUND, EXTENSION NOT AUTOLOADED")

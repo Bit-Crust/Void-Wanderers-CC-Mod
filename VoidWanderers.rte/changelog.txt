@@ -120,3 +120,4 @@
 	- brains suffocate outside the ship like everyone else
 	- miranda zone reavers is now its own module, MirandaZoneReavers.rte, shipped alongside void wanderers, and so it is a selectable faction
 	- the reaver encounter moved into the reavers module and is skipped if that module is not installed
+	- black market lists more clones, so a game with only void wanderers installed generally shows at least two

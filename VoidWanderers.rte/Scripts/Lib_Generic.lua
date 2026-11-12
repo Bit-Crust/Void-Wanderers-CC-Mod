@@ -26,7 +26,7 @@ CF.InitFactions = function(activity)
 	CF.BlackMarketPriceMultiplier = 3
 	-- How readily faction stock gets listed. The list grows with roughly the square root of this.
 	CF.BlackMarketItemVariety = 1
-	CF.BlackMarketCloneVariety = 0.4
+	CF.BlackMarketCloneVariety = 1
 
 	CF.MissionResultShowInterval = 10
 

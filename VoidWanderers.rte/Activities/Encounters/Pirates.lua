@@ -44,7 +44,7 @@ function encounter:create(activity)
 		activity.vesselData["itemStorageEnabled"] = true;
 		activity.vesselData["cloneStorageEnabled"] = true;
 		activity.vesselData["bridgeEnabled"] = true;
-		activity:RemoveDeployedTurrets();
+		activity.panels.turrets:RemoveDeployedTurrets();
 	else
 		self.askingFee = fee;
 		self.unitsWithheld = bandEncountered.Units;
@@ -294,7 +294,7 @@ function encounter:update(activity)
 		activity.vesselData["itemStorageEnabled"] = true;
 		activity.vesselData["cloneStorageEnabled"] = true;
 		activity.vesselData["bridgeEnabled"] = true;
-		activity:RemoveDeployedTurrets();
+		activity.panels.turrets:RemoveDeployedTurrets();
 	end
 end
 

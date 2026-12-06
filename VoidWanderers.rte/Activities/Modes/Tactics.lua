@@ -28,6 +28,13 @@ function tactics.start(self, isNewGame)
 	self.soundHandler = dofile("VoidWanderers.rte/Activities/Utility/SoundHandler.lua");
 	self.soundHandler:Initialize(self);
 
+	self.panels = {};
+
+	for key, name in pairs({ ship = "Ship", storage = "Storage", clones = "Clones", beam = "Beam", turrets = "Turrets", itemShop = "ItemShop", cloneShop = "CloneShop", lz = "LZ", bombs = "Bombs", brain = "Brain" }) do
+		self.panels[key] = dofile("VoidWanderers.rte/Activities/Panels/Panel_" .. name .. ".lua");
+		self.panels[key]:Initialize(self);
+	end
+
 	self.vesselData = {};
 	self.mission = nil;
 	self.ambience = nil;
@@ -206,10 +213,10 @@ function tactics.start(self, isNewGame)
 
 					if IsAHuman(actor) and ToAHuman(actor).Head == nil then
 						actor.DeathSound = nil;
-						actor.Status = Onboard.DEAD;
+						actor.Status = Actor.DEAD;
 					end
 
-					actor.AIMode = Onboard.AIMODE_SENTRY;
+					actor.AIMode = Actor.AIMODE_SENTRY;
 					actor:ClearMovePath();
 					actor.Vel = actor.Vel * 0;
 					actor.AngularVel = actor.AngularVel * 0;
@@ -380,11 +387,11 @@ function tactics.start(self, isNewGame)
 			CF.ClearDeployed(self.GS);
 		end
 
-		self:InitShipControlPanelUI();
-		self:InitStorageControlPanelUI();
-		self:InitClonesControlPanelUI();
-		self:InitBeamControlPanelUI();
-		self:InitTurretsControlPanelUI();
+		self.panels.ship:Create();
+		self.panels.storage:Create();
+		self.panels.clones:Create();
+		self.panels.beam:Create();
+		self.panels.turrets:Create();
 
 		-- If we're on temp-location then cancel this location
 		if isNewGame and CF.IsLocationHasAttribute(self.GS["Location"], CF.LocationAttributeTypes.TEMPLOCATION) then
@@ -411,7 +418,7 @@ function tactics.start(self, isNewGame)
 		self.MissionDeploySet = self.mission and self.mission.deploySet or CF.GetRandomMissionPointsSet(self.Pts, "Deploy");
 
 		-- Init LZs
-		self:InitLZControlPanelUI();
+		self.panels.lz:Create();
 
 		-- Spawn player troops
 		local dest = 1;
@@ -1247,7 +1254,7 @@ function tactics.update(self)
 	tracy.ZoneEnd();
 
 	if self.mission then
-		self:ProcessLZControlPanelUI();
+		self.panels.lz:Update();
 
 		tracy.ZoneBeginN("Mission");
 		if self.mission then
@@ -1327,53 +1334,53 @@ function tactics.update(self)
 	-- Generate artificial gravity inside the ship
 	if self.vesselData["initialized"] then
 		if self.vesselData["team"] == 0 then
-			self:ProcessBrainControlPanelUI();
+			self.panels.brain:Update();
 
 			if self.vesselData["bridgeEnabled"] then
-				if not self.ShipControlPanelActor then
-					self:InitShipControlPanelUI();
+				if not self.panels.ship.actor then
+					self.panels.ship:Create();
 				end
 
-				self:ProcessShipControlPanelUI();
+				self.panels.ship:Update();
 			else
-				if self.ShipControlPanelActor then
-					self:DestroyShipControlPanelUI();
+				if self.panels.ship.actor then
+					self.panels.ship:Destroy();
 				end
 			end
 
 			if self.vesselData["itemStorageEnabled"] then
-				if not self.StorageControlPanelActor then
-					self:InitStorageControlPanelUI();
+				if not self.panels.storage.actor then
+					self.panels.storage:Create();
 				end
 
-				self:ProcessStorageControlPanelUI();
+				self.panels.storage:Update();
 			else
-				if self.StorageControlPanelActor then
-					self:DestroyStorageControlPanelUI();
+				if self.panels.storage.actor then
+					self.panels.storage:Destroy();
 				end
 			end
 
 			if self.vesselData["cloneStorageEnabled"] then
-				if not self.ClonesControlPanelActor then
-					self:InitClonesControlPanelUI();
+				if not self.panels.clones.actor then
+					self.panels.clones:Create();
 				end
 
-				self:ProcessClonesControlPanelUI();
+				self.panels.clones:Update();
 			else
-				if self.ClonesControlPanelActor then
-					self:DestroyClonesControlPanelUI();
+				if self.panels.clones.actor then
+					self.panels.clones:Destroy();
 				end
 			end
 
 			if self.vesselData["beamEnabled"] then
-				if not self.BeamControlPanelActor then
-					self:InitBeamControlPanelUI();
+				if not self.panels.beam.actor then
+					self.panels.beam:Create();
 				end
 
-				self:ProcessBeamControlPanelUI();
+				self.panels.beam:Update();
 			else
-				if self.BeamControlPanelActor then
-					self:DestroyBeamControlPanelUI();
+				if self.panels.beam.actor then
+					self.panels.beam:Destroy();
 				end
 			end
 		end
@@ -1383,18 +1390,18 @@ function tactics.update(self)
 		local isShopLocation = isTradeStar or isBlackMarket;
 
 		if isShopLocation then
-			if not self.CloneShopControlPanelActor then
-				self:InitItemShopControlPanelUI();
-				self:InitCloneShopControlPanelUI();
+			if not self.panels.cloneShop.actor then
+				self.panels.itemShop:Create();
+				self.panels.cloneShop:Create();
 				self.soundHandler:StartMusic(CF.MusicTypes.COMMERCE);
 			end
 
-			self:ProcessItemShopControlPanelUI();
-			self:ProcessCloneShopControlPanelUI();
+			self.panels.itemShop:Update();
+			self.panels.cloneShop:Update();
 		else
-			if self.CloneShopControlPanelActor then
-				self:DestroyItemShopControlPanelUI();
-				self:DestroyCloneShopControlPanelUI();
+			if self.panels.cloneShop.actor then
+				self.panels.itemShop:Destroy();
+				self.panels.cloneShop:Destroy();
 				self.soundHandler:StartMusic(CF.MusicTypes.SHIP_CALM);
 			end
 		end
@@ -1880,7 +1887,7 @@ function tactics.onMessage(self, message, context)
 					if actor.Team ~= CF.PlayerTeam then
 						enemyPos[#enemyPos + 1] = actor.Pos;
 					elseif not CF.IsAlly(actor) and actor.PresetName ~= "LZ Control Panel" then
-						if self:IsInLZPanelProximity(actor.Pos) then
+						if self.panels.lz:IsInProximity(actor.Pos) then
 							safeUnits[#safeUnits + 1] = actor;
 						else
 							unsafeUnits[#unsafeUnits + 1] = actor;
@@ -1893,13 +1900,13 @@ function tactics.onMessage(self, message, context)
 				end
 			end
 
-			for actor in MovableMan:GetMOsInBox(self.lzBox, Activity.NOTEAM, true) do
+			for actor in MovableMan:GetMOsInBox(self.panels.lz.box, Activity.NOTEAM, true) do
 				if
 					(actor.ClassName == "AHuman" or actor.ClassName == "ACrab")
 					and actor.Team == CF.PlayerTeam
 					and ToActor(actor):IsDead()
 					and not CF.IsAlly(ToActor(actor))
-					and self:IsInLZPanelProximity(actor.Pos)
+					and self.panels.lz:IsInProximity(actor.Pos)
 				then
 					safeUnits[#safeUnits + 1] = ToActor(actor);
 				end

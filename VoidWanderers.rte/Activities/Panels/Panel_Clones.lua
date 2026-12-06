@@ -1,126 +1,134 @@
+local ClonesPanel = {};
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:InitClonesControlPanelUI()
+function ClonesPanel:Initialize(activity)
+	self.activity = activity;
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function ClonesPanel:Create()
+	local activity = self.activity;
 	local x, y;
 
-	x = tonumber(self.SceneConfig["ClonesControlPanelX"]);
-	y = tonumber(self.SceneConfig["ClonesControlPanelY"]);
+	x = tonumber(activity.SceneConfig["ClonesControlPanelX"]);
+	y = tonumber(activity.SceneConfig["ClonesControlPanelY"]);
 
 	if x ~= nil and y ~= nil then
-		self.ClonesControlPanelPos = Vector(x, y);
+		self.pos = Vector(x, y);
 	else
-		self.ClonesControlPanelPos = nil;
+		self.pos = nil;
 	end
 
-	x = tonumber(self.SceneConfig["ClonesDeployX"])
-	y = tonumber(self.SceneConfig["ClonesDeployY"]);
+	x = tonumber(activity.SceneConfig["ClonesDeployX"])
+	y = tonumber(activity.SceneConfig["ClonesDeployY"]);
 
 	if x ~= nil and y ~= nil then
-		self.ClonesDeployPos = Vector(x, y);
+		self.deployPos = Vector(x, y);
 	else
-		self.ClonesDeployPos = nil;
+		self.deployPos = nil;
 	end
 
-	x = tonumber(self.SceneConfig["ClonesInputX"]);
-	y = tonumber(self.SceneConfig["ClonesInputY"]);
+	x = tonumber(activity.SceneConfig["ClonesInputX"]);
+	y = tonumber(activity.SceneConfig["ClonesInputY"]);
 
 	if x ~= nil and y ~= nil then
-		self.ClonesInputPos = Vector(x, y);
+		self.inputPos = Vector(x, y);
 	else
-		self.ClonesInputPos = nil;
+		self.inputPos = nil;
 	end
 
-	if self.ClonesControlPanelPos ~= nil then
-		self:LocateClonesControlPanelActor();
+	if self.pos ~= nil then
 
-		if not MovableMan:IsActor(self.ClonesControlPanelActor) then
-			self.ClonesControlPanelActor = CreateActor("Clones Control Panel");
+		local panelActor = nil;
 
-			self.ClonesControlPanelActor.Pos = self.ClonesControlPanelPos;
-			self.ClonesControlPanelActor.Team = CF.PlayerTeam;
+		for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
+			if actor.PresetName == "Clones Control Panel" then
+				panelActor = actor;
+				break;
+			end
+		end end
 
-			MovableMan:AddActor(self.ClonesControlPanelActor);
+		if not panelActor then
+			panelActor = CreateActor("Clones Control Panel");
+			panelActor.Pos = self.pos;
+			panelActor.Team = CF.PlayerTeam;
+			MovableMan:AddActor(panelActor);
 		end
+
+		self.actor = MOHandle(panelActor);
 	end
 
 	-- Init variables
-	self.ClonesControlPanelModes = {
+	self.modes = {
 		SELL = 0,
 		CLONES = 1,
 		INVENTORY = 2,
 		STORAGE = 3
 	};
-	self.ClonesControlMode = self.ClonesControlPanelModes.CLONES;
+	self.mode = self.modes.CLONES;
 
-	self.ClonesInputDelay = 3;
-	self.ClonesInputRange = 35;
+	self.inputDelay = 3;
+	self.inputRange = 35;
 
-	self.ClonesControlMessageTime = -1;
-	self.ClonesControlMessagePeriod = 3;
-	self.ClonesControlMessageText = "";
+	self.messageTime = -1;
+	self.messagePeriod = 3;
+	self.messageText = "";
 
-	self.ClonesSelectedClone = 1;
-	self.ClonesInventorySelectedItem = 1;
-	self.ClonesStorageSelectedItem = 1;
+	self.selectedClone = 1;
+	self.inventorySelectedItem = 1;
+	self.storageSelectedItem = 1;
 
-	self.ClonesControlPanelLinesPerPage = 10;
-	self.ClonesControlPanelModesTexts = {};
-	self.ClonesControlPanelModesHelpTexts = {};
-
-	local texts = {};
-	texts[self.ClonesControlPanelModes.SELL] = "DISCARD";
-	texts[self.ClonesControlPanelModes.CLONES] = "CLONES";
-	texts[self.ClonesControlPanelModes.INVENTORY] = "INVENTORY";
-	texts[self.ClonesControlPanelModes.STORAGE] = "STORAGE";
-	self.ClonesControlPanelModesTexts = texts;
+	self.linesPerPage = 10;
+	self.modeTexts = {};
+	self.modeHelpTexts = {};
 
 	local texts = {};
-	texts[self.ClonesControlPanelModes.SELL] = "L/R/U/D - Select, FIRE - Discard, P/N - Inventory";
-	texts[self.ClonesControlPanelModes.CLONES] = "L/R/U/D - Select, FIRE - Deploy, P/N - Inventory";
-	texts[self.ClonesControlPanelModes.INVENTORY] = "L/R/U/D - Select, FIRE - Deposit";
-	texts[self.ClonesControlPanelModes.STORAGE] = "L/R/U/D - Select, FIRE - Withdraw";
-	self.ClonesControlPanelModesHelpTexts = texts;
+	texts[self.modes.SELL] = "DISCARD";
+	texts[self.modes.CLONES] = "CLONES";
+	texts[self.modes.INVENTORY] = "INVENTORY";
+	texts[self.modes.STORAGE] = "STORAGE";
+	self.modeTexts = texts;
 
-	self.Clones = CF.GetClonesArray(self.GS)
-end
------------------------------------------------------------------------
--- Find and assign appropriate actors
------------------------------------------------------------------------
-function VoidWanderers:LocateClonesControlPanelActor()
-	for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
-		if actor.PresetName == "Clones Control Panel" then
-			self.ClonesControlPanelActor = actor;
-			break;
-		end
-	end end
+	local texts = {};
+	texts[self.modes.SELL] = "L/R/U/D - Select, FIRE - Discard, P/N - Inventory";
+	texts[self.modes.CLONES] = "L/R/U/D - Select, FIRE - Deploy, P/N - Inventory";
+	texts[self.modes.INVENTORY] = "L/R/U/D - Select, FIRE - Deposit";
+	texts[self.modes.STORAGE] = "L/R/U/D - Select, FIRE - Withdraw";
+	self.modeHelpTexts = texts;
+
+	activity.Clones = CF.GetClonesArray(activity.GS)
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:DestroyClonesControlPanelUI()
+function ClonesPanel:Destroy()
 	for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
 		if actor.PresetName == "Clones Control Panel" then
 			actor.ToDelete = true;
 		end
 	end end
 	
-	self.ClonesControlPanelActor = nil;
+	self.actor = nil;
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:ProcessClonesControlPanelUI()
+function ClonesPanel:Update()
+	local activity = self.activity;
+	local panelActor = self.actor and self.actor:actor();
+
 	local showIdle = true;
 
 	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-		local act = self:GetControlledActor(player);
+		local act = activity:GetControlledActor(player);
 
 		if act and MovableMan:IsActor(act) and act.PresetName == "Clones Control Panel" then
 			showIdle = false;
 
 			local pos = Vector(act.Pos.X, act.Pos.Y);
-			local mode = self.ClonesControlMode;
+			local mode = self.mode;
 
 			-- Process direct input
 			local cont = act:GetController();
@@ -134,12 +142,12 @@ function VoidWanderers:ProcessClonesControlPanelUI()
 			local next = false;
 
 			if cont:IsState(Controller.PRESS_UP) then
-				self.HoldTimer[player + 1]:Reset();
+				activity.HoldTimer[player + 1]:Reset();
 				up = true;
 			end
 
 			if cont:IsState(Controller.PRESS_DOWN) then
-				self.HoldTimer[player + 1]:Reset();
+				activity.HoldTimer[player + 1]:Reset();
 				down = true;
 			end
 
@@ -159,8 +167,8 @@ function VoidWanderers:ProcessClonesControlPanelUI()
 				next = true;
 			end
 
-			if self.HoldTimer[player + 1]:IsPastSimMS(CF.KeyRepeatDelay) then
-				self.HoldTimer[player + 1]:Reset();
+			if activity.HoldTimer[player + 1]:IsPastSimMS(CF.KeyRepeatDelay) then
+				activity.HoldTimer[player + 1]:Reset();
 
 				if cont:IsState(Controller.HOLD_UP) then
 					up = true;
@@ -172,15 +180,15 @@ function VoidWanderers:ProcessClonesControlPanelUI()
 			end
 
 			-- Find bounds for panel modes useable
-			local leftBound = self.ClonesControlPanelModes.SELL;
-			local rightBound = self.ClonesControlPanelModes.STORAGE;
+			local leftBound = self.modes.SELL;
+			local rightBound = self.modes.STORAGE;
 
-			if self.GS["Mode"] == "Assault" then
-				leftBound = self.ClonesControlPanelModes.CLONES;
+			if activity.GS["Mode"] == "Assault" then
+				leftBound = self.modes.CLONES;
 			end
 
-			if #self.Clones <= 0 then
-				rightBound = self.ClonesControlPanelModes.CLONES;
+			if #activity.Clones <= 0 then
+				rightBound = self.modes.CLONES;
 			end
 
 			-- Process mode switching
@@ -203,24 +211,24 @@ function VoidWanderers:ProcessClonesControlPanelUI()
 			-- Set up default panel displays and UI info
 			local menuPalette = CF.MenuNormalIdle;
 				
-			local highBarLeftText = self.ClonesControlPanelModesTexts[mode];
+			local highBarLeftText = self.modeTexts[mode];
 			local highBarCenterText = "";
 			local highBarRightText = "";
 			local highBarPalette = CF.MenuNormalIdle;
 
-			local lowBarCenterText = self.ClonesControlPanelModesHelpTexts[mode];
+			local lowBarCenterText = self.modeHelpTexts[mode];
 			local lowBarPalette = CF.MenuNormalIdle;
 				
 			local linesPerPage = 12;
 			local topOfPage = -68;
 
-			local isDiscarding = mode == self.ClonesControlPanelModes.SELL;
-			local isBrowsingClones = mode == self.ClonesControlPanelModes.CLONES;
-			local isBrowsingInventory = mode == self.ClonesControlPanelModes.INVENTORY;
-			local isBrowsingStorage = mode == self.ClonesControlPanelModes.STORAGE;
+			local isDiscarding = mode == self.modes.SELL;
+			local isBrowsingClones = mode == self.modes.CLONES;
+			local isBrowsingInventory = mode == self.modes.INVENTORY;
+			local isBrowsingStorage = mode == self.modes.STORAGE;
 
-			local isBlackMarket = CF.IsLocationHasAttribute(self.GS["Location"], CF.LocationAttributeTypes.BLACKMARKET);
-			local isTradeStar = CF.IsLocationHasAttribute(self.GS["Location"], CF.LocationAttributeTypes.TRADESTAR);
+			local isBlackMarket = CF.IsLocationHasAttribute(activity.GS["Location"], CF.LocationAttributeTypes.BLACKMARKET);
+			local isTradeStar = CF.IsLocationHasAttribute(activity.GS["Location"], CF.LocationAttributeTypes.TRADESTAR);
 			local isSelling = isTradeStar or isBlackMarket;
 
 			-- Sell mode ui effects
@@ -234,8 +242,8 @@ function VoidWanderers:ProcessClonesControlPanelUI()
 			CF.DrawMenuBox(Activity.PLAYER_NONE, pos.X + 1, pos.Y - 70, pos.X + 140, pos.Y + 70, menuPalette);
 
 			if isDiscarding then
-				local itemsPerPage = self.ClonesControlPanelLinesPerPage;
-				local cloneSelected = self.ClonesSelectedClone;
+				local itemsPerPage = self.linesPerPage;
+				local cloneSelected = self.selectedClone;
 
 				if up then
 					cloneSelected = cloneSelected - 1;
@@ -246,10 +254,10 @@ function VoidWanderers:ProcessClonesControlPanelUI()
 				end
 
 				if cloneSelected < 1 then
-					cloneSelected = #self.Clones;
+					cloneSelected = #activity.Clones;
 				end
 
-				if cloneSelected > #self.Clones then
+				if cloneSelected > #activity.Clones then
 					cloneSelected = 1;
 				end
 
@@ -259,8 +267,8 @@ function VoidWanderers:ProcessClonesControlPanelUI()
 				local sellCoeff = isBlackMarket and math.sqrt(CF.SellPriceCoeff) or CF.SellPriceCoeff;
 
 				if isSelling then
-					for i = 1, #self.Clones do
-						local clone = self.Clones[i];
+					for i = 1, #activity.Clones do
+						local clone = activity.Clones[i];
 						local faction, index = CF.FindActorInFactions(clone.Preset, clone.Class or "AHuman");
 						local factionValues = CF.ActPrices[faction] or {};
 						local value = factionValues[index] or CF.UnknownActorPrice;
@@ -282,34 +290,34 @@ function VoidWanderers:ProcessClonesControlPanelUI()
 					end
 				end
 
-				if self.firePressState[player] == self.pressStates.FRESH then
+				if activity.firePressState[player] == activity.pressStates.FRESH then
 					if cloneSelected ~= 0 then
 						if isSelling then
-							CF.ChangePlayerGold(self.GS, cloneValues[cloneSelected]);
+							CF.ChangePlayerGold(activity.GS, cloneValues[cloneSelected]);
 						end
 
-						table.remove(self.Clones, cloneSelected);
+						table.remove(activity.Clones, cloneSelected);
 						table.remove(cloneValues, cloneSelected);
 						table.remove(cloneInventoryValues, cloneSelected);
 
 						-- Update game state data
-						CF.SetClonesArray(self.GS, self.Clones);
+						CF.SetClonesArray(activity.GS, activity.Clones);
 
-						if cloneSelected > #self.Clones then
-							cloneSelected = #self.Clones;
+						if cloneSelected > #activity.Clones then
+							cloneSelected = #activity.Clones;
 						end
 					end
 				end
 
 				-- Print clone storage capacity
-				highBarRightText = "Life support usage: " .. CF.CountActors(CF.PlayerTeam) .. "/" .. self.GS["PlayerVesselLifeSupport"];
+				highBarRightText = "Life support usage: " .. CF.CountActors(CF.PlayerTeam) .. "/" .. activity.GS["PlayerVesselLifeSupport"];
 
-				local clone = self.Clones[cloneSelected];
+				local clone = activity.Clones[cloneSelected];
 
 				local lineOffset = topOfPage;
 				local text = "Capacity: ";
 				CF.DrawString(text, pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0);
-				local text = CF.CountUsedClonesInArray(self.Clones) .. "/" .. self.GS["PlayerVesselClonesCapacity"];
+				local text = CF.CountUsedClonesInArray(activity.Clones) .. "/" .. activity.GS["PlayerVesselClonesCapacity"];
 				CF.DrawString(text, pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2);
 				lineOffset = lineOffset + 22;
 
@@ -317,10 +325,10 @@ function VoidWanderers:ProcessClonesControlPanelUI()
 				local listStart = cloneSelected - (cloneSelected - 1) % itemsPerPage;
 
 				for i = listStart, listStart + itemsPerPage - 1 do
-					local clone = self.Clones[i];
+					local clone = activity.Clones[i];
 
 					if clone then
-						local name = self.Clones[i].Name ~= "" and self.Clones[i].Name or self.Clones[i].Preset;
+						local name = activity.Clones[i].Name ~= "" and activity.Clones[i].Name or activity.Clones[i].Preset;
 						local prefix = i == cloneSelected and "> " or "";
 						CF.DrawString(prefix .. name, pos + Vector(-138, lineOffset), 135, 11);
 						
@@ -336,7 +344,7 @@ function VoidWanderers:ProcessClonesControlPanelUI()
 				local lineOffset = topOfPage;
 
 				if clone then
-					local itemSelected = self.ClonesInventorySelectedItem;
+					local itemSelected = self.inventorySelectedItem;
 
 					if prev then
 						itemSelected = itemSelected - 10;
@@ -451,15 +459,15 @@ function VoidWanderers:ProcessClonesControlPanelUI()
 						CF.DrawString("-- NO ITEMS --", pos + Vector(70, (lineOffset - topOfPage) / 2), 135, 11, true, nil, 1, 1);
 					end
 
-					self.ClonesInventorySelectedItem = itemSelected;
+					self.inventorySelectedItem = itemSelected;
 				else
 					CF.DrawString("-- NO CLONES --", pos + Vector(70, 0), 135, 11, nil, nil, 1, 1);
 				end
 
-				self.ClonesSelectedClone = cloneSelected;
+				self.selectedClone = cloneSelected;
 			elseif isBrowsingClones then
-				local itemsPerPage = self.ClonesControlPanelLinesPerPage;
-				local cloneSelected = self.ClonesSelectedClone;
+				local itemsPerPage = self.linesPerPage;
+				local cloneSelected = self.selectedClone;
 
 				if up then
 					cloneSelected = cloneSelected - 1;
@@ -470,17 +478,17 @@ function VoidWanderers:ProcessClonesControlPanelUI()
 				end
 
 				if cloneSelected < 1 then
-					cloneSelected = #self.Clones;
+					cloneSelected = #activity.Clones;
 				end
 
-				if cloneSelected > #self.Clones then
+				if cloneSelected > #activity.Clones then
 					cloneSelected = 1;
 				end
 
-				if self.firePressState[player] == self.pressStates.FRESH then
-					if #self.Clones ~= 0 then
-						if CF.CountActors(CF.PlayerTeam) < tonumber(self.GS["PlayerVesselLifeSupport"]) then
-							local clone = self.Clones[cloneSelected];
+				if activity.firePressState[player] == activity.pressStates.FRESH then
+					if #activity.Clones ~= 0 then
+						if CF.CountActors(CF.PlayerTeam) < tonumber(activity.GS["PlayerVesselLifeSupport"]) then
+							local clone = activity.Clones[cloneSelected];
 
 							local limbData = {};
 
@@ -515,8 +523,8 @@ function VoidWanderers:ProcessClonesControlPanelUI()
 											actor:AddInventoryItem(item);
 										end
 									else
-										self.ClonesControlMessageTime = tonumber(self.GS["Time"]);
-										self.ClonesControlMessageText = "Can't create item. Very bad.";
+										self.messageTime = tonumber(activity.GS["Time"]);
+										self.messageText = "Can't create item. Very bad.";
 									end
 								end
 
@@ -525,55 +533,55 @@ function VoidWanderers:ProcessClonesControlPanelUI()
 									actor.Status = Actor.DEAD;
 								end
 
-								actor.Pos = self.ClonesDeployPos or self.ClonesControlPanelPos;
+								actor.Pos = self.deployPos or self.pos;
 								actor.RestThreshold = -1;
 								MovableMan:AddActor(actor);
-								self.missionHandler:AddPreEquippedItemsToRemovalQueue(actor);
-								table.remove(self.Clones, cloneSelected);
-								CF.SetClonesArray(self.GS, self.Clones);
+								activity.missionHandler:AddPreEquippedItemsToRemovalQueue(actor);
+								table.remove(activity.Clones, cloneSelected);
+								CF.SetClonesArray(activity.GS, activity.Clones);
 
 								if cloneSelected < 1 then
-									cloneSelected = #self.Clones;
+									cloneSelected = #activity.Clones;
 								end
 
-								if cloneSelected > #self.Clones then
+								if cloneSelected > #activity.Clones then
 									cloneSelected = 1;
 								end
 							else
-								self.ClonesControlMessageTime = tonumber(self.GS["Time"]);
-								self.ClonesControlMessageText = "Actor could not be created. Very bad.";
+								self.messageTime = tonumber(activity.GS["Time"]);
+								self.messageText = "Actor could not be created. Very bad.";
 							end
 						else
-							self.ClonesControlMessageTime = tonumber(self.GS["Time"]);
-							self.ClonesControlMessageText = "Too many units. Upgrade life support.";
+							self.messageTime = tonumber(activity.GS["Time"]);
+							self.messageText = "Too many units. Upgrade life support.";
 						end
 					else
-						self.ClonesControlMessageTime = tonumber(self.GS["Time"]);
-						self.ClonesControlMessageText = "Clone storage is empty.";
+						self.messageTime = tonumber(activity.GS["Time"]);
+						self.messageText = "Clone storage is empty.";
 					end
 				end
 
 				-- Change panel text to show life support capacity
-				highBarRightText = "Life support usage: " .. CF.CountActors(CF.PlayerTeam) .. "/" .. self.GS["PlayerVesselLifeSupport"];
+				highBarRightText = "Life support usage: " .. CF.CountActors(CF.PlayerTeam) .. "/" .. activity.GS["PlayerVesselLifeSupport"];
 
-				local clone = self.Clones[cloneSelected];
+				local clone = activity.Clones[cloneSelected];
 
-				local clonesPerPage = self.ClonesControlPanelLinesPerPage;
+				local clonesPerPage = self.linesPerPage;
 				local listStart = cloneSelected - (cloneSelected - 1) % clonesPerPage;
 				
 				local lineOffset = topOfPage;
 				local text = "Capacity: ";
 				CF.DrawString(text, pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0);
-				local text = CF.CountUsedClonesInArray(self.Clones) .. "/" .. self.GS["PlayerVesselClonesCapacity"];
+				local text = CF.CountUsedClonesInArray(activity.Clones) .. "/" .. activity.GS["PlayerVesselClonesCapacity"];
 				CF.DrawString(text, pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2);
 				lineOffset = lineOffset + 22;
 
 				-- Draw clones list
 				for i = listStart, listStart + clonesPerPage - 1 do
-					local clone = self.Clones[i];
+					local clone = activity.Clones[i];
 
 					if clone then
-						local name = self.Clones[i].Name ~= "" and self.Clones[i].Name or self.Clones[i].Preset;
+						local name = activity.Clones[i].Name ~= "" and activity.Clones[i].Name or activity.Clones[i].Preset;
 						local prefix = i == cloneSelected and "> " or "";
 						CF.DrawString(prefix .. name, pos + Vector(-138, lineOffset), 135, 11);
 						lineOffset = lineOffset + 11;
@@ -583,7 +591,7 @@ function VoidWanderers:ProcessClonesControlPanelUI()
 				local lineOffset = topOfPage;
 
 				if clone then
-					local itemSelected = self.ClonesInventorySelectedItem;
+					local itemSelected = self.inventorySelectedItem;
 
 					if prev then
 						itemSelected = itemSelected - 10;
@@ -692,15 +700,15 @@ function VoidWanderers:ProcessClonesControlPanelUI()
 						CF.DrawString("-- NO ITEMS --", pos + Vector(70, (lineOffset - topOfPage) / 2), 135, 11, true, nil, 1, 1);
 					end
 
-					self.ClonesInventorySelectedItem = itemSelected;
+					self.inventorySelectedItem = itemSelected;
 				else
 					CF.DrawString("-- NO CLONES --", pos + Vector(70, 0), 135, 11, nil, nil, 1, 1);
 				end
 
-				self.ClonesSelectedClone = cloneSelected;
+				self.selectedClone = cloneSelected;
 			elseif isBrowsingInventory then
-				local itemSelected = self.ClonesInventorySelectedItem;
-				local clone = self.Clones[self.ClonesSelectedClone];
+				local itemSelected = self.inventorySelectedItem;
+				local clone = activity.Clones[self.selectedClone];
 
 				if up then
 					itemSelected = itemSelected - 1;
@@ -720,26 +728,26 @@ function VoidWanderers:ProcessClonesControlPanelUI()
 
 				local item = clone.Items[itemSelected];
 				
-				if self.firePressState[player] == self.pressStates.FRESH then
-					local storageFull = CF.CountUsedStorageInArray(self.StorageItems) >= tonumber(self.GS.PlayerVesselStorageCapacity);
+				if activity.firePressState[player] == activity.pressStates.FRESH then
+					local storageFull = CF.CountUsedStorageInArray(activity.StorageItems) >= tonumber(activity.GS.PlayerVesselStorageCapacity);
 
 					if not storageFull then
 						if #clone.Items > 0 then
-							CF.PutItemToStorageArray(self.StorageItems, item.Preset, item.Class, item.Module);
-							CF.SetStorageArray(self.GS, self.StorageItems);
+							CF.PutItemToStorageArray(activity.StorageItems, item.Preset, item.Class, item.Module);
+							CF.SetStorageArray(activity.GS, activity.StorageItems);
 
-							self.StorageItems, self.StorageFilters = CF.GetStorageArray(self.GS, true);
+							activity.StorageItems, activity.StorageFilters = CF.GetStorageArray(activity.GS, true);
 							table.remove(clone.Items, itemSelected);
-							CF.SetClonesArray(self.GS, self.Clones);
+							CF.SetClonesArray(activity.GS, activity.Clones);
 
 							itemSelected = math.min(#clone.Items, itemSelected);
 						else
-							self.ClonesControlMessageText = "Clone has no items!";
-							self.ClonesControlMessageTime = tonumber(self.GS["Time"]);
+							self.messageText = "Clone has no items!";
+							self.messageTime = tonumber(activity.GS["Time"]);
 						end
 					else
-						self.ClonesControlMessageText = "Item storage full!";
-						self.ClonesControlMessageTime = tonumber(self.GS["Time"]);
+						self.messageText = "Item storage full!";
+						self.messageTime = tonumber(activity.GS["Time"]);
 					end
 				end
 
@@ -750,14 +758,14 @@ function VoidWanderers:ProcessClonesControlPanelUI()
 				CF.DrawString(text, pos + Vector(-138, lineOffset), 135, 11);
 				lineOffset = lineOffset + 22;
 
-				local itemsPerPage = self.ClonesControlPanelLinesPerPage;
+				local itemsPerPage = self.linesPerPage;
 				local listStart = itemSelected - (itemSelected - 1) % itemsPerPage;
 				
 				for i = listStart, listStart + itemsPerPage - 1 do
 					local item = clone.Items[i];
 
 					if item then
-						local prefix = self.ClonesInventorySelectedItem == i and "> " or "";
+						local prefix = self.inventorySelectedItem == i and "> " or "";
 						local text = prefix .. item.Preset;
 						CF.DrawString(text, pos + Vector(-138, lineOffset), 135, 11);
 						lineOffset = lineOffset + 11;
@@ -766,15 +774,15 @@ function VoidWanderers:ProcessClonesControlPanelUI()
 
 				local lineOffset = topOfPage;
 
-				local text = "Storage: " .. CF.CountUsedStorageInArray(self.StorageItems) .. "/" .. tonumber(self.GS.PlayerVesselStorageCapacity);
+				local text = "Storage: " .. CF.CountUsedStorageInArray(activity.StorageItems) .. "/" .. tonumber(activity.GS.PlayerVesselStorageCapacity);
 				CF.DrawString(text, pos + Vector(4, lineOffset), 135, 11);
 				lineOffset = lineOffset + 22;
 				
-				local itemsPerPage = self.ClonesControlPanelLinesPerPage;
-				local liststart = self.ClonesStorageSelectedItem - (self.ClonesStorageSelectedItem - 1) % itemsPerPage;
+				local itemsPerPage = self.linesPerPage;
+				local liststart = self.storageSelectedItem - (self.storageSelectedItem - 1) % itemsPerPage;
 
 				for i = liststart, liststart + itemsPerPage - 1 do
-					local item = self.StorageItems[i];
+					local item = activity.StorageItems[i];
 
 					if item then
 						CF.DrawString(item.Preset, pos + Vector(4, lineOffset), 135, 11, nil, nil, 0)
@@ -783,10 +791,10 @@ function VoidWanderers:ProcessClonesControlPanelUI()
 					end
 				end
 
-				self.ClonesInventorySelectedItem = itemSelected;
+				self.inventorySelectedItem = itemSelected;
 			elseif isBrowsingStorage then
-				local itemSelected = self.ClonesStorageSelectedItem;
-				local clone = self.Clones[self.ClonesSelectedClone];
+				local itemSelected = self.storageSelectedItem;
+				local clone = activity.Clones[self.selectedClone];
 
 				if up then
 					itemSelected = itemSelected - 1;
@@ -796,20 +804,20 @@ function VoidWanderers:ProcessClonesControlPanelUI()
 					itemSelected = itemSelected + 1;
 				end
 
-				if itemSelected > #self.StorageItems then
+				if itemSelected > #activity.StorageItems then
 					itemSelected = 1;
 				end
 
 				if itemSelected < 1 then
-					itemSelected = #self.StorageItems;
+					itemSelected = #activity.StorageItems;
 				end
 
-				if self.firePressState[player] == self.pressStates.FRESH then
+				if activity.firePressState[player] == activity.pressStates.FRESH then
 					local fullInventory = #clone.Items >= CF.MaxStoredActorInventory;
 
-					if #self.StorageItems > 0 then
+					if #activity.StorageItems > 0 then
 						if not fullInventory then
-							local item = self.StorageItems[itemSelected];
+							local item = activity.StorageItems[itemSelected];
 							item.Count = item.Count - 1;
 
 							local newItem = {};
@@ -818,21 +826,21 @@ function VoidWanderers:ProcessClonesControlPanelUI()
 							newItem.Module = item.Module;
 							table.insert(clone.Items, newItem);
 
-							CF.SetClonesArray(self.GS, self.Clones);
-							CF.SetStorageArray(self.GS, self.StorageItems);
+							CF.SetClonesArray(activity.GS, activity.Clones);
+							CF.SetStorageArray(activity.GS, activity.StorageItems);
 
 							if item.Count == 0 then
-								self.StorageItems, self.StorageFilters = CF.GetStorageArray(self.GS, true);
+								activity.StorageItems, activity.StorageFilters = CF.GetStorageArray(activity.GS, true);
 							end
 
-							itemSelected = math.min(#self.StorageItems, itemSelected);
+							itemSelected = math.min(#activity.StorageItems, itemSelected);
 						else
-							self.ClonesControlMessageText = "Clone has no inventory space left.";
-							self.ClonesControlMessageTime = tonumber(self.GS["Time"]);
+							self.messageText = "Clone has no inventory space left.";
+							self.messageTime = tonumber(activity.GS["Time"]);
 						end
 					else
-						self.ClonesControlMessageText = "No items in storage.";
-						self.ClonesControlMessageTime = tonumber(self.GS["Time"]);
+						self.messageText = "No items in storage.";
+						self.messageTime = tonumber(activity.GS["Time"]);
 					end
 				end
 
@@ -844,8 +852,8 @@ function VoidWanderers:ProcessClonesControlPanelUI()
 				CF.DrawString(text, pos + Vector(-138, lineOffset), 135, 11);
 				lineOffset = lineOffset + 22;
 
-				local itemsPerPage = self.ClonesControlPanelLinesPerPage;
-				local listStart = self.ClonesInventorySelectedItem - (self.ClonesInventorySelectedItem - 1) % itemsPerPage;
+				local itemsPerPage = self.linesPerPage;
+				local listStart = self.inventorySelectedItem - (self.inventorySelectedItem - 1) % itemsPerPage;
 				
 				for i = listStart, listStart + itemsPerPage - 1 do
 					local item = clone.Items[i];
@@ -860,19 +868,19 @@ function VoidWanderers:ProcessClonesControlPanelUI()
 
 				local lineOffset = topOfPage;
 
-				local text = "Storage: " .. CF.CountUsedStorageInArray(self.StorageItems) .. "/" .. tonumber(self.GS.PlayerVesselStorageCapacity);
+				local text = "Storage: " .. CF.CountUsedStorageInArray(activity.StorageItems) .. "/" .. tonumber(activity.GS.PlayerVesselStorageCapacity);
 				CF.DrawString(text, pos + Vector(4, lineOffset), 135, 11);
 				lineOffset = lineOffset + 22;
 				
-				local itemsPerPage = self.ClonesControlPanelLinesPerPage;
-				local liststart = self.ClonesStorageSelectedItem - (self.ClonesStorageSelectedItem - 1) % itemsPerPage;
+				local itemsPerPage = self.linesPerPage;
+				local liststart = self.storageSelectedItem - (self.storageSelectedItem - 1) % itemsPerPage;
 
 				-- Draw items list
 				for i = liststart, liststart + itemsPerPage - 1 do
-					local item = self.StorageItems[i];
+					local item = activity.StorageItems[i];
 
 					if item then
-						local prefix = self.ClonesStorageSelectedItem == i and "> " or "";
+						local prefix = self.storageSelectedItem == i and "> " or "";
 						local text = prefix .. item.Preset;
 						CF.DrawString(text, pos + Vector(4, lineOffset), 135, 11, nil, nil, 0)
 						CF.DrawString(tostring(item.Count), pos + Vector(138, lineOffset), 135, 11, nil, nil, 2);
@@ -880,13 +888,13 @@ function VoidWanderers:ProcessClonesControlPanelUI()
 					end
 				end
 
-				self.ClonesStorageSelectedItem = itemSelected;
+				self.storageSelectedItem = itemSelected;
 			end
 
-			if self.ClonesControlMessageText then
-				if tonumber(self.GS["Time"]) <= self.ClonesControlMessageTime + self.ClonesControlMessagePeriod then
+			if self.messageText then
+				if tonumber(activity.GS["Time"]) <= self.messageTime + self.messagePeriod then
 					lowBarPalette = CF.MenuDeniedIdle;
-					lowBarCenterText = self.ClonesControlMessageText;
+					lowBarCenterText = self.messageText;
 				end
 			end
 			
@@ -899,35 +907,35 @@ function VoidWanderers:ProcessClonesControlPanelUI()
 
 			CF.DrawString(lowBarCenterText, pos + Vector(0, 78), 276, 11, nil, nil, 1, 1);
 
-			self.ClonesControlMode = mode;
+			self.mode = mode;
 		end
 	end
 	
-	if showIdle and MovableMan:ValidMO(self.ClonesControlPanelActor) and self.ClonesControlPanelActor.Team == Activity.TEAM_1 then
+	if showIdle and panelActor and panelActor.Team == Activity.TEAM_1 then
 		local player = Activity.PLAYER_NONE;
-		local pos = self.ClonesControlPanelActor.Pos;
+		local pos = panelActor.Pos;
 		local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Clones.png";
 		PrimitiveMan.DrawPrimitives(PrimitiveMan, DrawBlendMode.NoBlend, 080, 080, 080, 080, { BitmapPrimitive(player, pos, path, 0, false, false) });
 
-		local text = "Capacity: " .. CF.CountUsedClonesInArray(self.Clones) .. "/" .. self.GS["PlayerVesselClonesCapacity"];
+		local text = "Capacity: " .. CF.CountUsedClonesInArray(activity.Clones) .. "/" .. activity.GS["PlayerVesselClonesCapacity"];
 		CF.DrawString(text, pos + Vector(0, -40), 100, 11, nil, nil, 1);
 	end
 
 	-- Process clones input
 	if
-		self.ClonesInputPos ~= nil
-		and self.ClonesControlPanelActor ~= nil
-		and self.GS["Mode"] == "Vessel"
-		and not self.RandomEncounterAttackLaunched
+		self.inputPos ~= nil
+		and panelActor ~= nil
+		and activity.GS["Mode"] == "Vessel"
+		and not activity.RandomEncounterAttackLaunched
 	then
-		local count = CF.CountUsedClonesInArray(self.Clones)
+		local count = CF.CountUsedClonesInArray(activity.Clones)
 		local toResetTimer = true
 		
-		if count < tonumber(self.GS["PlayerVesselClonesCapacity"]) then
+		if count < tonumber(activity.GS["PlayerVesselClonesCapacity"]) then
 			local foundActor = false
 
 			-- Search for body and put it in storage
-			for actor in MovableMan:GetMOsInRadius(self.ClonesInputPos, self.ClonesInputRange, Activity.NOTEAM, true) do
+			for actor in MovableMan:GetMOsInRadius(self.inputPos, self.inputRange, Activity.NOTEAM, true) do
 				if IsActor(actor) and actor.Team == CF.PlayerTeam then
 					actor = ToActor(actor);
 					local controller = actor:GetController();
@@ -959,19 +967,19 @@ function VoidWanderers:ProcessClonesControlPanelUI()
 						toResetTimer = false
 
 						if actorDead then
-							actor.Vel = actor.Vel * 0.95 + Vector(0, -0.01) - (actor.Pos - self.ClonesInputPos) / 200
+							actor.Vel = actor.Vel * 0.95 + Vector(0, -0.01) - (actor.Pos - self.inputPos) / 200
 						end
 
-						if self.ClonesLastDetectedBodyTime ~= nil then
+						if self.lastDetectedBodyTime ~= nil then
 							-- Put clone to storage
 							if
-								tonumber(self.GS["Time"]) >= self.ClonesLastDetectedBodyTime + self.ClonesInputDelay
-								and CF.CountUsedClonesInArray(self.Clones)
-									< tonumber(self.GS["PlayerVesselClonesCapacity"])
+								tonumber(activity.GS["Time"]) >= self.lastDetectedBodyTime + self.inputDelay
+								and CF.CountUsedClonesInArray(activity.Clones)
+									< tonumber(activity.GS["PlayerVesselClonesCapacity"])
 							then
-								local c = #self.Clones + 1;
+								local c = #activity.Clones + 1;
 
-								clone = {};
+								local clone = {};
 								clone.Preset = actor.PresetName;
 								clone.Class = actor.ClassName;
 								clone.Module = actor.ModuleName;
@@ -1001,60 +1009,60 @@ function VoidWanderers:ProcessClonesControlPanelUI()
 										-- Try to store other items in items storage
 										-- If we have free space add items to storage, spawn nearby otherwise
 										if
-											CF.CountUsedStorageInArray(self.StorageItems)
-											< tonumber(self.GS["PlayerVesselStorageCapacity"])
+											CF.CountUsedStorageInArray(activity.StorageItems)
+											< tonumber(activity.GS["PlayerVesselStorageCapacity"])
 										then
 											-- Put item to storage array
-											CF.PutItemToStorageArray(self.StorageItems, inv[i], cls[i], mdl[i])
+											CF.PutItemToStorageArray(activity.StorageItems, inv[i], cls[i], mdl[i])
 
 											-- Store everything
-											CF.SetStorageArray(self.GS, self.StorageItems)
+											CF.SetStorageArray(activity.GS, activity.StorageItems)
 
 											-- Refresh storage items array and filters
-											self.StorageItems, self.StorageFilters = CF.GetStorageArray(self.GS, true)
+											activity.StorageItems, activity.StorageFilters = CF.GetStorageArray(activity.GS, true)
 										else
 											local itm = CF.MakeItem(cls[i], inv[i], mdl[i])
 											if itm ~= nil then
-												itm.Pos = self.ClonesInputPos
+												itm.Pos = self.inputPos
 												MovableMan:AddItem(itm)
 											end
 										end
 									end
 								end
 
-								table.insert(self.Clones, clone);
+								table.insert(activity.Clones, clone);
 
 								if actor:IsPlayerControlled() then
-									self:SwitchToActor(self.ClonesControlPanelActor, controller.Player, CF.PlayerTeam);
+									activity:SwitchToActor(panelActor, controller.Player, CF.PlayerTeam);
 								end
 
 								if actor.GoldCarried > 0 then
-									CF.ChangePlayerGold(self.GS, actor.GoldCarried);
+									CF.ChangePlayerGold(activity.GS, actor.GoldCarried);
 								end
 
 								actor.ToDelete = true;
 
 								-- Store everything
-								CF.SetClonesArray(self.GS, self.Clones);
+								CF.SetClonesArray(activity.GS, activity.Clones);
 
 								-- Refresh storage items array and filters
-								self.Clones = CF.GetClonesArray(self.GS);
+								activity.Clones = CF.GetClonesArray(activity.GS);
 
-								self.ClonesLastDetectedBodyTime = nil;
+								self.lastDetectedBodyTime = nil;
 							end
 
 							foundActor = actor;
 						else
-							self.ClonesLastDetectedBodyTime = tonumber(self.GS["Time"]);
+							self.lastDetectedBodyTime = tonumber(activity.GS["Time"]);
 						end
 					end
 				end
 			end
 
 			if showIdle then
-				if foundActor and self.ClonesLastDetectedBodyTime ~= nil then
-					text = "Store in " .. self.ClonesLastDetectedBodyTime + self.ClonesInputDelay - tonumber(self.GS["Time"]);
-					self:AddObjectivePoint(text, foundActor.EyePos + Vector(0, -10), CF.PlayerTeam, GameActivity.ARROWDOWN);
+				if foundActor and self.lastDetectedBodyTime ~= nil then
+					local text = "Store in " .. self.lastDetectedBodyTime + self.inputDelay - tonumber(activity.GS["Time"]);
+					activity:AddObjectivePoint(text, foundActor.EyePos + Vector(0, -10), CF.PlayerTeam, GameActivity.ARROWDOWN);
 				end
 			end
 		else
@@ -1062,14 +1070,18 @@ function VoidWanderers:ProcessClonesControlPanelUI()
 		end
 
 		if toResetTimer then
-			self.ClonesLastDetectedBodyTime = nil;
+			self.lastDetectedBodyTime = nil;
 		end
 	end
 
-	if MovableMan:IsActor(self.CloneControlPanelActor) then
-		self.CloneControlPanelActor.Health = 100;
+	if panelActor then
+		panelActor.Health = 100;
 	end
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+return ClonesPanel;

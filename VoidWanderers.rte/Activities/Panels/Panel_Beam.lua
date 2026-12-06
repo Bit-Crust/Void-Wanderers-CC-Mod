@@ -1,81 +1,89 @@
+local BeamPanel = {};
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:InitBeamControlPanelUI()
+function BeamPanel:Initialize(activity)
+	self.activity = activity;
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function BeamPanel:Create()
+	local activity = self.activity;
 	local x, y;
 
-	x = tonumber(self.SceneConfig["BeamControlPanelX"]);
-	y = tonumber(self.SceneConfig["BeamControlPanelY"]);
+	x = tonumber(activity.SceneConfig["BeamControlPanelX"]);
+	y = tonumber(activity.SceneConfig["BeamControlPanelY"]);
 	if x ~= nil and y ~= nil then
-		self.BeamControlPanelPos = Vector(x, y);
+		self.pos = Vector(x, y);
 	else
-		self.BeamControlPanelPos = nil;
+		self.pos = nil;
 	end
 
-	if self.BeamControlPanelPos ~= nil then
-		self:LocateBeamControlPanelActor();
-		if not MovableMan:IsActor(self.BeamControlPanelActor) then
-			self.BeamControlPanelActor = CreateActor("Beam Control Panel");
+	if self.pos ~= nil then
+		local panelActor = nil;
 
-			self.BeamControlPanelActor.Pos = self.BeamControlPanelPos;
-			self.BeamControlPanelActor.Team = CF.PlayerTeam;
+		for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
+			if actor.PresetName == "Beam Control Panel" then
+				panelActor = actor;
+				break;
+			end
+		end end
 
-			MovableMan:AddActor(self.BeamControlPanelActor);
+		if not panelActor then
+			panelActor = CreateActor("Beam Control Panel");
+			panelActor.Pos = self.pos;
+			panelActor.Team = CF.PlayerTeam;
+			MovableMan:AddActor(panelActor);
 		end
+
+		self.actor = MOHandle(panelActor);
 	end
 
 	-- Init variables
 	local x1, y1, x2, y2;
 
-	x1 = tonumber(self.SceneConfig["BeamBoxX1"]);
-	y1 = tonumber(self.SceneConfig["BeamBoxY1"]);
-	x2 = tonumber(self.SceneConfig["BeamBoxX2"]);
-	y2 = tonumber(self.SceneConfig["BeamBoxY2"]);
+	x1 = tonumber(activity.SceneConfig["BeamBoxX1"]);
+	y1 = tonumber(activity.SceneConfig["BeamBoxY1"]);
+	x2 = tonumber(activity.SceneConfig["BeamBoxX2"]);
+	y2 = tonumber(activity.SceneConfig["BeamBoxY2"]);
 
 	if x1 ~= nil and y1 ~= nil and x2 ~= nil and y2 ~= nil then
-		self.BeamControlPanelBox = Box(x1, y1, x2, y2);
+		self.box = Box(x1, y1, x2, y2);
 	else
-		self.BeamControlPanelBox = nil;
+		self.box = nil;
 	end
-end
------------------------------------------------------------------------
--- Find and assign appropriate actors
------------------------------------------------------------------------
-function VoidWanderers:LocateBeamControlPanelActor()
-	for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
-		if actor.PresetName == "Beam Control Panel" then
-			self.BeamControlPanelActor = actor;
-			break;
-		end
-	end end
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:DestroyBeamControlPanelUI()
+function BeamPanel:Destroy()
 	for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
 		if actor.PresetName == "Beam Control Panel" then
 			actor.ToDelete = true;
 		end
 	end end
 	
-	self.BeamControlPanelActor = nil;
+	self.actor = nil;
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:ProcessBeamControlPanelUI()
+function BeamPanel:Update()
+	local activity = self.activity;
+	local panelActor = self.actor and self.actor:actor();
+
 	local showIdle = true;
 
-	if self.BeamControlPanelActor then
-		local pos = self.BeamControlPanelPos;
+	if panelActor then
+		local pos = self.pos;
 
 		for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-			local act = self:GetControlledActor(player);
+			local act = activity:GetControlledActor(player);
 
-			if act and act.PresetName == self.BeamControlPanelActor.PresetName then
+			if act and act.PresetName == panelActor.PresetName then
 				showIdle = false;
-				local pos = self.BeamControlPanelPos;
+				local pos = self.pos;
 				local cont = act:GetController();
 				local canbeam = false;
 				local beamText = "";
@@ -84,9 +92,9 @@ function VoidWanderers:ProcessBeamControlPanelUI()
 
 				local count = 0;
 				for actor in MovableMan.Actors do
-					if actor.GetsHitByMOs and self.BeamControlPanelBox:IsWithinBox(actor.Pos) then
+					if actor.GetsHitByMOs and self.box:IsWithinBox(actor.Pos) then
 						-- Create particle effect around actors
-						local part = CreateMOSParticle("Tiny Blue Glow", self.ModuleName);
+						local part = CreateMOSParticle("Tiny Blue Glow", activity.ModuleName);
 						part.Pos = actor.Pos
 							+ Vector(0, actor.IndividualRadius * 0.5)
 							+ Vector(actor.IndividualRadius * RangeRand(0, 1.25), 0):RadRotate(RangeRand(-math.pi, math.pi))
@@ -101,30 +109,30 @@ function VoidWanderers:ProcessBeamControlPanelUI()
 				end
 
 				-- Create teleport effects
-				--if self.TeleportEffectTimer:IsPastSimMS(50) then
+				--if activity.TeleportEffectTimer:IsPastSimMS(50) then
 				-- Create particle
-				local p = CreateMOSParticle("Tiny Blue Glow", self.ModuleName);
-				p.Pos = self.BeamControlPanelBox:GetRandomPoint();
+				local p = CreateMOSParticle("Tiny Blue Glow", activity.ModuleName);
+				p.Pos = self.box:GetRandomPoint();
 				p.Vel = p.Vel * 0.5;
 				MovableMan:AddParticle(p);
-				--	self.TeleportEffectTimer:Reset()
+				--	activity.TeleportEffectTimer:Reset()
 				--end
 
-				local locationID = self.GS["Location"];
+				local locationID = activity.GS["Location"];
 				--print (CF.LocationName[ locationID ])
 
 				-- Search for detached brains
 				local anybraindetached = false;
 
 				for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-					if self.GS["Brain" .. player .. "Detached"] == "True" then
+					if activity.GS["Brain" .. player .. "Detached"] == "True" then
 						anybraindetached = true;
 					end
 				end
 
-				local limit = tonumber(self.GS["PlayerVesselCommunication"]);
+				local limit = tonumber(activity.GS["PlayerVesselCommunication"]);
 
-				if brainCount > 0 and brainCount < self.PlayerCount then
+				if brainCount > 0 and brainCount < activity.PlayerCount then
 					beamText = "All brains must be on the landing deck";
 					canbeam = false;
 				else
@@ -157,26 +165,26 @@ function VoidWanderers:ProcessBeamControlPanelUI()
 				end
 
 				-- Deploy units
-				if self.firePressState[player] == self.pressStates.FRESH and canbeam then
+				if activity.firePressState[player] == activity.pressStates.FRESH and canbeam then
 					-- Save ground items
-					storageCapacity = tonumber(self.GS["PlayerVesselStorageCapacity"]);
+					local storageCapacity = tonumber(activity.GS["PlayerVesselStorageCapacity"]);
 					for item in MovableMan.Items do
 						if IsHeldDevice(item) and not ToHeldDevice(item).UnPickupable then
-							local count = CF.CountUsedStorageInArray(self.StorageItems);
+							local count = CF.CountUsedStorageInArray(activity.StorageItems);
 
 							if count < storageCapacity then
-								CF.PutItemToStorageArray(self.StorageItems, item.PresetName, item.ClassName, item.ModuleName);
+								CF.PutItemToStorageArray(activity.StorageItems, item.PresetName, item.ClassName, item.ModuleName);
 							else
 								break;
 							end
 						end
 					end
 
-					CF.SetStorageArray(self.GS, self.StorageItems);
+					CF.SetStorageArray(activity.GS, activity.StorageItems);
 
 					-- Clean previously saved actors and inventories in config
-					CF.ClearDeployed(self.GS);
-					CF.ClearOnboard(self.GS);
+					CF.ClearDeployed(activity.GS);
+					CF.ClearOnboard(activity.GS);
 
 					local deployed = {};
 					local onboard = {};
@@ -190,7 +198,7 @@ function VoidWanderers:ProcessBeamControlPanelUI()
 								and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab")
 								and actor.Team == Activity.TEAM_1
 							then
-								if self.BeamControlPanelBox:IsWithinBox(actor.Pos) then
+								if self.box:IsWithinBox(actor.Pos) then
 									table.insert(deployed, actor);
 								else
 									table.insert(onboard, actor);
@@ -199,19 +207,21 @@ function VoidWanderers:ProcessBeamControlPanelUI()
 						end
 					end
 
-					self.deploymentToSerialize = deployed;
-					self.onboardToSerialize = onboard;
+					activity.deploymentToSerialize = deployed;
+					activity.onboardToSerialize = onboard;
 					local locationScenes = CF.LocationScenes[locationID];
 					local scene = locationScenes[math.random(#locationScenes)];
 
 					-- Set new operating mode
-					self.GS["BrainsOnMission"] = brainCount == self.PlayerCount and "True" or "False";
-					self.GS["Mode"] = "Mission";
-					self.GS["Scene"] = scene;
-					self:DestroyConsoles();
+					activity.GS["BrainsOnMission"] = brainCount == activity.PlayerCount and "True" or "False";
+					activity.GS["Mode"] = "Mission";
+					activity.GS["Scene"] = scene;
+					for _, panel in pairs(activity.panels) do
+						panel:Destroy();
+					end
 					
-					self.sceneToLaunch = self.GS["Scene"];
-					self.modeToLaunch = "Tactics";
+					activity.sceneToLaunch = activity.GS["Scene"];
+					activity.modeToLaunch = "Tactics";
 				end
 
 				-- Draw background
@@ -220,7 +230,7 @@ function VoidWanderers:ProcessBeamControlPanelUI()
 
 				local text = "DEPLOY";
 				if not anybraindetached then
-					text = "DEPLOY [ " .. tostring(count) .. "/" .. self.GS["PlayerVesselCommunication"] .. " ]";
+					text = "DEPLOY [ " .. tostring(count) .. "/" .. activity.GS["PlayerVesselCommunication"] .. " ]";
 				end
 				CF.DrawString(text, pos + Vector(0, -20), 130, 36, nil, nil, 1, nil, nil, player);
 
@@ -229,9 +239,9 @@ function VoidWanderers:ProcessBeamControlPanelUI()
 		end
 	end
 	
-	if showIdle and MovableMan:ValidMO(self.BeamControlPanelActor) and self.BeamControlPanelActor.Team == Activity.TEAM_1 then
+	if showIdle and panelActor and panelActor.Team == Activity.TEAM_1 then
 		local player = Activity.PLAYER_NONE;
-		local pos = self.BeamControlPanelActor.Pos;
+		local pos = panelActor.Pos;
 		local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Beam.png";
 		local rotation = 0;
 		local hflip = false;
@@ -239,7 +249,11 @@ function VoidWanderers:ProcessBeamControlPanelUI()
 		PrimitiveMan.DrawPrimitives(PrimitiveMan, DrawBlendMode.NoBlend, 080, 080, 080, 080, { BitmapPrimitive(player, pos, path, rotation, hflip, vflip) });
 	end
 
-	if MovableMan:IsActor(self.BeamControlPanelActor) then
-		self.BeamControlPanelActor.Health = 100
+	if panelActor then
+		panelActor.Health = 100
 	end
 end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+return BeamPanel;

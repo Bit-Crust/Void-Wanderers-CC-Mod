@@ -88,7 +88,7 @@ function mission:create(activity)
 
 	-- Spawn miners
 	for i = 1, #miners do
-		activity:SpawnViaTable{
+		activity.missionHandler:SpawnViaTable{
 			Preset = CF.PresetTypes.ENGINEER,
 			Team = CF.CPUTeam,
 			Player = self.missionTarget,
@@ -99,7 +99,7 @@ function mission:create(activity)
 
 	-- Spawn security
 	for i = 1, #security do
-		activity:SpawnViaTable{
+		activity.missionHandler:SpawnViaTable{
 			Preset = math.random(CF.PresetTypes.HEAVY2),
 			Team = CF.CPUTeam,
 			Player = self.missionTarget,
@@ -110,7 +110,7 @@ function mission:create(activity)
 		
 	-- Spawn snipers
 	for i = 1, #snipers do
-		activity:SpawnViaTable{
+		activity.missionHandler:SpawnViaTable{
 			Preset = CF.PresetTypes.SNIPER,
 			Team = CF.CPUTeam,
 			Player = self.missionTarget,

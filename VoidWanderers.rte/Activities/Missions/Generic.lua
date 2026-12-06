@@ -63,10 +63,10 @@ function mission:create(activity)
 			aimode = math.random() < 0.7 and Actor.AIMODE_SENTRY or Actor.AIMODE_PATROL
 		end
 
-		activity:SpawnViaTable{ Preset=preset, Team=team, Player=player, AIMode=aimode, Pos=pos }
+		activity.missionHandler:SpawnViaTable{ Preset=preset, Team=team, Player=player, AIMode=aimode, Pos=pos }
 
 		if math.random() < CF.AmbientEnemyDoubleSpawn then
-			activity:SpawnViaTable{ Preset=CF.PresetTypes.ENGINEER, Team=team, Player=player, AIMode=Actor.AIMODE_GOLDDIG, Pos=pos }
+			activity.missionHandler:SpawnViaTable{ Preset=CF.PresetTypes.ENGINEER, Team=team, Player=player, AIMode=Actor.AIMODE_GOLDDIG, Pos=pos }
 		end
 	end
 

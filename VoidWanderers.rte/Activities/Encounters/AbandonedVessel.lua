@@ -64,7 +64,7 @@ function encounter:update(activity)
 			end
 
 			local charge = CreateMOSRotating("Explosion Sound " .. math.random(10));
-			charge.Pos = activity.ShipControlPanelPos;
+			charge.Pos = activity.panels.ship.pos;
 			MovableMan:AddParticle(charge);
 			charge:GibThis();
 
@@ -177,7 +177,7 @@ function encounter:update(activity)
 		activity.vesselData["flightDisabled"] = false
 		activity.vesselData["flightAimless"] = false
 		activity.vesselData["dialog"] = nil
-		activity:RemoveDeployedTurrets()
+		activity.panels.turrets:RemoveDeployedTurrets()
 	end
 
 	if variant == 2 then
@@ -190,7 +190,7 @@ function encounter:update(activity)
 		activity.vesselData["flightDisabled"] = false
 		activity.vesselData["flightAimless"] = false
 		activity.vesselData["dialog"] = nil
-		activity:RemoveDeployedTurrets()
+		activity.panels.turrets:RemoveDeployedTurrets()
 	end
 end
 

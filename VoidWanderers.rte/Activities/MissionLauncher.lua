@@ -68,25 +68,13 @@ function VoidWanderers:StartActivity(isNewGame)
 
 	self.basePath = self.ModuleName .. "/Activities/";
 	self.libPath = self.ModuleName .. "/Scripts/";
-	self.panelPath = self.basePath .. "/Panels/";
 	self.formPath = self.basePath .. "/Forms/";
 	
-	-- Panel behaviors have to be defined every time because they are methods of this activity
-	-- The config libraries are also loaded every time to overwrite old versions of functions
+	-- The config libraries are loaded every time to overwrite old versions of functions
 	dofile(self.libPath .. "Lib_Generic.lua");
 	dofile(self.libPath .. "Lib_Config.lua");
 	dofile(self.libPath .. "Lib_Spawn.lua");
 	dofile(self.libPath .. "Lib_Storage.lua");
-	dofile(self.panelPath .. "Panel_Clones.lua");
-	dofile(self.panelPath .. "Panel_Ship.lua");
-	dofile(self.panelPath .. "Panel_Beam.lua");
-	dofile(self.panelPath .. "Panel_Storage.lua");
-	dofile(self.panelPath .. "Panel_ItemShop.lua");
-	dofile(self.panelPath .. "Panel_CloneShop.lua");
-	dofile(self.panelPath .. "Panel_LZ.lua");
-	dofile(self.panelPath .. "Panel_Brain.lua");
-	dofile(self.panelPath .. "Panel_Turrets.lua");
-	dofile(self.panelPath .. "Panel_Bombs.lua");
 
 	-- Now that all the libraries are loaded, it should be safe, this function basically boots the game
 	CF.InitFactions(self);

@@ -1,32 +1,48 @@
+local ShipPanel = {};
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:InitShipControlPanelUI()
+function ShipPanel:Initialize(activity)
+	self.activity = activity;
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function ShipPanel:Create()
+	local activity = self.activity;
 	local x, y;
-	x = tonumber(self.SceneConfig.ShipControlPanelX);
-	y = tonumber(self.SceneConfig.ShipControlPanelY);
+	x = tonumber(activity.SceneConfig.ShipControlPanelX);
+	y = tonumber(activity.SceneConfig.ShipControlPanelY);
 
 	if x ~= nil and y ~= nil then
-		self.ShipControlPanelPos = Vector(x, y);
+		self.pos = Vector(x, y);
 	else
-		self.ShipControlPanelPos = nil;
+		self.pos = nil;
 	end
 	
-	self.ShipControlPanelPresetName = "Ship Control Panel";
-	self:LocateShipControlPanelActor();
-	if self.ShipControlPanelPos ~= nil then
-		if not MovableMan:IsActor(self.ShipControlPanelActor) then
-			self.ShipControlPanelActor = CreateActor(self.ShipControlPanelPresetName);
+	self.presetName = "Ship Control Panel";
+	if self.pos ~= nil then
+		local panelActor = nil;
 
-			self.ShipControlPanelActor.Pos = self.ShipControlPanelPos;
-			self.ShipControlPanelActor.Team = CF.PlayerTeam;
+		for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
+			if actor.PresetName == "Ship Control Panel" then
+				panelActor = actor;
+				break;
+			end
+		end end
 
-			MovableMan:AddActor(self.ShipControlPanelActor);
+		if not panelActor then
+			panelActor = CreateActor(self.presetName);
+			panelActor.Pos = self.pos;
+			panelActor.Team = CF.PlayerTeam;
+			MovableMan:AddActor(panelActor);
 		end
+
+		self.actor = MOHandle(panelActor);
 	end
 
 	-- Init variables
-	self.ShipControlPanelModes = {
+	self.modes = {
 		REPORT = 0,
 		LOCATION = 1,
 		PLANET = 2,
@@ -37,78 +53,71 @@ function VoidWanderers:InitShipControlPanelUI()
 		SHIPYARD = 7,
 	};
 
-	self.ShipControlMode = self.ShipControlPanelModes.LOCATION;
-	self.ShipControlDialogDefaultTime = 15000;
+	self.mode = self.modes.LOCATION;
+	self.dialogDefaultTime = 15000;
 
-	self.ShipControlMessageTime = -1;
-	self.ShipControlMessagePeriod = 3;
-	self.ShipControlMessageText = "";
+	self.messageTime = -1;
+	self.messagePeriod = 3;
+	self.messageText = "";
 
-	self.ShipControlSelectedLocation = 1;
-	self.ShipControlLocationsPerPage = 10;
+	self.selectedLocation = 1;
+	self.locationsPerPage = 10;
 
-	self.ShipControlSelectedPlanet = 1;
-	self.ShipControlPlanetsPerPage = 10;
+	self.selectedPlanet = 1;
+	self.planetsPerPage = 10;
 
-	self.ShipControlSelectedMission = 1;
-	self.ShipControlMissionsPerPage = 6;
+	self.selectedMission = 1;
+	self.missionsPerPage = 6;
 
-	self.ShipControlSelectedUpgrade = 1;
+	self.selectedUpgrade = 1;
 
-	self.ShipControlSelectedSkillUpgrade = 1;
+	self.selectedSkillUpgrade = 1;
 
-	self.ShipControlSelectedShip = 1;
+	self.selectedShip = 1;
 	
-	self.ShipControlReputationPage = 1;
-	self.ShipControlReputationsPerPage = 12;
-end
------------------------------------------------------------------------
--- Find and assign appropriate actors
------------------------------------------------------------------------
-function VoidWanderers:LocateShipControlPanelActor()
-	for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
-		if actor.PresetName == "Ship Control Panel" then
-			self.ShipControlPanelActor = actor;
-			break;
-		end
-	end end
+	self.reputationPage = 1;
+	self.reputationsPerPage = 12;
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:DestroyShipControlPanelUI()
+function ShipPanel:Destroy()
 	for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
 		if actor.PresetName == "Ship Control Panel" then
 			actor.ToDelete = true;
 		end
 	end end
 	
-	self.ShipControlPanelActor = nil;
+	self.actor = nil;
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:SetRandomOrbitLocation()
+function ShipPanel:SetRandomOrbitLocation()
+	local activity = self.activity;
 	local planetPanelWidth = 60;
 	local randPos = Vector(planetPanelWidth * math.random(), 0):RadRotate(RangeRand(-math.pi, math.pi));
 
-	self.GS["ShipX"] = math.floor(randPos.X);
-	self.GS["ShipY"] = math.floor(randPos.Y);
+	activity.GS["ShipX"] = math.floor(randPos.X);
+	activity.GS["ShipY"] = math.floor(randPos.Y);
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:ProcessShipControlPanelUI()
+function ShipPanel:Update()
+	local activity = self.activity;
+	local panelActor = self.actor and self.actor:actor();
+
 	local resetLists = true;
 	local showIdle = true;
 
-	if self.ShipControlPanelActor then
-		local pos = self.ShipControlPanelPos;
+	if panelActor then
+		local pos = self.pos;
 
 		for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-			local act = self:GetControlledActor(player);
+			local act = activity:GetControlledActor(player);
 
-			if act and act.PresetName == self.ShipControlPanelPresetName then
+			if act and act.PresetName == self.presetName then
 				resetLists = false;
 				showIdle = false;
 
@@ -117,17 +126,17 @@ function VoidWanderers:ProcessShipControlPanelUI()
 				local down = false;
 
 				if cont:IsState(Controller.PRESS_UP) then
-					self.HoldTimer[player + 1]:Reset();
+					activity.HoldTimer[player + 1]:Reset();
 					up = true;
 				end
 
 				if cont:IsState(Controller.PRESS_DOWN) then
-					self.HoldTimer[player + 1]:Reset();
+					activity.HoldTimer[player + 1]:Reset();
 					down = true;
 				end
 
-				if self.HoldTimer[player + 1]:IsPastSimMS(CF.KeyRepeatDelay) then
-					self.HoldTimer[player + 1]:Reset();
+				if activity.HoldTimer[player + 1]:IsPastSimMS(CF.KeyRepeatDelay) then
+					activity.HoldTimer[player + 1]:Reset();
 
 					if cont:IsState(Controller.HOLD_UP) then
 						up = true;
@@ -139,19 +148,19 @@ function VoidWanderers:ProcessShipControlPanelUI()
 				end
 				
 				if
-					self.ShipControlMode == self.ShipControlPanelModes.REPORT
-					or self.ShipControlMode == self.ShipControlPanelModes.REPUTATION
-					or (self.ShipControlMode == self.ShipControlPanelModes.BRAIN and self.GS["Brain" .. player .. "Detached"] == "True")
+					self.mode == self.modes.REPORT
+					or self.mode == self.modes.REPUTATION
+					or (self.mode == self.modes.BRAIN and activity.GS["Brain" .. player .. "Detached"] == "True")
 				then
 					CF.DrawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 70, pos.X + 141, pos.Y + 71, CF.MenuNormalIdle);
 				else
 					CF.DrawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 70, pos.X, pos.Y + 71, CF.MenuNormalIdle);
-					if self.ShipControlMode == self.ShipControlPanelModes.PLANET then
+					if self.mode == self.modes.PLANET then
 						local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship_GalaxyBackA.png";
 						PrimitiveMan.DrawPrimitives(PrimitiveMan, DrawBlendMode.NoBlend, 080, 080, 080, 080, { BitmapPrimitive(Activity.PLAYER_NONE, pos + Vector(70, 0), path, 0, false, false) });
 					else
-						if self.ShipControlMode == self.ShipControlPanelModes.LOCATION then
-							local path = CF.PlanetGlow[self.GS["Planet"]];
+						if self.mode == self.modes.LOCATION then
+							local path = CF.PlanetGlow[activity.GS["Planet"]];
 							PrimitiveMan.DrawPrimitives(PrimitiveMan, DrawBlendMode.NoBlend, 080, 080, 080, 080, { BitmapPrimitive(Activity.PLAYER_NONE, pos + Vector(70, 0), path, 0, false, false) });
 						else
 							CF.DrawMenuBox(Activity.PLAYER_NONE, pos.X + 0, pos.Y - 70, pos.X + 141, pos.Y + 71, CF.MenuNormalIdle);
@@ -171,14 +180,14 @@ function VoidWanderers:ProcessShipControlPanelUI()
 				local topOfPage = -68;
 
 				-----------------------------------------------------------------------
-				if self.ShipControlMode == self.ShipControlPanelModes.REPORT then
-					if not self.vesselData.dialog then
+				if self.mode == self.modes.REPORT then
+					if not activity.vesselData.dialog then
 						highBarCenterText = "REPORT";
 						lowBarCenterText = "Press DOWN to save game";
 
 						local lineOffset = topOfPage;
 
-						CF.DrawString("AVAILABLE GOLD: " .. CF.GetPlayerGold(self.GS, 0), pos + Vector(0, lineOffset), 276, 11, nil, nil, 1);
+						CF.DrawString("AVAILABLE GOLD: " .. CF.GetPlayerGold(activity.GS, 0), pos + Vector(0, lineOffset), 276, 11, nil, nil, 1);
 						lineOffset = lineOffset + 11;
 						CF.DrawString("-----------------------------------------------------------------------", pos + Vector(0, lineOffset), 276, 11, nil, nil, 1);
 						lineOffset = lineOffset + 11;
@@ -186,7 +195,7 @@ function VoidWanderers:ProcessShipControlPanelUI()
 						local fullReport = "";
 						
 						for i = 1, CF.MaxMissionReportLines do
-							local reportLine = self.GS["MissionReport" .. i] or "";
+							local reportLine = activity.GS["MissionReport" .. i] or "";
 							fullReport = fullReport .. CF.SplitStringToFitWidth(reportLine, 276, false);
 							fullReport = fullReport .. "\n";
 						end
@@ -197,11 +206,11 @@ function VoidWanderers:ProcessShipControlPanelUI()
 							-- Save all items
 							for item in MovableMan.Items do
 								if IsHeldDevice(item) and not ToHeldDevice(item).UnPickupable then
-									local count = CF.CountUsedStorageInArray(self.StorageItems);
+									local count = CF.CountUsedStorageInArray(activity.StorageItems);
 
-									if count < tonumber(self.GS["PlayerVesselStorageCapacity"]) then
+									if count < tonumber(activity.GS["PlayerVesselStorageCapacity"]) then
 										CF.PutItemToStorageArray(
-											self.StorageItems,
+											activity.StorageItems,
 											item.PresetName,
 											item.ClassName,
 											item.ModuleName
@@ -220,46 +229,46 @@ function VoidWanderers:ProcessShipControlPanelUI()
 								end
 							end
 
-							CF.SetStorageArray(self.GS, self.StorageItems);
-							self.formToLoad = "FormSave.lua";
-							self.sceneToLaunch = "Void Wanderers";
-							self.modeToLaunch = "Strategy";
-							self.onboardToSerialize = actors;
+							CF.SetStorageArray(activity.GS, activity.StorageItems);
+							activity.formToLoad = "FormSave.lua";
+							activity.sceneToLaunch = "Void Wanderers";
+							activity.modeToLaunch = "Strategy";
+							activity.onboardToSerialize = actors;
 						end
 					else
 						local lineOffset = topOfPage;
-						local message = CF.SplitStringToFitWidth(self.vesselData.dialog.message, 276, false);
+						local message = CF.SplitStringToFitWidth(activity.vesselData.dialog.message, 276, false);
 						local offset = CF.DrawString(message, pos + Vector(0, lineOffset), 276, 135, nil, nil, 1);
 
-						if self.vesselData.dialog.options and self.vesselData.dialogDefaultTimer:IsPastSimMS(1000) then
+						if activity.vesselData.dialog.options and activity.vesselData.dialogDefaultTimer:IsPastSimMS(1000) then
 							if up then
-								self.vesselData.dialogOptionSelected = self.vesselData.dialogOptionSelected - 1
+								activity.vesselData.dialogOptionSelected = activity.vesselData.dialogOptionSelected - 1
 
-								if self.vesselData.dialogOptionSelected < 1 then
-									self.vesselData.dialogOptionSelected = #self.vesselData.dialog.options
+								if activity.vesselData.dialogOptionSelected < 1 then
+									activity.vesselData.dialogOptionSelected = #activity.vesselData.dialog.options
 								end
 							end
 
 							if down then
-								self.vesselData.dialogOptionSelected = self.vesselData.dialogOptionSelected + 1
+								activity.vesselData.dialogOptionSelected = activity.vesselData.dialogOptionSelected + 1
 
-								if self.vesselData.dialogOptionSelected > #self.vesselData.dialog.options then
-									self.vesselData.dialogOptionSelected = 1
+								if activity.vesselData.dialogOptionSelected > #activity.vesselData.dialog.options then
+									activity.vesselData.dialogOptionSelected = 1
 								end
 							end
 
-							if self.vesselData.dialogDefaultTimer:IsPastSimMS(self.ShipControlDialogDefaultTime) then
-								self.vesselData.dialogOptionChosen = #self.vesselData.dialog.options
+							if activity.vesselData.dialogDefaultTimer:IsPastSimMS(self.dialogDefaultTime) then
+								activity.vesselData.dialogOptionChosen = #activity.vesselData.dialog.options
 							end
 
-							if self.firePressState[player] == self.pressStates.FRESH then
-								self.vesselData.dialogOptionChosen = self.vesselData.dialogOptionSelected;
+							if activity.firePressState[player] == activity.pressStates.FRESH then
+								activity.vesselData.dialogOptionChosen = activity.vesselData.dialogOptionSelected;
 							end
 						end
 
-						for i = 1, #self.vesselData.dialog.options do
-							prefix = self.vesselData.dialogOptionSelected == i and "> " or "";
-							message = prefix .. self.vesselData.dialog.options[i];
+						for i = 1, #activity.vesselData.dialog.options do
+							local prefix = activity.vesselData.dialogOptionSelected == i and "> " or "";
+							message = prefix .. activity.vesselData.dialog.options[i];
 							offset = offset + CF.DrawString(message, pos + Vector(-137, -55) + offset, 276, 135);
 							offset.Y = offset.Y + 5;
 						end
@@ -269,12 +278,12 @@ function VoidWanderers:ProcessShipControlPanelUI()
 					end
 				end
 				-----------------------------------------------------------------------
-				if self.ShipControlMode == self.ShipControlPanelModes.LOCATION then
+				if self.mode == self.modes.LOCATION then
 					-- Fill location list
-					locations = {}
+					local locations = {}
 
 					for i = 1, #CF.Location do
-						if CF.LocationPlanet[CF.Location[i]] == self.GS["Planet"] then
+						if CF.LocationPlanet[CF.Location[i]] == activity.GS["Planet"] then
 							locations[#locations + 1] = CF.Location[i]
 						end
 					end
@@ -294,49 +303,49 @@ function VoidWanderers:ProcessShipControlPanelUI()
 					end
 
 					if up then
-						self.ShipControlSelectedLocation = self.ShipControlSelectedLocation - 1;
-						if self.ShipControlSelectedLocation < 1 then
-							self.ShipControlSelectedLocation = #locations;
+						self.selectedLocation = self.selectedLocation - 1;
+						if self.selectedLocation < 1 then
+							self.selectedLocation = #locations;
 						end
 					end
 
 					if down then
-						self.ShipControlSelectedLocation = self.ShipControlSelectedLocation + 1;
-						if self.ShipControlSelectedLocation > #locations then
-							self.ShipControlSelectedLocation = 1;
+						self.selectedLocation = self.selectedLocation + 1;
+						if self.selectedLocation > #locations then
+							self.selectedLocation = 1;
 						end
 					end
 
-					local selectedLocation = locations[self.ShipControlSelectedLocation];
+					local selectedLocation = locations[self.selectedLocation];
 
-					if self.firePressState[player] == self.pressStates.FRESH then
-						if not self.encounter then
-							if self.GS["Location"] == nil then
-								if self.GS["ShipX"] == nil or self.GS["ShipY"] == nil then
+					if activity.firePressState[player] == activity.pressStates.FRESH then
+						if not activity.encounter then
+							if activity.GS["Location"] == nil then
+								if activity.GS["ShipX"] == nil or activity.GS["ShipY"] == nil then
 									self:SetRandomOrbitLocation();
 								end
 							end
 
-							self.GS["Location"] = nil;
-							self.GS["Destination"] = selectedLocation;
-							local destpos = CF.LocationPos[self.GS["Destination"]] or Vector();
-							self.GS["DestX"] = tonumber(math.floor(destpos.X));
-							self.GS["DestY"] = tonumber(math.floor(destpos.Y));
+							activity.GS["Location"] = nil;
+							activity.GS["Destination"] = selectedLocation;
+							local destpos = CF.LocationPos[activity.GS["Destination"]] or Vector();
+							activity.GS["DestX"] = tonumber(math.floor(destpos.X));
+							activity.GS["DestY"] = tonumber(math.floor(destpos.Y));
 
-							self.GS["Distance"] = CF.Dist(Vector(tonumber(self.GS["ShipX"]), tonumber(self.GS["ShipY"])), destpos);
+							activity.GS["Distance"] = CF.Dist(Vector(tonumber(activity.GS["ShipX"]), tonumber(activity.GS["ShipY"])), destpos);
 						end
 					end
 
-					local locationListStart = self.ShipControlSelectedLocation - (self.ShipControlSelectedLocation - 1) % self.ShipControlLocationsPerPage;
+					local locationListStart = self.selectedLocation - (self.selectedLocation - 1) % self.locationsPerPage;
 
-					if self.GS["Destination"] ~= nil then
-						local scale = CF.PlanetScale[self.GS["Planet"]] or 1;
-						local dst = tostring(math.ceil(tonumber(self.GS["Distance"]) * CF.KmPerPixel * scale));
-						local destinationName = CF.LocationName[self.GS["Destination"]];
+					if activity.GS["Destination"] ~= nil then
+						local scale = CF.PlanetScale[activity.GS["Planet"]] or 1;
+						local dst = tostring(math.ceil(tonumber(activity.GS["Distance"]) * CF.KmPerPixel * scale));
+						local destinationName = CF.LocationName[activity.GS["Destination"]];
 						highBarLeftText = "EN ROUTE TO: " .. (destinationName or "Unknown");
 						highBarRightText = (dst and (dst .. " km") or "");
 					else
-						local locationName = CF.LocationName[self.GS["Location"]];
+						local locationName = CF.LocationName[activity.GS["Location"]];
 						highBarLeftText = "CURRENT LOCATION: " .. (locationName or "Distant orbit");
 					end
 					
@@ -347,7 +356,7 @@ function VoidWanderers:ProcessShipControlPanelUI()
 
 					-- If we have mission in that location then draw red dot
 					for m = 1, CF.MaxMissions do
-						if self.GS["Location"] == self.GS["Mission" .. m .. "Location"] then
+						if activity.GS["Location"] == activity.GS["Mission" .. m .. "Location"] then
 							msn = true
 							break
 						end
@@ -359,16 +368,16 @@ function VoidWanderers:ProcessShipControlPanelUI()
 						shippreset = "ControlPanel_Ship_CurrentMissionLocation"
 					end
 
-					local sx = tonumber(self.GS["ShipX"])
-					local sy = tonumber(self.GS["ShipY"])
+					local sx = tonumber(activity.GS["ShipX"])
+					local sy = tonumber(activity.GS["ShipY"])
 
-					local dx = tonumber(self.GS["DestX"])
-					local dy = tonumber(self.GS["DestY"])
+					local dx = tonumber(activity.GS["DestX"])
+					local dy = tonumber(activity.GS["DestY"])
 
 					local cx = pos.X + 70
 					local cy = pos.Y
 				
-					path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/" .. shippreset .. ".png";
+					local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/" .. shippreset .. ".png";
 					PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, pos + Vector(sx, sy) + Vector(70, 0), path, 0, false, false);
 
 					if dx ~= nil and dy ~= nil then
@@ -385,12 +394,12 @@ function VoidWanderers:ProcessShipControlPanelUI()
 
 					-- If we have mission in that location then draw red dot
 					for m = 1, CF.MaxMissions do
-						if selectedLocation == self.GS["Mission" .. m .. "Location"] then
+						if selectedLocation == activity.GS["Mission" .. m .. "Location"] then
 							msn = true
-							msntype = self.GS["Mission" .. m .. "Type"]
-							msndiff = CF.GetFullMissionDifficulty(self.GS, self.GS["Mission" .. m .. "Location"], m) --tonumber(self.GS["Mission"..m.."Difficulty"])
-							msntgt = tonumber(self.GS["Mission" .. m .. "TargetPlayer"])
-							msncon = tonumber(self.GS["Mission" .. m .. "SourcePlayer"])
+							msntype = activity.GS["Mission" .. m .. "Type"]
+							msndiff = CF.GetFullMissionDifficulty(activity.GS, activity.GS["Mission" .. m .. "Location"], m) --tonumber(activity.GS["Mission"..m.."Difficulty"])
+							msntgt = tonumber(activity.GS["Mission" .. m .. "TargetPlayer"])
+							msncon = tonumber(activity.GS["Mission" .. m .. "SourcePlayer"])
 							break
 						end
 					end
@@ -399,10 +408,10 @@ function VoidWanderers:ProcessShipControlPanelUI()
 					local locpos = CF.LocationPos[selectedLocation]
 					if locpos ~= nil then
 						if msn then
-							path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship_MissionDot.png";
+							local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship_MissionDot.png";
 							PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, pos + locpos + Vector(70, 0), path, 0, false, false);
 						else
-							path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship_LocationDot.png";
+							local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship_LocationDot.png";
 							PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, pos + locpos + Vector(70, 0), path, 0, false, false);
 						end
 
@@ -419,20 +428,20 @@ function VoidWanderers:ProcessShipControlPanelUI()
 					if msn then
 						local text;
 						local offset = Vector(3, -topOfPage);
-						text = "TARGET: " .. CF.FactionNames[CF.GetPlayerFaction(self.GS, msntgt)];
+						text = "TARGET: " .. CF.FactionNames[CF.GetPlayerFaction(activity.GS, msntgt)];
 						offset = offset - CF.DrawString(text, pos + offset, 136, 33, nil, nil, nil, 2, nil);
-						text = "CONTRACTOR: " .. CF.FactionNames[CF.GetPlayerFaction(self.GS, msncon)];
+						text = "CONTRACTOR: " .. CF.FactionNames[CF.GetPlayerFaction(activity.GS, msncon)];
 						offset = offset - CF.DrawString(text, pos + offset, 136, 33, nil, nil, nil, 2, nil);
 						text = "MISSION: " .. CF.MissionName[msntype];
 						offset = offset - CF.DrawString(text, pos + offset, 136, 33, nil, nil, nil, 2, nil);
 
 						diff = msndiff;
 					else
-						diff = CF.NormalizeDifficulty(CF.GetLocationSecurity(self.GS, self.GS["Location"]) / 10);
+						diff = CF.NormalizeDifficulty(CF.GetLocationSecurity(activity.GS, activity.GS["Location"]) / 10);
 					end
 
 					-- As long as it isn't marked NOT playable, assume we can go.
-					playable = CF.LocationPlayable[selectedLocation] ~= false;
+					local playable = CF.LocationPlayable[selectedLocation] ~= false;
 
 					if playable then
 						local text = "SECURITY: " .. string.upper(CF.LocationDifficultyTexts[diff]);
@@ -452,10 +461,10 @@ function VoidWanderers:ProcessShipControlPanelUI()
 					lineOffset = lineOffset + 22;
 
 					if #locations > 0 then
-						for i = locationListStart, locationListStart + self.ShipControlLocationsPerPage - 1 do
+						for i = locationListStart, locationListStart + self.locationsPerPage - 1 do
 							local pname = CF.LocationName[locations[i]];
 							if pname ~= nil then
-								local prefix = (i == self.ShipControlSelectedLocation and "> " or "");
+								local prefix = (i == self.selectedLocation and "> " or "");
 								CF.DrawString(prefix .. pname, pos + Vector(-138, lineOffset), 135, 11, nil, nil, nil, nil, nil);
 								lineOffset = lineOffset + 11;
 							end
@@ -465,9 +474,9 @@ function VoidWanderers:ProcessShipControlPanelUI()
 					end
 				end
 				-----------------------------------------------------------------------
-				if self.ShipControlMode == self.ShipControlPanelModes.PLANET then
+				if self.mode == self.modes.PLANET then
 					local planets = {};
-					local planetSelected = self.ShipControlSelectedPlanet;
+					local planetSelected = self.selectedPlanet;
 
 					for i = 1, #CF.Planet do
 						planets[#planets + 1] = CF.Planet[i];
@@ -499,39 +508,39 @@ function VoidWanderers:ProcessShipControlPanelUI()
 						end
 					end
 
-					if self.firePressState[player] == self.pressStates.FRESH then
-						if not self.encounter then
+					if activity.firePressState[player] == activity.pressStates.FRESH then
+						if not activity.encounter then
 							-- Travel to another planet
-							self.GS["Planet"] = planets[planetSelected];
-							self.GS["Location"] = nil;
-							self.GS["Destination"] = nil;
+							activity.GS["Planet"] = planets[planetSelected];
+							activity.GS["Location"] = nil;
+							activity.GS["Destination"] = nil;
 
-							self.GS["DestX"] = nil;
-							self.GS["DestY"] = nil;
+							activity.GS["DestX"] = nil;
+							activity.GS["DestY"] = nil;
 
 							self:SetRandomOrbitLocation();
-							self.ShipControlSelectedLocation = 1;
+							self.selectedLocation = 1;
 						end
 					end
 
-					local planetListStart = planetSelected - (planetSelected - 1) % self.ShipControlPlanetsPerPage;
+					local planetListStart = planetSelected - (planetSelected - 1) % self.planetsPerPage;
 
 					-- Show current planet
-					local locname = CF.PlanetName[self.GS["Planet"]];
+					local locname = CF.PlanetName[activity.GS["Planet"]];
 					highBarLeftText = "NOW ORBITING: " .. (locname or "");
 					lowBarCenterText = "U/D - Select planet, L/R - Mode, FIRE - Fly";
 
 					-- Show current planet dot
-					local locpos = CF.PlanetPos[self.GS["Planet"]]
+					local locpos = CF.PlanetPos[activity.GS["Planet"]]
 					if locpos ~= nil then
-						path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship_CurrentLocation.png";
+						local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship_CurrentLocation.png";
 						PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, pos + locpos + Vector(70, 0), path, 0, false, false);
 					end
 
 					-- Show selected planet dot
 					local shppos = CF.PlanetPos[planets[planetSelected]]
 					if shppos ~= nil then
-						path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship_LocationDot.png";
+						local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship_LocationDot.png";
 						PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, pos + shppos + Vector(70, 0), path, 0, false, false);
 					end
 
@@ -549,7 +558,7 @@ function VoidWanderers:ProcessShipControlPanelUI()
 					lineOffset = lineOffset + 22;
 					-- Show planet list
 					if #planets > 0 then
-						for i = planetListStart, planetListStart + self.ShipControlPlanetsPerPage - 1 do
+						for i = planetListStart, planetListStart + self.planetsPerPage - 1 do
 							local pname = CF.PlanetName[planets[i]]
 							if pname ~= nil then
 								if i == planetSelected then
@@ -564,34 +573,34 @@ function VoidWanderers:ProcessShipControlPanelUI()
 						CF.DrawString("NO OTHER LOCATIONS", pos + Vector(-138, -49), 130, 12, nil, nil, nil, nil, nil);
 					end
 
-					self.ShipControlSelectedPlanet = planetSelected;
+					self.selectedPlanet = planetSelected;
 				end
 				-----------------------------------------------------------------------
-				if self.ShipControlMode == self.ShipControlPanelModes.MISSIONS then
+				if self.mode == self.modes.MISSIONS then
 					-- Create CPU list
-					local cpus = tonumber(self.GS["ActiveCPUs"])
+					local cpus = tonumber(activity.GS["ActiveCPUs"])
 
 					local missions = {};
-					local missionSelected = self.ShipControlSelectedMission;
+					local missionSelected = self.selectedMission;
 
 					for i = 1, CF.MaxMissions do
-						if self.GS["Mission" .. i .. "Location"] then
-							mission = {};
-							mission.SourcePlayer = tonumber(self.GS["Mission" .. i .. "SourcePlayer"]);
-							mission.TargetPlayer = tonumber(self.GS["Mission" .. i .. "TargetPlayer"]);
-							mission.Difficulty = CF.GetFullMissionDifficulty(self.GS, self.GS["Mission" .. i .. "Location"], i);
-							mission.Location = self.GS["Mission" .. i .. "Location"];
-							mission.Type = self.GS["Mission" .. i .. "Type"];
+						if activity.GS["Mission" .. i .. "Location"] then
+							local mission = {};
+							mission.SourcePlayer = tonumber(activity.GS["Mission" .. i .. "SourcePlayer"]);
+							mission.TargetPlayer = tonumber(activity.GS["Mission" .. i .. "TargetPlayer"]);
+							mission.Difficulty = CF.GetFullMissionDifficulty(activity.GS, activity.GS["Mission" .. i .. "Location"], i);
+							mission.Location = activity.GS["Mission" .. i .. "Location"];
+							mission.Type = activity.GS["Mission" .. i .. "Type"];
 
-							local rep = math.floor(tonumber(self.GS["Participant" .. mission.SourcePlayer .. "Reputation"]));
+							local rep = math.floor(tonumber(activity.GS["Participant" .. mission.SourcePlayer .. "Reputation"]));
 							local srep = (rep > 0 and "+" or "") .. tostring(rep);
 							mission.SourceFactionReputation = srep;
-							mission.SourceFaction = CF.FactionNames[CF.GetPlayerFaction(self.GS, mission.SourcePlayer)];
+							mission.SourceFaction = CF.FactionNames[CF.GetPlayerFaction(activity.GS, mission.SourcePlayer)];
 
-							local rep = math.floor(tonumber(self.GS["Participant" .. mission.TargetPlayer .. "Reputation"]));
+							local rep = math.floor(tonumber(activity.GS["Participant" .. mission.TargetPlayer .. "Reputation"]));
 							local srep = (rep > 0 and "+" or "") .. tostring(rep);
 							mission.TargetFactionRaputation = srep;
-							mission.TargetFaction = CF.FactionNames[CF.GetPlayerFaction(self.GS, mission.TargetPlayer)];
+							mission.TargetFaction = CF.FactionNames[CF.GetPlayerFaction(activity.GS, mission.TargetPlayer)];
 
 							mission.Description = CF.MissionBriefingText[mission.Type];
 							mission.GoldReward = CF.CalculateReward(CF.MissionGoldRewardPerDifficulty[mission.Type], mission.Difficulty);
@@ -616,56 +625,56 @@ function VoidWanderers:ProcessShipControlPanelUI()
 						end
 					end
 
-					if self.firePressState[player] == self.pressStates.FRESH then
+					if activity.firePressState[player] == activity.pressStates.FRESH then
 						-- Find planet where mission is
 						local planet = CF.LocationPlanet[missions[missionSelected].Location]
 
-						if self.GS["Planet"] ~= planet then
+						if activity.GS["Planet"] ~= planet then
 							-- Move to planet if we're not there
-							self.GS["Planet"] = planet
-							self.GS["Location"] = nil
-							self.GS["Destination"] = nil
+							activity.GS["Planet"] = planet
+							activity.GS["Location"] = nil
+							activity.GS["Destination"] = nil
 
 							self:SetRandomOrbitLocation()
 							-- Recreate all lists
 							resetLists = true
 						end
 
-						if self.GS["Location"] ~= nil then
-							local locpos = CF.LocationPos[self.GS["Location"]] or Vector()
+						if activity.GS["Location"] ~= nil then
+							local locpos = CF.LocationPos[activity.GS["Location"]] or Vector()
 
-							self.GS["ShipX"] = math.floor(locpos.X)
-							self.GS["ShipY"] = math.floor(locpos.Y)
+							activity.GS["ShipX"] = math.floor(locpos.X)
+							activity.GS["ShipY"] = math.floor(locpos.Y)
 						else
-							if self.GS["ShipX"] == nil or self.GS["ShipY"] == nil then
+							if activity.GS["ShipX"] == nil or activity.GS["ShipY"] == nil then
 								self:SetRandomOrbitLocation()
 							end
 						end
 
 						-- Fly to location
-						self.GS["Location"] = nil
-						self.GS["Destination"] = missions[missionSelected].Location
+						activity.GS["Location"] = nil
+						activity.GS["Destination"] = missions[missionSelected].Location
 
-						local destpos = CF.LocationPos[self.GS["Destination"]] or Vector()
+						local destpos = CF.LocationPos[activity.GS["Destination"]] or Vector()
 
-						self.GS["DestX"] = math.floor(destpos.X)
-						self.GS["DestY"] = math.floor(destpos.Y)
+						activity.GS["DestX"] = math.floor(destpos.X)
+						activity.GS["DestY"] = math.floor(destpos.Y)
 
-						self.GS["Distance"] = CF.Dist(
-							Vector(tonumber(self.GS["ShipX"]), tonumber(self.GS["ShipY"])),
-							Vector(tonumber(self.GS["DestX"]), tonumber(self.GS["DestY"]))
+						activity.GS["Distance"] = CF.Dist(
+							Vector(tonumber(activity.GS["ShipX"]), tonumber(activity.GS["ShipY"])),
+							Vector(tonumber(activity.GS["DestX"]), tonumber(activity.GS["DestY"]))
 						)
 
-						self.ShipControlMode = self.ShipControlPanelModes.LOCATION
-						self.SetDestination = self.GS["Destination"]
+						self.mode = self.modes.LOCATION
+						self.setDestination = activity.GS["Destination"]
 					end
 					
 					local mission = missions[missionSelected];
-					local listStart = missionSelected - (missionSelected - 1) % self.ShipControlMissionsPerPage;
+					local listStart = missionSelected - (missionSelected - 1) % self.missionsPerPage;
 
 					-- Show faction list
 					local lineOffset = topOfPage;
-					for i = listStart, listStart + self.ShipControlMissionsPerPage - 1 do
+					for i = listStart, listStart + self.missionsPerPage - 1 do
 						local mission = missions[i];
 						if mission then
 							local factionName = mission.SourceFaction;
@@ -703,45 +712,45 @@ function VoidWanderers:ProcessShipControlPanelUI()
 						lineOffset = lineOffset + 11;
 					end
 					
-					local page = math.ceil(missionSelected / self.ShipControlMissionsPerPage);
-					local maxPages = math.ceil(#missions / self.ShipControlMissionsPerPage);
+					local page = math.ceil(missionSelected / self.missionsPerPage);
+					local maxPages = math.ceil(#missions / self.missionsPerPage);
 					highBarLeftText = "AVAILABLE MISSIONS: ";
 					highBarRightText = page .. "/" .. maxPages;
 					lowBarCenterText = "U/D - Select mission, L/R - Mode, FIRE - Fly";
 
-					self.ShipControlSelectedMission = missionSelected;
+					self.selectedMission = missionSelected;
 				end
 				-----------------------------------------------------------------------
-				if self.ShipControlMode == self.ShipControlPanelModes.REPUTATION then
+				if self.mode == self.modes.REPUTATION then
 					local factions = {};
 
-					for i = 1, tonumber(self.GS["ActiveCPUs"]) do
+					for i = 1, tonumber(activity.GS["ActiveCPUs"]) do
 						local faction = {};
-						faction.Faction = CF.FactionNames[CF.GetPlayerFaction(self.GS, i)];
-						faction.Reputation = math.floor(tonumber(self.GS["Participant" .. i .. "Reputation"]));
+						faction.Faction = CF.FactionNames[CF.GetPlayerFaction(activity.GS, i)];
+						faction.Reputation = math.floor(tonumber(activity.GS["Participant" .. i .. "Reputation"]));
 						table.insert(factions, faction);
 					end
 
-					local pageIndex = linesPerPage * (self.ShipControlReputationPage - 1);
+					local pageIndex = linesPerPage * (self.reputationPage - 1);
 					local lineOffset = topOfPage;
 					local maxPage = math.max(1, math.ceil(#factions / linesPerPage));
 
 					if up then
-						self.ShipControlReputationPage = self.ShipControlReputationPage - 1;
-						if self.ShipControlReputationPage < 1 then
-							self.ShipControlReputationPage = maxPage;
+						self.reputationPage = self.reputationPage - 1;
+						if self.reputationPage < 1 then
+							self.reputationPage = maxPage;
 						end
 					end
 
 					if down then
-						self.ShipControlReputationPage = self.ShipControlReputationPage + 1;
-						if self.ShipControlReputationPage > maxPage then
-							self.ShipControlReputationPage = 1;
+						self.reputationPage = self.reputationPage + 1;
+						if self.reputationPage > maxPage then
+							self.reputationPage = 1;
 						end
 					end
 
 					for i = 1, math.min(linesPerPage, #factions - pageIndex) do
-						faction = factions[pageIndex + i];
+						local faction = factions[pageIndex + i];
 
 						local text
 						text = faction.Faction;
@@ -761,22 +770,22 @@ function VoidWanderers:ProcessShipControlPanelUI()
 					end
 
 					highBarLeftText = "INTELLIGENCE REPORT";
-					highBarRightText = maxPage > 1 and (self.ShipControlReputationPage .. "/" .. maxPage) or "";
+					highBarRightText = maxPage > 1 and (self.reputationPage .. "/" .. maxPage) or "";
 					lowBarCenterText = "U/D - Next/Prev Page, L/R - Mode";
 				end
 				-----------------------------------------------------------------------
-				if self.ShipControlMode == self.ShipControlPanelModes.BRAIN then
-					if self.GS["Brain" .. player .. "Detached"] == "True" then
-						if tonumber(self.GS["Time"]) % 2 == 0 then
+				if self.mode == self.modes.BRAIN then
+					if activity.GS["Brain" .. player .. "Detached"] == "True" then
+						if tonumber(activity.GS["Time"]) % 2 == 0 then
 							local text;
 							text = "PLAYER " .. player + 1 .. " BRAIN DETACHED, ROBOT IN USE!"
-							.. "\n" .. self.GS["Brain" .. player .. "SkillPoints"] .. " POINTS AVAILABLE";
+							.. "\n" .. activity.GS["Brain" .. player .. "SkillPoints"] .. " POINTS AVAILABLE";
 							CF.DrawString(text, pos + Vector(0, 0), 270, 40, nil, nil, 1, 1);
 						end
 						lowBarCenterText = "L/R - Mode";
 					else
 						local skills = {};
-						local selectedSkill = self.ShipControlSelectedSkillUpgrade;
+						local selectedSkill = self.selectedSkillUpgrade;
 
 						do
 							local skill;
@@ -785,65 +794,65 @@ function VoidWanderers:ProcessShipControlPanelUI()
 							skill.Name = "Toughness";
 							skill.Variable = "Brain" .. player .. "Toughness";
 							skill.Description = "How much punishment your brain robot can take.";
-							skill.Price = (tonumber(self.GS[skill.Variable]) + 1) * 2;
+							skill.Price = (tonumber(activity.GS[skill.Variable]) + 1) * 2;
 							table.insert(skills, skill);
 
 							skill = {};
 							skill.Name = "Force field";
 							skill.Variable = "Brain" .. player .. "Field";
 							skill.Description = "Regeneration speed of force field.";
-							skill.Price = tonumber(self.GS[skill.Variable]) + 1;
+							skill.Price = tonumber(activity.GS[skill.Variable]) + 1;
 							table.insert(skills, skill);
 
 							skill = {};
 							skill.Name = "Telekinesis";
 							skill.Variable = "Brain" .. player .. "Telekinesis";
 							skill.Description = "Telekinesis abilities and their power.";
-							skill.Price = tonumber(self.GS[skill.Variable]) + 1;
+							skill.Price = tonumber(activity.GS[skill.Variable]) + 1;
 							table.insert(skills, skill);
 
 							skill = {};
 							skill.Name = "Scanning";
 							skill.Variable = "Brain" .. player .. "Scanner";
 							skill.Description = "Built-in scanner range.";
-							skill.Price = tonumber(self.GS[skill.Variable]) + 1;
+							skill.Price = tonumber(activity.GS[skill.Variable]) + 1;
 							table.insert(skills, skill);
 
 							skill = {};
 							skill.Name = "Healing";
 							skill.Variable = "Brain" .. player .. "Heal";
 							skill.Description = "The strength of automatic healing of nearby allies.";
-							skill.Price = tonumber(self.GS[skill.Variable]) + 1;
+							skill.Price = tonumber(activity.GS[skill.Variable]) + 1;
 							table.insert(skills, skill);
 
 							skill = {};
 							skill.Name = "Self-Healing";
 							skill.Variable = "Brain" .. player .. "SelfHeal";
 							skill.Description = "How many times brain-robot can fully heal itself.";
-							skill.Price = tonumber(self.GS[skill.Variable]) + 1;
+							skill.Price = tonumber(activity.GS[skill.Variable]) + 1;
 							table.insert(skills, skill);
 
 							skill = {};
 							skill.Name = "Engineering";
 							skill.Variable = "Brain" .. player .. "Fix";
 							skill.Description = "How many times brain-robot can fix a weapon. Every level adds 3 charges.";
-							skill.Price = tonumber(self.GS[skill.Variable]) + 1;
+							skill.Price = tonumber(activity.GS[skill.Variable]) + 1;
 							table.insert(skills, skill);
 
 							skill = {};
 							skill.Name = "Quantum Splitter";
 							skill.Variable = "Brain" .. player .. "Splitter";
 							skill.Description = "Effectiveness of built-in quantum splitter matter processing.";
-							skill.Price = tonumber(self.GS[skill.Variable]) + 1;
+							skill.Price = tonumber(activity.GS[skill.Variable]) + 1;
 							table.insert(skills, skill);
 						end
 
-						if tonumber(self.GS["Brain" .. player .. "Splitter"]) > 0 then
-							skill = {};
+						if tonumber(activity.GS["Brain" .. player .. "Splitter"]) > 0 then
+							local skill = {};
 							skill.Name = "Quantum Storage";
 							skill.Variable = "Brain" .. player .. "QuantumCapacity";
 							skill.Description = "Capacity of built-in quantum storage.";
-							skill.Price = tonumber(self.GS[skill.Variable]) + 1;
+							skill.Price = tonumber(activity.GS[skill.Variable]) + 1;
 							table.insert(skills, skill);
 						end
 
@@ -863,24 +872,24 @@ function VoidWanderers:ProcessShipControlPanelUI()
 							end
 						end
 
-						local current = tonumber(self.GS[skills[selectedSkill].Variable]);
+						local current = tonumber(activity.GS[skills[selectedSkill].Variable]);
 						local maximum = 5;
 						local price = skills[selectedSkill].Price;
-						local sklpts = tonumber(self.GS["Brain" .. player .. "SkillPoints"]);
+						local sklpts = tonumber(activity.GS["Brain" .. player .. "SkillPoints"]);
 
-						if self.firePressState[player] == self.pressStates.FRESH then
+						if activity.firePressState[player] == activity.pressStates.FRESH then
 							if current < maximum and price <= sklpts then
-								self.GS[skills[selectedSkill].Variable] = current + 1;
-								self.GS["Brain" .. player .. "SkillPoints"] = sklpts - price;
+								activity.GS[skills[selectedSkill].Variable] = current + 1;
+								activity.GS["Brain" .. player .. "SkillPoints"] = sklpts - price;
 							end
 						end
 
-						lineOffset = topOfPage;
-						CF.DrawString("LEVEL: " .. self.GS["Brain" .. player .. "Level"], pos + Vector(-138, lineOffset), 270, 11);
-						CF.DrawString(self.GS["Brain" .. player .. "Exp"] .. " / 250 EXP", pos + Vector(-3, lineOffset), 270, 11, nil, nil, 2);
+						local lineOffset = topOfPage;
+						CF.DrawString("LEVEL: " .. activity.GS["Brain" .. player .. "Level"], pos + Vector(-138, lineOffset), 270, 11);
+						CF.DrawString(activity.GS["Brain" .. player .. "Exp"] .. " / 250 EXP", pos + Vector(-3, lineOffset), 270, 11, nil, nil, 2);
 						lineOffset = lineOffset + 16;
 
-						if price <= sklpts or tonumber(self.GS["Time"]) % 2 == 0 then
+						if price <= sklpts or tonumber(activity.GS["Time"]) % 2 == 0 then
 							CF.DrawString("POINTS: " .. sklpts, pos + Vector(-70, lineOffset), 270, 11, nil, nil, 1);
 						end
 						lineOffset = lineOffset + 17;
@@ -894,7 +903,7 @@ function VoidWanderers:ProcessShipControlPanelUI()
 							lineOffset = lineOffset + 11;
 						end
 						
-						lineOffset = topOfPage;
+						local lineOffset = topOfPage;
 						CF.DrawString("Current level: ", pos + Vector(3, lineOffset), 270, 11);
 						CF.DrawString(current .. " / " .. maximum, pos + Vector(138, lineOffset), 270, 11, nil, nil, 2);
 						lineOffset = lineOffset + 16;
@@ -911,7 +920,7 @@ function VoidWanderers:ProcessShipControlPanelUI()
 						CF.DrawString(text, pos + Vector(70, lineOffset), 115, 110, nil, nil, 1);
 						lineOffset = lineOffset + 11;
 
-						self.ShipControlSelectedSkillUpgrade = selectedSkill;
+						self.selectedSkillUpgrade = selectedSkill;
 
 						lowBarCenterText = "U/D - Select, L/R - Mode, FIRE - Upgrade";
 					end
@@ -920,10 +929,10 @@ function VoidWanderers:ProcessShipControlPanelUI()
 					highBarLeftText = "BRAIN SKILLS";
 				end
 				-----------------------------------------------------------------------
-				if self.ShipControlMode == self.ShipControlPanelModes.UPGRADE then
+				if self.mode == self.modes.UPGRADE then
 					-- Create upgrades list
 					local upgrades = {};
-					local selectedUpgrade = self.ShipControlSelectedUpgrade;
+					local selectedUpgrade = self.selectedUpgrade;
 
 					do
 						local upgrade;
@@ -931,7 +940,7 @@ function VoidWanderers:ProcessShipControlPanelUI()
 						upgrade = {};
 						upgrade.Name = "Cryo-chambers";
 						upgrade.Variable = "PlayerVesselClonesCapacity";
-						upgrade.Max = CF.VesselMaxClonesCapacity[self.GS["PlayerVessel"]];
+						upgrade.Max = CF.VesselMaxClonesCapacity[activity.GS["PlayerVessel"]];
 						upgrade.Description = "How many bodies you can store.";
 						upgrade.Price = CF.ClonePrice;
 						upgrade.Bundle = 1;
@@ -940,7 +949,7 @@ function VoidWanderers:ProcessShipControlPanelUI()
 						upgrade = {};
 						upgrade.Name = "Storage";
 						upgrade.Variable = "PlayerVesselStorageCapacity";
-						upgrade.Max = CF.VesselMaxStorageCapacity[self.GS["PlayerVessel"]];
+						upgrade.Max = CF.VesselMaxStorageCapacity[activity.GS["PlayerVessel"]];
 						upgrade.Description = "How many items you can store.";
 						upgrade.Price = CF.StoragePrice;
 						upgrade.Bundle = 5;
@@ -949,7 +958,7 @@ function VoidWanderers:ProcessShipControlPanelUI()
 						upgrade = {};
 						upgrade.Name = "Life support";
 						upgrade.Variable = "PlayerVesselLifeSupport";
-						upgrade.Max = CF.VesselMaxLifeSupport[self.GS["PlayerVessel"]];
+						upgrade.Max = CF.VesselMaxLifeSupport[activity.GS["PlayerVessel"]];
 						upgrade.Description = "How many bodies can be active on ship simultaneously.";
 						upgrade.Price = CF.LifeSupportPrice;
 						upgrade.Bundle = 1;
@@ -958,7 +967,7 @@ function VoidWanderers:ProcessShipControlPanelUI()
 						upgrade = {};
 						upgrade.Name = "Communication";
 						upgrade.Variable = "PlayerVesselCommunication";
-						upgrade.Max = CF.VesselMaxCommunication[self.GS["PlayerVessel"]];
+						upgrade.Max = CF.VesselMaxCommunication[activity.GS["PlayerVessel"]];
 						upgrade.Description = "How many bodies you can control on planet surface.";
 						upgrade.Price = CF.CommunicationPrice;
 						upgrade.Bundle = 1;
@@ -967,7 +976,7 @@ function VoidWanderers:ProcessShipControlPanelUI()
 						upgrade = {};
 						upgrade.Name = "Engine";
 						upgrade.Variable = "PlayerVesselSpeed";
-						upgrade.Max = CF.VesselMaxSpeed[self.GS["PlayerVessel"]];
+						upgrade.Max = CF.VesselMaxSpeed[activity.GS["PlayerVessel"]];
 						upgrade.Description = "Speed of the vessel. Faster ships are harder to intercept.";
 						upgrade.Price = CF.EnginePrice;
 						upgrade.Bundle = 1;
@@ -976,7 +985,7 @@ function VoidWanderers:ProcessShipControlPanelUI()
 						upgrade = {};
 						upgrade.Name = "Turret systems";
 						upgrade.Variable = "PlayerVesselTurrets";
-						upgrade.Max = CF.VesselMaxTurrets[self.GS["PlayerVessel"]];
+						upgrade.Max = CF.VesselMaxTurrets[activity.GS["PlayerVessel"]];
 						upgrade.Description = "How many turrets can be deployed inside the ship.";
 						upgrade.Price = CF.TurretPrice;
 						upgrade.Bundle = 1;
@@ -985,7 +994,7 @@ function VoidWanderers:ProcessShipControlPanelUI()
 						upgrade = {};
 						upgrade.Name = "Turret storage";
 						upgrade.Variable = "PlayerVesselTurretStorage";
-						upgrade.Max = CF.VesselMaxTurretStorage[self.GS["PlayerVessel"]];
+						upgrade.Max = CF.VesselMaxTurretStorage[activity.GS["PlayerVessel"]];
 						upgrade.Description = "How many turrets can be stored in the ship.";
 						upgrade.Price = CF.TurretStoragePrice;
 						upgrade.Bundle = 1;
@@ -994,7 +1003,7 @@ function VoidWanderers:ProcessShipControlPanelUI()
 						upgrade = {};
 						upgrade.Name = "Bomb bays";
 						upgrade.Variable = "PlayerVesselBombBays";
-						upgrade.Max = CF.VesselMaxBombBays[self.GS["PlayerVessel"]];
+						upgrade.Max = CF.VesselMaxBombBays[activity.GS["PlayerVessel"]];
 						upgrade.Description = "How many bombs can be launched simultaneously.";
 						upgrade.Price = CF.BombBayPrice;
 						upgrade.Bundle = 1;
@@ -1003,7 +1012,7 @@ function VoidWanderers:ProcessShipControlPanelUI()
 						upgrade = {};
 						upgrade.Name = "Bomb storage";
 						upgrade.Variable = "PlayerVesselBombStorage";
-						upgrade.Max = CF.VesselMaxBombStorage[self.GS["PlayerVessel"]];
+						upgrade.Max = CF.VesselMaxBombStorage[activity.GS["PlayerVessel"]];
 						upgrade.Description = "How many bombs can be stored in the ship.";
 						upgrade.Price = CF.BombStoragePrice;
 						upgrade.Bundle = 1;
@@ -1024,34 +1033,34 @@ function VoidWanderers:ProcessShipControlPanelUI()
 						end
 					end
 
-					local current = tonumber(self.GS[upgrades[selectedUpgrade].Variable]);
+					local current = tonumber(activity.GS[upgrades[selectedUpgrade].Variable]);
 					local maximum = upgrades[selectedUpgrade].Max;
 					local bundle = upgrades[selectedUpgrade].Bundle;
 					local amount = math.min(maximum - current, bundle);
 					local price = upgrades[selectedUpgrade].Price * amount;
 
-					if self.firePressState[player] == self.pressStates.FRESH then
-						if current < maximum and price <= CF.GetPlayerGold(self.GS, 0) then
-							self.GS[upgrades[selectedUpgrade].Variable] = current + amount;
-							CF.ChangePlayerGold(self.GS, -price);
+					if activity.firePressState[player] == activity.pressStates.FRESH then
+						if current < maximum and price <= CF.GetPlayerGold(activity.GS, 0) then
+							activity.GS[upgrades[selectedUpgrade].Variable] = current + amount;
+							CF.ChangePlayerGold(activity.GS, -price);
 
 							-- Re-init turrets panels to add new turrets to ship
 							if selectedUpgrade == 6 then
-								self:InitTurretsControlPanelUI();
+								activity.panels.turrets:Create();
 							end
 						end
 					end
 
-					lineOffset = topOfPage;
+					local lineOffset = topOfPage;
 					CF.DrawString("SELECT UPGRADE: ", pos + Vector(-138, lineOffset), 270, 11);
 					lineOffset = lineOffset + 16;
 
-					if price > CF.GetPlayerGold(self.GS, 0) then
-						if tonumber(self.GS["Time"]) % 2 == 0 then
-							CF.DrawString("FUNDS: " .. CF.GetPlayerGold(self.GS, 0) .. " oz", pos + Vector(-70, lineOffset), 135, 11, nil, nil, 1)
+					if price > CF.GetPlayerGold(activity.GS, 0) then
+						if tonumber(activity.GS["Time"]) % 2 == 0 then
+							CF.DrawString("FUNDS: " .. CF.GetPlayerGold(activity.GS, 0) .. " oz", pos + Vector(-70, lineOffset), 135, 11, nil, nil, 1)
 						end
 					else
-						CF.DrawString("FUNDS: " .. CF.GetPlayerGold(self.GS, 0) .. " oz", pos + Vector(-70, lineOffset), 135, 11, nil, nil, 1)
+						CF.DrawString("FUNDS: " .. CF.GetPlayerGold(activity.GS, 0) .. " oz", pos + Vector(-70, lineOffset), 135, 11, nil, nil, 1)
 					end
 					lineOffset = lineOffset + 17;
 
@@ -1064,7 +1073,7 @@ function VoidWanderers:ProcessShipControlPanelUI()
 						lineOffset = lineOffset + 11;
 					end
 
-					lineOffset = topOfPage;
+					local lineOffset = topOfPage;
 					CF.DrawString("Current: ", pos + Vector(3, lineOffset), 135, 11);
 					CF.DrawString(current .. " / " .. maximum, pos + Vector(138, lineOffset), 135, 11, nil, nil, 2);
 					lineOffset = lineOffset + 16;
@@ -1081,16 +1090,16 @@ function VoidWanderers:ProcessShipControlPanelUI()
 					CF.DrawString(text, pos + Vector(70, lineOffset), 115, 88, nil, nil, 1);
 					lineOffset = lineOffset + 11;
 
-					self.ShipControlSelectedUpgrade = selectedUpgrade;
+					self.selectedUpgrade = selectedUpgrade;
 
 					highBarLeftText = "UPGRADE SHIP";
-					highBarRightText = CF.VesselName[self.GS["PlayerVessel"]];
+					highBarRightText = CF.VesselName[activity.GS["PlayerVessel"]];
 					lowBarCenterText = "U/D - Select, L/R - Mode, FIRE - Upgrade";
 				end
 				-----------------------------------------------------------------------
-				if self.ShipControlMode == self.ShipControlPanelModes.SHIPYARD then
+				if self.mode == self.modes.SHIPYARD then
 					local vessels = {};
-					local vesselSelected = self.ShipControlSelectedShip;
+					local vesselSelected = self.selectedShip;
 					for i = 1, #CF.Vessel do
 						table.insert(vessels, CF.Vessel[i]);
 					end
@@ -1111,7 +1120,7 @@ function VoidWanderers:ProcessShipControlPanelUI()
 
 					local id = vessels[vesselSelected];
 					local price = CF.VesselPrice[id];
-					local tradeInDeduction = CF.VesselPrice[self.GS["PlayerVessel"]] * CF.ShipSellCoeff;
+					local tradeInDeduction = CF.VesselPrice[activity.GS["PlayerVessel"]] * CF.ShipSellCoeff;
 					local installFee = 0;
 					local specLines = {};
 
@@ -1137,7 +1146,7 @@ function VoidWanderers:ProcessShipControlPanelUI()
 
 					for i = 1, #upgradePostfixes do
 						local packageUnits = CF[referencePrefix .. upgradePostfixes[i]][id];
-						local currentUnits = tonumber(self.GS[playerPrefix .. upgradePostfixes[i]]);
+						local currentUnits = tonumber(activity.GS[playerPrefix .. upgradePostfixes[i]]);
 						local maximumUnits = CF[maximumPrefix .. upgradePostfixes[i]][id];
 						local actualUnits = packageUnits + currentUnits;
 						local extraUnits = 0;
@@ -1159,55 +1168,57 @@ function VoidWanderers:ProcessShipControlPanelUI()
 						table.insert(specLines, actualUnits .. " / " .. maximumUnits);
 					end
 
-					total = price + installFee - tradeInDeduction;
+					local total = price + installFee - tradeInDeduction;
 
-					if self.firePressState[player] == self.pressStates.FRESH then
+					if activity.firePressState[player] == activity.pressStates.FRESH then
 						local ok = true
 
-						if CF.CountUsedClonesInArray(self.Clones) > actcryo then
-							self.ShipControlMessageTime = tonumber(self.GS["Time"])
-							self.ShipControlMessageText = "Not enough storage to transfer clones"
+						if CF.CountUsedClonesInArray(activity.Clones) > actcryo then
+							self.messageTime = tonumber(activity.GS["Time"])
+							self.messageText = "Not enough storage to transfer clones"
 							ok = false
 						end
 
-						if CF.CountUsedStorageInArray(self.StorageItems) > actstor then
-							self.ShipControlMessageTime = tonumber(self.GS["Time"])
-							self.ShipControlMessageText = "Not enough storage to transfer items"
+						if CF.CountUsedStorageInArray(activity.StorageItems) > actstor then
+							self.messageTime = tonumber(activity.GS["Time"])
+							self.messageText = "Not enough storage to transfer items"
 							ok = false
 						end
 
-						if CF.GetPlayerGold(self.GS, 0) < total then
-							self.ShipControlMessageTime = tonumber(self.GS["Time"])
-							self.ShipControlMessageText = "Not enough gold"
+						if CF.GetPlayerGold(activity.GS, 0) < total then
+							self.messageTime = tonumber(activity.GS["Time"])
+							self.messageText = "Not enough gold"
 							ok = false
 						end
 
 						if ok then
 							-- Pay
-							CF.ChangePlayerGold(self.GS, -total)
+							CF.ChangePlayerGold(activity.GS, -total)
 
 							-- Clear turrets pos
-							local count = tonumber(self.GS["PlayerVesselTurrets"])
+							local count = tonumber(activity.GS["PlayerVesselTurrets"])
 							for i = 1, count do
-								self.GS["Actors - Turret" .. i .. "X"] = nil
-								self.GS["Actors - Turret" .. i .. "Y"] = nil
+								activity.GS["Actors - Turret" .. i .. "X"] = nil
+								activity.GS["Actors - Turret" .. i .. "Y"] = nil
 							end
 
 							-- Assign new ship
-							self.GS["PlayerVessel"] = id;
+							activity.GS["PlayerVessel"] = id;
 
-							self.GS["PlayerVesselStorageCapacity"] = actstor;
-							self.GS["PlayerVesselClonesCapacity"] = actcryo;
-							self.GS["PlayerVesselLifeSupport"] = actlife;
-							self.GS["PlayerVesselCommunication"] = actcomm;
-							self.GS["PlayerVesselSpeed"] = actengn;
-							self.GS["PlayerVesselTurrets"] = actturr;
-							self.GS["PlayerVesselTurretStorage"] = actturs;
-							self.GS["PlayerVesselBombBays"] = actbmbb;
-							self.GS["PlayerVesselBombStorage"] = actbmbs;
+							activity.GS["PlayerVesselStorageCapacity"] = actstor;
+							activity.GS["PlayerVesselClonesCapacity"] = actcryo;
+							activity.GS["PlayerVesselLifeSupport"] = actlife;
+							activity.GS["PlayerVesselCommunication"] = actcomm;
+							activity.GS["PlayerVesselSpeed"] = actengn;
+							activity.GS["PlayerVesselTurrets"] = actturr;
+							activity.GS["PlayerVesselTurretStorage"] = actturs;
+							activity.GS["PlayerVesselBombBays"] = actbmbb;
+							activity.GS["PlayerVesselBombStorage"] = actbmbs;
 							
-							self.GS["Scene"] = CF.VesselScene[self.GS["PlayerVessel"]];
-							self:DestroyConsoles();
+							activity.GS["Scene"] = CF.VesselScene[activity.GS["PlayerVessel"]];
+							for _, panel in pairs(activity.panels) do
+								panel:Destroy();
+							end
 							local actors = {};
 
 							for actor in MovableMan.Actors do
@@ -1216,13 +1227,13 @@ function VoidWanderers:ProcessShipControlPanelUI()
 								end
 							end
 
-							self.sceneToLaunch = self.GS["Scene"];
-							self.modeToLaunch = "Tactics";
-							self.onboardToSerialize = actors;
+							activity.sceneToLaunch = activity.GS["Scene"];
+							activity.modeToLaunch = "Tactics";
+							activity.onboardToSerialize = actors;
 						end
 					end
 
-					lineOffset = topOfPage;
+					local lineOffset = topOfPage;
 					CF.DrawString("SELECT SHIP:", pos + Vector(-138, lineOffset), 135, 11);
 					lineOffset = lineOffset + 11;
 
@@ -1237,7 +1248,7 @@ function VoidWanderers:ProcessShipControlPanelUI()
 						lineOffset = lineOffset + 11;
 					end
 					
-					lineOffset = -topOfPage;
+					local lineOffset = -topOfPage;
 					CF.DrawString("BASE PRICE: ", pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0, 2)
 					CF.DrawString(tostring(price) .. " oz", pos + Vector(-3, lineOffset), 135, 11, nil, nil, 2, 2)
 					lineOffset = lineOffset - 11;
@@ -1247,10 +1258,10 @@ function VoidWanderers:ProcessShipControlPanelUI()
 					lineOffset = lineOffset - 11;
 
 					CF.DrawString("FUNDS: ", pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0, 2)
-					CF.DrawString(CF.GetPlayerGold(self.GS, 0) .. " oz", pos + Vector(-3, lineOffset), 135, 11, nil, nil, 2, 2)
+					CF.DrawString(CF.GetPlayerGold(activity.GS, 0) .. " oz", pos + Vector(-3, lineOffset), 135, 11, nil, nil, 2, 2)
 					lineOffset = lineOffset - 11;
 					
-					lineOffset = topOfPage;
+					local lineOffset = topOfPage;
 					CF.DrawString("SPECIFICATIONS:", pos + Vector(70, lineOffset), 135, 11, nil, nil, 1)
 					lineOffset = lineOffset + 17;
 					for i = 1, #specLines do
@@ -1259,47 +1270,47 @@ function VoidWanderers:ProcessShipControlPanelUI()
 						lineOffset = lineOffset + 11;
 					end
 
-					self.ShipControlSelectedShip = vesselSelected;
+					self.selectedShip = vesselSelected;
 					
 					highBarLeftText = "PURCHASE SHIP";
 					lowBarCenterText = "U/D - Select ship, L/R - Mode, FIRE - Buy ship";
 				end
 				-----------------------------------------------------------------------
 
-				if not self.encounter then
+				if not activity.encounter then
 					if cont:IsState(Controller.PRESS_LEFT) then
-						self.ShipControlMode = self.ShipControlMode - 1
-						self.ShipSelectedItem = 1
-						self.LastShipSelectedItem = 0
+						self.mode = self.mode - 1
+						self.selectedItem = 1
+						self.lastSelectedItem = 0
 
-						if self.ShipControlMode == -1 then
-							self.ShipControlMode = self.ShipControlPanelModes.REPORT
+						if self.mode == -1 then
+							self.mode = self.modes.REPORT
 						end
 					end
 
 					if cont:IsState(Controller.PRESS_RIGHT) then
-						self.ShipControlMode = self.ShipControlMode + 1
-						self.ShipSelectedItem = 1
-						self.LastShipSelectedItem = 0
+						self.mode = self.mode + 1
+						self.selectedItem = 1
+						self.lastSelectedItem = 0
 
-						if CF.IsLocationHasAttribute(self.GS["Location"], CF.LocationAttributeTypes.SHIPYARD) then
-							if self.ShipControlMode == 8 then
-								self.ShipControlMode = self.ShipControlPanelModes.SHIPYARD
+						if CF.IsLocationHasAttribute(activity.GS["Location"], CF.LocationAttributeTypes.SHIPYARD) then
+							if self.mode == 8 then
+								self.mode = self.modes.SHIPYARD
 							end
 						else
-							if self.ShipControlMode == 6 then
-								self.ShipControlMode = self.ShipControlPanelModes.BRAIN
+							if self.mode == 6 then
+								self.mode = self.modes.BRAIN
 							end
 						end
 					end
 				else
-					self.ShipControlMode = self.ShipControlPanelModes.REPORT
+					self.mode = self.modes.REPORT
 				end
 
-				if self.ShipControlMessageText then
-					if tonumber(self.GS["Time"]) <= self.ShipControlMessageTime + self.ShipControlMessagePeriod then
+				if self.messageText then
+					if tonumber(activity.GS["Time"]) <= self.messageTime + self.messagePeriod then
 						lowBarPalette = CF.MenuDeniedIdle;
-						lowBarCenterText = self.ShipControlMessageText;
+						lowBarCenterText = self.messageText;
 					end
 				end
 
@@ -1316,18 +1327,18 @@ function VoidWanderers:ProcessShipControlPanelUI()
 	end
 
 	if resetLists then
-		self.ShipControlSelectedLocation = 1;
-		self.ShipControlSelectedPlanet = 1;
-		self.ShipControlSelectedMission = 1;
-		self.ShipControlReputationPage = 1;
-		self.ShipControlSelectedSkillUpgrade = 1;
-		self.ShipControlSelectedUpgrade = 1;
-		self.ShipControlSelectedShip = 1;
+		self.selectedLocation = 1;
+		self.selectedPlanet = 1;
+		self.selectedMission = 1;
+		self.reputationPage = 1;
+		self.selectedSkillUpgrade = 1;
+		self.selectedUpgrade = 1;
+		self.selectedShip = 1;
 	end
 	
-	if showIdle and MovableMan:ValidMO(self.ShipControlPanelActor) and self.ShipControlPanelActor.Team == Activity.TEAM_1 then
+	if showIdle and panelActor and panelActor.Team == Activity.TEAM_1 then
 		local player = Activity.PLAYER_NONE;
-		local pos = self.ShipControlPanelActor.Pos;
+		local pos = panelActor.Pos;
 		local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship.png";
 		local rotation = 0;
 		local hflip = false;
@@ -1335,28 +1346,14 @@ function VoidWanderers:ProcessShipControlPanelUI()
 		PrimitiveMan.DrawPrimitives(PrimitiveMan, DrawBlendMode.NoBlend, 080, 080, 080, 080, { BitmapPrimitive(player, pos, path, rotation, hflip, vflip) });
 	end
 
-	if MovableMan:IsActor(self.ShipControlPanelActor) then
-		self.ShipControlPanelActor.Health = 100;
+	if panelActor then
+		panelActor.Health = 100;
 	end
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:DestroyConsoles()
-	self:DestroyShipControlPanelUI()
-	self:DestroyStorageControlPanelUI()
-	self:DestroyClonesControlPanelUI()
-	self:DestroyBeamControlPanelUI()
-
-	self:DestroyItemShopControlPanelUI()
-	self:DestroyCloneShopControlPanelUI()
-
-	self:DestroyTurretsControlPanelUI()
-end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
-function VoidWanderers:DrawDottedLine(x1, y1, x2, y2, player, interval)
+function ShipPanel:DrawDottedLine(x1, y1, x2, y2, player, interval)
 	local i = CF.Dist(Vector(x1, y1), Vector(x2, y2))
 
 	local ax = (x2 - x1) / i * interval
@@ -1378,7 +1375,7 @@ end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:DrawWanderingDottedLine(x1, y1, x2, y2, player, interval, w, p, scale)
+function ShipPanel:DrawWanderingDottedLine(x1, y1, x2, y2, player, interval, w, p, scale)
 	local i = CF.Dist(Vector(x1, y1), Vector(x2, y2))
 	local t = 0
 
@@ -1400,3 +1397,7 @@ function VoidWanderers:DrawWanderingDottedLine(x1, y1, x2, y2, player, interval,
 		)), i)
 	end
 end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+return ShipPanel;

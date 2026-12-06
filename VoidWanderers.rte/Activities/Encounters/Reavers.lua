@@ -192,7 +192,7 @@ function encounter:update(activity)
 				activity.vesselData["flightAimless"] = false
 				activity.vesselData["dialog"] = nil
 				activity.vesselData["beamEnabled"] = true;
-				activity:RemoveDeployedTurrets()
+				activity.panels.turrets:RemoveDeployedTurrets()
 			end
 		end
 	end
@@ -243,7 +243,7 @@ function encounter:update(activity)
 					activity.vesselData["flightAimless"] = false
 					activity.vesselData["dialog"] = nil
 					activity.vesselData["beamEnabled"] = true;
-					activity:RemoveDeployedTurrets()
+					activity.panels.turrets:RemoveDeployedTurrets()
 				end
 			end
 
@@ -253,12 +253,12 @@ function encounter:update(activity)
 				self.NextAttackTime = tonumber(activity.GS["Time"])
 
 				--Deploy turrets
-				activity:DeployTurrets()
+				activity.panels.turrets:DeployTurrets()
 
 				-- Disable consoles
-				activity:DestroyStorageControlPanelUI()
-				activity:DestroyBeamControlPanelUI()
-				activity:DestroyTurretsControlPanelUI()
+				activity.panels.storage:Destroy()
+				activity.panels.beam:Destroy()
+				activity.panels.turrets:Destroy()
 			end
 		end
 	end
@@ -475,13 +475,13 @@ function encounter:update(activity)
 			activity.vesselData["flightAimless"] = false
 			activity.vesselData["dialog"] = nil
 			activity.vesselData["beamEnabled"] = true;
-			activity:RemoveDeployedTurrets()
+			activity.panels.turrets:RemoveDeployedTurrets()
 			CF.SaveMissionReport(activity.GS, activity.reportData)
 			-- Rebuild destroyed consoles
-			activity:InitStorageControlPanelUI()
-			--activity:InitClonesControlPanelUI()
-			activity:InitBeamControlPanelUI()
-			activity:InitTurretsControlPanelUI()
+			activity.panels.storage:Create()
+			--activity.panels.clones:Create()
+			activity.panels.beam:Create()
+			activity.panels.turrets:Create()
 		else
 			for actor in MovableMan.Actors do
 				local boundsDist = self.gateDistance - actor.IndividualRadius

@@ -27,11 +27,14 @@ function VesselHandler:GiveFocusToBridge()
 		end
 	end
 
-	if playerCandidate ~= Activity.PLAYER_NONE and bridgeEmpty and MovableMan:IsActor(activity.ShipControlPanelActor) then
-		activity:SwitchToActor(activity.ShipControlPanelActor, playerCandidate, CF.PlayerTeam);
+	local shipPanel = activity.panels.ship;
+	local shipPanelActor = shipPanel.actor and shipPanel.actor:actor();
+
+	if playerCandidate ~= Activity.PLAYER_NONE and bridgeEmpty and shipPanelActor then
+		activity:SwitchToActor(shipPanelActor, playerCandidate, CF.PlayerTeam);
 	end
 
-	activity.ShipControlMode = activity.ShipControlPanelModes.REPORT;
+	shipPanel.mode = shipPanel.modes.REPORT;
 end
 -----------------------------------------------------------------------
 --

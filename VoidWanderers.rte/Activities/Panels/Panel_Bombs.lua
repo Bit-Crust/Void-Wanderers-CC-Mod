@@ -1,43 +1,64 @@
+local BombsPanel = {};
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:InitBombsControlPanelUI()
-	self.BombsControlPanelActor = CreateActor("Bomb Control Panel")
-	if self.BombsControlPanelActor ~= nil then
-		self.BombsControlPanelActor.Pos = Vector(0, 0)
-		self.BombsControlPanelActor.Team = CF.PlayerTeam
-		MovableMan:AddActor(self.BombsControlPanelActor)
+function BombsPanel:Initialize(activity)
+	self.activity = activity;
+	self.inBombMode = false;
+	self.lastKnownPosition = nil;
+	self.target = nil;
+	self.startTime = nil;
+	self.loadTime = nil;
+	self.range = nil;
+	self.payload = {};
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function BombsPanel:Create()
+	local panelActor = CreateActor("Bomb Control Panel")
+	if panelActor ~= nil then
+		panelActor.Pos = Vector(0, 0)
+		panelActor.Team = CF.PlayerTeam
+		MovableMan:AddActor(panelActor)
+		self.actor = MOHandle(panelActor)
 	end
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:DestroyBombsControlPanelUI()
-	if self.BombsControlPanelActor ~= nil and MovableMan:IsActor(self.BombsControlPanelActor) then
-		self.BombsControlPanelActor.ToDelete = true
-		self.BombsControlPanelActor = nil
+function BombsPanel:Destroy()
+	local panelActor = self.actor and self.actor:actor()
+
+	if panelActor then
+		panelActor.ToDelete = true
 	end
+
+	self.actor = nil
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:ProcessBombsControlPanelUI()
-	if MovableMan:IsActor(self.BombsControlPanelActor) then
+function BombsPanel:Update()
+	local activity = self.activity;
+	local panelActor = self.actor and self.actor:actor();
+
+	if panelActor then
 		local isactive = false
 
 		for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-			local act = self:GetControlledActor(player)
+			local act = activity:GetControlledActor(player)
 
 			if act and MovableMan:IsActor(act) and act.PresetName == "Bomb Control Panel" then
-				self.BombsControlPanelInBombMode = true
+				self.inBombMode = true
 				isactive = true
-				local pos = self.BombsControlPanelActor.Pos
+				local pos = panelActor.Pos
 				local cont = act:GetController()
 
 				local left = false
 				local right = false
 
-				if self.BombingTarget == nil then
+				if self.target == nil then
 					if cont:IsState(Controller.PRESS_LEFT) then
 						left = true
 					end
@@ -46,8 +67,8 @@ function VoidWanderers:ProcessBombsControlPanelUI()
 						right = true
 					end
 
-					if self.HoldTimer[player + 1]:IsPastSimMS(CF.KeyRepeatDelay) then
-						self.HoldTimer[player + 1]:Reset()
+					if activity.HoldTimer[player + 1]:IsPastSimMS(CF.KeyRepeatDelay) then
+						activity.HoldTimer[player + 1]:Reset()
 
 						if cont:IsState(Controller.HOLD_LEFT) then
 							left = true
@@ -83,7 +104,7 @@ function VoidWanderers:ProcessBombsControlPanelUI()
 					bombpos.Y = SceneMan.Scene.Height
 				end
 
-				self.BombsControlPanelActor.Pos = bombpos
+				panelActor.Pos = bombpos
 
 				local range
 
@@ -95,61 +116,61 @@ function VoidWanderers:ProcessBombsControlPanelUI()
 
 				local s = "SELECT TARGET"
 
-				if self.BombingTarget ~= nil then
+				if self.target ~= nil then
 					s = ""
-					if tonumber(self.GS["Time"]) <= self.BombingStart + self.BombingLoadTime then
+					if tonumber(activity.GS["Time"]) <= self.startTime + self.loadTime then
 						s = "LOADING BOMBS\nT-"
-							.. tostring(self.BombingStart + self.BombingLoadTime + CF.BombFlightInterval - tonumber(self.GS["Time"]))
-					elseif tonumber(self.GS["Time"]) <= self.BombingStart + self.BombingLoadTime + CF.BombFlightInterval then
+							.. tostring(self.startTime + self.loadTime + CF.BombFlightInterval - tonumber(activity.GS["Time"]))
+					elseif tonumber(activity.GS["Time"]) <= self.startTime + self.loadTime + CF.BombFlightInterval then
 						s = "BOMBS RELEASED\nT-"
-							.. tostring(self.BombingStart + self.BombingLoadTime + CF.BombFlightInterval - tonumber(self.GS["Time"]))
+							.. tostring(self.startTime + self.loadTime + CF.BombFlightInterval - tonumber(activity.GS["Time"]))
 					end
 				else
-					self.LastKnownBombingPosition = bombpos
+					self.lastKnownPosition = bombpos
 				end
-				self:AddObjectivePoint(s, bombpos, CF.PlayerTeam, GameActivity.ARROWDOWN)
+				activity:AddObjectivePoint(s, bombpos, CF.PlayerTeam, GameActivity.ARROWDOWN)
 
 				local x = pos.X - range / 4
 				if x < 0 then
 					x = SceneMan.Scene.Width - math.abs(x)
 				end
 				local targetpos = SceneMan:MovePointToGround(Vector(x, 0), 20, 3)
-				self:AddObjectivePoint("", targetpos, CF.PlayerTeam, GameActivity.ARROWDOWN)
+				activity:AddObjectivePoint("", targetpos, CF.PlayerTeam, GameActivity.ARROWDOWN)
 
 				local x = pos.X - range / 2
 				if x < 0 then
 					x = SceneMan.Scene.Width - math.abs(x)
 				end
 				local targetpos = SceneMan:MovePointToGround(Vector(x, 0), 20, 3)
-				self:AddObjectivePoint("", targetpos, CF.PlayerTeam, GameActivity.ARROWDOWN)
+				activity:AddObjectivePoint("", targetpos, CF.PlayerTeam, GameActivity.ARROWDOWN)
 
 				local x = pos.X + range / 4
 				if x > SceneMan.Scene.Width then
 					x = x - SceneMan.Scene.Width
 				end
 				local targetpos = SceneMan:MovePointToGround(Vector(x, 0), 20, 3)
-				self:AddObjectivePoint("", targetpos, CF.PlayerTeam, GameActivity.ARROWDOWN)
+				activity:AddObjectivePoint("", targetpos, CF.PlayerTeam, GameActivity.ARROWDOWN)
 
 				local x = pos.X + range / 2
 				if x > SceneMan.Scene.Width then
 					x = x - SceneMan.Scene.Width
 				end
 				local targetpos = SceneMan:MovePointToGround(Vector(x, 0), 20, 3)
-				self:AddObjectivePoint("", targetpos, CF.PlayerTeam, GameActivity.ARROWDOWN)
+				activity:AddObjectivePoint("", targetpos, CF.PlayerTeam, GameActivity.ARROWDOWN)
 
-				if self.firePressState[player] == self.pressStates.FRESH then
-					if self.BombingTarget == nil then
-						self.BombingTarget = bombpos.X
-						self.BombingStart = tonumber(self.GS["Time"])
-						self.BombingLoadTime = math.ceil(
-							#self.BombPayload / tonumber(self.GS["PlayerVesselBombBays"])
+				if activity.firePressState[player] == activity.pressStates.FRESH then
+					if self.target == nil then
+						self.target = bombpos.X
+						self.startTime = tonumber(activity.GS["Time"])
+						self.loadTime = math.ceil(
+							#self.payload / tonumber(activity.GS["PlayerVesselBombBays"])
 						) * CF.BombLoadInterval
-						self.BombingRange = range
-						self.BombingLastBombShot = tonumber(self.GS["Time"])
-						self.BombingCount = 1
+						self.range = range
+						self.lastBombShot = tonumber(activity.GS["Time"])
+						self.count = 1
 
 						-- Commit bombs to storage
-						CF.SetBombsArray(self.GS, self.Bombs)
+						CF.SetBombsArray(activity.GS, activity.Bombs)
 					end
 				end
 			end
@@ -159,12 +180,72 @@ function VoidWanderers:ProcessBombsControlPanelUI()
 		if not isactive then
 			-- If we started to drop the bombs then LZ update routine will delete bombing actor once everything is finished
 			-- we need to allow player to watch the results of bombing
-			if self.BombingTarget == nil then
-				self:DestroyBombsControlPanelUI()
+			if self.target == nil then
+				self:Destroy()
 			end
 		end
 	end
+
+	if self.target ~= nil then
+		if tonumber(activity.GS["Time"]) > self.startTime + self.loadTime + CF.BombFlightInterval then
+			if tonumber(activity.GS["Time"]) > self.lastBombShot + CF.BombInterval then
+				self.lastBombShot = tonumber(activity.GS["Time"])
+				self.inBombMode = true
+
+				for returningUnits = 1, tonumber(activity.GS["PlayerVesselBombBays"]) do
+					local bombpos = Vector(
+						self.target - self.range / 2 + math.random(self.range),
+						-40
+					)
+
+					local bomb = CF.MakeItem(
+						self.payload[self.count].Class,
+						self.payload[self.count].Preset,
+						self.payload[self.count].Module
+					)
+					if bomb then
+						bomb.Pos = bombpos
+						MovableMan:AddItem(bomb)
+					end
+
+					self.count = self.count + 1
+					if self.count > #self.payload then
+						break
+					end
+				end
+
+				-- Alert all enemy units in target area when bombs fall
+				if self.count == 2 and #self.payload > 1 then
+					for actor in MovableMan.Actors do
+						if
+							actor.Team ~= CF.PlayerTeam
+							and actor.AIMode == Actor.AIMODE_SENTRY
+							and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab")
+						then
+							if CF.Dist(actor.Pos, self.lastKnownPosition) < self.range * 1.5 then
+								actor.AIMode = Actor.AIMODE_PATROL
+							end
+						end
+					end
+				end
+
+				-- Bombing over, clean everything
+				if self.count > #self.payload then
+					self:Destroy()
+
+					self.target = nil
+					self.startTime = nil
+					self.loadTime = nil
+					self.range = nil
+					self.count = nil
+					self.inBombMode = false
+				end
+			end
+		end
+	end
+	
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
+return BombsPanel;

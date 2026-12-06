@@ -65,7 +65,7 @@ function mission:create(activity)
 	self.assaultWaitTime = tonumber(activity.GS["Time"]);
 
 	for i = 1, diff + 2 do
-		local actor = activity:SpawnViaTable{
+		local actor = activity.missionHandler:SpawnViaTable{
 			Preset = squad[math.random(#squad)],
 			Team = CF.CPUTeam,
 			Player = self.missionTarget,

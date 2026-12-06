@@ -94,7 +94,7 @@ function encounter:update(activity)
 	end
 
 	if timeLeft == tonumber(activity.GS["Time"]) then
-		activity:DestroyTurretsControlPanelUI();
+		activity.panels.turrets:Destroy();
 		activity.vesselData["lifeSupportEnabled"] = false;
 		activity.vesselData["itemStorageEnabled"] = false;
 		activity.vesselData["cloneStorageEnabled"] = true;
@@ -192,7 +192,7 @@ function encounter:update(activity)
 			activity.vesselData["itemStorageEnabled"] = true;
 			activity.vesselData["cloneStorageEnabled"] = true;
 			activity.vesselData["bridgeEnabled"] = true;
-			activity:RemoveDeployedTurrets();
+			activity.panels.turrets:RemoveDeployedTurrets();
 		end
 	end
 end

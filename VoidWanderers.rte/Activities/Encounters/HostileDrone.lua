@@ -168,7 +168,7 @@ function encounter:update(activity)
 		activity.vesselData["lifeSupportEnabled"] = true;
 		activity.vesselData["dialog"] = nil;
 		activity.vesselData["beamEnabled"] = true;
-		activity:RemoveDeployedTurrets();
+		activity.panels.turrets:RemoveDeployedTurrets();
 	end
 end
 

@@ -1,126 +1,120 @@
+local TurretsPanel = {};
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:InitTurretsControlPanelUI()
-	local count = tonumber(self.GS["PlayerVesselTurrets"])
+function TurretsPanel:Initialize(activity)
+	self.activity = activity;
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function TurretsPanel:Create()
+	local activity = self.activity;
+	local count = tonumber(activity.GS["PlayerVesselTurrets"])
 
-	self.TurretsControlPanelPos = {}
+	self.positions = {}
 
 	for i = 1, count do
-		local x = tonumber(self.GS["Actors - Turret" .. i .. "X"])
-		local y = tonumber(self.GS["Actors - Turret" .. i .. "Y"])
+		local x = tonumber(activity.GS["Actors - Turret" .. i .. "X"])
+		local y = tonumber(activity.GS["Actors - Turret" .. i .. "Y"])
 
 		if x ~= nil and y ~= nil then
-			self.TurretsControlPanelPos[i] = Vector(x, y)
+			self.positions[i] = Vector(x, y)
 		else
-			self.TurretsControlPanelPos[i] = self.AwayTeamPos[i]
+			self.positions[i] = activity.AwayTeamPos[i]
 		end
 	end
 
-	self.TurretsControlPanelActor = {}
-	self:LocateTurretControlPanelActors()
-	for i = 1, count do
-		--[[if not MovableMan:IsActor(self.TurretsControlPanelActor[i]) then
-			self.TurretsControlPanelActor[i] = CreateActor("Turret Control Panel")
-			if self.TurretsControlPanelActor[i] ~= nil then
-				self.TurretsControlPanelActor[i].Pos = self.TurretsControlPanelPos[i]
-				self.TurretsControlPanelActor[i].Team = CF.PlayerTeam
-				MovableMan:AddActor(self.TurretsControlPanelActor[i])
-			end
-		else
-			--print (self.TurretsControlPanelActor)
-		end]]
-	end
+	self.actors = {}
 
-	self.TurretsControlPanelEditMode = {}
-	self.TurretsControlPanelInitialized = {}
-	for i = 1, count do
-		self.TurretsControlPanelEditMode[i] = false
-		self.TurretsControlPanelInitialized[i] = false
-	end
-
-	self.Turrets = CF.GetTurretsArray(self.GS)
-	self.TurretsControlPanelLinesPerPage = 4
-end
------------------------------------------------------------------------
--- Find and assign appropriate landing zone actors
------------------------------------------------------------------------
-function VoidWanderers:LocateTurretControlPanelActors()
-	local N = tonumber(self.GS["PlayerVesselTurrets"])
-	local n = 1
 	for actor in MovableMan.AddedActors do
+		if #self.actors >= count then
+			break
+		end
+
 		if actor.PresetName == "Turret Control Panel" then
-			self.TurretsControlPanelActor[n] = actor
-			n = n + 1
-			if n > N then
-				break
-			end
+			table.insert(self.actors, MOHandle(actor))
 		end
 	end
-end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
-function VoidWanderers:DestroyTurretsControlPanelUI()
-	local count = tonumber(self.GS["PlayerVesselTurrets"])
+
+	self.editMode = {}
+	self.initialized = {}
 	for i = 1, count do
-		if self.TurretsControlPanelActor and self.TurretsControlPanelActor[i] ~= nil and MovableMan:IsActor(self.TurretsControlPanelActor[i]) then
-			self.TurretsControlPanelActor[i].ToDelete = true
-			self.TurretsControlPanelActor[i] = nil
-		end
+		self.editMode[i] = false
+		self.initialized[i] = false
 	end
+
+	activity.Turrets = CF.GetTurretsArray(activity.GS)
+	self.linesPerPage = 4
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:ProcessTurretsControlPanelUI()
-	local count = tonumber(self.GS["PlayerVesselTurrets"])
+function TurretsPanel:Destroy()
+	for _, handle in pairs(self.actors or {}) do
+		local panelActor = handle:actor()
+
+		if panelActor then
+			panelActor.ToDelete = true
+		end
+	end
+
+	self.actors = {}
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function TurretsPanel:Update()
+	local activity = self.activity;
+	local count = tonumber(activity.GS["PlayerVesselTurrets"])
 
 	for turr = 1, count do
-		if MovableMan:IsActor(self.TurretsControlPanelActor[turr]) then
+		local panelActor = self.actors[turr] and self.actors[turr]:actor()
+
+		if panelActor then
 			local showIdle = true
 			local empty = true
 
-			if self.GS["DeployedTurret" .. turr .. "Preset"] ~= nil then
+			if activity.GS["DeployedTurret" .. turr .. "Preset"] ~= nil then
 				empty = false
 			end
 
 			for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-				local act = self:GetControlledActor(player)
+				local act = activity:GetControlledActor(player)
 
 				if
 					act
 					and MovableMan:IsActor(act)
-					and act.ID == self.TurretsControlPanelActor[turr].ID
+					and act.ID == panelActor.ID
 				then
 					showIdle = false
 
-					local pos = self.TurretsControlPanelPos[turr]
+					local pos = self.positions[turr]
 					local cont = act:GetController()
 
-					if self.TurretsControlPanelEditMode[turr] then
-						if not self.TurretsControlPanelInitialized[turr] then
-							if #self.Turrets > 0 then
-								self.SelectedTurret = 1
+					if self.editMode[turr] then
+						if not self.initialized[turr] then
+							if #activity.Turrets > 0 then
+								self.selectedTurret = 1
 							else
-								self.SelectedTurret = 0
+								self.selectedTurret = 0
 							end
 
-							self.TurretsStorageSelectedItem = 1
+							self.storageSelectedItem = 1
 
-							self.TurretsControlPanelInitialized[turr] = true
+							self.initialized[turr] = true
 						end
 
 						-- Add or delete 'remove turret' menu item
-						if self.GS["DeployedTurret" .. turr .. "Preset"] ~= nil then
-							if self.Turrets[#self.Turrets]["Preset"] ~= "Remove turret" then
-								local n = #self.Turrets + 1
+						if activity.GS["DeployedTurret" .. turr .. "Preset"] ~= nil then
+							if activity.Turrets[#activity.Turrets]["Preset"] ~= "Remove turret" then
+								local n = #activity.Turrets + 1
 
-								self.Turrets[n] = {}
-								self.Turrets[n]["Preset"] = "Remove turret"
-								self.Turrets[n]["Class"] = ""
-								self.Turrets[n]["Module"] = ""
-								self.Turrets[n]["Count"] = 0
+								activity.Turrets[n] = {}
+								activity.Turrets[n]["Preset"] = "Remove turret"
+								activity.Turrets[n]["Class"] = ""
+								activity.Turrets[n]["Module"] = ""
+								activity.Turrets[n]["Count"] = 0
 							end
 						end
 
@@ -128,17 +122,17 @@ function VoidWanderers:ProcessTurretsControlPanelUI()
 						local down = false
 
 						if cont:IsState(Controller.PRESS_UP) then
-							self.HoldTimer[player + 1]:Reset()
+							activity.HoldTimer[player + 1]:Reset()
 							up = true
 						end
 
 						if cont:IsState(Controller.PRESS_DOWN) then
-							self.HoldTimer[player + 1]:Reset()
+							activity.HoldTimer[player + 1]:Reset()
 							down = true
 						end
 
-						if self.HoldTimer[player + 1]:IsPastSimMS(CF.KeyRepeatDelay) then
-							self.HoldTimer[player + 1]:Reset()
+						if activity.HoldTimer[player + 1]:IsPastSimMS(CF.KeyRepeatDelay) then
+							activity.HoldTimer[player + 1]:Reset()
 
 							if cont:IsState(Controller.HOLD_UP) then
 								up = true
@@ -150,91 +144,91 @@ function VoidWanderers:ProcessTurretsControlPanelUI()
 						end
 
 						if up then
-							if #self.Turrets > 0 then
-								self.SelectedTurret = self.SelectedTurret - 1
+							if #activity.Turrets > 0 then
+								self.selectedTurret = self.selectedTurret - 1
 
-								if self.SelectedTurret < 1 then
-									self.SelectedTurret = #self.Turrets
+								if self.selectedTurret < 1 then
+									self.selectedTurret = #activity.Turrets
 								end
 							end
 						end
 
 						if down then
-							if #self.Turrets > 0 then
-								self.SelectedTurret = self.SelectedTurret + 1
+							if #activity.Turrets > 0 then
+								self.selectedTurret = self.selectedTurret + 1
 
-								if self.SelectedTurret > #self.Turrets then
-									self.SelectedTurret = 1
+								if self.selectedTurret > #activity.Turrets then
+									self.selectedTurret = 1
 								end
 							end
 						end
 
-						if self.firePressState[player] == self.pressStates.FRESH then
-							if self.SelectedTurret > 0 then
+						if activity.firePressState[player] == activity.pressStates.FRESH then
+							if self.selectedTurret > 0 then
 								-- Remove current turret  if 'remove turret' was selected
-								if self.Turrets[self.SelectedTurret]["Preset"] == "Remove turret" then
+								if activity.Turrets[self.selectedTurret]["Preset"] == "Remove turret" then
 									if
-										self.GS["DeployedTurret" .. turr .. "Preset"] ~= nil
-										and self.GS["DeployedTurret" .. turr .. "Class"] ~= nil
+										activity.GS["DeployedTurret" .. turr .. "Preset"] ~= nil
+										and activity.GS["DeployedTurret" .. turr .. "Class"] ~= nil
 									then
 										if
-											CF.CountUsedTurretsInArray(self.Turrets)
-											< tonumber(self.GS["PlayerVesselTurretStorage"])
+											CF.CountUsedTurretsInArray(activity.Turrets)
+											< tonumber(activity.GS["PlayerVesselTurretStorage"])
 										then
-											if self.Turrets[#self.Turrets]["Preset"] == "Remove turret" then
-												self.Turrets[#self.Turrets] = nil
+											if activity.Turrets[#activity.Turrets]["Preset"] == "Remove turret" then
+												activity.Turrets[#activity.Turrets] = nil
 											end
 
-											self.SelectedTurret = #self.Turrets
+											self.selectedTurret = #activity.Turrets
 
 											CF.PutTurretToStorageArray(
-												self.Turrets,
-												self.GS["DeployedTurret" .. turr .. "Preset"],
-												self.GS["DeployedTurret" .. turr .. "Class"],
-												self.GS["DeployedTurret" .. turr .. "Module"]
+												activity.Turrets,
+												activity.GS["DeployedTurret" .. turr .. "Preset"],
+												activity.GS["DeployedTurret" .. turr .. "Class"],
+												activity.GS["DeployedTurret" .. turr .. "Module"]
 											)
 
-											self.GS["DeployedTurret" .. turr .. "Preset"] = nil
-											self.GS["DeployedTurret" .. turr .. "Class"] = nil
-											self.GS["DeployedTurret" .. turr .. "Module"] = nil
-											CF.SetTurretsArray(self.GS, self.Turrets)
+											activity.GS["DeployedTurret" .. turr .. "Preset"] = nil
+											activity.GS["DeployedTurret" .. turr .. "Class"] = nil
+											activity.GS["DeployedTurret" .. turr .. "Module"] = nil
+											CF.SetTurretsArray(activity.GS, activity.Turrets)
 										end
 									end
 								else
-									if self.Turrets[self.SelectedTurret]["Count"] > 0 then
+									if activity.Turrets[self.selectedTurret]["Count"] > 0 then
 										if
-											self.GS["DeployedTurret" .. turr .. "Preset"] ~= nil
-											and self.GS["DeployedTurret" .. turr .. "Class"] ~= nil
+											activity.GS["DeployedTurret" .. turr .. "Preset"] ~= nil
+											and activity.GS["DeployedTurret" .. turr .. "Class"] ~= nil
 										then
 											CF.PutTurretToStorageArray(
-												self.Turrets,
-												self.GS["DeployedTurret" .. turr .. "Preset"],
-												self.GS["DeployedTurret" .. turr .. "Class"],
-												self.GS["DeployedTurret" .. turr .. "Module"]
+												activity.Turrets,
+												activity.GS["DeployedTurret" .. turr .. "Preset"],
+												activity.GS["DeployedTurret" .. turr .. "Class"],
+												activity.GS["DeployedTurret" .. turr .. "Module"]
 											)
 										end
 
-										self.GS["DeployedTurret" .. turr .. "Preset"] =
-											self.Turrets[self.SelectedTurret]["Preset"]
-										self.GS["DeployedTurret" .. turr .. "Class"] =
-											self.Turrets[self.SelectedTurret]["Class"]
-										self.GS["DeployedTurret" .. turr .. "Module"] =
-											self.Turrets[self.SelectedTurret]["Module"]
-										self.Turrets[self.SelectedTurret]["Count"] = self.Turrets[self.SelectedTurret]["Count"]
+										activity.GS["DeployedTurret" .. turr .. "Preset"] =
+											activity.Turrets[self.selectedTurret]["Preset"]
+										activity.GS["DeployedTurret" .. turr .. "Class"] =
+											activity.Turrets[self.selectedTurret]["Class"]
+										activity.GS["DeployedTurret" .. turr .. "Module"] =
+											activity.Turrets[self.selectedTurret]["Module"]
+										activity.Turrets[self.selectedTurret]["Count"] = activity.Turrets[self.selectedTurret]["Count"]
 											- 1
 
-										CF.SetTurretsArray(self.GS, self.Turrets)
+										CF.SetTurretsArray(activity.GS, activity.Turrets)
 									end
 								end
 							end
 						end
 
-						self.TurretsControlCloneListStart = self.SelectedTurret
-							- (self.SelectedTurret - 1) % self.TurretsControlPanelLinesPerPage
+						self.cloneListStart = self.selectedTurret
+							- (self.selectedTurret - 1) % self.linesPerPage
 
-						local pre = self.GS["DeployedTurret" .. turr .. "Preset"]
+						local pre = activity.GS["DeployedTurret" .. turr .. "Preset"]
 
-						if tonumber(self.GS["Time"]) % 2 == 0 then
+						if tonumber(activity.GS["Time"]) % 2 == 0 then
 							if pre ~= nil then
 								CF.DrawString("Active: " .. pre, pos + Vector(-60, -24), 136, 10)
 							else
@@ -243,9 +237,9 @@ function VoidWanderers:ProcessTurretsControlPanelUI()
 						else
 							CF.DrawString(
 								"Storage: "
-									.. CF.CountUsedTurretsInArray(self.Turrets)
+									.. CF.CountUsedTurretsInArray(activity.Turrets)
 									.. " / "
-									.. self.GS["PlayerVesselTurretStorage"],
+									.. activity.GS["PlayerVesselTurretStorage"],
 								pos + Vector(-60, -24),
 								136,
 								10
@@ -253,28 +247,28 @@ function VoidWanderers:ProcessTurretsControlPanelUI()
 						end
 
 						-- Draw list
-						for i = self.TurretsControlCloneListStart, self.TurretsControlCloneListStart + self.TurretsControlPanelLinesPerPage - 1 do
-							if i <= #self.Turrets and i > 0 then
-								local loc = i - self.TurretsControlCloneListStart
+						for i = self.cloneListStart, self.cloneListStart + self.linesPerPage - 1 do
+							if i <= #activity.Turrets and i > 0 then
+								local loc = i - self.cloneListStart
 
-								if i == self.SelectedTurret then
+								if i == self.selectedTurret then
 									CF.DrawString(
-										"> " .. self.Turrets[i]["Preset"],
+										"> " .. activity.Turrets[i]["Preset"],
 										pos + Vector(-60, -8) + Vector(0, loc * 12),
 										120,
 										10
 									)
 								else
 									CF.DrawString(
-										self.Turrets[i]["Preset"],
+										activity.Turrets[i]["Preset"],
 										pos + Vector(-60, -8) + Vector(0, loc * 12),
 										120,
 										10
 									)
 								end
-								if self.Turrets[i]["Preset"] ~= "Remove turret" then
+								if activity.Turrets[i]["Preset"] ~= "Remove turret" then
 									CF.DrawString(
-										tostring(self.Turrets[i]["Count"]),
+										tostring(activity.Turrets[i]["Count"]),
 										pos + Vector(56, -8) + Vector(0, loc * 12),
 										120,
 										10
@@ -283,7 +277,7 @@ function VoidWanderers:ProcessTurretsControlPanelUI()
 							end
 						end
 
-						self:PutGlow("ControlPanel_Turret_Select", self.TurretsControlPanelPos[turr])
+						activity:PutGlow("ControlPanel_Turret_Select", self.positions[turr])
 					else
 						local up = false
 						local down = false
@@ -291,27 +285,27 @@ function VoidWanderers:ProcessTurretsControlPanelUI()
 						local right = false
 
 						if cont:IsState(Controller.PRESS_UP) then
-							self.HoldTimer[player + 1]:Reset()
+							activity.HoldTimer[player + 1]:Reset()
 							up = true
 						end
 
 						if cont:IsState(Controller.PRESS_DOWN) then
-							self.HoldTimer[player + 1]:Reset()
+							activity.HoldTimer[player + 1]:Reset()
 							down = true
 						end
 
 						if cont:IsState(Controller.PRESS_LEFT) then
-							self.HoldTimer[player + 1]:Reset()
+							activity.HoldTimer[player + 1]:Reset()
 							left = true
 						end
 
 						if cont:IsState(Controller.PRESS_RIGHT) then
-							self.HoldTimer[player + 1]:Reset()
+							activity.HoldTimer[player + 1]:Reset()
 							right = true
 						end
 
-						if self.HoldTimer[player + 1]:IsPastSimMS(50) then
-							self.HoldTimer[player + 1]:Reset()
+						if activity.HoldTimer[player + 1]:IsPastSimMS(50) then
+							activity.HoldTimer[player + 1]:Reset()
 
 							if cont:IsState(Controller.HOLD_UP) then
 								up = true
@@ -351,83 +345,83 @@ function VoidWanderers:ProcessTurretsControlPanelUI()
 
 						if ax ~= 0 or ay ~= 0 then
 							local newpos = Vector(
-								self.TurretsControlPanelActor[turr].Pos.X + ax * 8,
-								self.TurretsControlPanelActor[turr].Pos.Y + ay * 8
+								panelActor.Pos.X + ax * 8,
+								panelActor.Pos.Y + ay * 8
 							)
 
-							--if self.vesselData["ship"]:IsInside(newpos) and SceneMan:GetTerrMatter(newpos.X, newpos.Y) == 0 then
-							if self.vesselData["ship"]:IsInside(newpos) then
-								self.TurretsControlPanelActor[turr].Pos = newpos
-								self.TurretsControlPanelPos[turr] = newpos
-								self.GS["Actors - Turret" .. turr .. "X"] = math.floor(newpos.X)
-								self.GS["Actors - Turret" .. turr .. "Y"] = math.floor(newpos.Y)
+							--if activity.vesselData["ship"]:IsInside(newpos) and SceneMan:GetTerrMatter(newpos.X, newpos.Y) == 0 then
+							if activity.vesselData["ship"]:IsInside(newpos) then
+								panelActor.Pos = newpos
+								self.positions[turr] = newpos
+								activity.GS["Actors - Turret" .. turr .. "X"] = math.floor(newpos.X)
+								activity.GS["Actors - Turret" .. turr .. "Y"] = math.floor(newpos.Y)
 							end
 						end
 
-						if self.firePressState[player] == self.pressStates.FRESH then
-							self.TurretsControlPanelEditMode[turr] = true
-							self.TurretsControlPanelInitialized[turr] = false
+						if activity.firePressState[player] == activity.pressStates.FRESH then
+							self.editMode[turr] = true
+							self.initialized[turr] = false
 						end
 
 						-- Draw background
 						if empty then
-							self:PutGlow("ControlPanel_Turret_EmptyMove", self.TurretsControlPanelPos[turr])
+							activity:PutGlow("ControlPanel_Turret_EmptyMove", self.positions[turr])
 						else
 							if
-								self.GS["DeployedTurret" .. turr .. "Preset"] ~= nil
-								and self.GS["DeployedTurret" .. turr .. "Class"] ~= nil
+								activity.GS["DeployedTurret" .. turr .. "Preset"] ~= nil
+								and activity.GS["DeployedTurret" .. turr .. "Class"] ~= nil
 							then
-								local l = CF.GetStringPixelWidth(self.GS["DeployedTurret" .. turr .. "Preset"])
+								local l = CF.GetStringPixelWidth(activity.GS["DeployedTurret" .. turr .. "Preset"])
 								CF.DrawString(
-									self.GS["DeployedTurret" .. turr .. "Preset"],
-									self.TurretsControlPanelPos[turr] + Vector(-l / 2, -28),
+									activity.GS["DeployedTurret" .. turr .. "Preset"],
+									self.positions[turr] + Vector(-l / 2, -28),
 									120,
 									10
 								)
 							end
 
-							self:PutGlow("ControlPanel_Turret_Move", self.TurretsControlPanelPos[turr])
+							activity:PutGlow("ControlPanel_Turret_Move", self.positions[turr])
 						end
 					end
 				end
 			end
 
 			if showIdle then
-				self.TurretsControlPanelEditMode[turr] = false
-				self.TurretsControlPanelInitialized[turr] = false
+				self.editMode[turr] = false
+				self.initialized[turr] = false
 			end
 
-			if showIdle and self.TurretsControlPanelPos[turr] ~= nil then
+			if showIdle and self.positions[turr] ~= nil then
 				if empty then
-					self:PutGlow("ControlPanel_Turret_Empty", self.TurretsControlPanelPos[turr])
+					activity:PutGlow("ControlPanel_Turret_Empty", self.positions[turr])
 				else
-					self:PutGlow("ControlPanel_Turret", self.TurretsControlPanelPos[turr])
+					activity:PutGlow("ControlPanel_Turret", self.positions[turr])
 				end
 			end
 
-			if MovableMan:IsActor(self.TurretsControlPanelActor[turr]) then
-				self.TurretsControlPanelActor[turr].Health = 100
-			end
+			panelActor.Health = 100
 		end
 	end
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:DeployTurrets()
-	self.TurretsDeployedActors = {}
-	local count = tonumber(self.GS["PlayerVesselTurrets"])
+function TurretsPanel:DeployTurrets()
+	local activity = self.activity;
+
+	self.deployedActors = {}
+	local count = tonumber(activity.GS["PlayerVesselTurrets"])
 
 	for turr = 1, count do
-		local preset = self.GS["DeployedTurret" .. turr .. "Preset"]
-		local class = self.GS["DeployedTurret" .. turr .. "Class"]
-		local module = self.GS["DeployedTurret" .. turr .. "Module"]
+		local preset = activity.GS["DeployedTurret" .. turr .. "Preset"]
+		local class = activity.GS["DeployedTurret" .. turr .. "Class"]
+		local module = activity.GS["DeployedTurret" .. turr .. "Module"]
 
 		if preset ~= nil and class ~= nil then
 			local actor = CF.MakeActor(class, preset, module)
 			if actor then
 				actor.Team = CF.PlayerTeam
-				actor.Pos = self.TurretsControlPanelPos[turr]
+				actor.Pos = self.positions[turr]
 				actor.AIMode = Actor.AIMODE_SENTRY
 				CF.SetAlly(actor, true)
 
@@ -461,8 +455,8 @@ function VoidWanderers:DeployTurrets()
 					actor.HFlipped = leftSpace > rightSpace
 				end
 
-				self.TurretsDeployedActors[turr] = actor
 				MovableMan:AddActor(actor)
+				self.deployedActors[turr] = MOHandle(actor)
 			else
 				print("Can't create turret " .. preset .. " of class " .. class .. " from module " .. module)
 			end
@@ -472,23 +466,31 @@ end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:RemoveDeployedTurrets()
-	if self.TurretsDeployedActors ~= nil then
-		local count = tonumber(self.GS["PlayerVesselTurrets"])
+function TurretsPanel:RemoveDeployedTurrets()
+	local activity = self.activity;
+
+	if self.deployedActors ~= nil then
+		local count = tonumber(activity.GS["PlayerVesselTurrets"])
 
 		for turr = 1, count do
-			if MovableMan:IsActor(self.TurretsDeployedActors[turr]) then
-				self.TurretsDeployedActors[turr].ToDelete = true
+			local actor = self.deployedActors[turr] and self.deployedActors[turr]:actor()
+
+			if actor then
+				actor.ToDelete = true
 			else
-				self.GS["DeployedTurret" .. turr .. "Preset"] = nil
-				self.GS["DeployedTurret" .. turr .. "Class"] = nil
-				self.GS["DeployedTurret" .. turr .. "Module"] = nil
+				activity.GS["DeployedTurret" .. turr .. "Preset"] = nil
+				activity.GS["DeployedTurret" .. turr .. "Class"] = nil
+				activity.GS["DeployedTurret" .. turr .. "Module"] = nil
 			end
 		end
 
-		self.TurretsDeployedActors = nil
+		self.deployedActors = nil
 	end
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+return TurretsPanel;

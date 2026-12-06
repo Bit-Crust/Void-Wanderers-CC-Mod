@@ -1,61 +1,77 @@
+local StoragePanel = {};
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:InitStorageControlPanelUI()
+function StoragePanel:Initialize(activity)
+	self.activity = activity;
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function StoragePanel:Create()
+	local activity = self.activity;
 	local x, y;
-	x = tonumber(self.SceneConfig["StorageControlPanelX"]);
-	y = tonumber(self.SceneConfig["StorageControlPanelY"]);
+	x = tonumber(activity.SceneConfig["StorageControlPanelX"]);
+	y = tonumber(activity.SceneConfig["StorageControlPanelY"]);
 
 	if x and y then
-		self.StorageControlPanelPos = Vector(x, y);
+		self.pos = Vector(x, y);
 	else
-		self.StorageControlPanelPos = nil;
+		self.pos = nil;
 	end
 
 	local left, top, right, bottom;
-	left = tonumber(self.SceneConfig["StorageInputLeft"]);
-	top = tonumber(self.SceneConfig["StorageInputTop"])
-	right = tonumber(self.SceneConfig["StorageInputRight"]);
-	bottom = tonumber(self.SceneConfig["StorageInputBottom"]);
+	left = tonumber(activity.SceneConfig["StorageInputLeft"]);
+	top = tonumber(activity.SceneConfig["StorageInputTop"])
+	right = tonumber(activity.SceneConfig["StorageInputRight"]);
+	bottom = tonumber(activity.SceneConfig["StorageInputBottom"]);
 
 	if left and top and right and bottom then
-		self.StorageInputBox = Box(left, top, right, bottom);
+		self.inputBox = Box(left, top, right, bottom);
 	else
-		self.StorageInputBox = nil;
+		self.inputBox = nil;
 	end
 
-	if self.StorageControlPanelPos ~= nil then
-		self:LocateStorageControlPanelActor();
+	if self.pos ~= nil then
 
-		if not MovableMan:IsActor(self.StorageControlPanelActor) then
-			self.StorageControlPanelActor = CreateActor("Storage Control Panel");
+		local panelActor = nil;
 
-			self.StorageControlPanelActor.Pos = self.StorageControlPanelPos;
-			self.StorageControlPanelActor.Team = CF.PlayerTeam;
+		for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
+			if actor.PresetName == "Storage Control Panel" then
+				panelActor = actor;
+				break;
+			end
+		end end
 
-			MovableMan:AddActor(self.StorageControlPanelActor);
+		if not panelActor then
+			panelActor = CreateActor("Storage Control Panel");
+			panelActor.Pos = self.pos;
+			panelActor.Team = CF.PlayerTeam;
+			MovableMan:AddActor(panelActor);
 		end
+
+		self.actor = MOHandle(panelActor);
 	end
 
 	--[[Crate debug
-	local crt = CreateMOSRotating("Case", self.ModuleName)
+	local crt = CreateMOSRotating("Case", activity.ModuleName)
 	if crt then
-		crt.Pos = self.StorageControlPanelPos
+		crt.Pos = self.pos
 		MovableMan:AddParticle(crt)
 	end
 
-	local crt = CreateMOSRotating("Crate", self.ModuleName)
+	local crt = CreateMOSRotating("Crate", activity.ModuleName)
 	if crt then
-		crt.Pos = self.StorageControlPanelPos + Vector(30,0)
+		crt.Pos = self.pos + Vector(30,0)
 		MovableMan:AddParticle(crt)
 	end
 	--]]
 
 	-- Init variables
-	self.StorageControlPanelItemsPerPage = 10
-	self.StorageInputRange = 150
-	self.StorageInputDelay = 3
-	self.StorageControlPanelModes = {
+	self.itemsPerPage = 10
+	self.inputRange = 150
+	self.inputDelay = 3
+	self.modes = {
 		SELL = -3,
 		UNKNOWN = -2,
 		EVERYTHING = -1,
@@ -69,65 +85,57 @@ function VoidWanderers:InitStorageControlPanelUI()
 		GRENADE = 7,
 		TOOL = 8,
 	}
-	self.StorageControlPanelModesTexts = {}
+	self.modeTexts = {}
 
-	self.StorageControlPanelModesTexts[self.StorageControlPanelModes.SELL] = "SELL ITEMS"
-	self.StorageControlPanelModesTexts[self.StorageControlPanelModes.UNKNOWN] = "Unknown items"
-	self.StorageControlPanelModesTexts[self.StorageControlPanelModes.EVERYTHING] = "All items"
-	self.StorageControlPanelModesTexts[self.StorageControlPanelModes.PISTOL] = "Secondary"
-	self.StorageControlPanelModesTexts[self.StorageControlPanelModes.RIFLE] = "Primary"
-	self.StorageControlPanelModesTexts[self.StorageControlPanelModes.SHOTGUN] = "Shotguns"
-	self.StorageControlPanelModesTexts[self.StorageControlPanelModes.SNIPER] = "Sniper rifles"
-	self.StorageControlPanelModesTexts[self.StorageControlPanelModes.HEAVY] = "Heavy weapons"
-	self.StorageControlPanelModesTexts[self.StorageControlPanelModes.SHIELD] = "Shields"
-	self.StorageControlPanelModesTexts[self.StorageControlPanelModes.DIGGER] = "Tools - Diggers"
-	self.StorageControlPanelModesTexts[self.StorageControlPanelModes.GRENADE] = "Explosives"
-	self.StorageControlPanelModesTexts[self.StorageControlPanelModes.TOOL] = "Tools"
+	self.modeTexts[self.modes.SELL] = "SELL ITEMS"
+	self.modeTexts[self.modes.UNKNOWN] = "Unknown items"
+	self.modeTexts[self.modes.EVERYTHING] = "All items"
+	self.modeTexts[self.modes.PISTOL] = "Secondary"
+	self.modeTexts[self.modes.RIFLE] = "Primary"
+	self.modeTexts[self.modes.SHOTGUN] = "Shotguns"
+	self.modeTexts[self.modes.SNIPER] = "Sniper rifles"
+	self.modeTexts[self.modes.HEAVY] = "Heavy weapons"
+	self.modeTexts[self.modes.SHIELD] = "Shields"
+	self.modeTexts[self.modes.DIGGER] = "Tools - Diggers"
+	self.modeTexts[self.modes.GRENADE] = "Explosives"
+	self.modeTexts[self.modes.TOOL] = "Tools"
 	
-	self.StorageControlMessageTime = -1;
-	self.StorageControlMessagePeriod = 3;
-	self.StorageControlMessageText = "";
+	self.messageTime = -1;
+	self.messagePeriod = 3;
+	self.messageText = "";
 
-	self.StorageControlMode = self.StorageControlPanelModes.EVERYTHING;
-	self.StorageSelectedItem = 1;
+	self.mode = self.modes.EVERYTHING;
+	self.selectedItem = 1;
 
-	self.StorageItems, self.StorageFilters = CF.GetStorageArray(self.GS, true)
-	self.Bombs = CF.GetBombsArray(self.GS)
-end
------------------------------------------------------------------------
--- Find and assign appropriate actors
------------------------------------------------------------------------
-function VoidWanderers:LocateStorageControlPanelActor()
-	for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
-		if actor.PresetName == "Storage Control Panel" then
-			self.StorageControlPanelActor = actor;
-			break;
-		end
-	end end
+	activity.StorageItems, activity.StorageFilters = CF.GetStorageArray(activity.GS, true)
+	activity.Bombs = CF.GetBombsArray(activity.GS)
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:DestroyStorageControlPanelUI()
+function StoragePanel:Destroy()
 	for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
 		if actor.PresetName == "Storage Control Panel" then
 			actor.ToDelete = true;
 		end
 	end end
 	
-	self.StorageControlPanelActor = nil;
+	self.actor = nil;
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:ProcessStorageControlPanelUI()
+function StoragePanel:Update()
+	local activity = self.activity;
+	local panelActor = self.actor and self.actor:actor();
+
 	local showIdle = true;
 
-	if self.StorageControlPanelActor then
-		local pos = self.StorageControlPanelPos;
+	if panelActor then
+		local pos = self.pos;
 
 		for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-			local act = self:GetControlledActor(player);
+			local act = activity:GetControlledActor(player);
 
 			if act and act.PresetName == "Storage Control Panel" then
 				showIdle = false;
@@ -137,17 +145,17 @@ function VoidWanderers:ProcessStorageControlPanelUI()
 				local down = false;
 
 				if cont:IsState(Controller.PRESS_UP) then
-					self.HoldTimer[player + 1]:Reset();
+					activity.HoldTimer[player + 1]:Reset();
 					up = true;
 				end
 
 				if cont:IsState(Controller.PRESS_DOWN) then
-					self.HoldTimer[player + 1]:Reset();
+					activity.HoldTimer[player + 1]:Reset();
 					down = true;
 				end
 
-				if self.HoldTimer[player + 1]:IsPastSimMS(CF.KeyRepeatDelay) then
-					self.HoldTimer[player + 1]:Reset();
+				if activity.HoldTimer[player + 1]:IsPastSimMS(CF.KeyRepeatDelay) then
+					activity.HoldTimer[player + 1]:Reset();
 
 					if cont:IsState(Controller.HOLD_UP) then
 						up = true;
@@ -158,15 +166,15 @@ function VoidWanderers:ProcessStorageControlPanelUI()
 					end
 				end
 
-				local itemSelected = self.StorageSelectedItem;
-				local mode = self.StorageControlMode;
+				local itemSelected = self.selectedItem;
+				local mode = self.mode;
 
 				if cont:IsState(Controller.PRESS_LEFT) then
 					mode = mode - 1
 					itemSelected = 1
 
-					if mode == self.StorageControlPanelModes.SELL - 1 then
-						mode = self.StorageControlPanelModes.TOOL
+					if mode == self.modes.SELL - 1 then
+						mode = self.modes.TOOL
 					end
 				end
 
@@ -174,26 +182,26 @@ function VoidWanderers:ProcessStorageControlPanelUI()
 					mode = mode + 1
 					itemSelected = 1
 
-					if mode == self.StorageControlPanelModes.TOOL + 1 then
-						mode = self.StorageControlPanelModes.SELL
+					if mode == self.modes.TOOL + 1 then
+						mode = self.modes.SELL
 					end
 				end
 
 				if up then
-					if #self.StorageFilters[mode] > 0 then
+					if #activity.StorageFilters[mode] > 0 then
 						itemSelected = itemSelected - 1;
 
 						if itemSelected < 1 then
-							itemSelected = #self.StorageFilters[mode];
+							itemSelected = #activity.StorageFilters[mode];
 						end
 					end
 				end
 
 				if down then
-					if #self.StorageFilters[mode] > 0 then
+					if #activity.StorageFilters[mode] > 0 then
 						itemSelected = itemSelected + 1
 
-						if itemSelected > #self.StorageFilters[mode] then
+						if itemSelected > #activity.StorageFilters[mode] then
 							itemSelected = 1
 						end
 					end
@@ -215,9 +223,9 @@ function VoidWanderers:ProcessStorageControlPanelUI()
 				lowBarCenterText = "L/R - Change filter, U/D - Select, FIRE - Dispense";
 
 				-- Sell mode UI shift
-				local discarding = mode == self.StorageControlPanelModes.SELL;
-				local blackMarket = CF.IsLocationHasAttribute(self.GS["Location"], CF.LocationAttributeTypes.BLACKMARKET);
-				local tradeStar = CF.IsLocationHasAttribute(self.GS["Location"], CF.LocationAttributeTypes.TRADESTAR);
+				local discarding = mode == self.modes.SELL;
+				local blackMarket = CF.IsLocationHasAttribute(activity.GS["Location"], CF.LocationAttributeTypes.BLACKMARKET);
+				local tradeStar = CF.IsLocationHasAttribute(activity.GS["Location"], CF.LocationAttributeTypes.TRADESTAR);
 				local selling = tradeStar or blackMarket;
 				if discarding then
 					menuPalette = CF.MenuDeniedIdle;
@@ -227,34 +235,34 @@ function VoidWanderers:ProcessStorageControlPanelUI()
 					if selling then
 						lowBarCenterText = "L/R - Change filter, U/D - Select, FIRE - Sell";
 						highBarLeftText = "SELL ITEMS";
-						highBarRightText = CF.GetPlayerGold(self.GS, 0) .. " oz";
+						highBarRightText = CF.GetPlayerGold(activity.GS, 0) .. " oz";
 					else
 						lowBarCenterText = "L/R - Change filter, U/D - Select, FIRE - Dump";
 						highBarLeftText = "DUMP ITEMS";
 					end
 				else
-					highBarLeftText = self.StorageControlPanelModesTexts[mode];
+					highBarLeftText = self.modeTexts[mode];
 				end
 
 				CF.DrawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 70, pos.X + 0, pos.Y + 70, menuPalette);
 				CF.DrawMenuBox(Activity.PLAYER_NONE, pos.X + 1, pos.Y - 70, pos.X + 180, pos.Y + 70, menuPalette);
 
 				-- Because StorageFilters may change outside of this panel by other players always check for out-of-bounds
-				if itemSelected > #self.StorageFilters[mode] and #self.StorageFilters[mode] > 0 then
-					itemSelected = #self.StorageFilters[mode]
+				if itemSelected > #activity.StorageFilters[mode] and #activity.StorageFilters[mode] > 0 then
+					itemSelected = #activity.StorageFilters[mode]
 				end
 
 				-- Dispense/sell/dump items
-				if self.firePressState[player] == self.pressStates.FRESH then
-					local index = self.StorageFilters[mode][itemSelected];
-					local item = self.StorageItems[index];
+				if activity.firePressState[player] == activity.pressStates.FRESH then
+					local index = activity.StorageFilters[mode][itemSelected];
+					local item = activity.StorageItems[index];
 
 					if item then
 						if not discarding then
 							local foundActor = nil;
 
 							for actor in MovableMan.Actors do
-								local closeEnough = CF.Dist(actor.Pos, self.StorageInputBox.Center) < self.StorageInputRange;
+								local closeEnough = CF.Dist(actor.Pos, self.inputBox.Center) < self.inputRange;
 
 								if closeEnough and actor.ClassName == "AHuman" then
 									foundActor = actor;
@@ -269,7 +277,7 @@ function VoidWanderers:ProcessStorageControlPanelUI()
 									foundActor:AddInventoryItem(item);
 									foundActor:FlashWhite(100);
 								else
-									item.Pos = self.StorageInputBox.Center;
+									item.Pos = self.inputBox.Center;
 									MovableMan:AddItem(item);
 								end
 							end
@@ -285,36 +293,36 @@ function VoidWanderers:ProcessStorageControlPanelUI()
 									price = math.floor(CF.UnknownItemPrice * sellCoeff);
 								end
 								
-								CF.ChangePlayerGold(self.GS, price);
+								CF.ChangePlayerGold(activity.GS, price);
 							end
 						end
 
 						item.Count = item.Count - 1;
-						CF.SetStorageArray(self.GS, self.StorageItems);
+						CF.SetStorageArray(activity.GS, activity.StorageItems);
 						if item.Count == 0 then
-							self.StorageItems, self.StorageFilters = CF.GetStorageArray(self.GS, true);
+							activity.StorageItems, activity.StorageFilters = CF.GetStorageArray(activity.GS, true);
 						end
 					else
-						self.StorageControlMessageText = "No item to dispense.";
-						self.StorageControlMessageTime = tonumber(self.GS["Time"]);
+						self.messageText = "No item to dispense.";
+						self.messageTime = tonumber(activity.GS["Time"]);
 					end
 				end
 				
 				local lineOffset = topOfPage;
 
-				local text = "Capacity: " .. CF.CountUsedStorageInArray(self.StorageItems) .. "/" .. self.GS["PlayerVesselStorageCapacity"];
+				local text = "Capacity: " .. CF.CountUsedStorageInArray(activity.StorageItems) .. "/" .. activity.GS["PlayerVesselStorageCapacity"];
 				CF.DrawString(text, pos + Vector(-138, topOfPage), 135, 11)
 				lineOffset = lineOffset + 22;
 
-				local itemsPerPage = self.StorageControlPanelItemsPerPage
+				local itemsPerPage = self.itemsPerPage
 				local listStart = itemSelected - (itemSelected - 1) % itemsPerPage
 
 				for i = listStart, listStart + itemsPerPage - 1 do
-					if i <= #self.StorageFilters[mode] then
-						local index = self.StorageFilters[mode][i]
+					if i <= #activity.StorageFilters[mode] then
+						local index = activity.StorageFilters[mode][i]
 						local loc = i - listStart
-						local preset = self.StorageItems[index].Preset;
-						local count = tostring(self.StorageItems[index].Count);
+						local preset = activity.StorageItems[index].Preset;
+						local count = tostring(activity.StorageItems[index].Count);
 						local prefix = i == itemSelected and "> " or "";
 
 						CF.DrawString(count, pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2)
@@ -324,8 +332,8 @@ function VoidWanderers:ProcessStorageControlPanelUI()
 				end
 
 				-- Get selected item info
-				local index = self.StorageFilters[mode][itemSelected];
-				local item = self.StorageItems[index];
+				local index = activity.StorageFilters[mode][itemSelected];
+				local item = activity.StorageItems[index];
 
 				if item then
 					-- Get item description
@@ -377,10 +385,10 @@ function VoidWanderers:ProcessStorageControlPanelUI()
 					CF.DrawString(text, pos + Vector(92, (lineOffset - topOfPage) / 2), 175, 88, nil, nil, 1, 1);
 				end
 
-				if self.StorageControlMessageText then
-					if tonumber(self.GS["Time"]) <= self.StorageControlMessageTime + self.StorageControlMessagePeriod then
+				if self.messageText then
+					if tonumber(activity.GS["Time"]) <= self.messageTime + self.messagePeriod then
 						lowBarPalette = CF.MenuDeniedIdle;
-						lowBarCenterText = self.StorageControlMessageText;
+						lowBarCenterText = self.messageText;
 					end
 				end
 
@@ -393,32 +401,32 @@ function VoidWanderers:ProcessStorageControlPanelUI()
 
 				CF.DrawString(lowBarCenterText, pos + Vector(20, 78), 316, 11, nil, nil, 1, 1);
 
-				self.StorageSelectedItem = itemSelected;
-				self.StorageControlMode = mode;
+				self.selectedItem = itemSelected;
+				self.mode = mode;
 			end
 		end
 	end
 	
-	if showIdle and MovableMan:ValidMO(self.StorageControlPanelActor) and self.StorageControlPanelActor.Team == Activity.TEAM_1 then
+	if showIdle and panelActor and panelActor.Team == Activity.TEAM_1 then
 		local player = Activity.PLAYER_NONE;
-		local pos = self.StorageControlPanelActor.Pos;
+		local pos = panelActor.Pos;
 		local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Storage.png";
 		PrimitiveMan.DrawPrimitives(PrimitiveMan, DrawBlendMode.NoBlend, 080, 080, 080, 080, { BitmapPrimitive(player, pos, path, 0, false, false) });
 
-		local text = "Capacity: " .. CF.CountUsedStorageInArray(self.StorageItems) .. " / " .. self.GS["PlayerVesselStorageCapacity"];
+		local text = "Capacity: " .. CF.CountUsedStorageInArray(activity.StorageItems) .. " / " .. activity.GS["PlayerVesselStorageCapacity"];
 		CF.DrawString(text, pos + Vector(0, -40), 100, 11, nil, nil, 1);
 	end
 
 	-- Process weapons input
-	if self.StorageInputBox ~= nil and self.StorageControlPanelActor ~= nil then
-		--PrimitiveMan:DrawBoxPrimitive(Activity.PLAYER_NONE, self.StorageInputBox.Corner, self.StorageInputBox.Corner + (self.StorageInputBox.Center - self.StorageInputBox.Corner) * 2, 5)
-		local count = CF.CountUsedStorageInArray(self.StorageItems);
+	if self.inputBox ~= nil and panelActor ~= nil then
+		--PrimitiveMan:DrawBoxPrimitive(Activity.PLAYER_NONE, self.inputBox.Corner, self.inputBox.Corner + (self.inputBox.Center - self.inputBox.Corner) * 2, 5)
+		local count = CF.CountUsedStorageInArray(activity.StorageItems);
 
-		if count < tonumber(self.GS["PlayerVesselStorageCapacity"]) then
+		if count < tonumber(activity.GS["PlayerVesselStorageCapacity"]) then
 			local foundItem = nil;
 
 			for item in MovableMan.Items do
-				if IsHeldDevice(item) and self.StorageInputBox:IsWithinBox(item.Pos) and self.vesselData["ship"]:IsInside(item.Pos) then
+				if IsHeldDevice(item) and self.inputBox:IsWithinBox(item.Pos) and activity.vesselData["ship"]:IsInside(item.Pos) then
 					item = ToHeldDevice(item);
 
 					if IsHDFirearm(item) then
@@ -436,35 +444,39 @@ function VoidWanderers:ProcessStorageControlPanelUI()
 			end
 
 			if foundItem then
-				if not self.StorageLastDetectedItemTime then
-					self.StorageLastDetectedItemTime = tonumber(self.GS["Time"]);
+				if not self.lastDetectedItemTime then
+					self.lastDetectedItemTime = tonumber(activity.GS["Time"]);
 				end
 				
-				local timeLeft = (self.StorageLastDetectedItemTime + self.StorageInputDelay - tonumber(self.GS["Time"]));
+				local timeLeft = (self.lastDetectedItemTime + self.inputDelay - tonumber(activity.GS["Time"]));
 
 				if showIdle then
 					local text = "Store in " .. timeLeft;
-					self:AddObjectivePoint(text, foundItem.Pos + Vector(0, -40), CF.PlayerTeam, GameActivity.ARROWDOWN);
+					activity:AddObjectivePoint(text, foundItem.Pos + Vector(0, -40), CF.PlayerTeam, GameActivity.ARROWDOWN);
 				end
 				
 				if timeLeft <= 0 then
-					local needrefresh = CF.PutItemToStorageArray(self.StorageItems, foundItem.PresetName, foundItem.ClassName, foundItem.ModuleName);
-					CF.SetStorageArray(self.GS, self.StorageItems);
-					self.StorageItems, self.StorageFilters = CF.GetStorageArray(self.GS, true);
+					local needrefresh = CF.PutItemToStorageArray(activity.StorageItems, foundItem.PresetName, foundItem.ClassName, foundItem.ModuleName);
+					CF.SetStorageArray(activity.GS, activity.StorageItems);
+					activity.StorageItems, activity.StorageFilters = CF.GetStorageArray(activity.GS, true);
 
 					foundItem.ToDelete = true;
-					self.StorageLastDetectedItemTime = nil;
+					self.lastDetectedItemTime = nil;
 				end
 			else
-				self.StorageLastDetectedItemTime = nil;
+				self.lastDetectedItemTime = nil;
 			end
 		end
 	end
 
-	if MovableMan:IsActor(self.StorageControlPanelActor) then
-		self.StorageControlPanelActor.Health = 100;
+	if panelActor then
+		panelActor.Health = 100;
 	end
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+return StoragePanel;

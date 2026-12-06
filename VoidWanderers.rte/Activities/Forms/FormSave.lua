@@ -4,8 +4,6 @@ local SaveForm = {};
 -----------------------------------------------------------------------
 local function saveSlotOnClick(element, form, activity)
 	CF.WriteDataFile(activity.GS, "Mods/VoidWanderers.rte/CampaignData/savegame" .. element.Metadata.slotId .. ".dat");
-
-	activity.GS = activity:loadCurrentGameState();
 	activity.sceneToLaunch = activity.GS["Scene"];
 	activity.scriptToLaunch = "Tactics.lua";
 end
@@ -13,7 +11,6 @@ end
 --	
 -----------------------------------------------------------------------
 local function backButtonOnClick(element, form, activity)
-	activity.GS = activity:loadCurrentGameState();
 	activity.sceneToLaunch = activity.GS["Scene"];
 	activity.scriptToLaunch = "Tactics.lua";
 end

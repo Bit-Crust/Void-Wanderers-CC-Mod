@@ -443,8 +443,6 @@ function VoidWanderers:ProcessLZControlPanelUI()
 							self.GS["Mode"] = "Vessel";
 							self.GS["Scene"] = scene;
 							
-							self:saveCurrentGameState(self.GS);
-							
 							self.sceneToLaunch = self.GS["Scene"];
 							self.scriptToLaunch = "Tactics.lua";
 							self.deploymentToSerialize = actors;

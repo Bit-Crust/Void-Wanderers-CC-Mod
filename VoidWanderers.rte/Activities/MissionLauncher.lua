@@ -66,7 +66,6 @@ function VoidWanderers:StartActivity(isNewGame)
 		TimerMan.DeltaTimeSecs = 0.0166667;
 	end
 
-	self.stateConfigFileName = "current.dat";
 	self.basePath = self.ModuleName .. "/Activities/";
 	self.libPath = self.ModuleName .. "/Scripts/";
 	self.panelPath = self.basePath .. "/Panels/";
@@ -214,11 +213,6 @@ function VoidWanderers:UpdateActivity()
 		self.onboardToSerialize = nil;
 	end
 
-	if self.cacheCurrentGameState then
-		self:saveCurrentGameState(self.GS);
-		self.cacheCurrentGameState = false;
-	end
-	
 	if self.sceneToLaunch then
 		self:launchScene(self.sceneToLaunch);
 		self.sceneToLaunch = nil;
@@ -361,23 +355,6 @@ function VoidWanderers:loadForm(formToLoad)
 
 	self.form = dofile(self.formPath .. formToLoad);
 	self.document.ui = self.form:Load(self.document, self);
-end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
-function VoidWanderers:saveCurrentGameState(gameState)
-	CF.WriteDataFile(gameState, "Mods/VoidWanderers.rte/CampaignData/" .. self.stateConfigFileName);
-end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
-function VoidWanderers:loadCurrentGameState()
-	local gameState = CF.ReadDataFile("Mods/VoidWanderers.rte/CampaignData/" .. self.stateConfigFileName);
-
-	if gameState then
-		CF.UpdateGameState(gameState);
-		return gameState;
-	end
 end
 -----------------------------------------------------------------------
 --

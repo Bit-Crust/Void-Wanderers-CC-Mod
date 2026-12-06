@@ -2,14 +2,6 @@ local StartForm = {};
 -----------------------------------------------------------------------
 --	
 -----------------------------------------------------------------------
-local function continueButtonOnClick(element, form, activity)
-	activity.GS = activity:loadCurrentGameState();
-	activity.sceneToLaunch = activity.GS["Scene"];
-	activity.scriptToLaunch = "Tactics.lua";
-end
------------------------------------------------------------------------
---	
------------------------------------------------------------------------
 local function newGameButtonOnClick(element, form, activity)
 	activity.formToLoad = "FormNewGame.lua";
 end
@@ -27,16 +19,7 @@ function StartForm:Load(document, activity)
 	
 	table.insert(ui, {
 		Type = CF.ElementTypes.BUTTON,
-		Pos = document.center + Vector(0, -40),
-		Text = "Continue game",
-		Width = 140,
-		Height = 40,
-		OnClick = continueButtonOnClick,
-	});
-
-	table.insert(ui, {
-		Type = CF.ElementTypes.BUTTON,
-		Pos = document.center + Vector(0, -0),
+		Pos = document.center + Vector(0, -20),
 		Text = "New game",
 		Width = 140,
 		Height = 40,
@@ -45,7 +28,7 @@ function StartForm:Load(document, activity)
 
 	table.insert(ui, {
 		Type = CF.ElementTypes.BUTTON,
-		Pos = document.center + Vector(0, 40),
+		Pos = document.center + Vector(0, 20),
 		Text = "Load game",
 		Width = 140,
 		Height = 40,

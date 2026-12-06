@@ -222,7 +222,6 @@ function VoidWanderers:ProcessShipControlPanelUI()
 
 							CF.SetStorageArray(self.GS, self.StorageItems);
 							self.formToLoad = "FormSave.lua";
-							self.cacheCurrentGameState = true;
 							self.sceneToLaunch = "Void Wanderers";
 							self.scriptToLaunch = "StrategyScreenMain.lua";
 							self.onboardToSerialize = actors;

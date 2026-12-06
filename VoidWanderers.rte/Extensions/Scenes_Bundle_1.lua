@@ -365,6 +365,6 @@ if activated then
 	local id = "Miranda"
 	CF.Planet[#CF.Planet + 1] = id
 	CF.PlanetName[id] = "Miranda"
-	CF.PlanetGlow[id] = "Mods/VoidWanderers.rte/UI/Planets/Miranda.png"
+	CF.PlanetGlow[id] = "Mods/VoidWanderers.rte/GUIs/Planets/Miranda.png"
 	CF.PlanetPos[id] = Vector(-43, 10)
 end

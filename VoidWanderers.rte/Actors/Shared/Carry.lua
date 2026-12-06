@@ -175,7 +175,7 @@ function Update(self)
 							PrimitiveMan:DrawBitmapPrimitive(
 								screen,
 								drawPos + Vector(-6, 5),
-								"VoidWanderers.rte/UI/Icons/Pickup.png",
+								"VoidWanderers.rte/GUIs/Icons/Pickup.png",
 								0,
 								false,
 								false

@@ -2,7 +2,7 @@
 local id = "Sector 7"
 CF.Planet[#CF.Planet + 1] = id
 CF.PlanetName[id] = "Sector 7"
-CF.PlanetGlow[id] = "Mods/VoidWanderers.rte/UI/Planets/Sector 7.png"
+CF.PlanetGlow[id] = "Mods/VoidWanderers.rte/GUIs/Planets/Sector 7.png"
 CF.PlanetPos[id] = Vector(27, 32)
 
 -- planet locations

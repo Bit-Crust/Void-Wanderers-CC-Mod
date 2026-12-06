@@ -3,7 +3,7 @@
 local id = "TradeStar"
 CF.Planet[#CF.Planet + 1] = id
 CF.PlanetName[id] = "FreeTrade TradeStar"
-CF.PlanetGlow[id] = "Mods/VoidWanderers.rte/UI/Planets/Station.png"
+CF.PlanetGlow[id] = "Mods/VoidWanderers.rte/GUIs/Planets/Station.png"
 CF.PlanetPos[id] = Vector(25, -20)
 CF.PlanetScale[id] = 0.05
 
@@ -45,7 +45,7 @@ CF.LocationAttributes[id] = { CF.LocationAttributeTypes.TRADESTAR }
 local id = "CC-11Y"
 CF.Planet[#CF.Planet + 1] = id
 CF.PlanetName[id] = "CC-11Y"
-CF.PlanetGlow[id] = "Mods/VoidWanderers.rte/UI/Planets/CC-11Y.png"
+CF.PlanetGlow[id] = "Mods/VoidWanderers.rte/GUIs/Planets/CC-11Y.png"
 CF.PlanetPos[id] = Vector(27, 32)
 
 -- Add black markets

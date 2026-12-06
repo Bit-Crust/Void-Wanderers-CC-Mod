@@ -264,9 +264,9 @@ function VoidWanderers:OnMessage(message, context)
 
 		if keyType ~= "string" then
 			flag = -1;
-		elseif type == "function" then
+		elseif valueType == "function" then
 			flag = -2;
-		elseif type == "table" or type == "userdata" then
+		elseif valueType == "table" or valueType == "userdata" then
 			flag = -3;
 		end
 

@@ -1,20 +1,16 @@
 do
 	local tempvar = nil;
 
-	function CF_Read(self, keys) 
+	function readFromActivity(self, path) 
 		tempvar = nil;
-		ActivityMan:GetActivity():SendMessage("read_from_CF", {self, keys});
+		ActivityMan:GetActivity():SendMessage("read_from_activity", {self, path});
 		return tempvar;
 	end
 
-	function CF_Write(keys, value) 
-		ActivityMan:GetActivity():SendMessage("write_to_CF", {keys, value});
-	end
-
-	function CF_Call(self, keys, arguments) 
+	function callInActivity(self, path, arguments) 
 		tempvar = nil;
-		ActivityMan:GetActivity():SendMessage("call_in_CF", {self, keys, arguments});
-		return tempvar;
+		ActivityMan:GetActivity():SendMessage("call_in_activity", {self, path, arguments});
+		return unpack(tempvar);
 	end
 
 	function OnMessage(self, message, context)
@@ -39,12 +35,9 @@ function Create(self)
 		local isUsingArtifacts = math.random() < 0.2;
 
 		if not isUsingArtifacts then
-			local weaponTypes = CF_Read(self, {"WeaponTypes"});
-			local factions = CF_Read(self, {"Factions"});
-			local factionPlayable = CF_Read(self, {"FactionPlayable"});
-			local itmPresets = CF_Read(self, {"ItmPresets"});
-			local itmClasses = CF_Read(self, {"ItmClasses"});
-			local itmModules = CF_Read(self, {"ItmModules"});
+			local weaponTypes = readFromActivity(self, {"constants", "WeaponTypes"});
+			local factions = readFromActivity(self, {"registry", "Factions"});
+			local factionPlayable = readFromActivity(self, {"registry", "FactionPlayable"});
 			local factionsPlayable = {};
 
 			for i, faction in ipairs(factions) do
@@ -54,31 +47,25 @@ function Create(self)
 			end
 
 			local faction = factions[factionsPlayable[math.random(#factionsPlayable)]];
-			local weapons = CF_Call(self, {"MakeListOfMostPowerfulWeapons"}, {faction, weaponTypes.ANY, math.huge})[1];
+			local weapons = callInActivity(self, {"factions", "makeListOfMostPowerfulWeapons"}, {faction, weaponTypes.ANY, math.huge});
 			
 			if weapons == nil then
 				isUsingArtifacts = true;
 			else
-				local index = math.random(#weapons);
-				local spawnFaction = faction;
-				local spawnIndex = weapons[index].Item;
+				local index = weapons[math.random(#weapons)].Item;
 
-				self:SetStringValue("spawnPreset", itmPresets[spawnFaction][spawnIndex]);
-				self:SetStringValue("spawnClass", itmClasses[spawnFaction][spawnIndex] or "HDFirearm");
-				self:SetStringValue("spawnModule", itmModules[spawnFaction][spawnIndex]);
+				self:SetStringValue("spawnPreset", readFromActivity(self, {"registry", "ItmPresets", faction, index}));
+				self:SetStringValue("spawnClass", readFromActivity(self, {"registry", "ItmClasses", faction, index}) or "HDFirearm");
+				self:SetStringValue("spawnModule", readFromActivity(self, {"registry", "ItmModules", faction, index}));
 			end
 		end
 
 		if isUsingArtifacts then
-			local artItmPresets = CF_Read(self, {"ArtItmPresets"});
-			local artItmClasses = CF_Read(self, {"ArtItmClasses"});
-			local artItmModules = CF_Read(self, {"ArtItmModules"});
+			local index = math.random(#readFromActivity(self, {"registry", "ArtItmPresets"}));
 
-			local index = math.random(#artItmPresets);
-
-			self:SetStringValue("spawnPreset", artItmPresets[index]);
-			self:SetStringValue("spawnClass", artItmClasses[index]);
-			self:SetStringValue("spawnModule", artItmModules[index]);
+			self:SetStringValue("spawnPreset", readFromActivity(self, {"registry", "ArtItmPresets", index}));
+			self:SetStringValue("spawnClass", readFromActivity(self, {"registry", "ArtItmClasses", index}));
+			self:SetStringValue("spawnModule", readFromActivity(self, {"registry", "ArtItmModules", index}));
 		end
 	end
 end
@@ -100,12 +87,11 @@ function Update(self)
 		else
 			self.registeredFlags[actor] = nil;
 			table.insert(removals, 1, i);
-			actor.PieMenu:RemovePieSlicesByPresetName(self.pieSliceToAdd.PresetName);
 		end
 	end
 
 	for i, removal in ipairs(removals) do
-		table.remove(self.registeredActors, i);
+		table.remove(self.registeredActors, removal);
 	end
 
 	for player = Activity.PLAYER_NONE + 1, Activity.MAXPLAYERCOUNT - 1 do

@@ -5,8 +5,8 @@ function Create(self)
 	-- This is the object which is picked up, like any dead actor
 	self.pickedUpObject = nil;
 
-	-- This is the preset name the object had at the moment it was picked up
-	self.pickedUpObjectPresetName = nil;
+	-- This is the preset name of the stand-in thrown device equipped while carrying
+	self.standinPresetName = nil;
 
 	-- This is the object which is in reach of the actor
 	self.objectInReach = nil;
@@ -30,7 +30,7 @@ function Update(self)
 		and self.Status == Actor.STABLE
 		and armToUse
 		and self.EquippedItem and IsThrownDevice(self.EquippedItem)
-		and (self.EquippedItem.DisplayName == self.pickedUpObject.DisplayName)
+		and self.EquippedItem.PresetName == self.standinPresetName
 		and (not IsActor(self.pickedUpObject) or (IsACrab(self.pickedUpObject) or (IsAHuman(self.pickedUpObject) and (not ToAHuman(self.pickedUpObject).FGLeg) and (not ToAHuman(self.pickedUpObject).BGLeg) or self.pickedUpObject.Status ~= Actor.STABLE)))
 	then
 		--TODO: Transfer impulse forces?
@@ -66,21 +66,21 @@ function Update(self)
 			armToUse.HandPos = armToUse.HandPos + tossVec;
 			self.pickedUpObject.Pos = armToUse.HandPos;
 
-			self:RemoveInventoryItem(self.pickedUpObjectPresetName);
+			self:RemoveInventoryItem(self.standinPresetName);
 		end
 	else
-		if self.pickedUpObjectPresetName then
+		if self.standinPresetName then
 			if self.pickedUpObject and IsMOSRotating(self.pickedUpObject) then
 				self.pickedUpObject.Team = self.pickedUpObject:GetNumberValue("VW_CarryingTeam");
 			end
 
-			self:RemoveInventoryItem(self.pickedUpObjectPresetName);
+			self:RemoveInventoryItem(self.standinPresetName);
 
-			if self.EquippedItem and self.EquippedItem.PresetName == self.pickedUpObjectPresetName then
+			if self.EquippedItem and self.EquippedItem.PresetName == self.standinPresetName then
 				self.EquippedItem.ToDelete = true;
 			end
 
-			self.pickedUpObjectPresetName = nil;
+			self.standinPresetName = nil;
 			self:SetWhichMOToNotHit(nil, -1);
 		end
 
@@ -155,7 +155,7 @@ function Update(self)
 						local displayName = self.objectInReach:GetStringValue("VW_Name");
 
 						if displayName == "" then
-							displayName = self.objectInReach.DisplayName;
+							displayName = self.objectInReach.PresetName;
 						end
 
 						local screen = ActivityMan:GetActivity():ScreenOfPlayer(self:GetController().Player);
@@ -218,7 +218,7 @@ function Update(self)
 							local standinHoldable = CreateThrownDevice("Null Throwable", "VoidWanderers.rte");
 							self.pickedUpObject:SetNumberValue("VW_CarryingTeam", self.pickedUpObject.Team);
 							self.pickedUpObject.Team = self.Team;
-							self.pickedUpObjectPresetName = self.pickedUpObject.PresetName;
+							self.standinPresetName = standinHoldable.PresetName;
 
 							if IsActor(self.pickedUpObject) then
 								local pickedUpActor = ToActor(self.pickedUpObject);
@@ -250,7 +250,6 @@ function Update(self)
 							end
 
 							standinHoldable.SharpStanceOffset = Vector(armToUse.MaxLength * 0.75, 1);
-							standinHoldable.DisplayName = displayName;
 							standinHoldable.Lifetime = -1;
 							standinHoldable.SharpLength = 1;
 							standinHoldable.DeleteWhenRemovedFromParent = true;

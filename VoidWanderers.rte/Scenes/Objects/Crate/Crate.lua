@@ -1,20 +1,16 @@
 do
 	local tempvar = nil;
 
-	function CF_Read(self, keys) 
+	function readFromActivity(self, path) 
 		tempvar = nil;
-		ActivityMan:GetActivity():SendMessage("read_from_CF", {self, keys});
+		ActivityMan:GetActivity():SendMessage("read_from_activity", {self, path});
 		return tempvar;
 	end
 
-	function CF_Write(keys, value) 
-		ActivityMan:GetActivity():SendMessage("write_to_CF", {keys, value});
-	end
-
-	function CF_Call(self, keys, arguments) 
+	function callInActivity(self, path, arguments) 
 		tempvar = nil;
-		ActivityMan:GetActivity():SendMessage("call_in_CF", {self, keys, arguments});
-		return tempvar;
+		ActivityMan:GetActivity():SendMessage("call_in_activity", {self, path, arguments});
+		return unpack(tempvar);
 	end
 
 	function OnMessage(self, message, context)
@@ -36,15 +32,9 @@ function Create(self)
 	self.registeredFlags = {};
 
 	if not (self:StringValueExists("spawnPreset")) then
-		local actorTypes = CF_Read(self, {"ActorTypes"});
-		local factions = CF_Read(self, {"Factions"});
-		local factionPlayable = CF_Read(self, {"FactionPlayable"});
-		local artActPresets = CF_Read(self, {"ArtActPresets"});
-		local artActClasses = CF_Read(self, {"ArtActClasses"});
-		local artActModules = CF_Read(self, {"ArtActModules"});
-		local actPresets = CF_Read(self, {"ActPresets"});
-		local actClasses = CF_Read(self, {"ActClasses"});
-		local actModules = CF_Read(self, {"ActModules"});
+		local actorTypes = readFromActivity(self, {"constants", "ActorTypes"});
+		local factions = readFromActivity(self, {"registry", "Factions"});
+		local factionPlayable = readFromActivity(self, {"registry", "FactionPlayable"});
 
 		local artifactActorRate = 0.2;
 		local factionsPlayable = {};
@@ -56,23 +46,21 @@ function Create(self)
 		end
 
 		local faction = factions[factionsPlayable[math.random(#factionsPlayable)]];
-		local actors = CF_Call(self, {"MakeListOfMostPowerfulActors"}, {faction, actorTypes.ANY, math.huge})[1];
+		local actors = callInActivity(self, {"factions", "makeListOfMostPowerfulActors"}, {faction, actorTypes.ANY, math.huge});
 		local isUsingArtifacts = math.random() < artifactActorRate or actors == nil;
 
 		if isUsingArtifacts then
-			local index = math.random(#artActPresets);
+			local index = math.random(#readFromActivity(self, {"registry", "ArtActPresets"}));
 
-			self:SetStringValue("spawnPreset", artActPresets[index]);
-			self:SetStringValue("spawnClass", artActClasses[index]);
-			self:SetStringValue("spawnModule", artActModules[index]);
+			self:SetStringValue("spawnPreset", readFromActivity(self, {"registry", "ArtActPresets", index}));
+			self:SetStringValue("spawnClass", readFromActivity(self, {"registry", "ArtActClasses", index}));
+			self:SetStringValue("spawnModule", readFromActivity(self, {"registry", "ArtActModules", index}));
 		else
-			local index = math.random(#actors);
-			local spawnFaction = faction;
-			local spawnIndex = actors[index].Actor;
+			local index = actors[math.random(#actors)].Actor;
 
-			self:SetStringValue("spawnPreset", actPresets[spawnFaction][spawnIndex]);
-			self:SetStringValue("spawnClass", actClasses[spawnFaction][spawnIndex] or "AHuman");
-			self:SetStringValue("spawnModule", actModules[spawnFaction][spawnIndex]);
+			self:SetStringValue("spawnPreset", readFromActivity(self, {"registry", "ActPresets", faction, index}));
+			self:SetStringValue("spawnClass", readFromActivity(self, {"registry", "ActClasses", faction, index}) or "AHuman");
+			self:SetStringValue("spawnModule", readFromActivity(self, {"registry", "ActModules", faction, index}));
 		end
 	end
 end
@@ -94,12 +82,11 @@ function Update(self)
 		else
 			self.registeredFlags[actor] = nil;
 			table.insert(removals, 1, i);
-			actor.PieMenu:RemovePieSlicesByPresetName(self.pieSliceToAdd.PresetName);
 		end
 	end
 
 	for i, removal in ipairs(removals) do
-		table.remove(self.registeredActors, i);
+		table.remove(self.registeredActors, removal);
 	end
 
 	for player = Activity.PLAYER_NONE + 1, Activity.MAXPLAYERCOUNT - 1 do

@@ -466,12 +466,12 @@ function LZPanel:Update()
 
 				local selectedItem = self.selectedItem;
 
-				local bombs = activity.storage.getBombsArray(activity);
+				local bombStock = activity.storage.getBombsArray(activity);
 				local bomb = {};
 				bomb.Class = "";
 				bomb.Preset = "Request orbital strike";
 				bomb.Count = 0;
-				table.insert(bombs, bomb);
+				table.insert(bombStock, bomb);
 
 				bombs.inBombMode = true
 
@@ -482,7 +482,7 @@ function LZPanel:Update()
 				end
 
 				if cont:IsState(Controller.PRESS_DOWN) then
-					if selectedItem < #bombs then
+					if selectedItem < #bombStock then
 						selectedItem = selectedItem + 1
 					end
 				end
@@ -508,7 +508,7 @@ function LZPanel:Update()
 				end
 
 				if activity.firePressState[player] == activity.pressStates.FRESH then
-					local selectedBomb = bombs[selectedItem];
+					local selectedBomb = bombStock[selectedItem];
 
 					if selectedBomb ~= nil then
 						if selectedBomb.Preset == "Request orbital strike" and #bombs.payload > 0 then
@@ -517,7 +517,7 @@ function LZPanel:Update()
 							local bombsActor = bombs.actor and bombs.actor:actor();
 
 							if bombsActor then
-								bombs[#bombs] = nil;
+								bombStock[#bombStock] = nil;
 
 								if bombs.lastKnownPosition == nil then
 									bombsActor.Pos = Vector(pos.X, 0);
@@ -530,7 +530,7 @@ function LZPanel:Update()
 							end
 						else
 							if selectedBomb.Count > 0 and #bombs.payload < tonumber(activity.GS["PlayerVesselBombBays"]) * activity.constants.BombsPerBay then
-								bombs[selectedItem].Count = bombs[selectedItem].Count - 1
+								bombStock[selectedItem].Count = bombStock[selectedItem].Count - 1
 
 								local payload = {};
 								payload.Preset = selectedBomb.Preset;
@@ -550,20 +550,20 @@ function LZPanel:Update()
 				lineOffset = lineOffset + 11;
 
 				for returningUnits = listStart, listStart + itemsPerPage - 1 do
-					local bomb = bombs[returningUnits];
+					local bomb = bombStock[returningUnits];
 
 					if bomb then
 						text = (returningUnits == selectedItem and "> " or "") .. bomb.Preset;
 						activity.drawing.drawString(text, pos + Vector(-70, lineOffset), 155, 11, nil, nil, 0);
-						text = (returningUnits == #bombs and "" or tostring(bomb.Count));
+						text = (returningUnits == #bombStock and "" or tostring(bomb.Count));
 						activity.drawing.drawString(text, pos + Vector(70, lineOffset), 155, 11, nil, nil, 2);
 						lineOffset = lineOffset + 11;
 					end
 				end
 
 				self.selectedItem = selectedItem;
-				table.remove(bombs, #bombs);
-				activity.storage.setBombsArray(activity, bombs);
+				table.remove(bombStock, #bombStock);
+				activity.storage.setBombsArray(activity, bombStock);
 			end
 
 			PrimitiveMan:DrawTriangleFillPrimitive(Activity.PLAYER_NONE, pos + Vector(-77, 0), pos + Vector(-73, 4), pos + Vector(-73, -4), 118);
@@ -582,14 +582,14 @@ function LZPanel:Update()
 		self.selectedItem = 1;
 
 		if #bombs.payload > 0 then
-			local bombs = activity.storage.getBombsArray(activity);
+			local bombStock = activity.storage.getBombsArray(activity);
 
 			for returningUnits, payload in ipairs(bombs.payload) do
 				local found = false;
 
-				for j, bomb in pairs(bombs) do
+				for j, bomb in pairs(bombStock) do
 					if payload.Preset == bomb.Preset and payload.Class == bomb.Class and payload.Module == bomb.Module then
-						bombs[j].Count = bombs[j].Count + 1;
+						bombStock[j].Count = bombStock[j].Count + 1;
 						found = true;
 						break;
 					end
@@ -597,12 +597,12 @@ function LZPanel:Update()
 
 				if not found then
 					payload.Count = 1;
-					table.insert(bombs, payload);
+					table.insert(bombStock, payload);
 				end
 			end
 
 			bombs.payload = {};
-			activity.storage.setBombsArray(activity, bombs);
+			activity.storage.setBombsArray(activity, bombStock);
 		end
 	end
 end

@@ -79,7 +79,7 @@ function mission.create(self)
 				end
 
 				MovableMan:AddActor(brain);
-				self.missionData["groupBrains"][group] = brain;
+				self.missionData["groupBrains"][group] = MOHandle(brain);
 			else
 				local actor = CF.MakeUnitWithPreset(self.GS, self.missionData["groupParticipants"][group], math.random(CF.PresetTypes.HEAVY2));
 				actor.Team = team;
@@ -91,7 +91,7 @@ function mission.create(self)
 				end
 				
 				MovableMan:AddActor(actor);
-				table.insert(self.missionData["groupUnits"][group], actor);
+				table.insert(self.missionData["groupUnits"][group], MOHandle(actor));
 			end
 		end
 	end
@@ -139,19 +139,19 @@ function mission.update(self)
 		local team = groupTeams[group];
 		local waypoints = missionData["groupWaypoints"][group];
 
-		local removals = {};
+		local actors = {};
 
-		for i, actor in ipairs(units) do
-			if (not actor) or (not MovableMan:IsActor(actor)) then
-				table.insert(removals, 1, i);
+		for i = #units, 1, -1 do
+			local actor = units[i]:actor();
+
+			if actor then
+				table.insert(actors, 1, actor);
+			else
+				table.remove(units, i);
 			end
 		end
 
-		for i, removal in ipairs(removals) do
-			table.remove(units, i);
-		end
-	
-		for i, actor in ipairs(units) do
+		for i, actor in ipairs(actors) do
 			if actor.Team == team and (team ~= Activity.TEAM_1 or CF.IsAlly(actor)) then
 				if waypoints and i % 2 == 0 then
 					actor.AIMode = Actor.AIMODE_GOTO;

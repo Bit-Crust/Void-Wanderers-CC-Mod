@@ -171,13 +171,14 @@ function ambience.create(self)
 	end
 
 	for i = 1, self.ambientData["smokeEmitterCount"] do
-		self.ambientData["smokeEmitters"][i] = CreateAEmitter("White Smoke Burst", self.ModuleName)
+		local emitter = CreateAEmitter("White Smoke Burst", self.ModuleName);
 		local newPos = self.ambientData["vesselInterior"]:GetRandomPoint();
 		SceneMan:CastNotMaterialRay(newPos, Vector(0, -1000), rte.airID, newPos, 0, false);
-		self.ambientData["smokeEmitters"][i].Pos = newPos + Vector(0, 1);
-		self.ambientData["smokeEmitters"][i].RotAngle = math.rad(270)
-		self.ambientData["smokeEmitters"][i]:EnableEmission(true)
-		MovableMan:AddParticle(self.ambientData["smokeEmitters"][i])
+		emitter.Pos = newPos + Vector(0, 1);
+		emitter.RotAngle = math.rad(270);
+		emitter:EnableEmission(true);
+		MovableMan:AddParticle(emitter);
+		self.ambientData["smokeEmitters"][i] = MOHandle(emitter);
 	end
 
 	-- Explosions
@@ -194,10 +195,12 @@ function ambience.update(self)
 		self.ambientData["smokeNextEmission"] = tonumber(self.GS["Time"]) + math.random(2)
 
 		for i = 1, self.ambientData["smokeEmitterCount"] do
-			if MovableMan:IsParticle(self.ambientData["smokeEmitters"][i]) then
+			local emitter = self.ambientData["smokeEmitters"][i]();
+
+			if emitter then
 				local newPos = self.ambientData["vesselInterior"]:GetRandomPoint();
 				SceneMan:CastNotMaterialRay(newPos, Vector(0, -1000), rte.airID, newPos, 0, false);
-				self.ambientData["smokeEmitters"][i].Pos = newPos + Vector(0, 1);
+				emitter.Pos = newPos + Vector(0, 1);
 			end
 		end
 	end
@@ -256,8 +259,10 @@ end
 function ambience.destroy(self)
 	-- Destroy smoke emitters
 	for i = 1, self.ambientData["smokeEmitterCount"] do
-		if MovableMan:IsParticle(self.ambientData["smokeEmitters"][i]) then
-			self.ambientData["smokeEmitters"][i].ToDelete = true
+		local emitter = self.ambientData["smokeEmitters"][i]();
+
+		if emitter then
+			emitter.ToDelete = true
 		end
 	end
 end

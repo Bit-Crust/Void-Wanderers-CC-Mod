@@ -87,10 +87,11 @@ function mission.create(self)
 	for i = 1, self.missionData["deviceCount"] do
 		--self.missionData["devices"][i] = CreateActor("Factory Actor", self.ModuleName)
 		--self.missionData["devices"][i].Pos = missionDevicePos[i] + Vector(0,42)
-		self.missionData["devices"][i] = CreateActor("Computer Actor", self.ModuleName)
-		self.missionData["devices"][i].Pos = missionDevicePos[i] + Vector(0, 30)
-		self.missionData["devices"][i].Team = CF.CPUTeam
-		MovableMan:AddActor(self.missionData["devices"][i])
+		local device = CreateActor("Computer Actor", self.ModuleName);
+		device.Pos = missionDevicePos[i] + Vector(0, 30);
+		device.Team = CF.CPUTeam;
+		MovableMan:AddActor(device);
+		self.missionData["devices"][i] = MOHandle(device);
 		self.missionData["alertsTrigged"][i] = false
 	end
 
@@ -109,19 +110,21 @@ function mission.update(self)
 
 		-- Count vats
 		for i = 1, self.missionData["deviceCount"] do
-			if MovableMan:IsActor(self.missionData["devices"][i]) then
+			local device = self.missionData["devices"][i] and self.missionData["devices"][i]:actor();
+
+			if device then
 				vats = vats + 1
 
-				if not SceneMan:IsUnseen(self.missionData["devices"][i].Pos.X, self.missionData["devices"][i].Pos.Y, CF.PlayerTeam) then
+				if not SceneMan:IsUnseen(device.Pos.X, device.Pos.Y, CF.PlayerTeam) then
 					self:AddObjectivePoint(
 						"DESTROY",
-						self.missionData["devices"][i].Pos + Vector(0, -10),
+						device.Pos + Vector(0, -10),
 						CF.PlayerTeam,
 						GameActivity.ARROWDOWN
 					)
 				end
 
-				if self.missionData["devices"][i].Health < 100 and self.missionData["alertsTrigged"][i] == false then
+				if device.Health < 100 and self.missionData["alertsTrigged"][i] == false then
 					self.missionData["alertsTrigged"][i] = true
 					if not self.missionData["reinforcementsTriggered"] then
 						self.missionData["reinforcementsTriggered"] = true
@@ -132,7 +135,7 @@ function mission.update(self)
 						if
 							actor.Team == CF.CPUTeam
 							and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab")
-							and CF.Dist(self.missionData["devices"][i].Pos, actor.Pos) < self.missionData["alertRange"]
+							and CF.Dist(device.Pos, actor.Pos) < self.missionData["alertRange"]
 						then
 							CF.HuntForActors(actor, CF.PlayerTeam)
 						end

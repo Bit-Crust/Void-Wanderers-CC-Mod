@@ -77,7 +77,7 @@ function mission.create(self)
 			brain:AddInventoryItem(CF.CreateBluePrint(self.GS, self.missionData["intelIsOurs"] and self.missionData["missionContractor"] or self.missionData["missionTarget"]));
 		end
 
-		self.missionData["brain"] = brain;
+		self.missionData["brain"] = MOHandle(brain);
 	end
 
 	for actor in MovableMan.AddedActors do
@@ -101,45 +101,50 @@ function mission.update(self)
 		FrameMan:ClearScreenText(Activity.PLAYER_1);
 		local count = 0;
 
+		--A brain aboard a craft is not among MovableMan's actors.
+		local brain = self.missionData["brain"] and self.missionData["brain"]();
+		brain = brain and not brain:IsDead() and brain or nil;
+		local craft = self.missionData["craft"] and self.missionData["craft"]:actor();
+
 		-- Start checking for victory only when all units were spawned
-		if MovableMan:IsActor(self.missionData["brain"]) then
-			if MovableMan:IsActor(self.missionData["craft"]) then
-				if self.missionData["craft"]:HasObject(self.missionData["brain"].PresetName) then
-					if self.missionData["craft"].Status == Actor.STABLE then
-						self.missionData["craft"]:CloseHatch()
+		if brain then
+			if craft then
+				if craft:HasObjectInGroup(self.missionData["brain"].tag) then
+					if craft.Status == Actor.STABLE then
+						craft:CloseHatch()
 					end
-					self.missionData["craft"].AIMode = Actor.AIMODE_RETURN
+					craft.AIMode = Actor.AIMODE_RETURN
 					self:AddObjectivePoint(
 						"DESTROY!",
-						self.missionData["brain"].AboveHUDPos,
+						craft.AboveHUDPos,
 						CF.PlayerTeam,
 						GameActivity.ARROWDOWN
 					)
 				else
 					self:AddObjectivePoint(
 						"KILL",
-						self.missionData["brain"].AboveHUDPos,
+						brain.AboveHUDPos,
 						CF.PlayerTeam,
 						GameActivity.ARROWDOWN
 					)
 					if
-						self.missionData["craft"].HatchState == ACraft.CLOSED
+						craft.HatchState == ACraft.CLOSED
 						and SceneMan
 							:ShortestDistance(
-								self.missionData["craft"].Pos + Vector(0, self.missionData["craft"].Radius * 0.5),
-								self.missionData["brain"].Pos,
+								craft.Pos + Vector(0, craft.Radius * 0.5),
+								brain.Pos,
 								SceneMan.SceneWrapsX
 							)
-							:MagnitudeIsLessThan(self.missionData["craft"].Radius + self.missionData["brain"].Radius)
+							:MagnitudeIsLessThan(craft.Radius + brain.Radius)
 					then
-						self.missionData["craft"]:OpenHatch()
+						craft:OpenHatch()
 					end
 				end
-			elseif self.missionData["brain"].ClassName ~= "ACDropShip" and self.missionData["brain"].ClassName ~= "ACRocket" then
-				if not SceneMan:IsUnseen(self.missionData["brain"].Pos.X, self.missionData["brain"].Pos.Y, CF.PlayerTeam) then
+			elseif brain.ClassName ~= "ACDropShip" and brain.ClassName ~= "ACRocket" then
+				if not SceneMan:IsUnseen(brain.Pos.X, brain.Pos.Y, CF.PlayerTeam) then
 					self:AddObjectivePoint(
 						"KILL",
-						self.missionData["brain"].AboveHUDPos,
+						brain.AboveHUDPos,
 						CF.PlayerTeam,
 						GameActivity.ARROWDOWN
 					)
@@ -152,26 +157,26 @@ function mission.update(self)
 					if self.missionData["reinforcements"] == 0 then
 						self.missionData["reinforcements"] = -1
 
-						if self.missionData["brain"]:HasObject("Blueprint") then
-							self.missionData["brain"]:RemoveInventoryItem("Blueprint")
+						if brain:HasObject("Blueprint") then
+							brain:RemoveInventoryItem("Blueprint")
 							print("The enemy has destroyed the evidence!")
 						end
 
-						if self.missionData["brain"].AIMode ~= Actor.AIMODE_GOTO and CF.CountActors(CF.CPUTeam) == 0 then
+						if brain.AIMode ~= Actor.AIMODE_GOTO and CF.CountActors(CF.CPUTeam) == 0 then
 							print("The enemy is making a run for it!")
-							self.missionData["brain"].AIMode = Actor.AIMODE_GOTO
-							self.missionData["brain"]:ClearMovePath()
-							self.missionData["brain"]:AddAISceneWaypoint(
-								SceneMan:MovePointToGround(Vector(self.missionData["brain"].Pos.X, 0), 0, 10)
-									- Vector(0, self.missionData["brain"].Radius)
+							brain.AIMode = Actor.AIMODE_GOTO
+							brain:ClearMovePath()
+							brain:AddAISceneWaypoint(
+								SceneMan:MovePointToGround(Vector(brain.Pos.X, 0), 0, 10)
+									- Vector(0, brain.Radius)
 							)
-							self.missionData["brain"]:UpdateMovePath()
+							brain:UpdateMovePath()
 						end
 					end
 				end
 
 				if
-					self.missionData["craft"] == nil
+					not self.missionData["craft"]
 					and self.missionData["reinforcements"] < 0
 					and self.missionData["craftCheckTime"] < tonumber(self.GS["Time"])
 				then
@@ -179,27 +184,28 @@ function mission.update(self)
 
 					if
 						SceneMan:CastObstacleRay(
-							self.missionData["brain"].Pos,
-							Vector(0, -self.missionData["brain"].Pos.Y),
+							brain.Pos,
+							Vector(0, -brain.Pos.Y),
 							Vector(),
 							Vector(),
-							self.missionData["brain"].ID,
-							self.missionData["brain"].Team,
+							brain.ID,
+							brain.Team,
 							rte.airID,
 							10
 						) < 0
 					then
 						local f = CF.GetPlayerFaction(self.GS, self.missionData["missionTarget"])
-						self.missionData["craft"] = CF.MakeActor(CF.CraftClasses[f], CF.CraftPresets[f], CF.CraftModules[f])
-						self.missionData["craft"].Pos = Vector(self.missionData["brain"].Pos.X, -10)
-						self.missionData["craft"].Team = self.missionData["brain"].Team
-						self.missionData["craft"].AIMode = Actor.AIMODE_STAY
-						MovableMan:AddActor(self.missionData["craft"])
+						craft = CF.MakeActor(CF.CraftClasses[f], CF.CraftPresets[f], CF.CraftModules[f])
+						craft.Pos = Vector(brain.Pos.X, -10)
+						craft.Team = brain.Team
+						craft.AIMode = Actor.AIMODE_STAY
+						MovableMan:AddActor(craft)
+						self.missionData["craft"] = MOHandle(craft);
 
-						self.missionData["brain"].AIMode = Actor.AIMODE_GOTO
-						self.missionData["brain"]:ClearMovePath()
-						self.missionData["brain"]:AddAIMOWaypoint(self.missionData["craft"])
-						self.missionData["brain"]:UpdateMovePath()
+						brain.AIMode = Actor.AIMODE_GOTO
+						brain:ClearMovePath()
+						brain:AddAIMOWaypoint(craft)
+						brain:UpdateMovePath()
 					end
 				end
 			end
@@ -210,7 +216,7 @@ function mission.update(self)
 			FrameMan:SetScreenText(message, Activity.PLAYER_1, 0, 1000, true);
 		end
 
-		if not MovableMan:IsActor(self.missionData["brain"]) then
+		if not brain then
 			if self.missionData["evacuated"] then
 				self.missionData["stage"] = CF.MissionStages.FAILED
 			else
@@ -358,6 +364,14 @@ function mission.update(self)
 				end
 			end
 		end
+	end
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function mission.craftEnteredOrbit(self, orbitedCraft)
+	if self.missionData["brain"] and orbitedCraft:HasObjectInGroup(self.missionData["brain"].tag) then
+		self.missionData["evacuated"] = true;
 	end
 end
 

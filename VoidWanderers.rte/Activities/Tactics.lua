@@ -89,8 +89,8 @@ function VoidWanderers:StartSceneProcess(isNewGame)
 
 					if em then
 						em.Pos = Vector(x, y);
-						self.vesselData["engines"][i] = em;
 						MovableMan:AddParticle(em);
+						self.vesselData["engines"][i] = MOHandle(em);
 						em:EnableEmission(not self.vesselData["flightDisabled"]);
 						em.Throttle = self.vesselData["throttle"];
 					else
@@ -946,7 +946,9 @@ function VoidWanderers:UpdateSceneProcess()
 
 		self.actorList[i] = nil;
 	end
-	
+
+	local namingActor = self.namingActor and self.namingActor:actor();
+
 	for actor in MovableMan.Actors do
 		local actorTeam = actor.Team;
 		local isFriendly = actorTeam == CF.PlayerTeam;
@@ -1029,7 +1031,7 @@ function VoidWanderers:UpdateSceneProcess()
 				local name = actor:GetStringValue("VW_Name");
 				local velOffset = actor.Vel * rte.PxTravelledPerFrame;
 				local offsetY = (actor:IsPlayerControlled() and actor.ItemInReach) and -8 or -1;
-				local nameToDisplay = (name and name ~= "") or (self.namingActor and self.namingActor.ID == actor.ID);
+				local nameToDisplay = (name and name ~= "") or (namingActor and namingActor.UniqueID == actor.UniqueID);
 				local rankToDisplay = not CF.IsBrain(actor) and (actor.Team == CF.PlayerTeam or rank > 0 or prestige > 0);
 
 				if (not nameToDisplay) and isFriendly then
@@ -1209,7 +1211,7 @@ function VoidWanderers:UpdateSceneProcess()
 			local cont = actor:GetController();
 
 			if cont:IsMouseControlled() or cont:IsKeyboardOnlyControlled() then
-				self.namingActor = actor
+				self.namingActor = MOHandle(actor);
 				self.namingPlayer = cont.Player;
 			end
 		end
@@ -1425,9 +1427,10 @@ function VoidWanderers:UpdateSceneProcess()
 		end
 
 		-- Enable emitters
-		for i, engine in ipairs(self.vesselData["engines"]) do
-			if engine and IsAEmitter(engine) then
-				engine = ToAEmitter(engine)
+		for i, handle in ipairs(self.vesselData["engines"]) do
+			local engine = handle();
+
+			if engine then
 				engine:EnableEmission(engineBurst)
 				engine.Throttle = self.vesselData["throttle"]
 			end
@@ -1698,9 +1701,9 @@ function VoidWanderers:UpdateSceneProcess()
 		end
 	end --]]
 	
-	local namingActor = self.namingActor;
+	namingActor = self.namingActor and self.namingActor:actor();
 	local namingPlayer = self.namingPlayer;
-	if namingActor and MovableMan:IsActor(namingActor) and namingPlayer then
+	if namingActor and namingPlayer then
 		local screen = self:ScreenOfPlayer(namingPlayer);
 		CameraMan:SetScrollTarget(
 			namingActor.AboveHUDPos + namingActor.Vel * rte.PxTravelledPerFrame + Vector(1, 22),
@@ -2450,7 +2453,7 @@ function VoidWanderers:InitExplorationPoints()
 	hologram.Frame = math.random(hologram.FrameCount - 1);
 	hologram.Pos = self.missionData["explorationPoint"] * 1;
 	MovableMan:AddParticle(hologram);
-	self.missionData["explorationHologram"] = hologram;
+	self.missionData["explorationHologram"] = MOHandle(hologram);
 
 	self.missionData["explorationText"] = {};
 	self.missionData["explorationTextStart"] = -100;
@@ -2468,7 +2471,11 @@ function VoidWanderers:ProcessExplorationPoints()
 					if CF.IsCommander(actor) then
 						self.missionData["explorationText"] = self:GiveRandomExplorationReward();
 						self.missionData["explorationRecovered"] = true;
-						MovableMan:RemoveParticle(self.missionData["explorationHologram"]);
+						local hologram = self.missionData["explorationHologram"]();
+
+						if hologram then
+							MovableMan:RemoveParticle(hologram);
+						end
 						self.missionData["explorationTextStart"] = tonumber(self.GS["Time"]);
 						self.missionData["stage"] = CF.MissionStages.COMPLETED;
 

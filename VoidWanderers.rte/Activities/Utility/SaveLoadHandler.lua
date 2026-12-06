@@ -70,7 +70,9 @@ function SaveLoadHandler:SerializeTable(val, name, skipnewlines, depth)
 		end
 	end
 
-	if type(val) == "table" then
+	if type(val) == "table" and val.ClassName == "MOHandle" then
+		tmp = tmp .. string.format("%q", "SAVELOADHANDLERMOHANDLE_" .. val.tag)
+	elseif type(val) == "table" then
 		tmp = tmp .. "{" .. (not skipnewlines and "\n" or "")
 
 		for k, v in pairs(val) do
@@ -233,6 +235,16 @@ function SaveLoadHandler:ParseTableForMOs(tab)
 	end
 end
 
+function SaveLoadHandler:ParseTableForMOHandles(tab)
+	for k, v in pairs(tab) do
+		if type(v) == "string" and string.find(v, "SAVELOADHANDLERMOHANDLE_", 1, true) == 1 then
+			tab[k] = MOHandle(string.sub(v, 25, -1));
+		elseif type(v) == "table" then
+			self:ParseTableForMOHandles(v);
+		end
+	end
+end
+
 function SaveLoadHandler:ParseTableForVectors(tab)
 	for k, v in pairs(tab) do
 		if type(v) == "string" and string.find(v, "Vector%(") then
@@ -299,6 +311,7 @@ function SaveLoadHandler:DeserializeTable(serializedTable, name)
 		print("INFO: SaveLoadHandler is parsing this table for MOs: " .. name);
 	end
 	self:ParseTableForMOs(tab);
+	self:ParseTableForMOHandles(tab);
 	if name and SaveLoadHandler.verboseLogging then
 		print("INFO: SaveLoadHandler is parsing this table for Vectors: " .. name);
 	end

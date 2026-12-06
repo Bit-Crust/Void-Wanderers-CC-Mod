@@ -411,14 +411,15 @@ function encounter.update(self)
 						end
 					end
 
-					encounterData["Rocket"] = rocket
+					encounterData["Rocket"] = MOHandle(rocket);
 				end
 			end
 		end
 
 		if encounterData["Rocket"] then
-			if MovableMan:IsActor(encounterData["Rocket"]) then
-				local rocket = ToACRocket(encounterData["Rocket"])
+			local rocket = encounterData["Rocket"]:actor();
+
+			if rocket then
 				local empty = rocket:IsInventoryEmpty()
 				local boundsDist = encounterData["gateDistance"] * 0.8 - 150
 				if

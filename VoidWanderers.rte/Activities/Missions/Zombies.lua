@@ -62,11 +62,12 @@ function mission.create(self)
 
 	-- Spawn vats
 	for i = 1, self.missionData["vatsCount"] do
-		self.missionData["vats"][i] = CreateAEmitter("Zombie Generator")
-		self.missionData["vats"][i].Pos = missionVatsPos[i] + Vector(0, 46)
-		self.missionData["vats"][i].Team = -1
-		self.missionData["vats"][i]:EnableEmission(true)
-		MovableMan:AddParticle(self.missionData["vats"][i])
+		local vat = CreateAEmitter("Zombie Generator");
+		vat.Pos = missionVatsPos[i] + Vector(0, 46);
+		vat.Team = -1;
+		vat:EnableEmission(true);
+		MovableMan:AddParticle(vat);
+		self.missionData["vats"][i] = MOHandle(vat);
 	end
 
 	-- Build random weapon lists
@@ -110,12 +111,14 @@ function mission.update(self)
 
 		-- Count vats
 		for i = 1, self.missionData["vatsCount"] do
-			if MovableMan:IsParticle(self.missionData["vats"][i]) then
+			local vat = self.missionData["vats"][i] and self.missionData["vats"][i]();
+
+			if vat then
 				vats = vats + 1
 
 				self:AddObjectivePoint(
 					"DESTROY",
-					self.missionData["vats"][i].Pos + Vector(0, -10),
+					vat.Pos + Vector(0, -10),
 					CF.PlayerTeam,
 					GameActivity.ARROWDOWN
 				)
@@ -163,8 +166,9 @@ function mission.update(self)
 
 		if zcount < self.missionData["maxZombiesPerVat"] * vats then
 			for i = 1, self.missionData["vatsCount"] do
-				if IsAEmitter(self.missionData["vats"][i]) then
-					local vat = ToAEmitter(self.missionData["vats"][i])
+				local vat = self.missionData["vats"][i] and self.missionData["vats"][i]();
+
+				if vat then
 					if not vat:IsEmitting() then
 						vat:EnableEmission(true)
 					end
@@ -172,8 +176,9 @@ function mission.update(self)
 			end
 		else
 			for i = 1, self.missionData["vatsCount"] do
-				if IsAEmitter(self.missionData["vats"][i]) then
-					local vat = ToAEmitter(self.missionData["vats"][i])
+				local vat = self.missionData["vats"][i] and self.missionData["vats"][i]();
+
+				if vat then
 					if vat:IsEmitting() then
 						vat:EnableEmission(false)
 					end

@@ -82,7 +82,7 @@ function mission.create(self)
 		if math.random(CF.MaxDifficulty) <= self.missionData["difficulty"] then
 			brain:AddInventoryItem(CF.CreateBluePrint(self.GS, faction));
 		end
-		self.missionData["brain"] = brain;
+		self.missionData["brain"] = MOHandle(brain);
 	end
 	
 	for actor in MovableMan.AddedActors do
@@ -102,10 +102,12 @@ function mission.update(self)
 	if self.missionData["stage"] == CF.MissionStages.ACTIVE then
 		local count = 0
 
+		local brain = self.missionData["brain"] and self.missionData["brain"]:actor();
+
 		-- Start checking for victory only when all units were spawned
-		if MovableMan:IsActor(self.missionData["brain"]) then
-			if not SceneMan:IsUnseen(self.missionData["brain"].Pos.X, self.missionData["brain"].Pos.Y, CF.PlayerTeam) then
-				self:AddObjectivePoint("KILL", self.missionData["brain"].AboveHUDPos, CF.PlayerTeam, GameActivity.ARROWDOWN)
+		if brain then
+			if not SceneMan:IsUnseen(brain.Pos.X, brain.Pos.Y, CF.PlayerTeam) then
+				self:AddObjectivePoint("KILL", brain.AboveHUDPos, CF.PlayerTeam, GameActivity.ARROWDOWN)
 			end
 			if
 				self.missionData["reinforcementsTriggered"]
@@ -113,8 +115,8 @@ function mission.update(self)
 				and tonumber(self.GS["Time"]) >= self.missionData["reinforcementsLast"] + self.missionData["interval"]
 			then
 				self.missionData["reinforcements"] = -1
-				if self.missionData["brain"]:HasObject("Blueprint") then
-					self.missionData["brain"]:RemoveInventoryItem("Blueprint")
+				if brain:HasObject("Blueprint") then
+					brain:RemoveInventoryItem("Blueprint")
 					print("The enemy has destroyed the evidence!")
 				end
 			end

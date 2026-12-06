@@ -97,7 +97,7 @@ function mission.create(self)
 			Activity.MAXPLAYERCOUNT
 		)
 		brain:AddAISceneWaypoint(lzs[math.random(#lzs)])
-		self.missionData["brain"] = brain;
+		self.missionData["brain"] = MOHandle(brain);
 	else
 		error("Can't create brain")
 	end
@@ -113,52 +113,55 @@ function mission.update(self)
 	if self.missionData["stage"] == CF.MissionStages.ACTIVE then
 		local count = 0
 
-		if MovableMan:IsActor(self.missionData["brain"]) and self.missionData["brain"]:HasObjectInGroup("MissionBrain") then
-			if MovableMan:IsActor(self.missionData["craft"]) then
-				if self.missionData["craft"]:HasObjectInGroup("MissionBrain") then
-					self.missionData["craft"].AIMode = Actor.AIMODE_RETURN
+		local brain = self.missionData["brain"] and self.missionData["brain"]:actor();
+		local craft = self.missionData["craft"] and self.missionData["craft"]:actor();
+
+		if brain and brain:HasObjectInGroup("MissionBrain") then
+			if craft then
+				if craft:HasObjectInGroup("MissionBrain") then
+					craft.AIMode = Actor.AIMODE_RETURN
 					self:AddObjectivePoint(
 						"EVACUATE",
-						self.missionData["brain"].AboveHUDPos,
+						brain.AboveHUDPos,
 						CF.PlayerTeam,
 						GameActivity.ARROWUP
 					)
 					if
-						self.missionData["craft"].InventorySize > 1
-						and not self.missionData["craft"]:Inventory():HasObjectInGroup("MissionBrain")
+						craft.InventorySize > 1
+						and not craft:Inventory():HasObjectInGroup("MissionBrain")
 					then
-						self.missionData["craft"]:OpenHatch()
-					elseif self.missionData["craft"].Status == Actor.STABLE then
-						self.missionData["craft"]:CloseHatch()
+						craft:OpenHatch()
+					elseif craft.Status == Actor.STABLE then
+						craft:CloseHatch()
 					end
 				else
 					self:AddObjectivePoint(
 						"BOARD SHIP",
-						self.missionData["brain"].AboveHUDPos,
+						brain.AboveHUDPos,
 						CF.PlayerTeam,
 						GameActivity.ARROWUP
 					)
-					if CF.IsAlly(self.missionData["brain"]) and self.missionData["brain"].AIMode ~= Actor.AIMODE_GOTO then
-						self.missionData["brain"].AIMode = Actor.AIMODE_GOTO
-						self.missionData["brain"]:ClearMovePath()
-						self.missionData["brain"]:AddAIMOWaypoint(self.missionData["craft"])
-						self.missionData["brain"]:UpdateMovePath()
+					if CF.IsAlly(brain) and brain.AIMode ~= Actor.AIMODE_GOTO then
+						brain.AIMode = Actor.AIMODE_GOTO
+						brain:ClearMovePath()
+						brain:AddAIMOWaypoint(craft)
+						brain:UpdateMovePath()
 					end
 					if
-						self.missionData["craft"].HatchState == ACraft.CLOSED
+						craft.HatchState == ACraft.CLOSED
 						and SceneMan
 							:ShortestDistance(
-								self.missionData["craft"].Pos + Vector(0, self.missionData["craft"].Radius * 0.5),
-								self.missionData["brain"].Pos,
+								craft.Pos + Vector(0, craft.Radius * 0.5),
+								brain.Pos,
 								SceneMan.SceneWrapsX
 							)
-							:MagnitudeIsLessThan(self.missionData["craft"].Radius + self.missionData["brain"].Radius)
+							:MagnitudeIsLessThan(craft.Radius + brain.Radius)
 					then
-						self.missionData["craft"]:OpenHatch()
+						craft:OpenHatch()
 					end
 				end
-			elseif self.missionData["brain"].ClassName ~= "ACDropShip" and self.missionData["brain"].ClassName ~= "ACRocket" then -- Maybe this check isn't needed?
-				self:AddObjectivePoint("EVACUATE", self.missionData["brain"].AboveHUDPos, CF.PlayerTeam, GameActivity.ARROWDOWN)
+			elseif brain.ClassName ~= "ACDropShip" and brain.ClassName ~= "ACRocket" then -- Maybe this check isn't needed?
+				self:AddObjectivePoint("EVACUATE", brain.AboveHUDPos, CF.PlayerTeam, GameActivity.ARROWDOWN)
 				if self.missionData["craft"] then
 					-- Craft is defined but not an actor - that means it has been destroyed, so delay the next one
 					self.missionData["craftCheckTime"] = tonumber(self.GS["Time"]) + 10
@@ -168,33 +171,34 @@ function mission.update(self)
 					self.missionData["craftCheckTime"] = tonumber(self.GS["Time"]) + 2
 					if
 						SceneMan:CastObstacleRay(
-							self.missionData["brain"].Pos,
-							Vector(0, -self.missionData["brain"].Pos.Y),
+							brain.Pos,
+							Vector(0, -brain.Pos.Y),
 							Vector(),
 							Vector(),
-							self.missionData["brain"].ID,
-							self.missionData["brain"].Team,
+							brain.ID,
+							brain.Team,
 							rte.airID,
 							10
 						) < 0
 					then
 						local f = CF.GetPlayerFaction(self.GS, self.missionData["missionContractor"])
-						self.missionData["craft"] = CF.MakeActor(CF.CraftClasses[f], CF.CraftPresets[f], CF.CraftModules[f])
+						craft = CF.MakeActor(CF.CraftClasses[f], CF.CraftPresets[f], CF.CraftModules[f])
 							or CreateACDropShip("Dropship MK1", "Base.rte")
-						self.missionData["craft"].Pos = Vector(self.missionData["brain"].Pos.X, -10)
-						self.missionData["craft"].Team = self.missionData["brain"].Team
-						self.missionData["craft"].AIMode = Actor.AIMODE_STAY
-						MovableMan:AddActor(self.missionData["craft"])
-						CF.SetAlly(self.missionData["craft"], true)
+						craft.Pos = Vector(brain.Pos.X, -10)
+						craft.Team = brain.Team
+						craft.AIMode = Actor.AIMODE_STAY
+						MovableMan:AddActor(craft)
+						self.missionData["craft"] = MOHandle(craft);
+						CF.SetAlly(craft, true)
 
-						self.missionData["brain"].AIMode = Actor.AIMODE_SENTRY
+						brain.AIMode = Actor.AIMODE_SENTRY
 						-- Stop following the brain, let it board the ship in peace
-						if CF.IsAlly(self.missionData["brain"]) then
+						if CF.IsAlly(brain) then
 							for actor in MovableMan.Actors do
 								if
 									CF.IsAlly(actor)
 									and actor.MOMoveTarget
-									and actor.MOMoveTarget.ID == self.missionData["brain"].ID
+									and actor.MOMoveTarget.ID == brain.ID
 								then
 									actor.AIMode = Actor.AIMODE_SENTRY
 								end
@@ -203,22 +207,22 @@ function mission.update(self)
 					end
 				end
 			end
-			if CF.IsAlly(self.missionData["brain"]) then
+			if CF.IsAlly(brain) then
 				for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 					if self:PlayerActive(player) and self:PlayerHuman(player) then
-						local savior = self:GetControlledActor(player) -- or MovableMan:GetClosestTeamActor(self.missionData["brain"].Team, player, self.missionData["brain"].Pos, 20 + self.missionData["brain"].IndividualRadius, Vector(), self.missionData["brain"])
+						local savior = self:GetControlledActor(player) -- or MovableMan:GetClosestTeamActor(brain.Team, player, brain.Pos, 20 + brain.IndividualRadius, Vector(), brain)
 						if
 							savior
-							and CF.Dist(savior.Pos, self.missionData["brain"].Pos) < 1 + self.missionData["brain"].IndividualRadius + savior.IndividualRadius
+							and CF.Dist(savior.Pos, brain.Pos) < 1 + brain.IndividualRadius + savior.IndividualRadius
 							and CF.IsCommander(savior)
 						then
 							print("Sir, we must hurry! The enemy are increasing their reinforcements...")
 							self.missionData["interval"] = math.ceil(self.missionData["interval"] * 0.66)
 							self.missionData["reinforcementsNext"] = self.missionData["reinforcementsNext"]
 								- self.missionData["interval"]
-							self.missionData["brain"].AIMode = Actor.AIMODE_SENTRY
-							CF.SetAlly(self.missionData["brain"], false)
-							self:SwitchToActor(self.missionData["brain"], player, savior.Team)
+							brain.AIMode = Actor.AIMODE_SENTRY
+							CF.SetAlly(brain, false)
+							self:SwitchToActor(brain, player, savior.Team)
 							break
 						end
 					end
@@ -227,12 +231,13 @@ function mission.update(self)
 		else
 			for actor in MovableMan.Actors do
 				if actor:HasObjectInGroup("MissionBrain") then
-					self.missionData["brain"] = actor
+					self.missionData["brain"] = MOHandle(actor);
+					brain = actor;
 					break
 				end
 			end
 		end
-		if not MovableMan:IsActor(self.missionData["brain"]) then
+		if not brain then
 			if self.missionData["evacuated"] then
 				self:GiveMissionRewards()
 				self.missionData["stage"] = CF.MissionStages.COMPLETED
@@ -269,12 +274,12 @@ function mission.update(self)
 			if tonumber(self.GS["Time"]) >= self.missionData["reinforcementsNext"] then
 				local actorCount = { [CF.PlayerTeam] = 0, [CF.CPUTeam] = 0 }
 				for actor in MovableMan.Actors do
-					if actor.ID ~= self.missionData["brain"].ID then
+					if actor.ID ~= brain.ID then
 						if actor.ClassName == "AHuman" or actor.ClassName == "ACrab" then
 							if actor.Team == CF.CPUTeam then
 								actorCount[CF.CPUTeam] = actorCount[CF.CPUTeam] + 1
 								if actor.AIMode ~= Actor.AIMODE_GOTO then
-									CF.Hunt(actor, { self.missionData["brain"] })
+									CF.Hunt(actor, { brain })
 								end
 							elseif actor.Team == CF.PlayerTeam then
 								actorCount[CF.PlayerTeam] = actorCount[CF.PlayerTeam] + 1
@@ -283,10 +288,10 @@ function mission.update(self)
 									and CF.IsAlly(actor)
 									and actor.AIMode ~= Actor.AIMODE_GOTO
 									and SceneMan
-										:ShortestDistance(actor.Pos, self.missionData["brain"].Pos, true)
+										:ShortestDistance(actor.Pos, brain.Pos, true)
 										:MagnitudeIsLessThan(50)
 								then
-									CF.Hunt(actor, { self.missionData["brain"] })
+									CF.Hunt(actor, { brain })
 								end
 							end
 						elseif actor.ClassName == "ACDropShip" or actor.ClassName == "ACRocket" then
@@ -317,7 +322,7 @@ function mission.update(self)
 									actor.Team = CF.CPUTeam;
 
 									if actor.AIMode == Actor.AIMODE_BRAINHUNT then
-										CF.Hunt(actor, { self.missionData["brain"] });
+										CF.Hunt(actor, { brain });
 									end
 
 									if i == self.missionData["spawnUnitCount"] and math.random() < 0.5 then

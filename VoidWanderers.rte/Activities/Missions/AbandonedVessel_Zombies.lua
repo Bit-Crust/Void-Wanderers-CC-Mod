@@ -113,7 +113,7 @@ function mission.create(self)
 			if not self.missionData["artifactSpawned"] and math.random() < difficulty / 200 then
 				zombie:AddInventoryItem(CF.CreateBlackPrint())
 				self.missionData["artifactSpawned"] = true
-				self.missionData["essentialZombie"] = zombie;
+				self.missionData["essentialZombie"] = MOHandle(zombie);
 			end
 
 			MovableMan:AddActor(zombie)
@@ -167,7 +167,7 @@ function mission.update(self)
 				if not self.missionData["artifactSpawned"] and math.random() < self.missionData["difficulty"] / 200 then
 					zombie:AddInventoryItem(CF.CreateBlackPrint());
 					self.missionData["artifactSpawned"] = true;
-					self.missionData["essentialZombie"] = zombie;
+					self.missionData["essentialZombie"] = MOHandle(zombie);
 				end
 
 				MovableMan:AddActor(zombie);

@@ -58,8 +58,8 @@ CF.MakeRPGBrain = function(c, p, team, pos, level, giveweapons)
 		brain:SetNumberValue("VW_QuantumSkill", skillset[i])
 		
 		-- Make the brain put it's skills to work, and give it the correct pie slice for consistency
-		brain:AddScript("VoidWanderers.rte/Scripts/Brain.lua")
-		brain:EnableScript("VoidWanderers.rte/Scripts/Brain.lua")
+		brain:AddScript("VoidWanderers.rte/Actors/Shared/Brain.lua")
+		brain:EnableScript("VoidWanderers.rte/Actors/Shared/Brain.lua")
 		brain.PieMenu:AddPieSlice(CreatePieSlice("RPG Brain PDA", "VoidWanderers.rte"), nil)
 	end
 
@@ -626,7 +626,7 @@ CF.MakeUnitFromPreset = function(c, p, pre)
 					end
 					if actor.Head then
 						actor.Head:SetNumberValue("Carriable", 1)
-						actor.Head:AddScript(CF["ModuleName"] .. "/Items/AttachOnCollision.lua")
+						actor.Head:AddScript(CF["ModuleName"] .. "/Devices/Prosthetics/AttachOnCollision.lua")
 						actor.RestThreshold = 10000
 						actor.Head.RestThreshold = -1
 					end

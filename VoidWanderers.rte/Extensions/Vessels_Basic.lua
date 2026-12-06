@@ -110,14 +110,14 @@ CF["LocationSecurity"][id] = 0
 CF["LocationGoldPresent"][id] = false
 CF["LocationScenes"][id] = { "Abandoned Lynx Vessel" }
 CF["LocationScript"][id] = {
-	"VoidWanderers.rte/Scripts/Mission_AbandonedVessel_Faction.lua",
-	"VoidWanderers.rte/Scripts/Mission_AbandonedVessel_Zombies.lua",
-	"VoidWanderers.rte/Scripts/Mission_AbandonedVessel_Firefight.lua",
+	"VoidWanderers.rte/Activities/Missions/AbandonedVessel_Faction.lua",
+	"VoidWanderers.rte/Activities/Missions/AbandonedVessel_Zombies.lua",
+	"VoidWanderers.rte/Activities/Missions/AbandonedVessel_Firefight.lua",
 }
---CF["LocationScript"][id] = {"VoidWanderers.rte/Scripts/Mission_AbandonedVessel_Faction.lua"} -- DEBUG
---CF["LocationScript"][id] = {"VoidWanderers.rte/Scripts/Mission_AbandonedVessel_Zombies.lua"} -- DEBUG
---CF["LocationScript"][id] = {"VoidWanderers.rte/Scripts/Mission_AbandonedVessel_Firefight.lua"} -- DEBUG
-CF["LocationAmbientScript"][id] = "VoidWanderers.rte/Scripts/Ambient_Smokes.lua"
+--CF["LocationScript"][id] = {"VoidWanderers.rte/Activities/Missions/AbandonedVessel_Faction.lua"} -- DEBUG
+--CF["LocationScript"][id] = {"VoidWanderers.rte/Activities/Missions/AbandonedVessel_Zombies.lua"} -- DEBUG
+--CF["LocationScript"][id] = {"VoidWanderers.rte/Activities/Missions/AbandonedVessel_Firefight.lua"} -- DEBUG
+CF["LocationAmbientScript"][id] = "VoidWanderers.rte/Activities/Ambience/Smokes.lua"
 CF["LocationPlanet"][id] = ""
 CF["LocationPlayable"][id] = true
 CF["LocationMissions"][id] = { "Assassinate", "Zombies" }
@@ -137,11 +137,11 @@ CF["LocationSecurity"][id] = 0
 CF["LocationGoldPresent"][id] = false
 CF["LocationScenes"][id] = { "Abandoned Gryphon Vessel" }
 CF["LocationScript"][id] = {
-	"VoidWanderers.rte/Scripts/Mission_AbandonedVessel_Faction.lua",
-	"VoidWanderers.rte/Scripts/Mission_AbandonedVessel_Zombies.lua",
-	"VoidWanderers.rte/Scripts/Mission_AbandonedVessel_Firefight.lua",
+	"VoidWanderers.rte/Activities/Missions/AbandonedVessel_Faction.lua",
+	"VoidWanderers.rte/Activities/Missions/AbandonedVessel_Zombies.lua",
+	"VoidWanderers.rte/Activities/Missions/AbandonedVessel_Firefight.lua",
 }
-CF["LocationAmbientScript"][id] = "VoidWanderers.rte/Scripts/Ambient_Smokes.lua"
+CF["LocationAmbientScript"][id] = "VoidWanderers.rte/Activities/Ambience/Smokes.lua"
 CF["LocationPlanet"][id] = ""
 CF["LocationPlayable"][id] = true
 CF["LocationMissions"][id] = { "Assassinate", "Zombies" }
@@ -161,11 +161,11 @@ CF["LocationSecurity"][id] = 0
 CF["LocationGoldPresent"][id] = false
 CF["LocationScenes"][id] = { "Abandoned Titan Vessel" }
 CF["LocationScript"][id] = {
-	"VoidWanderers.rte/Scripts/Mission_AbandonedVessel_Faction.lua",
-	"VoidWanderers.rte/Scripts/Mission_AbandonedVessel_Zombies.lua",
-	"VoidWanderers.rte/Scripts/Mission_AbandonedVessel_Firefight.lua",
+	"VoidWanderers.rte/Activities/Missions/AbandonedVessel_Faction.lua",
+	"VoidWanderers.rte/Activities/Missions/AbandonedVessel_Zombies.lua",
+	"VoidWanderers.rte/Activities/Missions/AbandonedVessel_Firefight.lua",
 }
-CF["LocationAmbientScript"][id] = "VoidWanderers.rte/Scripts/Ambient_Smokes.lua"
+CF["LocationAmbientScript"][id] = "VoidWanderers.rte/Activities/Ambience/Smokes.lua"
 CF["LocationPlanet"][id] = ""
 CF["LocationPlayable"][id] = true
 CF["LocationMissions"][id] = { "Assassinate", "Zombies" }
@@ -186,8 +186,8 @@ CF["LocationPos"][id] = Vector(0, 0)
 CF["LocationSecurity"][id] = 0
 CF["LocationGoldPresent"][id] = false
 CF["LocationScenes"][id] = { "Vessel Lynx" }
-CF["LocationScript"][id] = { "VoidWanderers.rte/Scripts/Mission_Counterattack.lua" }
-CF["LocationAmbientScript"][id] = "VoidWanderers.rte/Scripts/Ambient_Space.lua"
+CF["LocationScript"][id] = { "VoidWanderers.rte/Activities/Missions/Counterattack.lua" }
+CF["LocationAmbientScript"][id] = "VoidWanderers.rte/Activities/Ambience/Space.lua"
 CF["LocationPlanet"][id] = ""
 CF["LocationPlayable"][id] = true
 CF["LocationMissions"][id] = { "Assassinate", "Zombies" }
@@ -208,8 +208,8 @@ CF["LocationPos"][id] = Vector(0, 0)
 CF["LocationSecurity"][id] = 0
 CF["LocationGoldPresent"][id] = false
 CF["LocationScenes"][id] = { "Vessel Gryphon" }
-CF["LocationScript"][id] = { "VoidWanderers.rte/Scripts/Mission_Counterattack.lua" }
-CF["LocationAmbientScript"][id] = "VoidWanderers.rte/Scripts/Ambient_Space.lua"
+CF["LocationScript"][id] = { "VoidWanderers.rte/Activities/Missions/Counterattack.lua" }
+CF["LocationAmbientScript"][id] = "VoidWanderers.rte/Activities/Ambience/Space.lua"
 CF["LocationPlanet"][id] = ""
 CF["LocationPlayable"][id] = true
 CF["LocationMissions"][id] = { "Assassinate", "Zombies" }
@@ -230,8 +230,8 @@ CF["LocationPos"][id] = Vector(0, 0)
 CF["LocationSecurity"][id] = 0
 CF["LocationGoldPresent"][id] = false
 CF["LocationScenes"][id] = { "Vessel Titan" }
-CF["LocationScript"][id] = { "VoidWanderers.rte/Scripts/Mission_Counterattack.lua" }
-CF["LocationAmbientScript"][id] = "VoidWanderers.rte/Scripts/Ambient_Space.lua"
+CF["LocationScript"][id] = { "VoidWanderers.rte/Activities/Missions/Counterattack.lua" }
+CF["LocationAmbientScript"][id] = "VoidWanderers.rte/Activities/Ambience/Space.lua"
 CF["LocationPlanet"][id] = ""
 CF["LocationPlayable"][id] = true
 CF["LocationMissions"][id] = { "Assassinate", "Zombies" }

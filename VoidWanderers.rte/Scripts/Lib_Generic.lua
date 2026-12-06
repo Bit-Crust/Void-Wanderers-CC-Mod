@@ -1222,7 +1222,7 @@ end
 -- A brain is whoever a mission designates as one or who runs the brain script, not whoever the
 -- engine's "Brains" group says could serve as one. A recruited general is just a very good unit.
 CF["IsBrain"] = function(actor)
-	return actor:IsInGroup("MissionBrain") or actor:HasScript("VoidWanderers.rte/Scripts/Brain.lua")
+	return actor:IsInGroup("MissionBrain") or actor:HasScript("VoidWanderers.rte/Actors/Shared/Brain.lua")
 end
 -----------------------------------------------------------------------------------------
 --
@@ -1444,7 +1444,7 @@ CF.HuntForActors = function(hunter, targetTeam)
 					closestActor = target
 				end
 				-- Only script brains, as hunting a mission's rescue target would make it a different mission
-				if target:HasScript("VoidWanderers.rte/Scripts/Brain.lua") then
+				if target:HasScript("VoidWanderers.rte/Actors/Shared/Brain.lua") then
 					table.insert(brains, target)
 				end
 			end

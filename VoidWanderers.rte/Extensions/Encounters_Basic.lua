@@ -338,14 +338,14 @@ function(self, variant)
 									if actor.FGArm then
 										arm.ParentOffset = actor.FGArm.ParentOffset
 									end
-									arm:AddScript("VoidWanderers.rte/Items/Salvage.lua")
+									arm:AddScript("VoidWanderers.rte/Devices/Prosthetics/Salvage.lua")
 									actor.FGArm = arm
 								else
 									local arm = CreateArm("Prosthetic Arm BG")
 									if actor.BGArm then
 										arm.ParentOffset = actor.BGArm.ParentOffset
 									end
-									arm:AddScript("VoidWanderers.rte/Items/Salvage.lua")
+									arm:AddScript("VoidWanderers.rte/Devices/Prosthetics/Salvage.lua")
 									actor.BGArm = arm
 								end
 							end
@@ -355,14 +355,14 @@ function(self, variant)
 									if actor.FGLeg then
 										leg.ParentOffset = actor.FGLeg.ParentOffset
 									end
-									leg:AddScript("VoidWanderers.rte/Items/Salvage.lua")
+									leg:AddScript("VoidWanderers.rte/Devices/Prosthetics/Salvage.lua")
 									actor.FGLeg = leg
 								else
 									local leg = CreateLeg("Prosthetic Leg BG")
 									if actor.BGLeg then
 										leg.ParentOffset = actor.BGLeg.ParentOffset
 									end
-									leg:AddScript("VoidWanderers.rte/Items/Salvage.lua")
+									leg:AddScript("VoidWanderers.rte/Devices/Prosthetics/Salvage.lua")
 									actor.BGLeg = leg
 								end
 							end
@@ -372,7 +372,7 @@ function(self, variant)
 								if actor.Head then
 									head.ParentOffset = actor.Head.ParentOffset
 								end
-								head:AddScript("VoidWanderers.rte/Items/Salvage.lua")
+								head:AddScript("VoidWanderers.rte/Devices/Prosthetics/Salvage.lua")
 								actor.Head = head
 							end
 						end

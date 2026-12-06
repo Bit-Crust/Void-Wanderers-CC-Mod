@@ -106,7 +106,7 @@ function encounter:create(activity)
 	activity.vesselData["flightAimless"] = true;
 
 	local options = { "Fight the bastards!", "Stay low", "RUN!!!" };
-	activity:SendTransmission(message, options);
+	activity.vesselHandler:SendTransmission(message, options);
 end
 -----------------------------------------------------------------------
 --
@@ -116,13 +116,13 @@ function encounter:update(activity)
 
 	if self.encounterStartTime > tonumber(activity.GS["Time"]) then
 		if tonumber(activity.GS["Time"]) % 2 == 0 then
-			activity:MakeAlertSound(1 / math.max((self.encounterStartTime - tonumber(activity.GS["Time"])) / 3, 1))
+			activity.soundHandler:MakeAlertSound(1 / math.max((self.encounterStartTime - tonumber(activity.GS["Time"])) / 3, 1))
 		end
 	end
 
 	local variant = activity.vesselData["dialogOptionChosen"];
 	if variant == 1 then
-		activity:SendTransmission("BATTLE STATIONS!!!", {});
+		activity.vesselHandler:SendTransmission("BATTLE STATIONS!!!", {});
 		self.fightSelected = true
 		self.runLaunched = true
 		self.runStarted = tonumber(activity.GS["Time"])
@@ -132,13 +132,13 @@ function encounter:update(activity)
 	end
 
 	if variant == 2 then
-		activity:SendTransmission("They are scanning us...", {});
+		activity.vesselHandler:SendTransmission("They are scanning us...", {});
 		self.scanLaunched = true
 		self.ScanStarted = tonumber(activity.GS["Time"])
 	end
 
 	if variant == 3 then
-		activity:SendTransmission("Let's pray we're faster...", {});
+		activity.vesselHandler:SendTransmission("Let's pray we're faster...", {});
 		self.boostTriggered = false
 		self.runLaunched = true
 		self.runStarted = tonumber(activity.GS["Time"])
@@ -172,7 +172,7 @@ function encounter:update(activity)
 
 		if tonumber(activity.GS["Time"]) >= self.ScanStarted + self.scanTime then
 			if math.random(100) < prob then
-				activity:SendTransmission("BATTLE STATIONS!!!", {});
+				activity.vesselHandler:SendTransmission("BATTLE STATIONS!!!", {});
 				self.Text = "BATTLE STATIONS!!!"
 				self.Variants = {}
 				activity.vesselData["dialogOptionChosen"] = 0
@@ -466,7 +466,7 @@ function encounter:update(activity)
 			activity.reportData = {}
 			activity.reportData[#activity.reportData + 1] = "Those were the last of them."
 
-			activity:GiveRandomExperienceReward(self.difficulty)
+			activity.experienceHandler:GiveRandomExperienceReward(self.difficulty)
 			
 
 			-- Finish encounter

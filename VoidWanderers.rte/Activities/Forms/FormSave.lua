@@ -5,14 +5,14 @@ local SaveForm = {};
 local function saveSlotOnClick(element, form, activity)
 	CF.WriteDataFile(activity.GS, "Mods/VoidWanderers.rte/CampaignData/savegame" .. element.Metadata.slotId .. ".dat");
 	activity.sceneToLaunch = activity.GS["Scene"];
-	activity.scriptToLaunch = "Tactics.lua";
+	activity.modeToLaunch = "Tactics";
 end
 -----------------------------------------------------------------------
 --	
 -----------------------------------------------------------------------
 local function backButtonOnClick(element, form, activity)
 	activity.sceneToLaunch = activity.GS["Scene"];
-	activity.scriptToLaunch = "Tactics.lua";
+	activity.modeToLaunch = "Tactics";
 end
 -----------------------------------------------------------------------
 --	Load event. Put all UI element initializations here.

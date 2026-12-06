@@ -10,7 +10,7 @@ local function saveSlotOnClick(element, form, activity)
 
 		activity.GS = gameState;
 		activity.sceneToLaunch = activity.GS["Scene"];
-		activity.scriptToLaunch = "Tactics.lua";
+		activity.modeToLaunch = "Tactics";
 	end
 end
 -----------------------------------------------------------------------

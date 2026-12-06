@@ -97,11 +97,11 @@ function VoidWanderers:StartActivity(isNewGame)
 		print("VoidWanderers:StartActivity: Detected new game");
 		self.formToLoad = "FormStart.lua";
 		self.sceneToLaunch = "Void Wanderers";
-		self.scriptToLaunch = "StrategyScreenMain.lua";
+		self.modeToLaunch = "Strategy";
 	else
 		print("VoidWanderers:StartActivity: Detected load game");
 		self.GS = self:loadSaveData();
-		self.scriptToResume = "Tactics.lua";
+		self.modeToResume = "Tactics";
 	end
 end
 -----------------------------------------------------------------------
@@ -218,14 +218,14 @@ function VoidWanderers:UpdateActivity()
 		self.sceneToLaunch = nil;
 	end
 
-	if self.scriptToLaunch then
-		self:launchScript(self.scriptToLaunch, true);
-		self.scriptToLaunch = nil;
+	if self.modeToLaunch then
+		self:launchMode(self.modeToLaunch, true);
+		self.modeToLaunch = nil;
 	end
 
-	if self.scriptToResume then
-		self:launchScript(self.scriptToResume, false);
-		self.scriptToResume = nil;
+	if self.modeToResume then
+		self:launchMode(self.modeToResume, false);
+		self.modeToResume = nil;
 	end
 
 	if self.formToLoad then
@@ -233,7 +233,7 @@ function VoidWanderers:UpdateActivity()
 		self.formToLoad = nil;
 	end
 	
-	self:UpdateSceneProcess();
+	self.mode.update(self);
 end
 -----------------------------------------------------------------------
 -- Save Activity
@@ -278,6 +278,155 @@ function VoidWanderers:OnSave()
 	end
 
 	self.saveLoadHandler:SaveTableAsString("controlledActors", controlledActors);
+end
+-----------------------------------------------------------------------
+-- Message handling. The CF and GS bridges serve any script; the rest is the mode's.
+-----------------------------------------------------------------------
+function VoidWanderers:OnMessage(message, context)
+	if message == "read_from_CF" then
+		local temp = CF;
+		local flag = false;
+		
+		-- Run down the path, flag for failure and break if something before the last step is nil or we run into a function
+		for i = 1, #context[2] do
+			temp = temp[context[2][i]];
+
+			if (not temp and i ~= #context[2]) then
+				flag = -1;
+				break;
+			elseif type(temp) == "function" then
+				flag = -2;
+				break;
+			end
+		end
+
+		if flag then
+			local message = "Default CF read error, this shouldn't be possible to encounter.";
+
+			if flag == -1 then
+				message = "Malformed path on CF read.";
+			end
+
+			if flag == -2 then
+				message = "Trying to read function value on CF read, try call_in_CF instead.";
+			end
+
+			error(message);
+			return;
+		end
+		
+		ToMOSRotating(context[1]):SendMessage("return_from_activity", temp);
+	elseif message == "write_to_CF" then
+		local temp = CF;
+		local flag = false;
+		
+		for i = 1, #context[1] - 1 do
+			temp = temp[context[1][i]];
+
+			if (not temp) then
+				flag = -1
+				break
+			elseif type(temp) == "function" then
+				flag = -2
+				break
+			end
+		end
+
+		if flag then
+			local message = "Default CF write error, this shouldn't be possible to encounter.";
+
+			if flag == -1 then
+				message = "Malformed path on CF write.";
+			end
+
+			if flag == -2 then
+				message = "Trying to overwrite function with value on CF write.";
+			end
+
+			error(message);
+			return;
+		end
+		
+		temp[context[1][#context[1]]] = context[2];
+	elseif message == "read_from_GS" then
+		ToMOSRotating(context[1]):SendMessage("return_from_activity", self.GS[context[2]]);
+	elseif message == "write_to_GS" then
+		local flag = false;
+		local keyType = type(context[1]);
+		local valueType = type(context[2]);
+
+		if keyType ~= "string" then
+			flag = -1;
+		elseif type == "function" then
+			flag = -2;
+		elseif type == "table" or type == "userdata" then
+			flag = -3;
+		end
+
+		if flag then
+			local message = "Default GS write error, this shouldn't be possible to encounter.";
+
+			if flag == -1 then
+				message = "A key to the GS must be a string, as it is a key-value registry for save game data.";
+			elseif flag == -2 then
+				message = "Do not try to transfer functions, which you have evidently attempted to do.";
+			elseif flag == -3 then
+				message = "Do not try to write tables or userdata to the GS. The GS is a registry for stringifiable values.";
+			end
+
+			error(message);
+			return;
+		end
+		
+		self.GS[context[1]] = context[2];
+	elseif message == "call_in_CF" then
+		local temp = CF;
+		local flag = false;
+		
+		for i = 1, #context[2] do
+			temp = temp[context[2][i]];
+
+			if (not temp) then
+				flag = -1;
+				break;
+			elseif type(temp) ~= "function" then
+				flag = -2;
+				break;
+			end
+		end
+
+		if flag then
+			local message = "Default CF call error, this shouldn't be possible to encounter.";
+
+			if flag == -1 then
+				message = "Malformed path on CF remote call.";
+			end
+
+			if flag == -2 then
+				message = "Trying to execute non-function value on CF remote call.";
+			end
+
+			error(message);
+			return;
+		end
+		
+		local target = context[1];
+		local result = { temp(unpack(context[3])) };
+
+		if target and target.ClassName and IsMovableObject(target) then
+			ToMovableObject(target):SendMessage("return_from_activity", result);
+		end
+	elseif self.mode and self.mode.onMessage then
+		self.mode.onMessage(self, message, context);
+	end
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function VoidWanderers:CraftEnteredOrbit(orbitedCraft)
+	if self.mode and self.mode.craftEnteredOrbit then
+		self.mode.craftEnteredOrbit(self, orbitedCraft);
+	end
 end
 -----------------------------------------------------------------------
 --
@@ -331,19 +480,17 @@ function VoidWanderers:launchScene(scene)
 	end
 end
 -----------------------------------------------------------------------
--- Launches new mission script without leaving current activity.
+-- Launches a new mode without leaving current activity.
 -----------------------------------------------------------------------
-function VoidWanderers:launchScript(script, isNewGame)
-	print("VoidWanderers:launchScript: " .. script);
+function VoidWanderers:launchMode(name, isNewGame)
+	print("VoidWanderers:launchMode: " .. name);
 
-	local processClose = self.CloseSceneProcess;
-
-	if processClose then
-		processClose(self);
+	if self.mode and self.mode.close then
+		self.mode.close(self);
 	end
-	
-	dofile(self.basePath .. script);
-	self:StartSceneProcess(isNewGame);
+
+	self.mode = dofile(self.basePath .. "Modes/" .. name .. ".lua");
+	self.mode.start(self, isNewGame);
 end
 -----------------------------------------------------------------------
 --

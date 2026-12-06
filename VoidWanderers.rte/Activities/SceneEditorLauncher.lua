@@ -21,8 +21,8 @@ function VoidWanderers:StartActivity()
 
 	FORM_TO_LOAD = basePath .. "Forms/FormSceneSelect.lua";
 
-	dofile(basePath .. "StrategyScreenMain.lua");
-	self:StartSceneProcess(true);
+	self.mode = dofile(basePath .. "Modes/Strategy.lua");
+	self.mode.start(self, true);
 end
 -----------------------------------------------------------------------
 -- Pause Activity
@@ -40,5 +40,5 @@ end
 -- Update Activity
 -----------------------------------------------------------------------
 function VoidWanderers:UpdateActivity()
-	--self:UpdateSceneProcess();
+	--self.mode.update(self);
 end

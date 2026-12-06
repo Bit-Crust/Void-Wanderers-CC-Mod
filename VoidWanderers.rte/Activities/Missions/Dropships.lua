@@ -188,7 +188,7 @@ function mission:update(activity)
 		end
 
 		if (self.enemyDropShips == 0 or enemyFunds < 0) and minerCount + shipCount == 0 then
-			activity:GiveMissionRewards();
+			activity.missionHandler:GiveMissionRewards();
 			self.stage = CF.MissionStages.COMPLETED;
 			self.statusShowStart = tonumber(activity.GS["Time"]);
 		end
@@ -244,7 +244,7 @@ function mission:update(activity)
 		self.missionStatus = "MISSION COMPLETED";
 		
 		if not self.endMusicPlayed then
-			activity:StartMusic(CF.MusicTypes.VICTORY);
+			activity.soundHandler:StartMusic(CF.MusicTypes.VICTORY);
 			self.endMusicPlayed = true;
 		end
 
@@ -258,7 +258,7 @@ function mission:update(activity)
 		self.missionStatus = "MISSION FAILED";
 
 		if not self.endMusicPlayed then
-			activity:StartMusic(CF.MusicTypes.DEFEAT);
+			activity.soundHandler:StartMusic(CF.MusicTypes.DEFEAT);
 			self.endMusicPlayed = true;
 		end
 

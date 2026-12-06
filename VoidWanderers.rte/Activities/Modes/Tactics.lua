@@ -1,13 +1,32 @@
+local tactics = {};
 -----------------------------------------------------------------------
+--
 -----------------------------------------------------------------------
--- Start Scene Process
+local function drawIcon(self, preset, pos)
+	if preset then
+		for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
+			PrimitiveMan:DrawBitmapPrimitive(self:ScreenOfPlayer(player), pos, self.Icon, 0, preset);
+		end
+	end
+end
 -----------------------------------------------------------------------
-function VoidWanderers:StartSceneProcess(isNewGame)
-	print("VoidWanderers:Tactics:StartSceneProcess");
+-- Start
+-----------------------------------------------------------------------
+function tactics.start(self, isNewGame)
+	print("VoidWanderers:Tactics:start");
 
 	isNewGame = (isNewGame == nil) and true or isNewGame;
 	
 	CF.GS = self.GS;
+
+	self.missionHandler = dofile("VoidWanderers.rte/Activities/Utility/MissionHandler.lua");
+	self.missionHandler:Initialize(self);
+	self.experienceHandler = dofile("VoidWanderers.rte/Activities/Utility/ExperienceHandler.lua");
+	self.experienceHandler:Initialize(self);
+	self.vesselHandler = dofile("VoidWanderers.rte/Activities/Utility/VesselHandler.lua");
+	self.vesselHandler:Initialize(self);
+	self.soundHandler = dofile("VoidWanderers.rte/Activities/Utility/SoundHandler.lua");
+	self.soundHandler:Initialize(self);
 
 	self.vesselData = {};
 	self.mission = nil;
@@ -28,12 +47,6 @@ function VoidWanderers:StartSceneProcess(isNewGame)
 	self.BuyMenuEnabled = false;
 	self.ShopsCreated = false;
 
-	self.LastMusicType = -1;
-	self.LastMusicTrack = -1;
-
-	self.AlarmTimer = Timer();
-	self.AlarmTimer:Reset();
-
 	self.TickTimer = Timer();
 	self.TickTimer:Reset();
 	self.TickInterval = CF.TickInterval;
@@ -43,8 +56,6 @@ function VoidWanderers:StartSceneProcess(isNewGame)
 
 	self.SceneTimer = Timer();
 	self.SceneTimer:Reset();
-
-	self.ItemRemoveQueue = {};
 
 	self.PlayerFaction = self.GS["PlayerFaction"];
 	
@@ -147,7 +158,7 @@ function VoidWanderers:StartSceneProcess(isNewGame)
 			CF.LocationPos["Station Ypsilon-2"] = newLoc
 		end
 
-		self:StartMusic(CF.MusicTypes.SHIP_CALM)
+		self.soundHandler:StartMusic(CF.MusicTypes.SHIP_CALM)
 
 		self.BrainPos = {}
 		for i = 1, 4 do
@@ -260,7 +271,7 @@ function VoidWanderers:StartSceneProcess(isNewGame)
 						end
 
 						MovableMan:AddActor(actor);
-						self:AddPreEquippedItemsToRemovalQueue(actor);
+						self.missionHandler:AddPreEquippedItemsToRemovalQueue(actor);
 					end
 				else
 					break;
@@ -358,7 +369,7 @@ function VoidWanderers:StartSceneProcess(isNewGame)
 
 						if IsActor(actor) then
 							MovableMan:AddActor(actor)
-							self:AddPreEquippedItemsToRemovalQueue(actor)
+							self.missionHandler:AddPreEquippedItemsToRemovalQueue(actor)
 						end
 					end
 				else
@@ -369,7 +380,11 @@ function VoidWanderers:StartSceneProcess(isNewGame)
 			CF.ClearDeployed(self.GS);
 		end
 
-		self:InitConsoles();
+		self:InitShipControlPanelUI();
+		self:InitStorageControlPanelUI();
+		self:InitClonesControlPanelUI();
+		self:InitBeamControlPanelUI();
+		self:InitTurretsControlPanelUI();
 
 		-- If we're on temp-location then cancel this location
 		if isNewGame and CF.IsLocationHasAttribute(self.GS["Location"], CF.LocationAttributeTypes.TEMPLOCATION) then
@@ -385,7 +400,7 @@ function VoidWanderers:StartSceneProcess(isNewGame)
 	
 	if self.GS["Mode"] == "Mission" then
 		print("VoidWanderers:Tactics:StartActivity:Mission");
-		self:StartMusic(CF.MusicTypes.MISSION_CALM);
+		self.soundHandler:StartMusic(CF.MusicTypes.MISSION_CALM);
 
 		self.Pts = CF.ReadPtsData(self.GS["Location"], self.SceneConfig);
 
@@ -493,7 +508,7 @@ function VoidWanderers:StartSceneProcess(isNewGame)
 						end
 
 						MovableMan:AddActor(actor);
-						self:AddPreEquippedItemsToRemovalQueue(actor);
+						self.missionHandler:AddPreEquippedItemsToRemovalQueue(actor);
 					end
 
 					self.GS["MissionDeployedTroops"] = tonumber(self.GS["MissionDeployedTroops"]) + 1;
@@ -708,7 +723,24 @@ function VoidWanderers:StartSceneProcess(isNewGame)
 
 	self.playerBrains = {};
 
-	self:LocatePlayerBrains(isNewGame, true);
+	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
+		if self:PlayerActive(player) and self:PlayerHuman(player) then
+			for actor in MovableMan.AddedActors do
+				if actor:GetNumberValue("VW_BrainOfPlayer") - 1 == player then
+					self:SetPlayerBrain(actor, player);
+					self.playersWithBrains[player + 1] = true;
+					self.playerBrains[player + 1] = actor;
+
+					if isNewGame then
+						self:SwitchToActor(actor, player, CF.PlayerTeam);
+					end
+
+					CF.SetBrain(actor, true);
+					self:GetBanner(GUIBanner.RED, player):ClearText();
+				end
+			end
+		end
+	end
 
 	if self.GS["Mode"] == "Vessel" then
 		-- Create any necessary brains
@@ -774,8 +806,6 @@ function VoidWanderers:StartSceneProcess(isNewGame)
 	self.IconFrame[10] = { findByName = { "Medikit", "Medical Dart Gun", "First Aid Kit", "Medical Healer Mk3" } }; --findByGroup = {"Tools - Healing"}
 	--self.IconFrame[11] = {findByName = {"Grapple Gun", "Warp Grenade", "Dov Translocator", "Feather"}}
 
-	self.xpSound = CreateSoundContainer("Geiger Click", "Base.rte");
-	self.levelUpSound = CreateSoundContainer("Confirm", "Base.rte");
 	-- Typing
 	self.namingActor = nil;
 	self.namingPlayer = nil;
@@ -855,7 +885,7 @@ function VoidWanderers:StartSceneProcess(isNewGame)
 		local currentMusicType = tonumber(self.GS["CurrentMusicType"]);
 
 		if currentMusicType then
-			self:StartMusic(self.GS["CurrentMusicType"]);
+			self.soundHandler:StartMusic(currentMusicType);
 		end
 	end
 
@@ -868,9 +898,9 @@ function VoidWanderers:StartSceneProcess(isNewGame)
 	end
 end
 -----------------------------------------------------------------------
--- Update Scene Process
+-- Update
 -----------------------------------------------------------------------
-function VoidWanderers:UpdateSceneProcess()
+function tactics.update(self)
 	self:ClearObjectivePoints();
 
 	CF.ChangePlayerGold(self.GS, 0);
@@ -921,7 +951,7 @@ function VoidWanderers:UpdateSceneProcess()
 							MovableMan:AddParticle(effect);
 						end
 					else
-						self:GiveXP(killer, sharedGain);
+						self.experienceHandler:GiveXP(killer, sharedGain);
 					end
 				end
 			end
@@ -966,7 +996,7 @@ function VoidWanderers:UpdateSceneProcess()
 			and not ToAHuman(actor).EquippedItem.ToDelete
 			and ToAHuman(actor).EquippedItem.ModuleName == CF.ModuleName
 		then
-			human = ToAHuman(actor);
+			local human = ToAHuman(actor);
 			
 			local object = human.EquippedItem;
 			local kind = object.PresetName;
@@ -1021,7 +1051,7 @@ function VoidWanderers:UpdateSceneProcess()
 					local icons = {}
 					if CF.IsAlly(actor) then
 						if not pieMenuOpen then
-							self:DrawIcon(0, actor.Pos + velOffset + Vector(-8, -math.ceil(actor.Height * 0.5) + 8))
+							drawIcon(self, 0, actor.Pos + velOffset + Vector(-8, -math.ceil(actor.Height * 0.5) + 8))
 						end
 					else
 						local skip = {}
@@ -1085,7 +1115,7 @@ function VoidWanderers:UpdateSceneProcess()
 						if #icons > 0 then
 							if #icons > 3 then
 								-- Only if you are very special
-								self:DrawIcon(
+								drawIcon(self, 
 									self.Icon.FrameCount - 1,
 									actor.AboveHUDPos + velOffset + Vector(0, offsetY)
 								)
@@ -1094,7 +1124,7 @@ function VoidWanderers:UpdateSceneProcess()
 									+ velOffset
 									+ Vector(-(13 * #icons * 0.5) + 7, offsetY)
 								for _, frame in pairs(icons) do
-									self:DrawIcon(frame, pos)
+									drawIcon(self, frame, pos)
 									pos = pos + Vector(13, 0)
 								end
 							end
@@ -1153,7 +1183,7 @@ function VoidWanderers:UpdateSceneProcess()
 			end
 		end
 
-		self:LevelUp(actor);
+		self.experienceHandler:LevelUp(actor);
 
 		-- Enable prestige where needed
 		local actorMaxxed = actor:GetNumberValue("VW_Rank") >= #CF.Ranks;
@@ -1280,7 +1310,7 @@ function VoidWanderers:UpdateSceneProcess()
 				if brainCount < self.PlayerCount then
 					self.WinnerTeam = CF.CPUTeam;
 					ActivityMan:EndActivity();
-					self:StartMusic(CF.MusicTypes.DEFEAT);
+					self.soundHandler:StartMusic(CF.MusicTypes.DEFEAT);
 				end
 			end
 		end
@@ -1356,7 +1386,7 @@ function VoidWanderers:UpdateSceneProcess()
 			if not self.CloneShopControlPanelActor then
 				self:InitItemShopControlPanelUI();
 				self:InitCloneShopControlPanelUI();
-				self:StartMusic(CF.MusicTypes.COMMERCE);
+				self.soundHandler:StartMusic(CF.MusicTypes.COMMERCE);
 			end
 
 			self:ProcessItemShopControlPanelUI();
@@ -1365,7 +1395,7 @@ function VoidWanderers:UpdateSceneProcess()
 			if self.CloneShopControlPanelActor then
 				self:DestroyItemShopControlPanelUI();
 				self:DestroyCloneShopControlPanelUI();
-				self:StartMusic(CF.MusicTypes.SHIP_CALM);
+				self.soundHandler:StartMusic(CF.MusicTypes.SHIP_CALM);
 			end
 		end
 
@@ -1398,8 +1428,28 @@ function VoidWanderers:UpdateSceneProcess()
 				engineBoost = flightSpeed;
 
 				if not self.vesselData["flightAimless"] then
-					if not self.encounter then
-						self:AttemptRandomEncounter();
+					if not self.encounter and CF.RandomEncountersEnabled then
+						local potentialEncounters = {};
+
+						for _, name in ipairs(CF.RandomEncounters) do
+							local eligibilityTest = CF.RandomEncounterEligibilityTests[name];
+
+							if eligibilityTest and eligibilityTest(self) == true then
+								table.insert(potentialEncounters, name);
+							end
+						end
+
+						if next(potentialEncounters) and math.random() < CF.RandomEncounterProbability then
+							local name = potentialEncounters[math.random(#potentialEncounters)];
+							local encounter = {};
+							encounter.encounterName = name;
+							encounter.encounterStartTime = tonumber(self.GS["Time"]);
+							encounter.scriptPath = CF.RandomEncounterScripts[name];
+							encounter.encounterConcluded = false;
+
+							self.encounter = setmetatable(encounter, { __index = dofile(encounter.scriptPath) });
+							self.encounter:create(self);
+						end
 					end
 
 					self.GS["ShipX"] = sx + (dx - sx) / i * (flightSpeed / CF.KmPerPixel);
@@ -1434,7 +1484,7 @@ function VoidWanderers:UpdateSceneProcess()
 			FrameMan:ClearScreenText(0);
 			FrameMan:SetScreenText(text, 0, 0, 1000, true);
 
-			self:MakeAlertSound(0.25);
+			self.soundHandler:MakeAlertSound(0.25);
 		end
 
 		for actor in MovableMan.Actors do
@@ -1621,7 +1671,7 @@ function VoidWanderers:UpdateSceneProcess()
 						if phase[1]:NumberValueExists("VW_Rank") then
 							phase[1].GoldCarried = phase[1].GoldCarried + math.floor(phase[1].Health)
 						else
-							self:GiveXP(phase[1], CF.Ranks[1])
+							self.experienceHandler:GiveXP(phase[1], CF.Ranks[1])
 						end
 						phase = nil
 					else
@@ -1662,26 +1712,13 @@ function VoidWanderers:UpdateSceneProcess()
 				local gains = damage * math.sqrt(25 + (actor.Vel + actor.PrevVel).Magnitude)
 
 				if gains >= 1 then
-					self:GiveXP(actor, gains);
+					self.experienceHandler:GiveXP(actor, gains);
 				end
 			end
 		end
 	end
 	
-	-- Remove pre-eqipped items from inventories
-	if #self.ItemRemoveQueue > 0 then
-		for i = 1, #self.ItemRemoveQueue do
-			if MovableMan:IsActor(self.ItemRemoveQueue[i]["Actor"]) then
-				self:RemoveInventoryItem(self.ItemRemoveQueue[i]["Actor"], self.ItemRemoveQueue[i]["Preset"], 1)
-				table.remove(self.ItemRemoveQueue, i)
-				--print ("Removed")
-				break
-			else
-				table.remove(self.ItemRemoveQueue, i)
-				break
-			end
-		end
-	end --]]
+	self.missionHandler:Update();
 	
 	namingActor = self.namingActor and self.namingActor:actor();
 	local namingPlayer = self.namingPlayer;
@@ -1780,7 +1817,7 @@ function VoidWanderers:UpdateSceneProcess()
 
 	for particle in MovableMan.Particles do
 		if IsActor(particle) and not particle:NumberValueExists("VW_Passable") then
-			actor = ToActor(particle);
+			local actor = ToActor(particle);
 
 			if actor:IsDead() then 
 				actor:SetNumberValue("VW_Passable", actor.IgnoresActorHits and 1 or 0);
@@ -1813,284 +1850,9 @@ function VoidWanderers:UpdateSceneProcess()
 	tracy.ZoneEnd();
 end
 -----------------------------------------------------------------------
--- 
------------------------------------------------------------------------
-function VoidWanderers:CloseSceneProcess()
-
-end
------------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:InitConsoles()
-	self:InitShipControlPanelUI();
-	self:InitStorageControlPanelUI();
-	self:InitClonesControlPanelUI();
-	self:InitBeamControlPanelUI();
-
-	self:InitTurretsControlPanelUI();
-end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
-function VoidWanderers:DestroyConsoles()
-	self:DestroyShipControlPanelUI()
-	self:DestroyStorageControlPanelUI()
-	self:DestroyClonesControlPanelUI()
-	self:DestroyBeamControlPanelUI()
-
-	self:DestroyItemShopControlPanelUI()
-	self:DestroyCloneShopControlPanelUI()
-
-	self:DestroyTurretsControlPanelUI()
-end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
-function VoidWanderers:DrawIcon(preset, pos)
-	if preset then
-		for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-			PrimitiveMan:DrawBitmapPrimitive(self:ScreenOfPlayer(player), pos, self.Icon, 0, preset);
-		end
-	end
-end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
-function VoidWanderers:GiveXP(actor, xp)
-	if actor then
-		xp = math.floor(xp / math.sqrt(1 + actor:GetNumberValue("VW_Prestige")) + 0.5);
-
-		if xp > 0 then
-			self.xpSound:Play(actor.Pos);
-			local newXP = actor:GetNumberValue("VW_XP") + xp;
-			actor:SetNumberValue("VW_XP", newXP);
-
-			local levelUp = self:LevelUp(actor);
-
-			if not SceneMan:IsUnseen(actor.Pos.X, actor.Pos.Y, CF.PlayerTeam) then
-				local effect = CF.CreateTextEffect("+" .. xp .. " xp" .. (levelUp and "\nLEVEL UP!" or ""));
-				
-				if
-					actor:IsPlayerControlled()
-					and SceneMan
-						:ShortestDistance(actor.EyePos, actor.ViewPoint, true)
-						:MagnitudeIsGreaterThan(
-							math.min(FrameMan.PlayerScreenWidth, FrameMan.PlayerScreenHeight) * 0.5 - 25
-						)
-				then
-					effect.Pos = actor.ViewPoint + Vector(0, -math.random(5))
-				else
-					effect.Pos = actor.AboveHUDPos + Vector(math.random(-5, 5), -math.random(5))
-				end
-
-				MovableMan:AddParticle(effect);
-			end
-		end
-	end
-end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
-function VoidWanderers:LevelUp(actor)
-	if actor then
-		local experience = actor:GetNumberValue("VW_XP");
-		local rank = actor:GetNumberValue("VW_Rank");
-		local levelUp = 0;
-		local nextRank = CF.Ranks[rank + 1];
-
-		while nextRank and experience >= nextRank do
-			levelUp = levelUp + 1;
-			rank = rank + 1;
-			nextRank = CF.Ranks[rank + 1];
-		end
-
-		if levelUp > 0 then
-			if not self.levelUpSound:IsBeingPlayed() then
-				self.levelUpSound:Play(actor.Pos);
-			end
-			
-			local prestige = actor:GetNumberValue("VW_Prestige");
-			local oldRank = actor:GetNumberValue("VW_Rank");
-			CF.BuffActor(actor, 1 / (1 + (oldRank + math.sqrt(prestige)) * 0.1 * math.sqrt(prestige * 0.1 + 1)));
-			actor:SetNumberValue("VW_Rank", rank);
-			CF.BuffActor(actor, 1 + (rank + math.sqrt(prestige)) * 0.1 * math.sqrt(prestige * 0.1 + 1));
-			actor:FlashWhite(50);
-			actor.Health = math.min(actor.Health * 1.5, actor.MaxHealth);
-			return true;
-		end
-	end
-
-	return false;
-end
------------------------------------------------------------------------
--- Removes specified item from actor's inventory, returns number of removed items
------------------------------------------------------------------------
-function VoidWanderers:RemoveInventoryItem(actor, itempreset, maxcount)
-	local count = 0
-	local toabort = 0
-
-	--print ("Remove "..itempreset)
-
-	if MovableMan:IsActor(actor) and actor.ClassName == "AHuman" then
-		if actor:HasObject(itempreset) then
-			local human = ToAHuman(actor)
-
-			if human.EquippedItem then
-				if human.EquippedItem.PresetName == itempreset then
-					human.EquippedItem.ToDelete = true
-					count = 1
-				end
-			end
-
-			human:UnequipBGArm()
-
-			if not actor:IsInventoryEmpty() then
-				actor:AddInventoryItem(CreateTDExplosive("VoidWanderersInventoryMarker", self.ModuleName))
-
-				local enough = false
-				while not enough do
-					local weap = actor:Inventory()
-
-					--print (weap.PresetName)
-
-					if weap.PresetName == itempreset then
-						if count < maxcount then
-							weap = actor:SwapNextInventory(nil, true)
-							count = count + 1
-						else
-							weap = actor:SwapNextInventory(weap, true)
-						end
-					else
-						if weap.PresetName == "VoidWanderersInventoryMarker" then
-							enough = true
-							actor:SwapNextInventory(nil, true)
-						else
-							weap = actor:SwapNextInventory(weap, true)
-						end
-					end
-
-					toabort = toabort + 1
-					if toabort == 20 then
-						enough = true
-					end
-				end
-			end
-		end
-	end
-	-- print (tostring(count).." items removed")
-	return count
-end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
-function VoidWanderers:AttemptRandomEncounter()
-	if not CF.RandomEncountersEnabled then
-		return;
-	end
-
-	local potentialEncounters = {};
-
-	for i, name in ipairs(CF.RandomEncounters) do
-		local eligibilityTest = CF.RandomEncounterEligibilityTests[name];
-
-		if eligibilityTest then
-			if eligibilityTest(self) == true then
-				table.insert(potentialEncounters, name);
-			end
-		end
-	end
-
-	-- Trigger random encounter if there are any eligible to occur
-	if next(potentialEncounters) and math.random() < CF.RandomEncounterProbability then
-		local name = potentialEncounters[math.random(#potentialEncounters)];
-
-		-- Launch encounter
-		if name ~= nil then
-			-- Generic encounter data, some may be overwritten
-			local encounter = {};
-			encounter.encounterName = name;
-			encounter.encounterStartTime = tonumber(self.GS["Time"]);
-			encounter.scriptPath = CF.RandomEncounterScripts[name];
-			encounter.encounterConcluded = false;
-
-			self.encounter = setmetatable(encounter, { __index = dofile(encounter.scriptPath) });
-			self.encounter:create(self);
-		end
-	end
-end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
-function VoidWanderers:GiveFocusToBridge()
-	local bridgeEmpty = true;
-	local playerCandidate = Activity.PLAYER_NONE;
-
-	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-		local actor = self:GetControlledActor(player);
-
-		if actor and MovableMan:IsActor(actor) then
-			if actor.PresetName ~= "Ship Control Panel" and playerCandidate == Activity.PLAYER_NONE then
-				playerCandidate = player;
-			end
-
-			if actor.PresetName == "Ship Control Panel" then
-				bridgeEmpty = false;
-			end
-		end
-	end
-
-	if playerCandidate ~= Activity.PLAYER_NONE and bridgeEmpty and MovableMan:IsActor(self.ShipControlPanelActor) then
-		self:SwitchToActor(self.ShipControlPanelActor, playerCandidate, CF.PlayerTeam);
-	end
-
-	self.ShipControlMode = self.ShipControlPanelModes.REPORT;
-end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
-function VoidWanderers:SendTransmission(message, options)
-	self.vesselData["dialog"] = { message=message, options=options };
-	self.vesselData["dialogDefaultTimer"]:Reset();
-	self.vesselData["dialogOptionSelected"] = 1;
-	self.vesselData["dialogOptionChosen"] = 0;
-end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
-function VoidWanderers:SpawnViaTable(nm)
-	local actor = CF.MakeUnitWithPreset(self.GS, nm.Player, nm.Preset)
-
-	if actor then
-		if nm.Team then
-			actor.Team = nm.Team;
-		end
-
-		if nm.Pos then
-			actor.Pos = nm.Pos;
-		end
-
-		if nm.AIMode then
-			actor.AIMode = nm.AIMode;
-		end
-
-		if nm.Name then
-			actor:SetStringValue("VW_Name", nm.Name);
-		end
-
-		if nm.Ally then
-			CF.SetAlly(actor, true);
-		end
-
-		actor.HFlipped = math.random() < 0.5;
-		MovableMan:AddActor(actor);
-	end
-
-	return actor;
-end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
-function VoidWanderers:CraftEnteredOrbit(orbitedCraft)
+function tactics.craftEnteredOrbit(self, orbitedCraft)
 	if self.mission and self.mission.craftEnteredOrbit then
 		self.mission:craftEnteredOrbit(self, orbitedCraft);
 	end
@@ -2102,510 +1864,9 @@ function VoidWanderers:CraftEnteredOrbit(orbitedCraft)
 	end
 end
 -----------------------------------------------------------------------
---	Find and assign player brains, for loaded games.
------------------------------------------------------------------------
-function VoidWanderers:LocatePlayerBrains(swapToBrains, initPieMenu)
-	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-		if self:PlayerActive(player) and self:PlayerHuman(player) then
-			for actor in MovableMan.AddedActors do
-				if actor:GetNumberValue("VW_BrainOfPlayer") - 1 == player then
-					self:SetPlayerBrain(actor, player);
-					self.playersWithBrains[player + 1] = true;
-					self.playerBrains[player + 1] = actor;
-
-					if swapToBrains then
-						self:SwitchToActor(actor, player, CF.PlayerTeam);
-					end
-
-					CF.SetBrain(actor, true);
-					self:GetBanner(GUIBanner.RED, player):ClearText();
-				end
-			end
-		end
-	end
-end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
-function VoidWanderers:DrawDottedLine(x1, y1, x2, y2, player, interval)
-	local i = CF.Dist(Vector(x1, y1), Vector(x2, y2))
-
-	local ax = (x2 - x1) / i * interval
-	local ay = (y2 - y1) / i * interval
-
-	local x = x1
-	local y = y1
-
-	i = math.floor(i)
-
-	for i = 1, i, interval do
-		path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship_RouteDot.png";
-		PrimitiveMan:DrawBitmapPrimitive(player, Vector(x, y), path, 0, false, false);
-
-		x = x + ax
-		y = y + ay
-	end
-end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
-function VoidWanderers:DrawWanderingDottedLine(x1, y1, x2, y2, player, interval, w, p, scale)
-	local i = CF.Dist(Vector(x1, y1), Vector(x2, y2))
-	local t = 0
-
-	local startOffsetX, startOffsetY = -math.cos(p) * scale, -math.sin(p) * scale
-	local endOffsetX, endOffsetY = -math.cos(p + w) * scale, -math.sin(p + w) * scale
-
-	while t < 1 do
-		local pos = Vector(
-			x1 + (x2 - x1) * t + startOffsetX + (endOffsetX - startOffsetX) * t + math.cos(p + w * t) * scale,
-			y1 + (y2 - y1) * t + startOffsetY + (endOffsetY - startOffsetY) * t + math.sin(p + w * t) * scale
-		)
-		
-		path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship_RouteDot.png";
-		PrimitiveMan:DrawBitmapPrimitive(player, pos, path, 0, false, false);
-
-		t = t + interval / math.min(math.abs(math.sqrt(
-			((x2 - x1) + (endOffsetX - startOffsetX) - math.sin(p + w * t) * w * scale) ^ 2 +
-			((y2 - y1) + (endOffsetY - startOffsetY) + math.cos(p + w * t) * w * scale) ^ 2
-		)), i)
-	end
-end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
-function VoidWanderers:DeployGenericMissionEnemies(setnumber, setname, plr, team, spawnrate)
-	local deployments = {};
-	
-	table.insert(deployments, { PointName = "Defender", Presets = { CF.PresetTypes.DEFENDER } });
-	table.insert(deployments, { PointName = "Sniper", Presets = { CF.PresetTypes.SNIPER } });
-	table.insert(deployments, { PointName = "Heavy", Presets = { CF.PresetTypes.HEAVY1, CF.PresetTypes.HEAVY2 } });
-	table.insert(deployments, { PointName = "Shotgun", Presets = { CF.PresetTypes.SHOTGUN } });
-	table.insert(deployments, { PointName = "Armor", Presets = { CF.PresetTypes.ARMOR1, CF.PresetTypes.ARMOR2 } });
-	table.insert(deployments, { PointName = "Rifle", Presets = { CF.PresetTypes.INFANTRY1, CF.PresetTypes.INFANTRY2 } });
-	table.insert(deployments, { PointName = "Any", Presets = nil });
-
-	for i = 1, #deployments do
-		local deployment = deployments[i];
-
-		local usablePositions = CF.GetPointsArray(self.Pts, setname, setnumber, deployment.PointName);
-		local count = math.max(math.floor(spawnrate * #usablePositions), 1);
-		local positions = CF.RandomSampleOfList(usablePositions, count);
-
-		for j = 1, #positions do
-			local newUnit = {};
-
-			newUnit.Preset = deployment.Presets and deployment.Presets[math.random(#deployment.Presets)] or math.random(CF.PresetTypes.ARMOR2);
-			newUnit.Team = team;
-			newUnit.Player = plr;
-			newUnit.Pos = positions[j];
-			newUnit.Ally = team == CF.PlayerTeam;
-			newUnit.AIMode = (not SceneMan:CastStrengthRay(positions[j] + Vector(-50, 0), Vector(100, 0), 40, Vector(), 10, rte.grassID, true)) and Actor.AIMODE_PATROL or Actor.AIMODE_SENTRY;
-
-			self:SpawnViaTable(newUnit);
-		end
-	end
-end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
-function VoidWanderers:ObtainBaseBoxes(setname, setnumber)
-	local boxes = {};
-	local corners = CF.GetPointsArray(self.Pts, setname, setnumber, "Base");
-
-	for i = 1, #corners, 2 do
-		local c1, c2 = corners[i], corners[i + 1];
-
-		if c1.X > c2.X then
-			if c1.Y > c2.Y then
-				table.insert(boxes, Box(c1.X, c1.Y, SceneMan.Scene.Width, SceneMan.Scene.Height));
-				table.insert(boxes, Box(0, c1.Y, c2.X, SceneMan.Scene.Height));
-				table.insert(boxes, Box(c1.X, 0, SceneMan.Scene.Width, c2.Y));
-				table.insert(boxes, Box(0, 0, c2.X, c2.Y));
-			else
-				table.insert(boxes, Box(c1.X, c1.Y, SceneMan.Scene.Width, c2.Y));
-				table.insert(boxes, Box(0, c1.Y, c2.X, c2.Y));
-			end
-		else
-			if c1.Y > c2.Y then
-				table.insert(boxes, Box(c1.X, c1.Y, c2.X, SceneMan.Scene.Height));
-				table.insert(boxes, Box(c1.X, 0, c2.X, c2.Y));
-			else
-				table.insert(boxes, Box(c1.X, c1.Y, c2.X, c2.Y));
-			end
-		end
-	end
-
-	return boxes;
-end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
-function VoidWanderers:DeployInfantryMines(team, rate)
-	local points = {};
-
-	for actor in MovableMan.AddedActors do
-		if actor.Team == team and IsAHuman(actor) then
-			table.insert(points, actor.Pos);
-		end
-	end
-
-	local randomPoints = CF.RandomSampleOfList(points, math.floor(#points * rate));
-
-	for _, pos in pairs(randomPoints) do
-		local mine = CreateMOSRotating("Anti Personnel Mine Active", "Base.rte");
-		mine.Pos = pos;
-		mine.Team = team;
-		mine.Sharpness = team;
-		mine.IgnoresTeamHits = true;
-		mine.Vel = Vector(0, 10):RadRotate(RangeRand(-2, 2));
-		MovableMan:AddParticle(mine);
-	end
-end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
-function VoidWanderers:GiveMissionRewards(disablepenalties)
-	print("MISSION COMPLETED")
-	self.GS["Participant" .. self.mission.missionContractor .. "Reputation"] = tonumber(
-		self.GS["Participant" .. self.mission.missionContractor .. "Reputation"]
-	) + self.mission.reputationReward
-	if not disablepenalties then
-		self.GS["Participant" .. self.mission.missionTarget .. "Reputation"] = tonumber(
-			self.GS["Participant" .. self.mission.missionTarget .. "Reputation"]
-		) - math.ceil(self.mission.reputationReward * CF.ReputationPenaltyRatio)
-	end
-
-	CF.ChangePlayerGold(self.GS, self.mission.goldReward)
-
-	-- Refresh Black Market listing after every completed mission
-	self.GS["BlackMarket" .. "Station Ypsilon-2" .. "LastRefresh"] = nil
-
-	if self.GS["BlackMarket" .. "Station Ypsilon-2" .. "ActorsLastRefresh"] ~= nil then
-		local last = tonumber(self.GS["BlackMarket" .. "Station Ypsilon-2" .. "ActorsLastRefresh"])
-		if (last + CF.BlackMarketRefreshInterval) * RangeRand(0.5, 0.75) < tonumber(self.GS["Time"]) then
-			self.GS["BlackMarket" .. "Station Ypsilon-2" .. "ActorsLastRefresh"] = nil
-		end
-	end
-
-	self.reportData[#self.reportData + 1] = "MISSION COMPLETED"
-	if self.mission.goldReward > 0 then
-		self.reportData[#self.reportData + 1] = tostring(self.mission.goldReward) .. "oz of gold received"
-	end
-
-	local exppts = math.floor((self.mission.reputationReward + self.mission.goldReward) / 8)
-
-	local levelUp = false
-
-	if self.GS["BrainsOnMission"] == "True" then
-		levelUp = CF.AwardBrainExperience(self.GS, exppts);
-
-		for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-			if self.playerBrains[player] then
-				local effect = CF.CreateTextEffect("+" .. exppts .. " exp" .. (levelUp and "\nLEVEL UP!" or ""));
-
-				if effect then
-					effect.Pos = self.playerBrains[player].AboveHUDPos + Vector(math.random(-5, 5), -math.random(5));
-					MovableMan:AddParticle(effect);
-				end
-			end
-		end
-
-		self.reportData[#self.reportData + 1] = tostring(exppts) .. " exp received"
-
-		if levelUp then
-			local s = ""
-
-			if self.PlayerCount > 1 then
-				s = "s"
-			end
-
-			self.reportData[#self.reportData + 1] = "Brain" .. s .. " leveled up!"
-		end
-	end
-
-	local actors = {};
-
-	for actor in MovableMan.Actors do
-		if CF.IsCommonUnit(actor) and actor.Team == CF.PlayerTeam then
-			table.insert(actors, actor);
-		end
-	end
-
-	CF.MissionCombo = CF.MissionCombo and CF.MissionCombo + 1 or 1;
-	local comboMult = math.sqrt(CF.MissionCombo);
-
-	if #actors > 0 then
-		local gains = (1 + exppts * 0.1) * comboMult;
-
-		for _, actor in pairs(actors) do
-			self:GiveXP(actor, gains);
-		end
-	end
-
-	if self.mission.reputationReward > 0 then
-		self.reportData[#self.reportData + 1] = "+"
-			.. self.mission.reputationReward
-			.. " "
-			.. CF.FactionNames[CF.GetPlayerFaction(self.GS, self.mission.missionContractor)]
-			.. " reputation"
-		if not disablepenalties then
-			self.reportData[#self.reportData + 1] = "-"
-				.. math.ceil(self.mission.reputationReward * CF.ReputationPenaltyRatio)
-				.. " "
-				.. CF.FactionNames[CF.GetPlayerFaction(self.GS, self.mission.missionTarget)]
-				.. " reputation"
-		end
-		if CF.MissionCombo > 1 then
-			self.reportData[#self.reportData + 1] = "Completion streak: "
-				.. CF.MissionCombo
-				.. " / XP multiplier: "
-				.. math.floor(comboMult * 10 + 0.5) * 0.1
-				.. "x"
-		end
-	end
-end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
-function VoidWanderers:GiveMissionPenalties()
-	print("MISSION FAILED")
-	if self.mission.missionContractor then
-		self.GS["Participant" .. self.mission.missionContractor .. "Reputation"] = tonumber(
-			self.GS["Participant" .. self.mission.missionContractor .. "Reputation"]
-		) - math.ceil(self.mission.reputationReward * CF.MissionFailedReputationPenaltyRatio)
-	end
-	if self.mission.missionTarget then
-		self.GS["Participant" .. self.mission.missionTarget .. "Reputation"] = tonumber(
-			self.GS["Participant" .. self.mission.missionTarget .. "Reputation"]
-		) - math.ceil(self.mission.reputationReward * CF.MissionFailedReputationPenaltyRatio)
-	end
-
-	self.reportData[#self.reportData + 1] = "MISSION FAILED"
-
-	CF.MissionCombo = 0
-	local loss = math.floor((self.mission.reputationReward + self.mission.goldReward) * 0.005)
-	for actor in MovableMan.Actors do
-		if CF.IsCommonUnit(actor) and actor.Team == CF.PlayerTeam then
-			self:GiveXP(actor, -(loss + actor:GetNumberValue("VW_XP") * 0.1))
-		end
-	end
-	if self.mission.reputationReward > 0 then
-		self.reportData[#self.reportData + 1] = "-"
-			.. math.ceil(self.mission.reputationReward * CF.MissionFailedReputationPenaltyRatio)
-			.. " "
-			.. CF.FactionNames[CF.GetPlayerFaction(self.GS, self.mission.missionContractor)]
-			.. " reputation"
-		self.reportData[#self.reportData + 1] = "-"
-			.. math.ceil(self.mission.reputationReward * CF.MissionFailedReputationPenaltyRatio)
-			.. " "
-			.. CF.FactionNames[CF.GetPlayerFaction(self.GS, self.mission.missionTarget)]
-			.. " reputation"
-	end
-end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
-function VoidWanderers:AddPreEquippedItemsToRemovalQueue(a)
-	-- Mark actors' pre-equipped items for deletion
-	if CF.ItemsToRemove[a.PresetName] then
-		for i = 1, #CF.ItemsToRemove[a.PresetName] do
-			local nw = #self.ItemRemoveQueue + 1
-			self.ItemRemoveQueue[nw] = {}
-			self.ItemRemoveQueue[nw]["Preset"] = CF.ItemsToRemove[a.PresetName][i]
-			self.ItemRemoveQueue[nw]["Actor"] = a
-		end
-	end
-end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
-function VoidWanderers:InitExplorationPoints()
-	local set = CF.GetRandomMissionPointsSet(self.Pts, "Exploration");
-	local pts = CF.GetPointsArray(self.Pts, "Exploration", set, "Explore");
-	self.mission.explorationPoint = pts[math.random(#pts)];
-
-	self.mission.explorationRecovered = false;
-
-	local hologram = ToMOSRotating(PresetMan:GetPreset("MOSRotating", "Hologram", "VoidWanderers.rte")):Clone();
-	hologram.Frame = math.random(hologram.FrameCount - 1);
-	hologram.Pos = self.mission.explorationPoint * 1;
-	MovableMan:AddParticle(hologram);
-	self.mission.explorationHologram = MOHandle(hologram);
-
-	self.mission.explorationText = {};
-	self.mission.explorationTextStart = -100;
-end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
-function VoidWanderers:ProcessExplorationPoints()
-	local pos = self.mission.explorationPoint;
-
-	if pos ~= nil then
-		if not self.mission.explorationRecovered then
-			for actor in MovableMan.Actors do
-				if actor.Team == CF.PlayerTeam and CF.Dist(actor.Pos, pos) < 25 then
-					if CF.IsCommander(actor) then
-						self.mission.explorationText = self:GiveRandomExplorationReward();
-						self.mission.explorationRecovered = true;
-						local hologram = self.mission.explorationHologram();
-
-						if hologram then
-							MovableMan:RemoveParticle(hologram);
-						end
-						self.mission.explorationTextStart = tonumber(self.GS["Time"]);
-						self.mission.stage = CF.MissionStages.COMPLETED;
-
-						break;
-					else
-						local text = "Only a commander can decrypt this holorecord";
-						self:AddObjectivePoint(text, pos + Vector(0, -30), CF.PlayerTeam, GameActivity.ARROWDOWN);
-					end
-				end
-			end
-		end
-	end
-
-	if tonumber(self.GS["Time"]) > self.mission.explorationTextStart and tonumber(self.GS["Time"]) < self.mission.explorationTextStart + 10 then
-		local text = "";
-
-		for i = 1, #self.mission.explorationText do
-			text = text .. self.mission.explorationText[i] .. "\n";
-		end
-		
-		self:AddObjectivePoint(text, pos + Vector(0, -30), CF.PlayerTeam, GameActivity.ARROWDOWN);
-	end
-end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
-function VoidWanderers:GiveRandomExplorationReward()
-	local rewards = { gold = 1, experience = 2, reputation = 3, blueprints = 4, nothing = 5 };
-	local text = { "Nothing of value was found." };
-
-	local r = math.random(rewards.gold, rewards.nothing);
-
-	if r == rewards.gold then
-		local amount = math.floor(math.random(self.mission.difficulty * 200, self.mission.difficulty * 400));
-		CF.ChangePlayerGold(self.GS, amount);
-
-		text = {
-			"Bank account access codes found.",
-			tostring(amount) .. "oz of gold received."
-		};
-	elseif r == rewards.experience then
-		local exppts = math.floor(math.random(self.mission.difficulty * 25, self.mission.difficulty * 50));local levelUp = CF.AwardBrainExperience(self.GS, gain, killer:GetNumberValue("VW_BrainOfPlayer") - 1);
-		local levelUp = CF.AwardBrainExperience(self.GS, exppts);
-
-		text = {
-			"Captain's log found.",
-			"+" .. exppts .. " exp",
-			levelUp and "LEVEL UP!" or ""
-		};
-	elseif r == rewards.reputation then
-		local amount = math.floor(math.random(self.mission.difficulty * 50, self.mission.difficulty * 100));
-		local plr = math.random(tonumber(self.GS["ActiveCPUs"]));
-		local rep = tonumber(self.GS["Participant" .. plr .. "Reputation"]);
-		self.GS["Participant" .. plr .. "Reputation"] = rep + amount;
-
-		text = {
-			"Intelligence data found.",
-			"+" .. amount .. " " .. CF.GetPlayerFaction(self.GS, plr) .. " reputation."
-		};
-	elseif r == rewards.blueprints then
-		local id = CF.UnlockRandomQuantumItems(self.GS);
-
-		text = {
-			"Quantum schematic found.",
-			CF.QuantumItmPresets[id] .. " unlocked. "
-		};
-	end
-
-	if self.reportData == nil then
-		self.reportData = {};
-	end
-
-	for i = 1, #text do
-		self.reportData[#self.reportData + 1] = text[i];
-	end
-
-	CF.SaveMissionReport(self.GS, self.reportData);
-
-	return text;
-end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
-function VoidWanderers:GiveRandomExperienceReward(diff)
-	local exppts = 150 + math.random(350)
-
-	if diff ~= nil then
-		exppts = CF.CalculateReward(diff, 250)
-	end
-
-	levelUp = CF.AwardBrainExperience(self.GS, exppts)
-
-	text = {}
-	text[1] = tostring(exppts) .. " exp gained."
-
-	if levelUp then
-		local s = ""
-		if self.PlayerCount > 1 then
-			s = "s"
-		end
-
-		text[2] = "Brain" .. s .. " leveled up!"
-	end
-
-	CF.SaveMissionReport(self.GS, self.reportData)
-end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
-function VoidWanderers:MakeAlertSound(volume)
-	if self.AlarmTimer:IsPastRealMS(2000) then
-		self.AlarmTimer:Reset();
-		local pos = Vector(SceneMan.SceneWidth * 0.5, SceneMan.SceneHeight * 0.5)
-
-		if self.GS["Mode"] == "Vessel" then
-			local brain = self:GetPlayerBrain(Activity.PLAYER_1) or self:GetControlledActor(Activity.PLAYER_1)
-			if brain then
-				pos = brain.Pos
-			end
-		end
-
-		if self.GS["Mode"] == "Mission" then
-			local brain = MovableMan:GetFirstBrainActor(CF.CPUTeam)
-			if brain then
-				pos = brain.Pos
-			end
-		end
-
-		local alarm = CreateAEmitter("Alarm Effect", CF.ModuleName)
-		alarm.Pos = pos
-		alarm.BurstSound.Volume = volume
-		MovableMan:AddParticle(alarm)
-	end
-end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
-function VoidWanderers:StartMusic(musictype)
-	print("VoidWanderers:StartMusic")
-	local track = -1
-
-	MusicMan:ResetMusicState()
-	MusicMan:PlayDynamicSong(CF.Music[musictype], "Default", true, false, false)
-	self.GS["CurrentMusicType"] = musictype;
-
-	self.LastMusicType = musictype
-	self.LastMusicTrack = track
-end
------------------------------------------------------------------------
 -- Message handling.
 -----------------------------------------------------------------------
-function VoidWanderers:OnMessage(message, context)
+function tactics.onMessage(self, message, context)
 	if message == "request_immediate_return" then
 		if self.GS["Mode"] == "Mission" then
 			local safeUnits = {};
@@ -2654,141 +1915,9 @@ function VoidWanderers:OnMessage(message, context)
 				self.deserializeDeployedTeam = true;
 			end
 		end
-	elseif message == "read_from_CF" then
-		local temp = CF;
-		local flag = false;
-		
-		-- Run down the path, flag for failure and break if something before the last step is nil or we run into a function
-		for i = 1, #context[2] do
-			temp = temp[context[2][i]];
-
-			if (not temp and i ~= #context[2]) then
-				flag = -1;
-				break;
-			elseif type(temp) == "function" then
-				flag = -2;
-				break;
-			end
-		end
-
-		if flag then
-			local message = "Default CF read error, this shouldn't be possible to encounter.";
-
-			if flag == -1 then
-				message = "Malformed path on CF read.";
-			end
-
-			if flag == -2 then
-				message = "Trying to read function value on CF read, try call_in_CF instead.";
-			end
-
-			error(message);
-			return;
-		end
-		
-		ToMOSRotating(context[1]):SendMessage("return_from_activity", temp);
-	elseif message == "write_to_CF" then
-		local temp = CF;
-		local flag = false;
-		
-		for i = 1, #context[1] - 1 do
-			temp = temp[context[1][i]];
-
-			if (not temp) then
-				flag = -1
-				break
-			elseif type(temp) == "function" then
-				flag = -2
-				break
-			end
-		end
-
-		if flag then
-			local message = "Default CF write error, this shouldn't be possible to encounter.";
-
-			if flag == -1 then
-				message = "Malformed path on CF write.";
-			end
-
-			if flag == -2 then
-				message = "Trying to overwrite function with value on CF write.";
-			end
-
-			error(message);
-			return;
-		end
-		
-		temp[context[1][#context[1]]] = context[2];
-	elseif message == "read_from_GS" then
-		ToMOSRotating(context[1]):SendMessage("return_from_activity", self.GS[context[2]]);
-	elseif message == "write_to_GS" then
-		local flag = false;
-		local keyType = type(context[1]);
-		local valueType = type(context[2]);
-
-		if keyType ~= "string" then
-			flag = -1;
-		elseif type == "function" then
-			flag = -2;
-		elseif type == "table" or type == "userdata" then
-			flag = -3;
-		end
-
-		if flag then
-			local message = "Default GS write error, this shouldn't be possible to encounter.";
-
-			if flag == -1 then
-				message = "A key to the GS must be a string, as it is a key-value registry for save game data.";
-			elseif flag == -2 then
-				message = "Do not try to transfer functions, which you have evidently attempted to do.";
-			elseif flag == -3 then
-				message = "Do not try to write tables or userdata to the GS. The GS is a registry for stringifiable values.";
-			end
-
-			error(message);
-			return;
-		end
-		
-		self.GS[context[1]] = context[2];
-	elseif message == "call_in_CF" then
-		local temp = CF;
-		local flag = false;
-		
-		for i = 1, #context[2] do
-			temp = temp[context[2][i]];
-
-			if (not temp) then
-				flag = -1;
-				break;
-			elseif type(temp) ~= "function" then
-				flag = -2;
-				break;
-			end
-		end
-
-		if flag then
-			local message = "Default CF call error, this shouldn't be possible to encounter.";
-
-			if flag == -1 then
-				message = "Malformed path on CF remote call.";
-			end
-
-			if flag == -2 then
-				message = "Trying to execute non-function value on CF remote call.";
-			end
-
-			error(message);
-			return;
-		end
-		
-		local target = context[1];
-		local result = { temp(unpack(context[3])) };
-
-		if target and target.ClassName and IsMovableObject(target) then
-			ToMovableObject(target):SendMessage("return_from_activity", result);
-		end
 	end
 end
 -----------------------------------------------------------------------
--- That's all folks!!!
+--
 -----------------------------------------------------------------------
+return tactics;

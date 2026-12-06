@@ -54,7 +54,7 @@ local function okButtonOnClick(element, form, activity)
 
 	activity.GS = activity:makeFreshGameState(cpu[1], cpu);
 	activity.sceneToLaunch = activity.GS["Scene"];
-	activity.scriptToLaunch = "Tactics.lua";
+	activity.modeToLaunch = "Tactics";
 end
 -----------------------------------------------------------------------
 --

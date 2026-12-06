@@ -57,18 +57,18 @@ function mission:create(activity)
 	local set = CF.GetRandomMissionPointsSet(activity.Pts, "Enemy");
 
 	-- Get enemies placed
-	activity:DeployGenericMissionEnemies(set, "Enemy", target, CF.CPUTeam, self.spawnRate);
+	activity.missionHandler:DeployGenericMissionEnemies(set, "Enemy", target, CF.CPUTeam, self.spawnRate);
 
 	-- Get LZs
 	self.landingZones = CF.GetPointsArray(activity.Pts, "Enemy", set, "LZ");
 
 	-- Get base
 	self.baseSet = set;
-	self.missionBase = activity:ObtainBaseBoxes("Enemy", self.baseSet);
+	self.missionBase = activity.missionHandler:ObtainBaseBoxes("Enemy", self.baseSet);
 
 	-- Deploy mines
 	local rate = math.min(-tonumber(activity.GS["Participant" .. target .. "Reputation"]) / (CF.MaxDifficulty * CF.ReputationPerDifficulty), 1) - 0.75;
-	activity:DeployInfantryMines(CF.CPUTeam, rate);
+	activity.missionHandler:DeployInfantryMines(CF.CPUTeam, rate);
 	
 	self.craft = nil;
 	self.craftCheckTime = tonumber(activity.GS["Time"]);
@@ -115,7 +115,7 @@ function mission:update(activity)
 
 		-- Start checking for victory only when all units were spawned
 		if count == 0 then
-			activity:GiveMissionRewards();
+			activity.missionHandler:GiveMissionRewards();
 			self.stage = CF.MissionStages.COMPLETED;
 
 			-- Remember when we started showing misison status message
@@ -149,7 +149,7 @@ function mission:update(activity)
 						MovableMan:AddActor(ship);
 
 						if self.reinforcementsLast == self.reinforcementsFirst then
-							activity:StartMusic(CF.MusicTypes.MISSION_INTENSE);
+							activity.soundHandler:StartMusic(CF.MusicTypes.MISSION_INTENSE);
 						end
 
 						self.reinforcements = self.reinforcements - 1;
@@ -173,7 +173,7 @@ function mission:update(activity)
 		self.missionStatus = "MISSION COMPLETED";
 
 		if not self.endMusicPlayed then
-			activity:StartMusic(CF.MusicTypes.VICTORY);
+			activity.soundHandler:StartMusic(CF.MusicTypes.VICTORY);
 			self.endMusicPlayed = true;
 		end
 
@@ -195,7 +195,7 @@ end
 --
 -----------------------------------------------------------------------
 function mission:hydrate(activity)
-	self.missionBase = activity:ObtainBaseBoxes("Enemy", self.baseSet);
+	self.missionBase = activity.missionHandler:ObtainBaseBoxes("Enemy", self.baseSet);
 end
 
 return mission;

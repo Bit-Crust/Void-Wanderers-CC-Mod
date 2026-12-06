@@ -50,14 +50,14 @@ function mission:create(activity)
 	local pointSetIndex = CF.GetRandomMissionPointsSet(activity.Pts, "Enemy");
 
 	-- Use generic enemy set
-	activity:DeployGenericMissionEnemies(pointSetIndex, "Enemy", self.missionTarget, CF.CPUTeam, self.spawnRate);
+	activity.missionHandler:DeployGenericMissionEnemies(pointSetIndex, "Enemy", self.missionTarget, CF.CPUTeam, self.spawnRate);
 	-- Get LZs
 	self.landingZones = CF.GetPointsArray(activity.Pts, "Enemy", pointSetIndex, "LZ");
 	-- Get base
 	self.baseSet = pointSetIndex;
-	self.missionBase = activity:ObtainBaseBoxes("Enemy", self.baseSet);
+	self.missionBase = activity.missionHandler:ObtainBaseBoxes("Enemy", self.baseSet);
 	-- Deploy mines
-	activity:DeployInfantryMines(CF.CPUTeam, math.min(-tonumber(activity.GS["Participant" .. self.missionTarget .. "Reputation"]) / (CF.MaxDifficulty * CF.ReputationPerDifficulty), 1) - 0.5);
+	activity.missionHandler:DeployInfantryMines(CF.CPUTeam, math.min(-tonumber(activity.GS["Participant" .. self.missionTarget .. "Reputation"]) / (CF.MaxDifficulty * CF.ReputationPerDifficulty), 1) - 0.5);
 
 	-- Spawn commander
 	local cmndrpts = CF.GetPointsArray(activity.Pts, "Assassinate", pointSetIndex, "Commander");
@@ -222,7 +222,7 @@ function mission:update(activity)
 				self.stage = CF.MissionStages.FAILED
 			else
 				self.stage = CF.MissionStages.COMPLETED
-				activity:GiveMissionRewards()
+				activity.missionHandler:GiveMissionRewards()
 
 				for actor in MovableMan.Actors do
 					if actor.Team == CF.CPUTeam then
@@ -259,7 +259,7 @@ function mission:update(activity)
 				then
 					self.reinforcementsTriggered = true
 					print("The enemy has been alerted!")
-					activity:MakeAlertSound(1)
+					activity.soundHandler:MakeAlertSound(1)
 
 					self.reinforcementsLast = tonumber(activity.GS["Time"])
 				end
@@ -298,7 +298,7 @@ function mission:update(activity)
 			end
 			--[[
 			if tonumber(activity.GS["Time"]) < self.reinforcementsLast + self.interval and tonumber(activity.GS["Time"]) % 3 == 0 then
-				activity:MakeAlertSound()
+				activity.soundHandler:MakeAlertSound()
 			end
 			]]
 			--
@@ -312,7 +312,7 @@ function mission:update(activity)
 		then
 			self.counterAttackTriggered = true
 			print("COUNTERATTACK!")
-			activity:StartMusic(CF.MusicTypes.MISSION_INTENSE)
+			activity.soundHandler:StartMusic(CF.MusicTypes.MISSION_INTENSE)
 
 			local count = 0
 
@@ -330,7 +330,7 @@ function mission:update(activity)
 		self.missionStatus = "MISSION FAILED"
 
 		if not self.endMusicPlayed then
-			activity:StartMusic(CF.MusicTypes.DEFEAT)
+			activity.soundHandler:StartMusic(CF.MusicTypes.DEFEAT)
 			self.endMusicPlayed = true
 		end
 
@@ -344,7 +344,7 @@ function mission:update(activity)
 		self.missionStatus = "MISSION COMPLETED"
 
 		if not self.endMusicPlayed then
-			activity:StartMusic(CF.MusicTypes.VICTORY)
+			activity.soundHandler:StartMusic(CF.MusicTypes.VICTORY)
 			self.endMusicPlayed = true
 		end
 
@@ -389,7 +389,7 @@ end
 function mission:hydrate(activity)
 	self.brain = self.brain and MOHandle(self.brain);
 	self.craft = self.craft and MOHandle(self.craft);
-	self.missionBase = activity:ObtainBaseBoxes("Enemy", self.baseSet);
+	self.missionBase = activity.missionHandler:ObtainBaseBoxes("Enemy", self.baseSet);
 end
 
 return mission;

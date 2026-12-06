@@ -59,9 +59,9 @@ function mission:create(activity)
 
 	-- Get base
 	self.baseSet = set;
-	self.missionBase = activity:ObtainBaseBoxes("Enemy", self.baseSet);
+	self.missionBase = activity.missionHandler:ObtainBaseBoxes("Enemy", self.baseSet);
 
-	activity:DeployGenericMissionEnemies(set, "Enemy", self.missionContractor, CF.PlayerTeam, self.spawnRate);
+	activity.missionHandler:DeployGenericMissionEnemies(set, "Enemy", self.missionContractor, CF.PlayerTeam, self.spawnRate);
 
 	self.reinforcementsTriggered = false;
 	self.reinforcementsNext = tonumber(activity.GS["Time"]) + math.ceil(self.interval * 0.5);
@@ -140,7 +140,7 @@ function mission:update(activity)
 
 		-- Check for victory
 		if enemies == 0 and self.enemyDropShips <= 0 then
-			activity:GiveMissionRewards()
+			activity.missionHandler:GiveMissionRewards()
 			self.stage = CF.MissionStages.COMPLETED
 			self.statusShowStart = tonumber(activity.GS["Time"])
 		end
@@ -183,7 +183,7 @@ function mission:update(activity)
 	elseif self.stage == CF.MissionStages.FAILED then
 		self.missionStatus = "MISSION FAILED"
 		if not self.endMusicPlayed then
-			activity:StartMusic(CF.MusicTypes.DEFEAT)
+			activity.soundHandler:StartMusic(CF.MusicTypes.DEFEAT)
 			self.endMusicPlayed = true
 		end
 
@@ -197,7 +197,7 @@ function mission:update(activity)
 	elseif self.stage == CF.MissionStages.COMPLETED then
 		self.missionStatus = "MISSION COMPLETED"
 		if not self.endMusicPlayed then
-			activity:StartMusic(CF.MusicTypes.VICTORY)
+			activity.soundHandler:StartMusic(CF.MusicTypes.VICTORY)
 			self.endMusicPlayed = true
 		end
 
@@ -220,7 +220,7 @@ end
 --
 -----------------------------------------------------------------------
 function mission:hydrate(activity)
-	self.missionBase = activity:ObtainBaseBoxes("Enemy", self.baseSet);
+	self.missionBase = activity.missionHandler:ObtainBaseBoxes("Enemy", self.baseSet);
 end
 
 return mission;

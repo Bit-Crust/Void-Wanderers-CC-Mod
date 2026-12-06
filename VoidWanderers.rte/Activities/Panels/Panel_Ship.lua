@@ -223,7 +223,7 @@ function VoidWanderers:ProcessShipControlPanelUI()
 							CF.SetStorageArray(self.GS, self.StorageItems);
 							self.formToLoad = "FormSave.lua";
 							self.sceneToLaunch = "Void Wanderers";
-							self.scriptToLaunch = "StrategyScreenMain.lua";
+							self.modeToLaunch = "Strategy";
 							self.onboardToSerialize = actors;
 						end
 					else
@@ -1217,7 +1217,7 @@ function VoidWanderers:ProcessShipControlPanelUI()
 							end
 
 							self.sceneToLaunch = self.GS["Scene"];
-							self.scriptToLaunch = "Tactics.lua";
+							self.modeToLaunch = "Tactics";
 							self.onboardToSerialize = actors;
 						end
 					end
@@ -1337,5 +1337,66 @@ function VoidWanderers:ProcessShipControlPanelUI()
 
 	if MovableMan:IsActor(self.ShipControlPanelActor) then
 		self.ShipControlPanelActor.Health = 100;
+	end
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function VoidWanderers:DestroyConsoles()
+	self:DestroyShipControlPanelUI()
+	self:DestroyStorageControlPanelUI()
+	self:DestroyClonesControlPanelUI()
+	self:DestroyBeamControlPanelUI()
+
+	self:DestroyItemShopControlPanelUI()
+	self:DestroyCloneShopControlPanelUI()
+
+	self:DestroyTurretsControlPanelUI()
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function VoidWanderers:DrawDottedLine(x1, y1, x2, y2, player, interval)
+	local i = CF.Dist(Vector(x1, y1), Vector(x2, y2))
+
+	local ax = (x2 - x1) / i * interval
+	local ay = (y2 - y1) / i * interval
+
+	local x = x1
+	local y = y1
+
+	i = math.floor(i)
+
+	for i = 1, i, interval do
+		local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship_RouteDot.png";
+		PrimitiveMan:DrawBitmapPrimitive(player, Vector(x, y), path, 0, false, false);
+
+		x = x + ax
+		y = y + ay
+	end
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function VoidWanderers:DrawWanderingDottedLine(x1, y1, x2, y2, player, interval, w, p, scale)
+	local i = CF.Dist(Vector(x1, y1), Vector(x2, y2))
+	local t = 0
+
+	local startOffsetX, startOffsetY = -math.cos(p) * scale, -math.sin(p) * scale
+	local endOffsetX, endOffsetY = -math.cos(p + w) * scale, -math.sin(p + w) * scale
+
+	while t < 1 do
+		local pos = Vector(
+			x1 + (x2 - x1) * t + startOffsetX + (endOffsetX - startOffsetX) * t + math.cos(p + w * t) * scale,
+			y1 + (y2 - y1) * t + startOffsetY + (endOffsetY - startOffsetY) * t + math.sin(p + w * t) * scale
+		)
+		
+		local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship_RouteDot.png";
+		PrimitiveMan:DrawBitmapPrimitive(player, pos, path, 0, false, false);
+
+		t = t + interval / math.min(math.abs(math.sqrt(
+			((x2 - x1) + (endOffsetX - startOffsetX) - math.sin(p + w * t) * w * scale) ^ 2 +
+			((y2 - y1) + (endOffsetY - startOffsetY) + math.cos(p + w * t) * w * scale) ^ 2
+		)), i)
 	end
 end

@@ -23,8 +23,8 @@ function encounter:create(activity)
 
 	local message = "We have detected a pre-historic assault drone is floating nearby. We don't know if it is dead or not.";
 	local options = {"Initiate evasive maneuvers!", "Just ignore the damn thing.", "Get closer. Why not?"};
-	activity:SendTransmission(message, options);
-	activity:GiveFocusToBridge();
+	activity.vesselHandler:SendTransmission(message, options);
+	activity.vesselHandler:GiveFocusToBridge();
 end
 -----------------------------------------------------------------------
 --
@@ -42,7 +42,7 @@ function encounter:update(activity)
 				conclusionMessage = "Got away safely!";
 			elseif math.random(2) == 1 then
 				local message = "The drone is charging its weapons, move units deeper inside the ship!";
-				activity:SendTransmission(message, {});
+				activity.vesselHandler:SendTransmission(message, {});
 				self.droneAlerted = true;
 				self.droneNextShot = tonumber(activity.GS["Time"]) + 18;
 			else
@@ -54,7 +54,7 @@ function encounter:update(activity)
 		if variant == 2 then
 			if math.random(2) == 1 then
 				local message = "Shit, its readying its weapons! Move deeper inside the ship! INCOMING!";
-				activity:SendTransmission(message, {});
+				activity.vesselHandler:SendTransmission(message, {});
 			
 				self.droneAlerted = true;
 				self.droneNextShot = tonumber(activity.GS["Time"]) + 6;
@@ -67,7 +67,7 @@ function encounter:update(activity)
 	
 		if variant == 3 then
 			local message = "Really done it now! Its readying its weapons! Move deeper inside the ship!";
-			activity:SendTransmission(message, {});
+			activity.vesselHandler:SendTransmission(message, {});
 			
 			self.droneAlerted = true;
 			self.droneNextShot = tonumber(activity.GS["Time"]) + 4;
@@ -143,7 +143,7 @@ function encounter:update(activity)
 				self.droneCharges = self.droneCharges - 1
 				
 				if self.droneCharges == 0 then
-					activity:GiveRandomExperienceReward();
+					activity.experienceHandler:GiveRandomExperienceReward();
 					concludeEncounter = true;
 					conclusionMessage = "The drone overloaded its reactor and exploded.";
 				end

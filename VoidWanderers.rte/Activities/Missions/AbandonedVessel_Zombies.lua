@@ -121,13 +121,13 @@ function mission:create(activity)
 		end
 	end
 
-	activity:InitExplorationPoints()
+	activity.missionHandler:InitExplorationPoints()
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
 function mission:update(activity)
-	activity:ProcessExplorationPoints()
+	activity.missionHandler:ProcessExplorationPoints()
 	local zombiesLeft = self.zombieCount;
 
 	if zombiesLeft > 0 and tonumber(activity.GS["Time"]) >= self.zombieRespawnTime then

@@ -57,9 +57,9 @@ function encounter:create(activity)
 	local message = CF.GetPlayerFaction(activity.GS, self.ambushAssailant) .. " "
 		.. CF.AssaultDifficultyTexts[difficulty] .. " approaching."
 		.. "\n" .. "BATTLE STATIONS!";
-	activity:SendTransmission(message, {});
-	activity:GiveFocusToBridge();
-	activity:StartMusic(CF.MusicTypes.SHIP_INTENSE);
+	activity.vesselHandler:SendTransmission(message, {});
+	activity.vesselHandler:GiveFocusToBridge();
+	activity.soundHandler:StartMusic(CF.MusicTypes.SHIP_INTENSE);
 
 	self.enemiesToSpawn = CF.AssaultDifficultyUnitCount[difficulty];
 	self.nextSpawnTime = self.assaultStartTime;
@@ -83,13 +83,13 @@ function encounter:update(activity)
 
 	if timeLeft > 0 then
 		if tonumber(activity.GS["Time"]) % 2 == 0 then
-			activity:MakeAlertSound(1 / math.max(timeLeft / 3, 1))
+			activity.soundHandler:MakeAlertSound(1 / math.max(timeLeft / 3, 1))
 		end
 
 		local message = CF.GetPlayerFaction(activity.GS, self.ambushAssailant) .. " "
 			.. CF.AssaultDifficultyTexts[self.difficulty] .. " approaching in T-" .. timeLeft .. "."
 			.. "\n" .. "BATTLE STATIONS!";
-		activity:SendTransmission(message, {});
+		activity.vesselHandler:SendTransmission(message, {});
 		FrameMan:SetScreenText(message, 0, 0, 1000, true);
 	end
 
@@ -156,7 +156,7 @@ function encounter:update(activity)
 	
 	if not (unitsPresent or unitsRemaining) then
 		if not self.counterAttackNotified then
-			activity:GiveRandomExperienceReward(difficulty);
+			activity.experienceHandler:GiveRandomExperienceReward(difficulty);
 			self.counterattackExpiration = tonumber(activity.GS["Time"]) + 15;
 			self.counterAttackNotified = true;
 			activity.GS["Location"] = self.counterattackLocation;
@@ -170,7 +170,7 @@ function encounter:update(activity)
 		message = "Enemy will charge its FTL drive in T-" .. timeLeft .. ", we can counterattack!"
 			.. "\n\n" .. "Deploy your away team to the enemy ship!";
 
-		activity:SendTransmission(message, {"Let em leave!"});
+		activity.vesselHandler:SendTransmission(message, {"Let em leave!"});
 		FrameMan:SetScreenText(message, 0, 0, 1000, true);
 		activity.vesselData["beamEnabled"] = true;
 

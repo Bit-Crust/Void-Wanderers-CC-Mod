@@ -99,7 +99,7 @@ function mission:create(activity)
 		nw["Pos"] = miners[i]
 		nw["Ally"] = 1 -- Allies don't need comm-points to operate and don't get transfered to ship
 		
-		activity:SpawnViaTable(nw)
+		activity.missionHandler:SpawnViaTable(nw)
 	end
 
 	self.enoughMiners = false
@@ -185,7 +185,7 @@ function mission:update(activity)
 			self.enoughMiners
 			and tonumber(activity.GS["Time"]) >= self.missionStartTime + self.timeToHold
 		then
-			activity:GiveMissionRewards()
+			activity.missionHandler:GiveMissionRewards()
 			self.stage = CF.MissionStages.COMPLETED
 			self.statusShowStart = tonumber(activity.GS["Time"])
 
@@ -276,7 +276,7 @@ function mission:update(activity)
 	elseif self.stage == CF.MissionStages.COMPLETED then
 		self.missionStatus = "MISSION COMPLETED"
 		if not self.endMusicPlayed then
-			activity:StartMusic(CF.MusicTypes.VICTORY)
+			activity.soundHandler:StartMusic(CF.MusicTypes.VICTORY)
 			self.endMusicPlayed = true
 		end
 		if tonumber(activity.GS["Time"]) < self.statusShowStart + CF.MissionResultShowInterval then
@@ -288,7 +288,7 @@ function mission:update(activity)
 	elseif self.stage == CF.MissionStages.FAILED then
 		self.missionStatus = "MISSION FAILED"
 		if not self.endMusicPlayed then
-			activity:StartMusic(CF.MusicTypes.DEFEAT)
+			activity.soundHandler:StartMusic(CF.MusicTypes.DEFEAT)
 			self.endMusicPlayed = true
 		end
 

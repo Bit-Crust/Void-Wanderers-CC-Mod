@@ -30,8 +30,8 @@ function encounter:create(activity)
 		"Leave it alone... we're going elsewhere.",
 	};
 
-	activity:SendTransmission(message, options);
-	activity:GiveFocusToBridge();
+	activity.vesselHandler:SendTransmission(message, options);
+	activity.vesselHandler:GiveFocusToBridge();
 	activity.GS["Location"] = self.location;
 end
 -----------------------------------------------------------------------

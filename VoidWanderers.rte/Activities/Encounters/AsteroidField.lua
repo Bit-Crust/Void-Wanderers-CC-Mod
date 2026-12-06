@@ -16,8 +16,8 @@ function encounter:create(activity)
 
 	local message = "We are intersecting a dense asteroid field! Advancing at current pace may damage the ship.";
 	local options = { "Let's slow down.", "Full speed ahead!" };
-	activity:SendTransmission(message, options);
-	activity:GiveFocusToBridge();
+	activity.vesselHandler:SendTransmission(message, options);
+	activity.vesselHandler:GiveFocusToBridge();
 
 	activity.vesselData["flightDisabled"] = true;
 	activity.vesselData["flightAimless"] = true;
@@ -28,7 +28,7 @@ end
 function encounter:update(activity)
 	if self.encounterStartTime > tonumber(activity.GS["Time"]) then
 		if tonumber(activity.GS["Time"]) % 2 == 0 then
-			activity:MakeAlertSound(1 / math.max(self.encounterStartTime - tonumber(activity.GS["Time"]) / 3, 1));
+			activity.soundHandler:MakeAlertSound(1 / math.max(self.encounterStartTime - tonumber(activity.GS["Time"]) / 3, 1));
 		end
 	end
 	
@@ -36,7 +36,7 @@ function encounter:update(activity)
 
 	if variant == 1 then
 		local reaction = {"Easy does it...", "Steady as she goes..."};
-		activity:SendTransmission(reaction[math.random(#reaction)], {});
+		activity.vesselHandler:SendTransmission(reaction[math.random(#reaction)], {});
 		
 		self.asteroidInterval = 1;
 		self.asteroidSpawn = 5;
@@ -55,7 +55,7 @@ function encounter:update(activity)
 		local reaction = {"OOO KURWAAAAA!!", "DAVAI BLYAT!!", "OH MAN, OH GOD, OH MAN!!", "LEEROOOY JENKINNSSS!!", "GAME OVER MAN, GAME OVER!!"};
 		local shipSpeed = tonumber(activity.GS["PlayerVesselSpeed"]);
 		reaction = math.random(100) < shipSpeed and reaction[math.random(#reaction)] or "BRACE FOR IMPACT!!";
-		activity:SendTransmission(reaction, {});
+		activity.vesselHandler:SendTransmission(reaction, {});
 		
 		self.asteroidInterval = 0;
 		self.asteroidSpawn = 1;

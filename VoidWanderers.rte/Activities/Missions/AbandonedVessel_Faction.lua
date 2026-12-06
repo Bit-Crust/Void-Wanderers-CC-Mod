@@ -63,7 +63,7 @@ function mission:create(activity)
 		end
 		nw.Pos = enmpos[i]
 
-		activity:SpawnViaTable(nw);
+		activity.missionHandler:SpawnViaTable(nw);
 		
 		-- Spawn another engineer
 		if math.random() < CF.AmbientEnemyDoubleSpawn then
@@ -77,7 +77,7 @@ function mission:create(activity)
 			nw.AIMode = Actor.AIMODE_SENTRY
 			nw.Pos = enmpos[i]
 
-			activity:SpawnViaTable(nw);
+			activity.missionHandler:SpawnViaTable(nw);
 		end
 	end
 
@@ -100,13 +100,13 @@ function mission:create(activity)
 		end
 	end
 
-	activity:InitExplorationPoints()
+	activity.missionHandler:InitExplorationPoints()
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
 function mission:update(activity)
-	activity:ProcessExplorationPoints()
+	activity.missionHandler:ProcessExplorationPoints()
 end
 -----------------------------------------------------------------------
 --

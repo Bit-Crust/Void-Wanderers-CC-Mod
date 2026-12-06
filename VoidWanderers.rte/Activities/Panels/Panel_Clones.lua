@@ -528,7 +528,7 @@ function VoidWanderers:ProcessClonesControlPanelUI()
 								actor.Pos = self.ClonesDeployPos or self.ClonesControlPanelPos;
 								actor.RestThreshold = -1;
 								MovableMan:AddActor(actor);
-								self:AddPreEquippedItemsToRemovalQueue(actor);
+								self.missionHandler:AddPreEquippedItemsToRemovalQueue(actor);
 								table.remove(self.Clones, cloneSelected);
 								CF.SetClonesArray(self.GS, self.Clones);
 

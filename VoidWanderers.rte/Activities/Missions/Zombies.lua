@@ -131,7 +131,7 @@ function mission:update(activity)
 
 		-- Check wining conditions
 		if vats == 0 then
-			activity:GiveMissionRewards()
+			activity.missionHandler:GiveMissionRewards()
 			self.stage = CF.MissionStages.COMPLETED
 
 			-- Remember when we started showing mission status message
@@ -188,7 +188,7 @@ function mission:update(activity)
 	elseif self.stage == CF.MissionStages.COMPLETED then
 		self.missionStatus = "MISSION COMPLETED"
 		if not self.endMusicPlayed then
-			activity:StartMusic(CF.MusicTypes.VICTORY)
+			activity.soundHandler:StartMusic(CF.MusicTypes.VICTORY)
 			self.endMusicPlayed = true
 		end
 

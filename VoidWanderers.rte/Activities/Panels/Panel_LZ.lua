@@ -444,13 +444,13 @@ function VoidWanderers:ProcessLZControlPanelUI()
 							self.GS["Scene"] = scene;
 							
 							self.sceneToLaunch = self.GS["Scene"];
-							self.scriptToLaunch = "Tactics.lua";
+							self.modeToLaunch = "Tactics";
 							self.deploymentToSerialize = actors;
 							self.onboardToSerialize = nil;
 
 							
 							if self.mission.stage and self.mission.stage ~= CF.MissionStages.COMPLETED then
-								self:GiveMissionPenalties();
+								self.missionHandler:GiveMissionPenalties();
 							end
 
 							if self.mission.advanceMissions then

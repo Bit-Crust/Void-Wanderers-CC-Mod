@@ -211,7 +211,7 @@ function VoidWanderers:ProcessBeamControlPanelUI()
 					self:DestroyConsoles();
 					
 					self.sceneToLaunch = self.GS["Scene"];
-					self.scriptToLaunch = "Tactics.lua";
+					self.modeToLaunch = "Tactics";
 				end
 
 				-- Draw background

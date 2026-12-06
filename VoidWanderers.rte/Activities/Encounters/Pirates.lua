@@ -62,9 +62,9 @@ function encounter:create(activity)
 				.. "oz of gold to pass. Comply at once and no one will get hurt.";
 		end
 
-		activity:SendTransmission(message, {"I'm at your mercy, take whatever you want.", "Kid, don't threaten me. There are worse things than death and I can do all of them."});
-		activity:GiveFocusToBridge();
-		activity:StartMusic(CF.MusicTypes.SHIP_INTENSE);
+		activity.vesselHandler:SendTransmission(message, {"I'm at your mercy, take whatever you want.", "Kid, don't threaten me. There are worse things than death and I can do all of them."});
+		activity.vesselHandler:GiveFocusToBridge();
+		activity.soundHandler:StartMusic(CF.MusicTypes.SHIP_INTENSE);
 
 		activity.GS[feeKey] = fee + bandEncountered.FeeInc;
 	end
@@ -100,8 +100,8 @@ function encounter:update(activity)
 					message = bandEncountered.MsgBroke or "In that case, we take your ship. " .. bandEncountered.Captain .. " out.";
 				end
 
-				activity:SendTransmission(message, {});
-				activity:GiveFocusToBridge();
+				activity.vesselHandler:SendTransmission(message, {});
+				activity.vesselHandler:GiveFocusToBridge();
 				launchAttack = true;
 			else
 				gold = CF.GetPlayerGold(activity.GS) - self.askingFee;
@@ -120,8 +120,8 @@ function encounter:update(activity)
 
 		if variant == 2 then
 			local message = bandEncountered.MsgHostile or "Prepare to be punished! " .. bandEncountered.Captain .. " out.";
-			activity:SendTransmission(message, {});
-			activity:GiveFocusToBridge();
+			activity.vesselHandler:SendTransmission(message, {});
+			activity.vesselHandler:GiveFocusToBridge();
 			launchAttack = true;
 		end
 
@@ -149,7 +149,7 @@ function encounter:update(activity)
 
 		if self.unitsWithheld == 0 then
 			if enemyCount == 0 then
-				activity:GiveRandomExperienceReward();
+				activity.experienceHandler:GiveRandomExperienceReward();
 				conclusionMessage = bandEncountered.MsgDefeat or "Fine, looks like you're a tough one. You can pass for free. " .. bandEncountered.Captain .. " out.";
 				concludeEncounter = true;
 			end

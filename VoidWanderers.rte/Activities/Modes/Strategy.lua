@@ -1,7 +1,8 @@
+local strategy = {};
 -----------------------------------------------------------------------
--- Start Scene Process.
+-- Start
 -----------------------------------------------------------------------
-function VoidWanderers:StartSceneProcess()
+function strategy.start(self, isNewGame)
 	print "Start Strategy Screen";
 
 	self.AllowsUserSaving = false;
@@ -60,9 +61,9 @@ function VoidWanderers:StartSceneProcess()
 	document.pressStartIndex = nil;
 end
 -----------------------------------------------------------------------
--- Update Scene Process
+-- Update
 -----------------------------------------------------------------------
-function VoidWanderers:UpdateSceneProcess()
+function strategy.update(self)
 	local document = self.document;
 	self:ClearObjectivePoints();
 	local navigator = self.menuNavigatingPlayer;
@@ -262,11 +263,12 @@ end
 -----------------------------------------------------------------------
 -- 
 -----------------------------------------------------------------------
-function VoidWanderers:CloseSceneProcess()
+function strategy.close(self)
 	print "Close Strategy Screen";
 	self.form:Close(self.document, self);
 	self.form = nil;
 end
 -----------------------------------------------------------------------
--- Thats all folks!!!
+--
 -----------------------------------------------------------------------
+return strategy;

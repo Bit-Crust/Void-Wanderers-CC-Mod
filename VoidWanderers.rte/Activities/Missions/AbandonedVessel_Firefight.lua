@@ -124,13 +124,13 @@ function mission:create(activity)
 		self.showObjectiveTime = tonumber(activity.GS["Time"]) + 10;
 	end
 
-	activity:InitExplorationPoints();
+	activity.missionHandler:InitExplorationPoints();
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
 function mission:update(activity)
-	activity:ProcessExplorationPoints();
+	activity.missionHandler:ProcessExplorationPoints();
 	local groupTeams = self.groupTeams;
 
 	for group = 1, 2 do

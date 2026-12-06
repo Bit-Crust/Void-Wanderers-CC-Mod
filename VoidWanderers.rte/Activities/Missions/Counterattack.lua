@@ -59,7 +59,7 @@ function mission:create(activity)
 
 	local set = CF.GetRandomMissionPointsSet(activity.Pts, "Enemy");
 
-	activity:DeployGenericMissionEnemies(
+	activity.missionHandler:DeployGenericMissionEnemies(
 		set,
 		"Enemy",
 		self.missionContractor,
@@ -147,7 +147,7 @@ function mission:update(activity)
 			) * (0.9 + 0.2 * math.random());
 
 			self.goldReward = 0;
-			activity:GiveMissionRewards(true);
+			activity.missionHandler:GiveMissionRewards(true);
 			self.stage = CF.MissionStages.COMPLETED;
 
 			self.statusShowStart = tonumber(activity.GS["Time"]);
@@ -171,7 +171,7 @@ function mission:update(activity)
 				then
 					self.reinforcementsTriggered = true
 					print("The enemy has been alerted!")
-					activity:MakeAlertSound(1)
+					activity.soundHandler:MakeAlertSound(1)
 
 					self.reinforcementsLast = tonumber(activity.GS["Time"])
 				end
@@ -225,7 +225,7 @@ function mission:update(activity)
 		self.missionStatus = "MISSION COMPLETED"
 
 		if not self.endMusicPlayed then
-			activity:StartMusic(CF.MusicTypes.VICTORY)
+			activity.soundHandler:StartMusic(CF.MusicTypes.VICTORY)
 			self.endMusicPlayed = true
 		end
 

@@ -51,7 +51,7 @@ function mission:create(activity)
 	-- Get LZs
 	self.landingZones = CF.GetPointsArray(activity.Pts, "Enemy", set, "LZ")
 
-	activity:DeployGenericMissionEnemies(
+	activity.missionHandler:DeployGenericMissionEnemies(
 		set,
 		"Enemy",
 		self.missionContractor,
@@ -239,7 +239,7 @@ function mission:update(activity)
 		end
 		if not brain then
 			if self.evacuated then
-				activity:GiveMissionRewards()
+				activity.missionHandler:GiveMissionRewards()
 				self.stage = CF.MissionStages.COMPLETED
 			else
 				for actor in MovableMan.Actors do
@@ -353,7 +353,7 @@ function mission:update(activity)
 	elseif self.stage == CF.MissionStages.FAILED then
 		self.missionStatus = "MISSION FAILED"
 		if not self.endMusicPlayed then
-			activity:StartMusic(CF.MusicTypes.DEFEAT)
+			activity.soundHandler:StartMusic(CF.MusicTypes.DEFEAT)
 			self.endMusicPlayed = true
 		end
 
@@ -366,7 +366,7 @@ function mission:update(activity)
 	elseif self.stage == CF.MissionStages.COMPLETED then
 		self.missionStatus = "MISSION COMPLETED"
 		if not self.endMusicPlayed then
-			activity:StartMusic(CF.MusicTypes.VICTORY)
+			activity.soundHandler:StartMusic(CF.MusicTypes.VICTORY)
 			self.endMusicPlayed = true
 		end
 

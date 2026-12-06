@@ -2,11 +2,46 @@ local NewGameForm = {};
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
+function NewGameForm:spawnDisplayActor(faction, pos)
+	local actor = CF.SpawnRandomInfantry(Activity.NOTEAM, pos, faction, Actor.AIMODE_SENTRY);
+
+	if actor then
+		local function recursiveDisableScripts(mosRotating)
+			for attachable in mosRotating.Attachables do
+				recursiveDisableScripts(attachable);
+			end
+
+			mosRotating:EnableOrDisableAllScripts(false);
+		end
+
+		recursiveDisableScripts(actor);
+		actor:SetControllerMode(Controller.CIM_DISABLED, -1);
+		actor.ToSettle = true;
+		actor.HUDVisible = false;
+		actor.IgnoreTerrain = true;
+		actor.IgnoresActorHits = true;
+		actor.HFlipped = false;
+		actor.SimUpdatesBetweenScriptedUpdates = 0;
+		actor.HitsMOs = false;
+		actor.GetsHitByMOs = false;
+		actor.PlayerControllable = false;
+		actor:ClearForces();
+
+		if actor.Height > self.factionTileHeight then
+			actor.Scale = self.factionTileHeight / actor.Height;
+		end
+	end
+
+	return actor;
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
 local function okButtonOnClick(element, form, activity)
 	local cpu = {};
 	
 	for index = 1, form.playableFactionCount do
-		factionInSlot = form.selectedParticipants[index];
+		local factionInSlot = form.selectedParticipants[index];
 
 		if factionInSlot ~= 0 then
 			table.insert(cpu, form.playableFactions[factionInSlot]);
@@ -56,28 +91,7 @@ local function factionButtonOnClick(element, form, activity)
 
 	if not removing then
 		local slot = form.participantSlots[relevantIndex];
-		local actor = CF.SpawnRandomInfantry(-1, slot.Pos, faction, Actor.AIMODE_SENTRY);
-
-		if actor then
-			actor:EnableOrDisableAllScripts(false);
-			actor:SetControllerMode(Controller.CIM_DISABLED, -1);
-			actor.ToSettle = true;
-			actor.HUDVisible = false;
-			actor.IgnoreTerrain = true;
-			actor.IgnoresActorHits = true;
-			actor.HFlipped = false;
-			actor.SimUpdatesBetweenScriptedUpdates = 0;
-			actor.HitsMOs = false;
-			actor.GetsHitByMOs = false;
-			actor.PlayerControllable = false;
-			actor:ClearForces();
-
-			if actor.Height > factionTileHeight then
-				actor.Scale = factionTileHeight / actor.Height;
-			end
-		end
-
-		slot.Metadata.actor = actor;
+		slot.Metadata.actor = form:spawnDisplayActor(faction, slot.Pos);
 
 		form.selectedParticipants[relevantIndex] = factionIndex;
 		form.factionButtons[factionIndex].Palettes = CF.MenuDeniedPalette;
@@ -159,6 +173,7 @@ function NewGameForm:Load(document, activity)
 	
 	local factionTileWidth = 60;
 	local factionTileHeight = 70;
+	self.factionTileHeight = factionTileHeight;
 	local participantsTileHeight = 83;
 	local columns = math.floor(FrameMan.PlayerScreenWidth / (factionTileWidth + 1));
 	local rows = math.ceil(self.playableFactionCount / columns);
@@ -188,34 +203,7 @@ function NewGameForm:Load(document, activity)
 		local textContent = CF.FactionDescriptions[faction];
 		maxDescriptionLines = math.max(maxDescriptionLines, CF.GetStringPixelWidth(textContent, nil, true) / (document.resolution.X - 40));
 
-		local actor = CF.SpawnRandomInfantry(Activity.TEAM_1, factionSlotOffset, faction, Actor.AIMODE_SENTRY);
-
-		if actor ~= nil then
-			local function recursiveDisableScripts(mosRotating)
-				for attachable in mosRotating.Attachables do
-					recursiveDisableScripts(attachable);
-				end
-
-				mosRotating:EnableOrDisableAllScripts(false);
-			end
-
-			recursiveDisableScripts(actor);
-			actor:SetControllerMode(Controller.CIM_DISABLED, -1);
-			actor.ToSettle = true;
-			actor.HUDVisible = false;
-			actor.IgnoreTerrain = true;
-			actor.IgnoresActorHits = true;
-			actor.HFlipped = false;
-			actor.SimUpdatesBetweenScriptedUpdates = 0;
-			actor.HitsMOs = false;
-			actor.GetsHitByMOs = false;
-			actor.PlayerControllable = false;
-			actor:ClearForces();
-
-			if actor.Height > factionTileHeight then
-				actor.Scale = factionTileHeight / actor.Height;
-			end
-		end
+		self:spawnDisplayActor(faction, factionSlotOffset);
 
 		local factionButton = {
 			Type = CF.ElementTypes.BUTTON,
@@ -276,7 +264,7 @@ function NewGameForm:Load(document, activity)
 	end
 
 	local maxDescriptionHeight = math.ceil(maxDescriptionLines) * 11;
-	vertOffset = Vector(0, 0);
+	local vertOffset = Vector(0, 0);
 
 	local okButton = {
 		Type = CF.ElementTypes.BUTTON,

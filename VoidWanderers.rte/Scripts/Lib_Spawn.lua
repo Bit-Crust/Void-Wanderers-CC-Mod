@@ -505,6 +505,10 @@ function CF.MakeActor(class, preset, module, xp, identity, player, prestige, nam
 		actor = module == nil and CreateACRocket(preset) or CreateACRocket(preset, module);
 	end
 
+	if not actor then
+		return nil;
+	end
+
 	if limbs then
 		CF.ReplaceLimbs(actor, limbs);
 	end

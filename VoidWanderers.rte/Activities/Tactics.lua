@@ -384,7 +384,12 @@ function VoidWanderers:StartSceneProcess(isNewGame)
 		self:StartMusic(CF.MusicTypes.MISSION_CALM);
 
 		self.Pts = CF.ReadPtsData(self.GS["Location"], self.SceneConfig);
-		self.MissionDeploySet = CF.GetRandomMissionPointsSet(self.Pts, "Deploy");
+
+		if not isNewGame then
+			self.missionData = self.saveLoadHandler:ReadSavedStringAsTable("missionData");
+		end
+
+		self.MissionDeploySet = self.missionData["deploySet"] or CF.GetRandomMissionPointsSet(self.Pts, "Deploy");
 
 		-- Init LZs
 		self:InitLZControlPanelUI();
@@ -515,7 +520,6 @@ function VoidWanderers:StartSceneProcess(isNewGame)
 
 		-- Load ambience and mission data if possible
 		if not isNewGame then
-			self.missionData = self.saveLoadHandler:ReadSavedStringAsTable("missionData");
 			self.ambientData = self.saveLoadHandler:ReadSavedStringAsTable("ambientData");
 
 			if self.missionData["initialized"] then
@@ -529,6 +533,7 @@ function VoidWanderers:StartSceneProcess(isNewGame)
 			-- Generic mission data, some may be overwritten
 			self.missionData = {};
 			self.missionData["initialized"] = true;
+			self.missionData["deploySet"] = self.MissionDeploySet;
 			self.missionData["endMusicPlayed"] = false;
 			self.missionData["missionStartTime"] = tonumber(self.GS["Time"]);
 			self.missionData["stage"] = CF.MissionStages.ACTIVE;

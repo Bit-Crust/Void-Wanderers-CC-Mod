@@ -93,7 +93,7 @@ function VoidWanderers:StartActivity(isNewGame)
 	CF.InitFactions(self);
 	
 	-- If this is a new game, IE restart or initial start, then open the correct form and scene
-	-- Otherwise, just load the tactics script, we're mid game
+	-- Otherwise, the engine has already restored the saved scene and its MOs, so only the tactics script resumes
 	if isNewGame then
 		print("VoidWanderers:StartActivity: Detected new game");
 		self.formToLoad = "FormStart.lua";
@@ -102,8 +102,7 @@ function VoidWanderers:StartActivity(isNewGame)
 	else
 		print("VoidWanderers:StartActivity: Detected load game");
 		self.GS = self:loadSaveData();
-		self.sceneToLaunch = self.GS["Scene"];
-		self.scriptToLaunch = "Tactics.lua";
+		self.scriptToResume = "Tactics.lua";
 	end
 end
 -----------------------------------------------------------------------
@@ -226,8 +225,13 @@ function VoidWanderers:UpdateActivity()
 	end
 
 	if self.scriptToLaunch then
-		self:launchScript(self.scriptToLaunch);
+		self:launchScript(self.scriptToLaunch, true);
 		self.scriptToLaunch = nil;
+	end
+
+	if self.scriptToResume then
+		self:launchScript(self.scriptToResume, false);
+		self.scriptToResume = nil;
 	end
 
 	if self.formToLoad then
@@ -270,7 +274,7 @@ function VoidWanderers:OnSave()
 	local controlledActors = {};
 
 	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-		controlledActors[#controlledActors + 1] = self:GetControlledActor(player);
+		controlledActors[player + 1] = self:GetControlledActor(player);
 	end
 
 	self.saveLoadHandler:SaveTableAsString("controlledActors", controlledActors);
@@ -293,7 +297,7 @@ end
 -----------------------------------------------------------------------
 -- Launches new mission script without leaving current activity.
 -----------------------------------------------------------------------
-function VoidWanderers:launchScript(script)
+function VoidWanderers:launchScript(script, isNewGame)
 	print("VoidWanderers:launchScript: " .. script);
 
 	local processClose = self.CloseSceneProcess;
@@ -303,18 +307,18 @@ function VoidWanderers:launchScript(script)
 	end
 	
 	dofile(self.basePath .. script);
-	self:StartSceneProcess(true);
+	self:StartSceneProcess(isNewGame);
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
 function VoidWanderers:loadForm(formToLoad)
 	if self.form then
-		self.form:Close(self, self);
+		self.form:Close(self.document, self);
 	end
 
 	self.form = dofile(self.formPath .. formToLoad);
-	self.ui = self.form:Load(self, self);
+	self.document.ui = self.form:Load(self.document, self);
 end
 -----------------------------------------------------------------------
 --
@@ -425,7 +429,7 @@ function VoidWanderers:makeFreshGameState(playerFaction, cpus)
 			if cpu == playerFaction then
 				gameState["Participant" .. i .. "Reputation"] = 500;
 			else
-				computedReputation = 0;
+				local computedReputation = 0;
 
 				if CF.FactionNatures[playerFaction] ~= CF.FactionNatures[cpu] then
 					computedReputation = computedReputation + CF.ReputationHuntThreshold * (self.Difficulty / 100);

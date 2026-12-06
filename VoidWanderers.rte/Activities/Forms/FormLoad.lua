@@ -89,7 +89,7 @@ function LoadForm:Load(document, activity)
 
 		table.insert(ui, {
 			Type = CF.ElementTypes.BUTTON,
-			Pos = document.mid + offset,
+			Pos = document.center + offset,
 			Text = text,
 			Width = saveSlotWidth - 4,
 			Height = saveSlotHeight - 4,
@@ -111,7 +111,7 @@ function LoadForm:Load(document, activity)
 	
 	table.insert(ui, {
 		Type = CF.ElementTypes.LABEL,
-		Pos = document.mid + Vector(0, -document.resolution.Y / 2 + 33),
+		Pos = document.center + Vector(0, -document.resolution.Y / 2 + 33),
 		Centered = 1,
 		Text = "LOAD GAME",
 		Width = 800,
@@ -120,7 +120,7 @@ function LoadForm:Load(document, activity)
 	
 	table.insert(ui, {
 		Type = CF.ElementTypes.BUTTON,
-		Pos = document.mid + Vector(document.resolution.X / 2 - 70 - 20, -document.resolution.Y / 2 + 12 + 20),
+		Pos = document.center + Vector(document.resolution.X / 2 - 70 - 20, -document.resolution.Y / 2 + 12 + 20),
 		Text = "Back",
 		Width = 140,
 		Height = 40,

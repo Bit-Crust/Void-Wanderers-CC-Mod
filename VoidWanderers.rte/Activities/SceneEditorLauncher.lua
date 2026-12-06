@@ -42,16 +42,3 @@ end
 function VoidWanderers:UpdateActivity()
 	--self:UpdateSceneProcess();
 end
------------------------------------------------------------------------
--- Launches new mission script without leaving current activity. Scene is case sensitive!
------------------------------------------------------------------------
-function VoidWanderers:launchScript(scene, script)
-	print("VoidWanderers-launchScript: " .. scene .. " / " .. script);
-
-	self.IsInitialized = false;
-
-	MovableMan:PurgeAllMOs();
-	
-	dofile(basePath .. script);
-	SceneMan:LoadScene(scene, true);
-end

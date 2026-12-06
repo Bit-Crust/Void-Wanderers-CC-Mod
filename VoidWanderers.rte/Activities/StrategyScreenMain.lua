@@ -27,16 +27,19 @@ function VoidWanderers:StartSceneProcess()
 		end
 	end
 
-	self.center = Vector(SceneMan.Scene.Width / 4, SceneMan.Scene.Height / 2);
-	self.resolution = Vector(FrameMan.PlayerScreenWidth, FrameMan.PlayerScreenHeight);
+	local document = {};
+	self.document = document;
 
-	self.mouse = Vector();
-	self.scroll = self.center * 1;
-	self.cursor = self.mouse + self.scroll; 
+	document.center = Vector(SceneMan.Scene.Width / 4, SceneMan.Scene.Height / 2);
+	document.resolution = Vector(FrameMan.PlayerScreenWidth, FrameMan.PlayerScreenHeight);
 
-	self.scrollingScreen = { X = false, Y = false };
-	self.screen = Box(-self.resolution.X / 2, -self.resolution.Y / 2, self.resolution.X / 2, self.resolution.Y / 2);
-	self.bound = Box(self.center.X, self.center.Y, self.center.X, self.center.Y);
+	document.mouse = Vector();
+	document.scroll = document.center * 1;
+	document.cursor = document.mouse + document.scroll; 
+
+	document.scrollingScreen = { X = false, Y = false };
+	document.screen = Box(-document.resolution.X / 2, -document.resolution.Y / 2, document.resolution.X / 2, document.resolution.Y / 2);
+	document.bound = Box(document.center.X, document.center.Y, document.center.X, document.center.Y);
 
 	for player = Activity.PLAYER_NONE + 1, Activity.MAXPLAYERCOUNT - 1 do
 		self:SetPlayerBrain(nil, player);
@@ -44,22 +47,23 @@ function VoidWanderers:StartSceneProcess()
 		FrameMan:ClearScreenText(player);
 	end
 
-	self.camOffset = {
-		[0] = self.center,
-		[1] = self.center + Vector(self.center.X * 2, -self.center.Y / 2),
-		[2] = self.center + Vector(self.center.X * 2, 0),
-		[3] = self.center + Vector(self.center.X * 2, self.center.Y / 2),
+	document.camOffset = {
+		[0] = document.center,
+		[1] = document.center + Vector(document.center.X * 2, -document.center.Y / 2),
+		[2] = document.center + Vector(document.center.X * 2, 0),
+		[3] = document.center + Vector(document.center.X * 2, document.center.Y / 2),
 	};
 
-	self.mouseFirePressed = false;
-	self.hoverOverIndex = nil;
-	self.pressHoldIndex = nil;
-	self.pressStartIndex = nil;
+	document.mouseFirePressed = false;
+	document.hoverOverIndex = nil;
+	document.pressHoldIndex = nil;
+	document.pressStartIndex = nil;
 end
 -----------------------------------------------------------------------
 -- Update Scene Process
 -----------------------------------------------------------------------
 function VoidWanderers:UpdateSceneProcess()
+	local document = self.document;
 	self:ClearObjectivePoints();
 	local navigator = self.menuNavigatingPlayer;
 	local cont = self:GetPlayerController(navigator);
@@ -78,59 +82,59 @@ function VoidWanderers:UpdateSceneProcess()
 
 		if screen ~= self.screens.SCREEN_NONE then
 			if screen == self.screens.SCREEN_ONE then
-				CameraMan:SetOffset(self.scroll - self.resolution / 2, screen);
-				CameraMan:SetScrollTarget(self.scroll, 1, screen);
+				CameraMan:SetOffset(document.scroll - document.resolution / 2, screen);
+				CameraMan:SetScrollTarget(document.scroll, 1, screen);
 			else
-				CameraMan:SetOffset(self.camOffset[screen] - self.resolution / 2, screen);
-				CameraMan:SetScrollTarget(self.camOffset[screen], 1, screen);
+				CameraMan:SetOffset(document.camOffset[screen] - document.resolution / 2, screen);
+				CameraMan:SetScrollTarget(document.camOffset[screen], 1, screen);
 			end
 		end
 	end
 
-	local prevMouse = self.mouse * 1;
+	local prevMouse = document.mouse * 1;
 
 	if self.menuNavigationScheme == self.menuNavigationSchemes.MOUSE then
-		self.mouse = self.mouse + UInputMan:GetMouseMovement(navigator);
+		document.mouse = document.mouse + UInputMan:GetMouseMovement(navigator);
 
-		if self.scrollingScreen.Y and not UInputMan.FlagLShiftState then
+		if document.scrollingScreen.Y and not UInputMan.FlagLShiftState then
 			local scrollOffset = Vector(0, -UInputMan:MouseWheelMoved() * 10);
-			self.scroll = self.scroll + scrollOffset;
-		elseif self.scrollingScreen.X and UInputMan.FlagLShiftState then
+			document.scroll = document.scroll + scrollOffset;
+		elseif document.scrollingScreen.X and UInputMan.FlagLShiftState then
 			local scrollOffset = Vector(-UInputMan:MouseWheelMoved() * 10, 0);
-			self.scroll = self.scroll + scrollOffset;
+			document.scroll = document.scroll + scrollOffset;
 		end
 	elseif self.menuNavigationScheme == self.menuNavigationSchemes.KEYBOARD then
 		if cont:IsState(Controller.MOVE_LEFT) then
-			self.mouse = self.mouse + Vector(-5, 0);
+			document.mouse = document.mouse + Vector(-5, 0);
 		end
 
 		if cont:IsState(Controller.MOVE_RIGHT) then
-			self.mouse = self.mouse + Vector(5, 0);
+			document.mouse = document.mouse + Vector(5, 0);
 		end
 
 		if cont:IsState(Controller.MOVE_UP) then
-			self.mouse = self.mouse + Vector(0, -5);
+			document.mouse = document.mouse + Vector(0, -5);
 		end
 
 		if cont:IsState(Controller.MOVE_DOWN) then
-			self.mouse = self.mouse + Vector(0, 5);
+			document.mouse = document.mouse + Vector(0, 5);
 		end
 	elseif self.menuNavigationScheme == self.menuNavigationSchemes.GAMEPAD then
-		self.mouse = self.mouse + cont.AnalogMove * 5;
+		document.mouse = document.mouse + cont.AnalogMove * 5;
 	end
 
-	local screenPull = self.mouse - self.screen:GetWithinBox(self.mouse);
-	self.mouse = self.mouse - screenPull;
-	self.scroll = self.bound:GetWithinBox(self.scroll + screenPull);
-	self.cursor = self.mouse + self.scroll;
+	local screenPull = document.mouse - document.screen:GetWithinBox(document.mouse);
+	document.mouse = document.mouse - screenPull;
+	document.scroll = document.bound:GetWithinBox(document.scroll + screenPull);
+	document.cursor = document.mouse + document.scroll;
 
 	local hoverOverIndex = 0;
 	
-	for i = 1, #self.ui do
-		local element = self.ui[i];
+	for i = 1, #document.ui do
+		local element = document.ui[i];
 
 		if element.Type == CF.ElementTypes.BUTTON and element.Visible ~= false then
-			local mouseOffset = self.cursor - element.Pos;
+			local mouseOffset = document.cursor - element.Pos;
 			local withinX = math.abs(mouseOffset.X) < element.Width / 2;
 			local withinY = math.abs(mouseOffset.Y) < element.Height / 2;
 
@@ -141,9 +145,9 @@ function VoidWanderers:UpdateSceneProcess()
 		end
 	end
 
-	local pressHoldIndex = self.pressHoldIndex;
-	local pressStartIndex = self.pressStartIndex;
-	local pressEndIndex = self.pressEndIndex;
+	local pressHoldIndex = document.pressHoldIndex;
+	local pressStartIndex = document.pressStartIndex;
+	local pressEndIndex = document.pressEndIndex;
 
 	if self.menuNavigationScheme == self.menuNavigationSchemes.MOUSE then
 		if UInputMan:MouseButtonPressed(MouseButtons.MOUSE_LEFT, navigator, 0) then
@@ -162,23 +166,23 @@ function VoidWanderers:UpdateSceneProcess()
 		end
 	else
 		if cont:IsState(Controller.WEAPON_FIRE) then
-			if not self.mouseFirePressed then
+			if not document.mouseFirePressed then
 				pressStartIndex = hoverOverIndex;
 			end
 
 			hoverOverIndex = nil;
-			self.mouseFirePressed = true;
+			document.mouseFirePressed = true;
 		else
-			if self.mouseFirePressed then
+			if document.mouseFirePressed then
 				pressEndIndex = hoverOverIndex;
 			end
 
-			self.mouseFirePressed = false;
+			document.mouseFirePressed = false;
 		end
 	end
 	
-	for i = 1, #self.ui do
-		local element = self.ui[i];
+	for i = 1, #document.ui do
+		local element = document.ui[i];
 
 		if element.Type == CF.ElementTypes.BUTTON then
 			element.State = CF.ElementStates.IDLE;
@@ -186,7 +190,7 @@ function VoidWanderers:UpdateSceneProcess()
 	end
 
 	if pressStartIndex then
-		local element = self.ui[pressStartIndex];
+		local element = document.ui[pressStartIndex];
 		
 		if element ~= nil then
 			if element.Type == CF.ElementTypes.BUTTON then
@@ -196,7 +200,7 @@ function VoidWanderers:UpdateSceneProcess()
 	end
 
 	if hoverOverIndex then
-		local element = self.ui[hoverOverIndex];
+		local element = document.ui[hoverOverIndex];
 
 		if element ~= nil then
 			if element.Type == CF.ElementTypes.BUTTON then
@@ -215,7 +219,7 @@ function VoidWanderers:UpdateSceneProcess()
 		local dontpass = false;
 		
 		if pressStartIndex == pressEndIndex then
-			local clickedElement = self.ui[pressEndIndex];
+			local clickedElement = document.ui[pressEndIndex];
 
 			if clickedElement ~= nil then
 				local elementOnClick = clickedElement.OnClick;
@@ -228,19 +232,19 @@ function VoidWanderers:UpdateSceneProcess()
 		end
 
 		if not dontpass then
-			self.form:Click(self, self);
+			self.form:Click(document, self);
 		end
 
 		pressStartIndex = nil;
 		pressEndIndex = nil;
 	end
 
-	self.hoverOverIndex = hoverOverIndex;
-	self.pressHoldIndex = pressHoldIndex;
-	self.pressStartIndex = pressStartIndex;
+	document.hoverOverIndex = hoverOverIndex;
+	document.pressHoldIndex = pressHoldIndex;
+	document.pressStartIndex = pressStartIndex;
 
-	for i = 1, #self.ui do
-		local element = self.ui[i];
+	for i = 1, #document.ui do
+		local element = document.ui[i];
 		
 		if element.Type == CF.ElementTypes.BUTTON then
 			CF.DrawButton(element);
@@ -249,18 +253,19 @@ function VoidWanderers:UpdateSceneProcess()
 		end
 	end
 	
-	self.form:Update(self, self);
+	self.form:Update(document, self);
 
-	self.form:Draw(self, self);
+	self.form:Draw(document, self);
 
-	PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, self.cursor + Vector(5, 5), "Mods/VoidWanderers.rte/GUIs/Generic/Cursor.png", 0);
+	PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, document.cursor + Vector(5, 5), "Mods/VoidWanderers.rte/GUIs/Generic/Cursor.png", 0);
 end
 -----------------------------------------------------------------------
 -- 
 -----------------------------------------------------------------------
 function VoidWanderers:CloseSceneProcess()
 	print "Close Strategy Screen";
-	self.form:Close(self, self);
+	self.form:Close(self.document, self);
+	self.form = nil;
 end
 -----------------------------------------------------------------------
 -- Thats all folks!!!

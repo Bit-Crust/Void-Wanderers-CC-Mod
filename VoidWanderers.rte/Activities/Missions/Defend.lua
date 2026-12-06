@@ -1,13 +1,13 @@
+local mission = {};
+
 -----------------------------------------------------------------------
 --	Objective: 	Survive a few waves of incoming dropships while keeping at least one actor inside
 --				the base box
 --	Set used: 	Enemy
---	Events: 	AI will send a few dropships with troops depending on mission difficulty. If CPU
---				will be unable to deploy forces due to MOID limit, then it will fire beam weapon until
---				there are enough MOIDs to start assault
+--	Events: 	AI will send a few dropships with troops depending on mission difficulty.
 --
 -----------------------------------------------------------------------
-function VoidWanderers:MissionCreate()
+function mission.create(self)
 	print("DEFEND CREATE");
 	
 	-- Mission difficulty settings
@@ -71,7 +71,7 @@ end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:MissionUpdate()
+function mission.update(self)
 	if self.missionData["stage"] == CF.MissionStages.ACTIVE then
 		local friends = 0
 		local enemies = 0
@@ -135,10 +135,6 @@ function VoidWanderers:MissionUpdate()
 		if friends == 0 and self.missionData["reinforcementsTriggered"] then
 			self.missionData["stage"] = CF.MissionStages.FAILED
 			self.missionData["statusShowStart"] = tonumber(self.GS["Time"])
-
-			-- Destroy additional functions
-			-- self.MissionDefendFireSuperWeapon = nil
-			-- self.MissionDefendIsTargetReachable = nil
 		end
 
 		-- Check for victory
@@ -146,10 +142,6 @@ function VoidWanderers:MissionUpdate()
 			self:GiveMissionRewards()
 			self.missionData["stage"] = CF.MissionStages.COMPLETED
 			self.missionData["statusShowStart"] = tonumber(self.GS["Time"])
-
-			-- Destroy additional functions
-			-- self.MissionDefendFireSuperWeapon = nil
-			-- self.MissionDefendIsTargetReachable = nil
 		end
 
 		-- Send reinforcements if available
@@ -187,17 +179,6 @@ function VoidWanderers:MissionUpdate()
 				+ self.missionData["interval"]
 				+ math.ceil(enemies / math.sqrt(math.max(friends, 1)))
 		end
-
-		-- Use particle cannon to destroy some allies preventing enemy to deploy
-		-- This can never happen
-		--[[if enemies == 0 and MovableMan:GetMOIDCount() >= CF.MOIDLimit then
-			if tonumber(self.GS["Time"]) == self.MissionParticleCannonLastShot + self.MissionParticleCannonInterval then
-				self.MissionParticleCannonLastShot = tonumber(self.GS["Time"])
-				self:MissionDefendFireSuperWeapon(true, CF.CPUTeam, CF.PlayerTeam)
-			else
-				self:MissionDefendFireSuperWeapon(false, CF.CPUTeam, CF.PlayerTeam)
-			end
-		end]]
 	elseif self.missionData["stage"] == CF.MissionStages.FAILED then
 		self.missionData["missionStatus"] = "MISSION FAILED"
 		if not self.missionData["endMusicPlayed"] then
@@ -228,106 +209,5 @@ function VoidWanderers:MissionUpdate()
 		end
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
---[[function VoidWanderers:MissionDefendFireSuperWeapon(active, ownerteam, enemyteam)
-	-- Init superweapon variables
-	if self.SuperWeaponInitialized == false then
-		self.SuperWeaponTimer = Timer()
-		self.SuperWeaponTimer:Reset()
 
-		self.SuperWeaponInitialized = true
-
-		self.MaxShotCount = 4
-		self.MaxShotAttempts = 8
-		self.ShotInterval = 1
-		self.BeamEnabled = false
-		self.LastBeamShot = 0
-	end
-
-	-- Control orbital cannon
-	if active then
-		self.BeamEnabled = true
-		self.BeamLastShot = 0
-		self.ShotCount = 0
-		self.ShotAttempts = 0
-	end
-
-	if self.BeamEnabled and self.LastBeamShot + self.ShotInterval < tonumber(self.GS["Time"]) then
-		self.LastBeamShot = tonumber(self.GS["Time"])
-
-		print("Particle beam!")
-
-		local target
-		local targetok
-
-		-- Get target
-		-- First try to shoot allies
-		for actor in MovableMan.Actors do
-			if CF.IsAlly(actor) then
-				target = actor
-				break
-			end
-		end
-
-		-- Check if target is reachable
-		targetok = self:MissionDefendIsTargetReachable(target)
-
-		-- Finally find any target
-		if not targetok then
-			for actor in MovableMan.Actors do
-				if
-					actor.Team == enemyteam
-					and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab")
-					and not CF.IsBrain(actor)
-				then
-					target = actor
-					targetok = self:MissionDefendIsTargetReachable(target)
-
-					if targetok then
-						break
-					end
-				end
-			end
-		end
-
-		-- Fire beam
-		if targetok then
-			for i = 1, 6 do
-				local expl = CreateAEmitter("Destroyer Cannon Shot")
-				expl.Pos = Vector(target.Pos.X, 0 - i * 30)
-				expl.Vel = Vector(0, 250)
-				expl.Mass = 5000
-				MovableMan:AddParticle(expl)
-			end
-
-			self.ShotCount = self.ShotCount + 1
-			self.ShotAttempts = 0
-			if self.ShotCount >= self.MaxShotCount then
-				self.BeamEnabled = false
-			end
-		else
-			self.ShotAttempts = self.ShotAttempts + 1
-			if self.ShotAttempts >= self.MaxShotAttempts then
-				self.BeamEnabled = false
-			end
-			print("NO TARGETS, ABORTING")
-		end
-	end
-end]]
------------------------------------------------------------------------
---	Returns true if target can be reached by beam on surface
------------------------------------------------------------------------
---[[function VoidWanderers:MissionDefendIsTargetReachable(target)
-	if MovableMan:IsActor(target) then
-		local shotpos = SceneMan:MovePointToGround(Vector(target.Pos.X, 0), 20, 3)
-		if SceneMan:ShortestDistance(target.Pos, shotpos, true):MagnitudeIsLessThan(30) then
-			return true
-		end
-	end
-	return false
-end]]
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+return mission;

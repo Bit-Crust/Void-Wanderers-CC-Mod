@@ -1,11 +1,12 @@
-function VoidWanderers:AmbientCreate()
-	self.AmbientSmokesNextHealthDamage = tonumber(self.GS["Time"])
-	self.vesselData["ship"] = SceneMan.Scene:GetArea("Vessel")
+local ambience = {};
+
+function ambience.create(self)
+	self.ambientData["nextHealthDamage"] = tonumber(self.GS["Time"]);
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:AmbientUpdate()
+function ambience.update(self)
 
 	--[[ Generate artificial gravity inside the ship
 
@@ -19,8 +20,8 @@ function VoidWanderers:AmbientUpdate()
 
 					mo.Vel = mo.Vel + Vector(0, grav)
 				else
-					if tonumber(self.GS["Time"]) >= self.AmbientSmokesNextHealthDamage then
-						self.AmbientSmokesNextHealthDamage = tonumber(self.GS["Time"]) + 1
+					if tonumber(self.GS["Time"]) >= self.ambientData["nextHealthDamage"] then
+						self.ambientData["nextHealthDamage"] = tonumber(self.GS["Time"]) + 1
 
 						if IsActor(mo) and not actor:IsInGroup("Brains") then
 							local actor = ToActor(mo)
@@ -79,6 +80,5 @@ function VoidWanderers:AmbientUpdate()
 	end]]
 	--
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
+return ambience;

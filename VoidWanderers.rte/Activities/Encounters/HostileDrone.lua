@@ -1,9 +1,11 @@
+local encounter = {};
+
 -----------------------------------------------------------------------
 --	Objective: 	Do not die, optionally investigate.
 --	Events: 	This is gonna mess you up.
 --
 -----------------------------------------------------------------------
-function VoidWanderers:EncounterCreate()
+function encounter.create(self)
 	print("HOSTILE DRONE ENCOUNTER CREATE");
 
 	local encounterData = self.encounterData;
@@ -29,7 +31,7 @@ end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:EncounterUpdate()
+function encounter.update(self)
 	local encounterData = self.encounterData;
 	local concludeEncounter = false;
 	local conclusionMessage = "";
@@ -144,13 +146,9 @@ function VoidWanderers:EncounterUpdate()
 				encounterData["droneCharges"] = encounterData["droneCharges"] - 1
 				
 				if encounterData["droneCharges"] == 0 then
-					self.reportData = {}
-					self.reportData[#self.reportData + 1] = "The drone overloaded its' reactorTable and exploded."
-					self:GiveRandomExperienceReward()
-					CF.SaveMissionReport(self.GS, self.reportData)
-				
-					-- Finish encounter
-					self.RandomEncounterID = nil
+					self:GiveRandomExperienceReward();
+					concludeEncounter = true;
+					conclusionMessage = "The drone overloaded its reactor and exploded.";
 				end
 				
 				encounterData["droneNextShot"] = tonumber(self.GS["Time"]) + encounterData["droneChargeInterval"]
@@ -176,6 +174,5 @@ function VoidWanderers:EncounterUpdate()
 		self:RemoveDeployedTurrets();
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
+return encounter;

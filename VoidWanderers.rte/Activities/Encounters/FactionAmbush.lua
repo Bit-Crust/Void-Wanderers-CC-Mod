@@ -1,3 +1,5 @@
+local encounter = {};
+
 -----------------------------------------------------------------------
 --	Objective: 	Kill all invading troops.
 --	Events: 	Depending on mission difficulty AI might send dropships with up to 2 actors and
@@ -5,7 +7,7 @@
 --				1/3 of it's actors. Initial spawn rate varies based on mission difficulty
 --
 -----------------------------------------------------------------------
-function VoidWanderers:EncounterCreate()
+function encounter.create(self)
 	print("FACTION AMBUSH CREATE")
 
 	self.encounterData["assaultDelay"] = 15;
@@ -73,7 +75,7 @@ end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:EncounterUpdate()
+function encounter.update(self)
 	FrameMan:ClearScreenText(0);
 	
 	local difficulty = self.encounterData["difficulty"];
@@ -194,6 +196,5 @@ function VoidWanderers:EncounterUpdate()
 		end
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
+return encounter;

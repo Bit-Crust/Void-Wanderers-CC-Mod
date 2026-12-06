@@ -1,3 +1,5 @@
+local encounter = {};
+
 -----------------------------------------------------------------------
 --	Objective: 	Kill all invading troops.
 --	Events: 	Depending on mission difficulty AI might send dropships with up to 2 actors and
@@ -5,7 +7,7 @@
 --				1/3 of it's actors. Initial spawn rate varies based on mission difficulty
 --
 -----------------------------------------------------------------------
-function VoidWanderers:EncounterCreate()
+function encounter.create(self)
 	print("PIRATE ENCOUNTER CREATE");
 
 	self.vesselData["flightDisabled"] = true;
@@ -74,7 +76,7 @@ end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:EncounterUpdate()
+function encounter.update(self)
 	FrameMan:ClearScreenText(0);
 	
 	local concludeEncounter = false;
@@ -295,6 +297,5 @@ function VoidWanderers:EncounterUpdate()
 		self:RemoveDeployedTurrets();
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
+return encounter;

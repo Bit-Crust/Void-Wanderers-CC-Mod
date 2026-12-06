@@ -1,3 +1,5 @@
+local mission = {};
+
 -----------------------------------------------------------------------
 --	Objective: 	Destroy all clone vats
 --	Set used: 	Deploy, Zombies
@@ -5,7 +7,7 @@
 --				brainhunt mode
 --
 -----------------------------------------------------------------------
-function VoidWanderers:MissionCreate()
+function mission.create(self)
 	print("DESTROY CREATE")
 	
 	-- Mission difficulty settings
@@ -101,7 +103,7 @@ end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:MissionUpdate()
+function mission.update(self)
 	if self.missionData["stage"] == CF.MissionStages.ACTIVE then
 		local vats = 0
 
@@ -206,6 +208,5 @@ function VoidWanderers:MissionUpdate()
 	end
 	--]]--
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
+return mission;

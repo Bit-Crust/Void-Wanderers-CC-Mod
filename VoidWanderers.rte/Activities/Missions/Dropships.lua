@@ -1,10 +1,12 @@
+local mission = {};
+
 -----------------------------------------------------------------------
 --	Objective: 	Kill all enemy miners and shoot down all incoming dropships
 --	Set used: 	Enemy
 --	Events: 	After a while AI will send some dropships to replace dead miners
 --
 -----------------------------------------------------------------------
-function VoidWanderers:MissionCreate()
+function mission.create(self)
 	print("DROPSHIPS CREATE");
 	
 	-- Mission difficulty settings
@@ -120,7 +122,7 @@ end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:MissionUpdate()
+function mission.update(self)
 	if self.missionData["stage"] == CF.MissionStages.ACTIVE then
 		local minerCount = 0;
 		local shipCount = 0;
@@ -268,3 +270,5 @@ function VoidWanderers:MissionUpdate()
 		end
 	end
 end
+
+return mission;

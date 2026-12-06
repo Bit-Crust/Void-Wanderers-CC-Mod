@@ -1,8 +1,10 @@
+local mission = {};
+
 -----------------------------------------------------------------------
 -----------------------------------------------------------------------
 -- To-do: try to diminish the amount of allies this missino spawns cus god damn does it bloat the ship when you rescue them
 -----------------------------------------------------------------------
-function VoidWanderers:MissionCreate()
+function mission.create(self)
 	print("ABANDONED VESSEL FIREFIGHT CREATE");
 
 	self.missionData["advanceMissions"] = false;
@@ -11,8 +13,8 @@ function VoidWanderers:MissionCreate()
 	
 	self.missionData["difficulty"] = CF.NormalizeDifficulty(math.random(1, 3) + 3);
 
-	participant1 = math.random(tonumber(self.GS["ActiveCPUs"]));
-	participant2 = math.random(tonumber(self.GS["ActiveCPUs"]) - 1);
+	local participant1 = math.random(tonumber(self.GS["ActiveCPUs"]));
+	local participant2 = math.random(tonumber(self.GS["ActiveCPUs"]) - 1);
 	
 	if participant1 <= participant2 then
 		participant2 = participant2 + 1;
@@ -127,7 +129,7 @@ end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:MissionUpdate()
+function mission.update(self)
 	self:ProcessExplorationPoints();
 	local missionData = self.missionData;
 	local groupTeams = missionData["groupTeams"];
@@ -216,6 +218,5 @@ function VoidWanderers:MissionUpdate()
 		end
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
+return mission;

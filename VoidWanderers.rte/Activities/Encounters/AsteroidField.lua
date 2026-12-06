@@ -1,9 +1,11 @@
+local encounter = {};
+
 -----------------------------------------------------------------------
 --	Objective: 	Survive the impending meteors.
 --	Events: 	
 --
 -----------------------------------------------------------------------
-function VoidWanderers:EncounterCreate()
+function encounter.create(self)
 	print("ASTEROID FIELD CREATE");
 
 	self.encounterData["asteroidTriggered"] = false;
@@ -23,7 +25,7 @@ end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:EncounterUpdate()
+function encounter.update(self)
 	if self.encounterData["encounterStartTime"] > tonumber(self.GS["Time"]) then
 		if tonumber(self.GS["Time"]) % 2 == 0 then
 			self:MakeAlertSound(1 / math.max(self.encounterData["encounterStartTime"] - tonumber(self.GS["Time"]) / 3, 1));
@@ -106,6 +108,5 @@ function VoidWanderers:EncounterUpdate()
 		end
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
+return encounter;

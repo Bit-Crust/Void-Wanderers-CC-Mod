@@ -1,9 +1,11 @@
+local encounter = {};
+
 -----------------------------------------------------------------------
 --	Objective: 	Investigate, or do not investigate, the abandoned vessel.
 --	Events: 	
 --
 -----------------------------------------------------------------------
-function VoidWanderers:EncounterCreate()
+function encounter.create(self)
 	print("ABANDONED VESSEL CREATE");
 
 	local encounterData = self.encounterData;
@@ -37,7 +39,7 @@ end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:EncounterUpdate()
+function encounter.update(self)
 	local encounterData = self.encounterData;
 	local variant = self.vesselData["dialogOptionChosen"];
 
@@ -71,74 +73,56 @@ function VoidWanderers:EncounterUpdate()
 
 			if r == 1 then
 				-- Destroy stored clone if any
-				if #self.Clones > 0 then
-					local rclone = math.random(tonumber(self.GS["PlayerVesselClonesCapacity"]))
-					-- If damaged cell hit the clone then remove actor from array
-					local newarr = {}
-					local ii = 1
+				local clones = CF.GetClonesArray(self.GS);
+				local hitCell = math.random(tonumber(self.GS["PlayerVesselClonesCapacity"]));
 
-					for i = 1, #self.Clones do
-						if i ~= rclone then
-							newarr[ii] = self.Clones[i]
-							ii = ii + 1
-						end
-					end
-
-					self.Clones = newarr
+				if hitCell <= #clones then
+					table.remove(clones, hitCell);
 				end
-				CF.SetClonesArray(self.GS, self.Clones)
 
-				self.GS["PlayerVesselClonesCapacity"] = tonumber(self.GS["PlayerVesselClonesCapacity"]) - 1
+				CF.SetClonesArray(self.GS, clones);
+				self.Clones = CF.GetClonesArray(self.GS);
 
-				if self.GS["PlayerVesselClonesCapacity"] <= 0 then
-					self.GS["PlayerVesselClonesCapacity"] = 1
-				end
+				self.GS["PlayerVesselClonesCapacity"] = math.max(tonumber(self.GS["PlayerVesselClonesCapacity"]) - 1, 1);
 
 				losstext = "and destroyed one of our cryo-chambers."
 			elseif r == 2 then
 				-- Destroy storage cells
-				local damage = math.random(3, 9)
-				for i = 1, damage do
-					local rweap = math.random(#self.StorageItems)
+				local items = CF.GetStorageArray(self.GS, false);
+				local damage = math.random(3, 9);
 
-					if rweap <= #self.StorageItems then
-						if self.StorageItems[rweap].Count > 0 then
-							self.StorageItems[rweap].Count = self.StorageItems[rweap].Count - 1;
-						end
+				if #items > 0 then
+					for i = 1, damage do
+						local item = items[math.random(#items)];
+						item.Count = math.max(item.Count - 1, 0);
 					end
 				end
 
-				self.GS["PlayerVesselStorageCapacity"] = tonumber(self.GS["PlayerVesselStorageCapacity"]) - damage
-
-				if self.GS["PlayerVesselStorageCapacity"] < 1 then
-					self.GS["PlayerVesselStorageCapacity"] = 1
-				end
+				self.GS["PlayerVesselStorageCapacity"] = math.max(tonumber(self.GS["PlayerVesselStorageCapacity"]) - damage, 1);
 
 				-- If we have some items left in nonexisting cell then throw them around
-				while CF.CountUsedStorageInArray(self.StorageItems) > self.GS["PlayerVesselStorageCapacity"] do
-					local rweap = math.random(#self.StorageItems)
-					if self.StorageItems[rweap]["Count"] > 0 then
-						self.StorageItems[rweap]["Count"] = self.StorageItems[rweap]["Count"] - 1
+				while CF.CountUsedStorageInArray(items) > self.GS["PlayerVesselStorageCapacity"] do
+					local item = items[math.random(#items)];
+
+					if item.Count > 0 then
+						item.Count = item.Count - 1;
 
 						if self.StorageInputPos ~= nil then
-							local itm = CF.MakeItem(
-								self.StorageItems[rweap]["Class"],
-								self.StorageItems[rweap]["Preset"],
-								self.StorageItems[rweap]["Module"]
-							)
-							if itm then
-								itm.Pos = self.StorageInputPos
-								local a = math.random(360)
-								local r = 10 + math.random(40)
-								itm.Vel = Vector(math.cos(a / (180 / 3.14)) * r, math.sin(a / (180 / 3.14) * r))
-								MovableMan:AddItem(itm)
+							local thrown = CF.MakeItem(item.Class, item.Preset, item.Module);
+
+							if thrown then
+								thrown.Pos = self.StorageInputPos;
+								local a = math.random(360);
+								local r = 10 + math.random(40);
+								thrown.Vel = Vector(math.cos(a / (180 / 3.14)) * r, math.sin(a / (180 / 3.14) * r));
+								MovableMan:AddItem(thrown);
 							end
 						end
 					end
 				end
 
-				CF.SetStorageArray(self.GS, self.StorageItems)
-				self.StorageItems, self.StorageFilters = CF.GetStorageArray(self.GS, true)
+				CF.SetStorageArray(self.GS, items);
+				self.StorageItems, self.StorageFilters = CF.GetStorageArray(self.GS, true);
 
 				losstext = "and destroyed some of our storage cells."
 			elseif r == 3 then
@@ -212,6 +196,5 @@ function VoidWanderers:EncounterUpdate()
 		self:RemoveDeployedTurrets()
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
+return encounter;

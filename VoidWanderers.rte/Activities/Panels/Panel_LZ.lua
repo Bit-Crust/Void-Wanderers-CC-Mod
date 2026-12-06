@@ -485,23 +485,19 @@ function VoidWanderers:ProcessLZControlPanelUI()
 
 
 							-- Wrap it up
-							if self.AmbientDestroy ~= nil then
-								self:AmbientDestroy();
+							if self.ambience and self.ambience.destroy then
+								self.ambience.destroy(self);
 							end
 
-							if self.MissionDestroy ~= nil then
-								self:MissionDestroy();
+							if self.mission.destroy then
+								self.mission.destroy(self);
 							end
 
 							-- Clean everything
-							self.MissionCreate = nil;
-							self.MissionUpdate = nil;
-							self.MissionDestroy = nil;
+							self.mission = nil;
 							self.missionData = {};
 
-							self.AmbientCreate = nil;
-							self.AmbientUpdate = nil;
-							self.AmbientDestroy = nil;
+							self.ambience = nil;
 							self.ambientData = {};
 
 							print(collectgarbage('count'));

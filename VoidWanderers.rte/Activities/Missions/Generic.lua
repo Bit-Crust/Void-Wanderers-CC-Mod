@@ -1,3 +1,5 @@
+local mission = {};
+
 -----------------------------------------------------------------------
 --	Generic mission script which is executed when no mission assigned and when no other
 --	default script is specified for location
@@ -15,7 +17,7 @@
 --	enemy actors, if not they will probably move to player LZ's since they are brain units
 --
 -----------------------------------------------------------------------
-function VoidWanderers:MissionCreate()
+function mission.create(self)
 	print("GENERIC CREATE");
 
 	-- Enumerated constant
@@ -101,7 +103,7 @@ end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:MissionUpdate()
+function mission.update(self)
 
 	-- Count actors
 	local totalUnits = {}
@@ -266,6 +268,5 @@ function VoidWanderers:MissionUpdate()
 		end
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
+return mission;

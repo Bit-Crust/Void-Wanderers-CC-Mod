@@ -1,8 +1,10 @@
+local mission = {};
+
 -----------------------------------------------------------------------
 -----------------------------------------------------------------------
 
 -----------------------------------------------------------------------
-function VoidWanderers:MissionCreate()
+function mission.create(self)
 	print("ABANDONED VESSEL ZOMBIES CREATE")
 
 	self.missionData["advanceMissions"] = false;
@@ -71,7 +73,7 @@ function VoidWanderers:MissionCreate()
 	end
 
 	if snipers ~= nil and #snipers > 0 then
-		weaponPresets[#weaponPresets + 1] = sniper;
+		weaponPresets[#weaponPresets + 1] = snipers;
 	end
 
 	if pistols ~= nil and #pistols > 0 then
@@ -124,7 +126,7 @@ end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:MissionUpdate()
+function mission.update(self)
 	self:ProcessExplorationPoints()
 	local zombiesLeft = self.missionData["zombieCount"];
 
@@ -175,6 +177,5 @@ function VoidWanderers:MissionUpdate()
 		end
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
+return mission;

@@ -1,3 +1,5 @@
+local mission = {};
+
 -----------------------------------------------------------------------
 --	Objective: 	Kill enemy brain unit
 --	Set used: 	Enemy, Assassinate
@@ -7,7 +9,7 @@
 --				After commander's death units go nuts for a few moments
 --
 -----------------------------------------------------------------------
-function VoidWanderers:MissionCreate()
+function mission.create(self)
 	print("ASSASSINATE CREATE");
 
 	-- Mission difficulty settings
@@ -71,8 +73,8 @@ function VoidWanderers:MissionCreate()
 		self.missionData["brainHasIntel"] = math.random(CF.MaxDifficulty) <= diff;
 
 		if self.missionData["brainHasIntel"] then
-			local ours = math.random(0,1) == 0;
-			brain:AddInventoryItem(CF.CreateBluePrint(self.GS, ours and self.missionData["missionContractor"] or self.missionData["missionTarget"]));
+			self.missionData["intelIsOurs"] = math.random(0, 1) == 0;
+			brain:AddInventoryItem(CF.CreateBluePrint(self.GS, self.missionData["intelIsOurs"] and self.missionData["missionContractor"] or self.missionData["missionTarget"]));
 		end
 
 		self.missionData["brain"] = brain;
@@ -94,7 +96,7 @@ end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:MissionUpdate()
+function mission.update(self)
 	if self.missionData["stage"] == CF.MissionStages.ACTIVE then
 		FrameMan:ClearScreenText(Activity.PLAYER_1);
 		local count = 0;
@@ -204,7 +206,7 @@ function VoidWanderers:MissionUpdate()
 		end
 
 		if self.missionData["brainHasIntel"] and tonumber(self.GS["Time"]) < self.missionData["missionStartTime"] + 5 then
-			local message = "The enemy has some of " .. (ours and "our" or "their") .. " classified information, see if you can't retrieve it.";
+			local message = "The enemy has some of " .. (self.missionData["intelIsOurs"] and "our" or "their") .. " classified information, see if you can't retrieve it.";
 			FrameMan:SetScreenText(message, Activity.PLAYER_1, 0, 1000, true);
 		end
 
@@ -358,6 +360,5 @@ function VoidWanderers:MissionUpdate()
 		end
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
+return mission;

@@ -1,10 +1,12 @@
+local mission = {};
+
 -----------------------------------------------------------------------
 --	Objective: 	Destroy all clone vats
 --	Set used: 	Zombies
 --	Events:
 --
 -----------------------------------------------------------------------
-function VoidWanderers:MissionCreate()
+function mission.create(self)
 	print("ZOMBIES CREATE")
 	
 	-- Mission difficulty settings
@@ -84,7 +86,7 @@ function VoidWanderers:MissionCreate()
 	end
 
 	if snipers ~= nil and #snipers > 0 then
-		self.missionData["weapons"][#self.missionData["weapons"] + 1] = sniper
+		self.missionData["weapons"][#self.missionData["weapons"] + 1] = snipers
 	end
 
 	if pistols ~= nil and #pistols > 0 then
@@ -102,7 +104,7 @@ end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:MissionUpdate()
+function mission.update(self)
 	if self.missionData["stage"] == CF.MissionStages.ACTIVE then
 		local vats = 0
 
@@ -193,6 +195,5 @@ function VoidWanderers:MissionUpdate()
 		end
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
+return mission;

@@ -1,3 +1,5 @@
+local mission = {};
+
 -----------------------------------------------------------------------
 --	Objective: 	Kill all enemies to protect friendly miners, deploy mining operation
 --				and protect incoming friendly miners from incoming enemy troops
@@ -5,7 +7,7 @@
 --	Events: 	After a while AI will send some dropships to replace dead miners
 --
 -----------------------------------------------------------------------
-function VoidWanderers:MissionCreate()
+function mission.create(self)
 	print("MINE CREATE")
 
 	-- Mission difficulty settings
@@ -108,7 +110,7 @@ end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:MissionUpdate()
+function mission.update(self)
 	local friends = 0
 	if self.missionData["stage"] == CF.MissionStages.ACTIVE then
 		local enemies = 0
@@ -346,6 +348,5 @@ function VoidWanderers:MissionUpdate()
 			+ math.max(self.missionData["interval"] - friends, self.missionData["allySpawnInterval"])
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
+return mission;

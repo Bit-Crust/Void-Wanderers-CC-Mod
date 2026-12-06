@@ -1,8 +1,9 @@
-function VoidWanderers:AmbientCreate() end
+local ambience = {};
+
+function ambience.create(self) end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:AmbientUpdate() end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+function ambience.update(self) end
+
+return ambience;

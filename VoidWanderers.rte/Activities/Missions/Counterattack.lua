@@ -1,3 +1,5 @@
+local mission = {};
+
 -----------------------------------------------------------------------
 --	Objective: 	Kill enemy brain unit
 --	Set used: 	Enemy, Assassinate
@@ -7,7 +9,7 @@
 --				After commander's death units go nuts for a few moments
 --
 -----------------------------------------------------------------------
-function VoidWanderers:MissionCreate()
+function mission.create(self)
 	print("COUNTERATTACK CREATE")
 
 	-- Mission difficulty settings
@@ -92,15 +94,11 @@ function VoidWanderers:MissionCreate()
 	self.missionData["reinforcementsTriggered"] = true
 	self.missionData["reinforcementsLast"] = tonumber(self.GS["Time"])
 	self.missionData["counterAttackTriggered"] = false
-	
-	self.encounterData = {};
-	self.EncounterUpdate = nil;
-	self.EncounterCreate = nil;
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:MissionUpdate()
+function mission.update(self)
 	if self.missionData["stage"] == CF.MissionStages.ACTIVE then
 		local count = 0
 
@@ -253,6 +251,5 @@ function VoidWanderers:MissionUpdate()
 		end
 	end --]]--
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
+return mission;

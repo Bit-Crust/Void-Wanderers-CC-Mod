@@ -1,5 +1,7 @@
+local mission = {};
+
 -----------------------------------------------------------------------
-function VoidWanderers:MissionCreate()
+function mission.create(self)
 	print("EVACUATE CREATE")
 	
 	-- Mission difficulty settings
@@ -107,7 +109,7 @@ end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:MissionUpdate()
+function mission.update(self)
 	if self.missionData["stage"] == CF.MissionStages.ACTIVE then
 		local count = 0
 
@@ -374,8 +376,10 @@ end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:CraftEnteredOrbit(orbitedCraft)
+function mission.craftEnteredOrbit(self, orbitedCraft)
 	if self.missionData and orbitedCraft:HasObjectInGroup("MissionBrain") then
 		self.missionData["evacuated"] = true
 	end
 end
+
+return mission;

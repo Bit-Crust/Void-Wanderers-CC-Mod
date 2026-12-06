@@ -1,10 +1,12 @@
+local mission = {};
+
 -----------------------------------------------------------------------
 --	Objective: 	Kill all CF.CPUTeam enemies
 --	Set used: 	Squad
 --	Events:
 --
 -----------------------------------------------------------------------
-function VoidWanderers:MissionCreate()
+function mission.create(self)
 	print("SQUAD CREATE")
 	
 	-- Mission difficulty settings
@@ -78,7 +80,7 @@ end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:MissionUpdate()
+function mission.update(self)
 	if self.missionData["stage"] == CF.MissionStages.ACTIVE then
 		local count = 0
 
@@ -224,6 +226,5 @@ function VoidWanderers:MissionUpdate()
 		end
 	end --]]--
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
+return mission;

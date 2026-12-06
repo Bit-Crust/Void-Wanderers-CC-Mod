@@ -1,8 +1,10 @@
+local mission = {};
+
 -----------------------------------------------------------------------
 -----------------------------------------------------------------------
 
 -----------------------------------------------------------------------
-function VoidWanderers:MissionCreate()
+function mission.create(self)
 	print("ABANDONED VESSEL FACTION CREATE");
 
 	self.missionData["advanceMissions"] = false;
@@ -18,7 +20,7 @@ function VoidWanderers:MissionCreate()
 
 	self.missionData["selectedFaction"] = CF.GetPlayerFaction(self.GS, math.random(tonumber(self.GS["ActiveCPUs"])));
 	
-	difficulty = self.missionData["difficulty"];
+	local difficulty = self.missionData["difficulty"];
 
 	-- Create fake player for this random faction
 	self.missionData["fakePlayer"] = CF.MaxCPUPlayers + 1
@@ -103,9 +105,8 @@ end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:MissionUpdate()
+function mission.update(self)
 	self:ProcessExplorationPoints()
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
+return mission;

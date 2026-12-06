@@ -1,9 +1,11 @@
+local encounter = {};
+
 -----------------------------------------------------------------------
 --	Objective: 	Kill all invading reavers.
 --	Events: 	
 --
 -----------------------------------------------------------------------
-function VoidWanderers:EncounterCreate()
+function encounter.create(self)
 	print("REAVERS CREATE");
 
 	local encounterData = self.encounterData;
@@ -73,7 +75,7 @@ function VoidWanderers:EncounterCreate()
 		local strike = Vector(0, 0);
 		SceneMan:CastStrengthRay(screenRight, path, 100, strike, 4, 0);
 
-		gates = Area("Vessel Right Gates");
+		local gates = Area("Vessel Right Gates");
 		gates:AddBox(Box(strike - Vector(50, 50), 100, 100));
 
 		scene:SetArea(gates);
@@ -111,7 +113,7 @@ end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:EncounterUpdate()
+function encounter.update(self)
 	local encounterData = self.encounterData;
 	local vessel = encounterData["vessel"];
 
@@ -539,6 +541,5 @@ function VoidWanderers:EncounterUpdate()
 		end
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
+return encounter;

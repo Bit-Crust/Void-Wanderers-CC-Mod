@@ -1,4 +1,6 @@
-function VoidWanderers:AmbientCreate()
+local ambience = {};
+
+function ambience.create(self)
 	local vesselInterior = SceneMan.Scene:GetArea("Vessel Interior") or SceneMan.Scene:GetArea("Vessel");
 	self.ambientData["vesselInterior"] = vesselInterior;
 
@@ -7,7 +9,7 @@ function VoidWanderers:AmbientCreate()
 	self.ambientData["smokeEmitterCount"] = 4;
 
 	for i = 1, 10 do
-		skullPos = vesselInterior:GetRandomPoint();
+		local skullPos = vesselInterior:GetRandomPoint();
 		skullPos = SceneMan:MovePointToGround(skullPos, 0, 1) + Vector(0, -6);
 		if skullPos.Y <= SceneMan.SceneHeight * 0.9 then
 			local skull = CreateAttachable("Skeleton Head", "Uzira.rte");
@@ -187,7 +189,7 @@ end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:AmbientUpdate()
+function ambience.update(self)
 	if tonumber(self.GS["Time"]) >= self.ambientData["smokeNextEmission"] then
 		self.ambientData["smokeNextEmission"] = tonumber(self.GS["Time"]) + math.random(2)
 
@@ -251,7 +253,7 @@ end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function VoidWanderers:AmbientDestroy()
+function ambience.destroy(self)
 	-- Destroy smoke emitters
 	for i = 1, self.ambientData["smokeEmitterCount"] do
 		if MovableMan:IsParticle(self.ambientData["smokeEmitters"][i]) then
@@ -259,6 +261,5 @@ function VoidWanderers:AmbientDestroy()
 		end
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
+return ambience;

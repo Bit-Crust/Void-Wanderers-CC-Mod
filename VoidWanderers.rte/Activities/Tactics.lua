@@ -13,6 +13,9 @@ function VoidWanderers:StartSceneProcess(isNewGame)
 	self.missionData = {};
 	self.ambientData = {};
 	self.encounterData = {};
+	self.mission = nil;
+	self.ambience = nil;
+	self.encounter = nil;
 
 	self.playersWithBrains = {};
 	self.HoldTimer = {};
@@ -501,15 +504,6 @@ function VoidWanderers:StartSceneProcess(isNewGame)
 			CF.ClearDeployed(self.GS);
 		end
 
-		-- Clear previous script functions
-		self.MissionCreate = nil;
-		self.MissionUpdate = nil;
-		self.MissionDestroy = nil;
-
-		self.AmbientCreate = nil;
-		self.AmbientUpdate = nil;
-		self.AmbientDestroy = nil;
-		
 		if isNewGame then
 			for actor in MovableMan.Actors do
 				if actor.ClassName == "ADoor" then
@@ -523,11 +517,11 @@ function VoidWanderers:StartSceneProcess(isNewGame)
 			self.ambientData = self.saveLoadHandler:ReadSavedStringAsTable("ambientData");
 
 			if self.missionData["initialized"] then
-				dofile(self.missionData["scriptPath"]);
+				self.mission = dofile(self.missionData["scriptPath"]);
 			end
 
 			if self.ambientData["initialized"] then
-				dofile(self.ambientData["scriptPath"]);
+				self.ambience = dofile(self.ambientData["scriptPath"]);
 			end
 		else
 			-- Generic mission data, some may be overwritten
@@ -593,10 +587,10 @@ function VoidWanderers:StartSceneProcess(isNewGame)
 				self.ambientData["scriptPath"] = "VoidWanderers.rte/Activities/Ambience/Generic.lua";
 			end
 
-			dofile(self.missionData["scriptPath"]);
-			dofile(self.ambientData["scriptPath"]);
-			self:MissionCreate();
-			self:AmbientCreate();
+			self.mission = dofile(self.missionData["scriptPath"]);
+			self.ambience = dofile(self.ambientData["scriptPath"]);
+			self.mission.create(self);
+			self.ambience.create(self);
 		end
 
 		if isNewGame then
@@ -755,7 +749,7 @@ function VoidWanderers:StartSceneProcess(isNewGame)
 		self.encounterData = self.saveLoadHandler:ReadSavedStringAsTable("encounterData");
 
 		if self.encounterData["initialized"] then
-			dofile(self.encounterData["scriptPath"]);
+			self.encounter = dofile(self.encounterData["scriptPath"]);
 		end
 	end
 
@@ -1222,33 +1216,28 @@ function VoidWanderers:UpdateSceneProcess()
 	end
 
 	tracy.ZoneBeginN("Encounter");
-	if self.encounterData["initialized"] then
-		if self.EncounterUpdate ~= nil then
-			self:EncounterUpdate();
-		end
+	if self.encounter then
+		self.encounter.update(self);
 
 		if self.encounterData["encounterConcluded"] == true then
 			self.encounterData = {};
-			self.EncounterUpdate = nil;
-			self.EncounterCreate = nil;
+			self.encounter = nil;
 		end
 	end
 	tracy.ZoneEnd();
 
 	tracy.ZoneBeginN("Ambience");
-	if self.ambientData["initialized"] then
-		if self.AmbientUpdate ~= nil then
-			self:AmbientUpdate();
-		end
+	if self.ambience then
+		self.ambience.update(self);
 	end
 	tracy.ZoneEnd();
 
-	if self.missionData["initialized"] then
+	if self.mission then
 		self:ProcessLZControlPanelUI();
 
 		tracy.ZoneBeginN("Mission");
-		if self.MissionUpdate ~= nil then
-			self:MissionUpdate();
+		if self.mission then
+			self.mission.update(self);
 		end
 		tracy.ZoneEnd();
 	end
@@ -1425,7 +1414,7 @@ function VoidWanderers:UpdateSceneProcess()
 				engineBoost = flightSpeed;
 
 				if not self.vesselData["flightAimless"] then
-					if not self.encounterData["initiated"] then
+					if not self.encounter then
 						self:AttemptRandomEncounter();
 					end
 
@@ -2041,11 +2030,8 @@ function VoidWanderers:AttemptRandomEncounter()
 
 			self.encounterData["encounterConcluded"] = false;
 
-			dofile(self.encounterData["scriptPath"]);
-
-			if self.EncounterCreate then
-				self:EncounterCreate();
-			end
+			self.encounter = dofile(self.encounterData["scriptPath"]);
+			self.encounter.create(self);
 		end
 	end
 end
@@ -2122,59 +2108,14 @@ end
 --
 -----------------------------------------------------------------------
 function VoidWanderers:CraftEnteredOrbit(orbitedCraft)
+	if self.mission and self.mission.craftEnteredOrbit then
+		self.mission.craftEnteredOrbit(self, orbitedCraft);
+	end
+
 	if orbitedCraft.Team == CF.PlayerTeam then
-		-- Bring back actors
-		for actor in orbitedCraft.Inventory do
-			if actor.Team == CF.PlayerTeam and IsActor(actor) then
-				actor = ToActor(actor)
-				local i = tonumber(self.GS["MissionReturningTroops"])
-				local assignable = true
-				local f = CF.GetPlayerFaction(self.GS, 1)
-
-				-- Check if unit is playable
-				if CF.UnassignableUnits[f] ~= nil then
-					for i = 1, #CF.UnassignableUnits[f] do
-						if actor.PresetName == CF.UnassignableUnits[f][i] then
-							assignable = false
-						end
-					end
-				end
-
-				-- Don't bring back allied units
-				if CF.IsAlly(actor) then
-					assignable = false
-				end
-
-				CF.ClearDeployed(self.GS)
-				if
-					assignable and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab")
-				then
-					self.GS["Deployed" .. i .. "Preset"] = actor.PresetName
-					self.GS["Deployed" .. i .. "Class"] = actor.ClassName
-					self.GS["Deployed" .. i .. "Module"] = actor.ModuleName
-					self.GS["Deployed" .. i .. "XP"] = actor:GetNumberValue("VW_XP")
-					self.GS["Deployed" .. i .. "Identity"] = actor:GetNumberValue("Identity")
-					self.GS["Deployed" .. i .. "Player"] = actor:GetNumberValue("VW_BrainOfPlayer")
-					self.GS["Deployed" .. i .. "Prestige"] = actor:GetNumberValue("VW_Prestige")
-					self.GS["Deployed" .. i .. "Name"] = actor:GetStringValue("VW_Name")
-					
-					for _, limbName in ipairs(CF.LimbIDs[actor.ClassName]) do
-						self.GS["Deployed" .. savedactor .. limbName] = CF.GetLimbData(actor, limbName);
-					end
-
-					for j = 1, #pre do
-						self.GS["Deployed" .. i .. "Item" .. j .. "Preset"] = pre[j]
-						self.GS["Deployed" .. i .. "Item" .. j .. "Class"] = cls[j]
-						self.GS["Deployed" .. i .. "Item" .. j .. "Module"] = mdl[j]
-					end
-							
-					self.GS["MissionReturningTroops"] = tonumber(self.GS["MissionReturningTroops"]) + 1
-				end
-			end
-		end
-		--Nullify the funds we just gained from the orbited craft
-		self:SetTeamFunds(CF.GetPlayerGold(self.GS), CF.PlayerTeam)
-		FrameMan:ClearScreenText(0)
+		--The engine pays the craft's team for whatever reaches orbit, but the campaign keeps its own gold.
+		self:SetTeamFunds(CF.GetPlayerGold(self.GS), CF.PlayerTeam);
+		FrameMan:ClearScreenText(0);
 	end
 end
 -----------------------------------------------------------------------

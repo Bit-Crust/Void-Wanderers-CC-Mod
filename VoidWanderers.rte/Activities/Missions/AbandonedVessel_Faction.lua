@@ -4,31 +4,31 @@ local mission = {};
 -----------------------------------------------------------------------
 
 -----------------------------------------------------------------------
-function mission.create(self)
+function mission:create(activity)
 	print("ABANDONED VESSEL FACTION CREATE");
 
-	self.missionData["advanceMissions"] = false;
+	self.advanceMissions = false;
 
 	-- Spawn random wandering enemies
-	local set = CF.GetRandomMissionPointsSet(self.Pts, "Deploy")
+	local set = CF.GetRandomMissionPointsSet(activity.Pts, "Deploy")
 
-	local enm = CF.GetPointsArray(self.Pts, "Deploy", set, "AmbientEnemy")
+	local enm = CF.GetPointsArray(activity.Pts, "Deploy", set, "AmbientEnemy")
 	local amount = math.ceil(CF.AmbientEnemyRate * #enm)
 	local enmpos = CF.RandomSampleOfList(enm, amount)
 
-	self.missionData["landingZones"] = CF.GetPointsArray(self.Pts, "Deploy", set, "EnemyLZ")
+	self.landingZones = CF.GetPointsArray(activity.Pts, "Deploy", set, "EnemyLZ")
 
-	self.missionData["selectedFaction"] = CF.GetPlayerFaction(self.GS, math.random(tonumber(self.GS["ActiveCPUs"])));
+	self.selectedFaction = CF.GetPlayerFaction(activity.GS, math.random(tonumber(activity.GS["ActiveCPUs"])));
 	
-	local difficulty = self.missionData["difficulty"];
+	local difficulty = self.difficulty;
 
 	-- Create fake player for this random faction
-	self.missionData["fakePlayer"] = CF.MaxCPUPlayers + 1
-	self.GS["Participant" .. self.missionData["fakePlayer"] .. "Faction"] = self.missionData["selectedFaction"]
+	self.fakePlayer = CF.MaxCPUPlayers + 1
+	activity.GS["Participant" .. self.fakePlayer .. "Faction"] = self.selectedFaction
 	CF.CreateAIUnitPresets(
-		self.GS,
-		self.missionData["fakePlayer"],
-		CF.GetTechLevelFromDifficulty(CF.GetPlayerFaction(self.GS, self.missionData["fakePlayer"]), difficulty)
+		activity.GS,
+		self.fakePlayer,
+		CF.GetTechLevelFromDifficulty(CF.GetPlayerFaction(activity.GS, self.fakePlayer), difficulty)
 	)
 
 	for i = 1, #enmpos do
@@ -50,7 +50,7 @@ function mission.create(self)
 		end
 
 		nw.Team = tm
-		nw.Player = self.missionData["fakePlayer"]
+		nw.Player = self.fakePlayer
 		local rand = math.random()
 		if tm == Activity.TEAM_2 and rand < 0.5 then
 			if rand < 0.1 then
@@ -63,7 +63,7 @@ function mission.create(self)
 		end
 		nw.Pos = enmpos[i]
 
-		self:SpawnViaTable(nw);
+		activity:SpawnViaTable(nw);
 		
 		-- Spawn another engineer
 		if math.random() < CF.AmbientEnemyDoubleSpawn then
@@ -73,11 +73,11 @@ function mission.create(self)
 			nw.Preset = pre
 			nw.Team = tm
 			nw.Ally = tm == Activity.TEAM_1;
-			nw.Player = self.missionData["fakePlayer"]
+			nw.Player = self.fakePlayer
 			nw.AIMode = Actor.AIMODE_SENTRY
 			nw.Pos = enmpos[i]
 
-			self:SpawnViaTable(nw);
+			activity:SpawnViaTable(nw);
 		end
 	end
 
@@ -100,13 +100,13 @@ function mission.create(self)
 		end
 	end
 
-	self:InitExplorationPoints()
+	activity:InitExplorationPoints()
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function mission.update(self)
-	self:ProcessExplorationPoints()
+function mission:update(activity)
+	activity:ProcessExplorationPoints()
 end
 
 return mission;

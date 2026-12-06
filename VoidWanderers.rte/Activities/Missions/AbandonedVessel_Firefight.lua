@@ -4,94 +4,94 @@ local mission = {};
 -----------------------------------------------------------------------
 -- To-do: try to diminish the amount of allies this missino spawns cus god damn does it bloat the ship when you rescue them
 -----------------------------------------------------------------------
-function mission.create(self)
+function mission:create(activity)
 	print("ABANDONED VESSEL FIREFIGHT CREATE");
 
-	self.missionData["advanceMissions"] = false;
+	self.advanceMissions = false;
 
-	local set = CF.GetRandomMissionPointsSet(self.Pts, "Firefight");
+	local set = CF.GetRandomMissionPointsSet(activity.Pts, "Firefight");
 	
-	self.missionData["difficulty"] = CF.NormalizeDifficulty(math.random(1, 3) + 3);
+	self.difficulty = CF.NormalizeDifficulty(math.random(1, 3) + 3);
 
-	local participant1 = math.random(tonumber(self.GS["ActiveCPUs"]));
-	local participant2 = math.random(tonumber(self.GS["ActiveCPUs"]) - 1);
+	local participant1 = math.random(tonumber(activity.GS["ActiveCPUs"]));
+	local participant2 = math.random(tonumber(activity.GS["ActiveCPUs"]) - 1);
 	
 	if participant1 <= participant2 then
 		participant2 = participant2 + 1;
 	end
 
-	self.missionData["groupFactions"] = {};
-	self.missionData["groupFactions"][1] = CF.GetPlayerFaction(self.GS, participant1);
-	self.missionData["groupFactions"][2] = CF.GetPlayerFaction(self.GS, participant2);
+	self.groupFactions = {};
+	self.groupFactions[1] = CF.GetPlayerFaction(activity.GS, participant1);
+	self.groupFactions[2] = CF.GetPlayerFaction(activity.GS, participant2);
 
-	CF.CreateAIUnitPresets(self.GS, participant1, CF.GetTechLevelFromDifficulty(self.missionData["groupFactions"][1], self.missionData["difficulty"]));
-	CF.CreateAIUnitPresets(self.GS, participant2, CF.GetTechLevelFromDifficulty(self.missionData["groupFactions"][2], self.missionData["difficulty"]));
+	CF.CreateAIUnitPresets(activity.GS, participant1, CF.GetTechLevelFromDifficulty(self.groupFactions[1], self.difficulty));
+	CF.CreateAIUnitPresets(activity.GS, participant2, CF.GetTechLevelFromDifficulty(self.groupFactions[2], self.difficulty));
 
-	self.missionData["groupParticipants"] = {};
-	self.missionData["groupParticipants"][1] = participant1;
-	self.missionData["groupParticipants"][2] = participant2;
+	self.groupParticipants = {};
+	self.groupParticipants[1] = participant1;
+	self.groupParticipants[2] = participant2;
 	
-	self.missionData["allyPlayer"] = {};
-	self.missionData["allyPlayer"][1] = false;
-	self.missionData["allyPlayer"][2] = false;
+	self.allyPlayer = {};
+	self.allyPlayer[1] = false;
+	self.allyPlayer[2] = false;
 
-	local p1Rep = tonumber(self.GS["Participant" .. participant1 .. "Reputation"]);
-	local p2Rep = tonumber(self.GS["Participant" .. participant2 .. "Reputation"]);
+	local p1Rep = tonumber(activity.GS["Participant" .. participant1 .. "Reputation"]);
+	local p2Rep = tonumber(activity.GS["Participant" .. participant2 .. "Reputation"]);
 
 	if p1Rep >=	 p2Rep then
 		if p1Rep >= 500 then
-			self.missionData["allyPlayer"][1] = true;
+			self.allyPlayer[1] = true;
 		end
 	elseif p2Rep >= 500 then
-		self.missionData["allyPlayer"][2] = true;
+		self.allyPlayer[2] = true;
 	end
 
-	self.missionData["groupUnitSpawns"] = {};
-	self.missionData["groupWaypoints"] = {};
-	self.missionData["groupTeams"] = {};
-	self.missionData["groupBrains"] = {};
-	self.missionData["groupUnits"] = {};
+	self.groupUnitSpawns = {};
+	self.groupWaypoints = {};
+	self.groupTeams = {};
+	self.groupBrains = {};
+	self.groupUnits = {};
 
 	for group = 1, 2 do
-		local groupHasBrain = math.random() <= self.missionData["difficulty"] / CF.MaxDifficulty / 2;
-		self.missionData["groupUnits"][group] = {};
-		self.missionData["groupTeams"][group] = self.missionData["allyPlayer"][group] and CF.PlayerTeam or group;
+		local groupHasBrain = math.random() <= self.difficulty / CF.MaxDifficulty / 2;
+		self.groupUnits[group] = {};
+		self.groupTeams[group] = self.allyPlayer[group] and CF.PlayerTeam or group;
 
-		local groupUnitSpawns = CF.GetPointsArray(self.Pts, "Firefight", set, "Team " .. group);
-		self.missionData["groupUnitSpawns"][group] = groupUnitSpawns;
-		groupUnitSpawns = CF.RandomSampleOfList(groupUnitSpawns, #groupUnitSpawns * self.missionData["difficulty"] / CF.MaxDifficulty);
+		local groupUnitSpawns = CF.GetPointsArray(activity.Pts, "Firefight", set, "Team " .. group);
+		self.groupUnitSpawns[group] = groupUnitSpawns;
+		groupUnitSpawns = CF.RandomSampleOfList(groupUnitSpawns, #groupUnitSpawns * self.difficulty / CF.MaxDifficulty);
 
-		self.missionData["groupWaypoints"][group] = CF.GetPointsArray(self.Pts, "Firefight", set, "Waypoint " .. group);
+		self.groupWaypoints[group] = CF.GetPointsArray(activity.Pts, "Firefight", set, "Waypoint " .. group);
 
 		for i = 1, #groupUnitSpawns do
-			local participant = self.missionData["groupParticipants"][group];
-			local team = self.missionData["groupTeams"][group];
+			local participant = self.groupParticipants[group];
+			local team = self.groupTeams[group];
 
-			if not self.missionData["groupBrains"][group] and groupHasBrain then
-				local brain = CF.MakeBrain(self.missionData["groupFactions"][group], true);
+			if not self.groupBrains[group] and groupHasBrain then
+				local brain = CF.MakeBrain(self.groupFactions[group], true);
 				brain.Team = team;
 				brain.AIMode = Actor.AIMODE_SENTRY;
 				brain.Pos = groupUnitSpawns[i];
 				brain:SetStringValue("VW_Name", CF.GenerateRandomName());
 
-				if self.missionData["allyPlayer"][group] then
+				if self.allyPlayer[group] then
 					CF.SetAlly(brain, true);
 				end
 
 				MovableMan:AddActor(brain);
-				self.missionData["groupBrains"][group] = MOHandle(brain);
+				self.groupBrains[group] = MOHandle(brain);
 			else
-				local actor = CF.MakeUnitWithPreset(self.GS, self.missionData["groupParticipants"][group], math.random(CF.PresetTypes.HEAVY2));
+				local actor = CF.MakeUnitWithPreset(activity.GS, self.groupParticipants[group], math.random(CF.PresetTypes.HEAVY2));
 				actor.Team = team;
 				actor.AIMode = math.random() < 0.5 and Actor.AIMODE_SENTRY or Actor.AIMODE_PATROL;
 				actor.Pos = groupUnitSpawns[i];
 
-				if self.missionData["allyPlayer"][group] then
+				if self.allyPlayer[group] then
 					CF.SetAlly(actor, true);
 				end
 				
 				MovableMan:AddActor(actor);
-				table.insert(self.missionData["groupUnits"][group], MOHandle(actor));
+				table.insert(self.groupUnits[group], MOHandle(actor));
 			end
 		end
 	end
@@ -117,27 +117,26 @@ function mission.create(self)
 		end
 	end end
 
-	self.missionData["firefightEnded"] = false;
-	self.missionData["showObjectiveTime"] = -100;
+	self.firefightEnded = false;
+	self.showObjectiveTime = -100;
 
-	if self.missionData["allyPlayer"][1] or self.missionData["allyPlayer"][2] then
-		self.missionData["showObjectiveTime"] = tonumber(self.GS["Time"]) + 10;
+	if self.allyPlayer[1] or self.allyPlayer[2] then
+		self.showObjectiveTime = tonumber(activity.GS["Time"]) + 10;
 	end
 
-	self:InitExplorationPoints();
+	activity:InitExplorationPoints();
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function mission.update(self)
-	self:ProcessExplorationPoints();
-	local missionData = self.missionData;
-	local groupTeams = missionData["groupTeams"];
+function mission:update(activity)
+	activity:ProcessExplorationPoints();
+	local groupTeams = self.groupTeams;
 
 	for group = 1, 2 do
-		local units = missionData["groupUnits"][group];
+		local units = self.groupUnits[group];
 		local team = groupTeams[group];
-		local waypoints = missionData["groupWaypoints"][group];
+		local waypoints = self.groupWaypoints[group];
 
 		local actors = {};
 
@@ -169,15 +168,15 @@ function mission.update(self)
 
 	--[[
 	for t = 1, 2 do
-		local l = #missionData["groupWaypoints"][t];
+		local l = #self.groupWaypoints[t];
 
 		for j = 1, l do
-			CF.DrawString(tostring(t), missionData["groupWaypoints"][t][j], 100, 100);
+			CF.DrawString(tostring(t), self.groupWaypoints[t][j], 100, 100);
 		end
 	end
 	--]]
 
-	if tonumber(self.GS["Time"]) < missionData["showObjectiveTime"] then
+	if tonumber(activity.GS["Time"]) < self.showObjectiveTime then
 		for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 			FrameMan:ClearScreenText(player);
 			FrameMan:SetScreenText("TRY TO SAVE AS MANY ALLIED UNITS AS POSSIBLE!", player, 0, 1000, true);
@@ -185,7 +184,7 @@ function mission.update(self)
 	end
 
 	-- Count units and switch modes accordingly
-	if false and not missionData["firefightEnded"] then
+	if false and not self.firefightEnded then
 		local count = {};
 
 		for t = 1, 2 do
@@ -194,7 +193,7 @@ function mission.update(self)
 
 		for actor in MovableMan.Actors do
 			for t = 1, 2 do
-				if actor.Team == missionData["groupTeams"][t] and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
+				if actor.Team == self.groupTeams[t] and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
 					count[t] = count[t] + 1;
 				end
 			end
@@ -203,7 +202,7 @@ function mission.update(self)
 		-- Check if we need to stop firefight due to one team termination
 		for t = 1, 2 do
 			if count[t] == 0 then
-				missionData["firefightEnded"] = true;
+				self.firefightEnded = true;
 				
 				for actor in MovableMan.Actors do
 					if CF.IsAlly(actor) then

@@ -1,42 +1,42 @@
 local mission = {};
 
 -----------------------------------------------------------------------
-function mission.create(self)
+function mission:create(activity)
 	print("EVACUATE CREATE")
 	
 	-- Mission difficulty settings
-	local diff = self.missionData["difficulty"]
+	local diff = self.difficulty
 	
 	if diff == 1 then
-		self.missionData["spawnRate"] = 0.25
-		self.missionData["spawnUnitCount"] = 1
-		self.missionData["enemyDropShips"] = 1
-		self.missionData["interval"] = 24
+		self.spawnRate = 0.25
+		self.spawnUnitCount = 1
+		self.enemyDropShips = 1
+		self.interval = 24
 	elseif diff == 2 then
-		self.missionData["spawnRate"] = 0.30
-		self.missionData["spawnUnitCount"] = 2
-		self.missionData["enemyDropShips"] = 1
-		self.missionData["interval"] = 22
+		self.spawnRate = 0.30
+		self.spawnUnitCount = 2
+		self.enemyDropShips = 1
+		self.interval = 22
 	elseif diff == 3 then
-		self.missionData["spawnRate"] = 0.35
-		self.missionData["spawnUnitCount"] = 3
-		self.missionData["enemyDropShips"] = 1
-		self.missionData["interval"] = 20
+		self.spawnRate = 0.35
+		self.spawnUnitCount = 3
+		self.enemyDropShips = 1
+		self.interval = 20
 	elseif diff == 4 then
-		self.missionData["spawnRate"] = 0.40
-		self.missionData["spawnUnitCount"] = 3
-		self.missionData["enemyDropShips"] = 1
-		self.missionData["interval"] = 18
+		self.spawnRate = 0.40
+		self.spawnUnitCount = 3
+		self.enemyDropShips = 1
+		self.interval = 18
 	elseif diff == 5 then
-		self.missionData["spawnRate"] = 0.45
-		self.missionData["spawnUnitCount"] = 3
-		self.missionData["enemyDropShips"] = 2
-		self.missionData["interval"] = 17
+		self.spawnRate = 0.45
+		self.spawnUnitCount = 3
+		self.enemyDropShips = 2
+		self.interval = 17
 	elseif diff == 6 then
-		self.missionData["spawnRate"] = 0.50
-		self.missionData["spawnUnitCount"] = 4
-		self.missionData["enemyDropShips"] = 2
-		self.missionData["interval"] = 16
+		self.spawnRate = 0.50
+		self.spawnUnitCount = 4
+		self.enemyDropShips = 2
+		self.interval = 16
 	end
 
 	for actor in MovableMan.AddedActors do
@@ -46,24 +46,24 @@ function mission.create(self)
 	end
 
 	-- Use generic enemy set
-	local set = CF.GetRandomMissionPointsSet(self.Pts, "Enemy")
+	local set = CF.GetRandomMissionPointsSet(activity.Pts, "Enemy")
 		
 	-- Get LZs
-	self.missionData["landingZones"] = CF.GetPointsArray(self.Pts, "Enemy", set, "LZ")
+	self.landingZones = CF.GetPointsArray(activity.Pts, "Enemy", set, "LZ")
 
-	self:DeployGenericMissionEnemies(
+	activity:DeployGenericMissionEnemies(
 		set,
 		"Enemy",
-		self.missionData["missionContractor"],
+		self.missionContractor,
 		CF.PlayerTeam,
-		self.missionData["spawnRate"]
+		self.spawnRate
 	)
 
 	-- Spawn commander
-	local cmndrpts = CF.GetPointsArray(self.Pts, "Assassinate", set, "Commander")
+	local cmndrpts = CF.GetPointsArray(activity.Pts, "Assassinate", set, "Commander")
 	local cpos = cmndrpts[math.random(#cmndrpts)]
 
-	local faction = CF.GetPlayerFaction(self.GS, self.missionData["missionContractor"]);
+	local faction = CF.GetPlayerFaction(activity.GS, self.missionContractor);
 	local brain = CF.MakeBrain(faction, false);
 
 	if brain then
@@ -77,7 +77,7 @@ function mission.create(self)
 		local weaps = CF.MakeListOfMostPowerfulWeapons(
 			faction,
 			CF.WeaponTypes.PISTOL,
-			CF.ReputationPerDifficulty * self.missionData["difficulty"]
+			CF.ReputationPerDifficulty * self.difficulty
 		)
 		if weaps then
 			local f = weaps[1]["Faction"]
@@ -93,34 +93,34 @@ function mission.create(self)
 
 		brain.AIMode = Actor.AIMODE_GOTO
 		local lzs = CF.RandomSampleOfList(
-			CF.GetPointsArray(self.Pts, "Deploy", self.MissionDeploySet, "PlayerLZ"),
+			CF.GetPointsArray(activity.Pts, "Deploy", activity.MissionDeploySet, "PlayerLZ"),
 			Activity.MAXPLAYERCOUNT
 		)
 		brain:AddAISceneWaypoint(lzs[math.random(#lzs)])
-		self.missionData["brain"] = MOHandle(brain);
+		self.brain = MOHandle(brain);
 	else
 		error("Can't create brain")
 	end
 
-	self.missionData["craftCheckTime"] = tonumber(self.GS["Time"]) + 10
-	self.missionData["reinforcementsNext"] = tonumber(self.GS["Time"])
-	self.missionData["craft"] = nil
+	self.craftCheckTime = tonumber(activity.GS["Time"]) + 10
+	self.reinforcementsNext = tonumber(activity.GS["Time"])
+	self.craft = nil
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function mission.update(self)
-	if self.missionData["stage"] == CF.MissionStages.ACTIVE then
+function mission:update(activity)
+	if self.stage == CF.MissionStages.ACTIVE then
 		local count = 0
 
-		local brain = self.missionData["brain"] and self.missionData["brain"]:actor();
-		local craft = self.missionData["craft"] and self.missionData["craft"]:actor();
+		local brain = self.brain and self.brain:actor();
+		local craft = self.craft and self.craft:actor();
 
 		if brain and brain:HasObjectInGroup("MissionBrain") then
 			if craft then
 				if craft:HasObjectInGroup("MissionBrain") then
 					craft.AIMode = Actor.AIMODE_RETURN
-					self:AddObjectivePoint(
+					activity:AddObjectivePoint(
 						"EVACUATE",
 						brain.AboveHUDPos,
 						CF.PlayerTeam,
@@ -135,7 +135,7 @@ function mission.update(self)
 						craft:CloseHatch()
 					end
 				else
-					self:AddObjectivePoint(
+					activity:AddObjectivePoint(
 						"BOARD SHIP",
 						brain.AboveHUDPos,
 						CF.PlayerTeam,
@@ -161,14 +161,14 @@ function mission.update(self)
 					end
 				end
 			elseif brain.ClassName ~= "ACDropShip" and brain.ClassName ~= "ACRocket" then -- Maybe this check isn't needed?
-				self:AddObjectivePoint("EVACUATE", brain.AboveHUDPos, CF.PlayerTeam, GameActivity.ARROWDOWN)
-				if self.missionData["craft"] then
+				activity:AddObjectivePoint("EVACUATE", brain.AboveHUDPos, CF.PlayerTeam, GameActivity.ARROWDOWN)
+				if self.craft then
 					-- Craft is defined but not an actor - that means it has been destroyed, so delay the next one
-					self.missionData["craftCheckTime"] = tonumber(self.GS["Time"]) + 10
+					self.craftCheckTime = tonumber(activity.GS["Time"]) + 10
 				end
-				self.missionData["craft"] = nil
-				if self.missionData["craftCheckTime"] < tonumber(self.GS["Time"]) then
-					self.missionData["craftCheckTime"] = tonumber(self.GS["Time"]) + 2
+				self.craft = nil
+				if self.craftCheckTime < tonumber(activity.GS["Time"]) then
+					self.craftCheckTime = tonumber(activity.GS["Time"]) + 2
 					if
 						SceneMan:CastObstacleRay(
 							brain.Pos,
@@ -181,14 +181,14 @@ function mission.update(self)
 							10
 						) < 0
 					then
-						local f = CF.GetPlayerFaction(self.GS, self.missionData["missionContractor"])
+						local f = CF.GetPlayerFaction(activity.GS, self.missionContractor)
 						craft = CF.MakeActor(CF.CraftClasses[f], CF.CraftPresets[f], CF.CraftModules[f])
 							or CreateACDropShip("Dropship MK1", "Base.rte")
 						craft.Pos = Vector(brain.Pos.X, -10)
 						craft.Team = brain.Team
 						craft.AIMode = Actor.AIMODE_STAY
 						MovableMan:AddActor(craft)
-						self.missionData["craft"] = MOHandle(craft);
+						self.craft = MOHandle(craft);
 						CF.SetAlly(craft, true)
 
 						brain.AIMode = Actor.AIMODE_SENTRY
@@ -209,20 +209,20 @@ function mission.update(self)
 			end
 			if CF.IsAlly(brain) then
 				for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-					if self:PlayerActive(player) and self:PlayerHuman(player) then
-						local savior = self:GetControlledActor(player) -- or MovableMan:GetClosestTeamActor(brain.Team, player, brain.Pos, 20 + brain.IndividualRadius, Vector(), brain)
+					if activity:PlayerActive(player) and activity:PlayerHuman(player) then
+						local savior = activity:GetControlledActor(player) -- or MovableMan:GetClosestTeamActor(brain.Team, player, brain.Pos, 20 + brain.IndividualRadius, Vector(), brain)
 						if
 							savior
 							and CF.Dist(savior.Pos, brain.Pos) < 1 + brain.IndividualRadius + savior.IndividualRadius
 							and CF.IsCommander(savior)
 						then
 							print("Sir, we must hurry! The enemy are increasing their reinforcements...")
-							self.missionData["interval"] = math.ceil(self.missionData["interval"] * 0.66)
-							self.missionData["reinforcementsNext"] = self.missionData["reinforcementsNext"]
-								- self.missionData["interval"]
+							self.interval = math.ceil(self.interval * 0.66)
+							self.reinforcementsNext = self.reinforcementsNext
+								- self.interval
 							brain.AIMode = Actor.AIMODE_SENTRY
 							CF.SetAlly(brain, false)
-							self:SwitchToActor(brain, player, savior.Team)
+							activity:SwitchToActor(brain, player, savior.Team)
 							break
 						end
 					end
@@ -231,16 +231,16 @@ function mission.update(self)
 		else
 			for actor in MovableMan.Actors do
 				if actor:HasObjectInGroup("MissionBrain") then
-					self.missionData["brain"] = MOHandle(actor);
+					self.brain = MOHandle(actor);
 					brain = actor;
 					break
 				end
 			end
 		end
 		if not brain then
-			if self.missionData["evacuated"] then
-				self:GiveMissionRewards()
-				self.missionData["stage"] = CF.MissionStages.COMPLETED
+			if self.evacuated then
+				activity:GiveMissionRewards()
+				self.stage = CF.MissionStages.COMPLETED
 			else
 				for actor in MovableMan.Actors do
 					if CF.IsAlly(actor) then
@@ -262,16 +262,16 @@ function mission.update(self)
 						end
 					end
 				end
-				self.missionData["stage"] = CF.MissionStages.FAILED
+				self.stage = CF.MissionStages.FAILED
 			end
-			self.missionData["brain"] = nil
+			self.brain = nil
 			-- Remember when we started showing misison status message
-			self.missionData["statusShowStart"] = tonumber(self.GS["Time"])
-			self.missionData["missionEndTime"] = tonumber(self.GS["Time"])
+			self.statusShowStart = tonumber(activity.GS["Time"])
+			self.missionEndTime = tonumber(activity.GS["Time"])
 		else
-			self.missionData["missionStatus"] = "COMMANDER ALIVE"
+			self.missionStatus = "COMMANDER ALIVE"
 
-			if tonumber(self.GS["Time"]) >= self.missionData["reinforcementsNext"] then
+			if tonumber(activity.GS["Time"]) >= self.reinforcementsNext then
 				local actorCount = { [CF.PlayerTeam] = 0, [CF.CPUTeam] = 0 }
 				for actor in MovableMan.Actors do
 					if actor.ID ~= brain.ID then
@@ -284,7 +284,7 @@ function mission.update(self)
 							elseif actor.Team == CF.PlayerTeam then
 								actorCount[CF.PlayerTeam] = actorCount[CF.PlayerTeam] + 1
 								if
-									self.missionData["craft"] == nil
+									self.craft == nil
 									and CF.IsAlly(actor)
 									and actor.AIMode ~= Actor.AIMODE_GOTO
 									and SceneMan
@@ -303,20 +303,20 @@ function mission.update(self)
 						end
 					end
 				end
-				if #self.missionData["landingZones"] > 0 then
-					if self.missionData["enemyDropShips"] > 0 then
+				if #self.landingZones > 0 then
+					if self.enemyDropShips > 0 then
 						local count = math.ceil(
 							RangeRand(
-								self.missionData["spawnUnitCount"] / 2,
-								self.missionData["spawnUnitCount"]
+								self.spawnUnitCount / 2,
+								self.spawnUnitCount
 							)
 						)
-						local f = CF.GetPlayerFaction(self.GS, self.missionData["missionTarget"])
+						local f = CF.GetPlayerFaction(activity.GS, self.missionTarget)
 
 						local ship = CF.MakeActor(CF.CraftClasses[f], CF.CraftPresets[f], CF.CraftModules[f])
 						if ship then
 							for i = 1, count do
-								local actor = CF.MakeUnit(self.GS, self.missionData["missionTarget"]);
+								local actor = CF.MakeUnit(activity.GS, self.missionTarget);
 
 								if actor then
 									actor.Team = CF.CPUTeam;
@@ -325,7 +325,7 @@ function mission.update(self)
 										CF.Hunt(actor, { brain });
 									end
 
-									if i == self.missionData["spawnUnitCount"] and math.random() < 0.5 then
+									if i == self.spawnUnitCount and math.random() < 0.5 then
 										actor:AddInventoryItem(CreateTDExplosive("Timed Explosive"));
 									end
 
@@ -334,46 +334,46 @@ function mission.update(self)
 								end
 							end
 							ship.Team = CF.CPUTeam
-							ship.Pos = Vector(self.missionData["landingZones"][math.random(#self.missionData["landingZones"])].X, -10)
+							ship.Pos = Vector(self.landingZones[math.random(#self.landingZones)].X, -10)
 							ship.AIMode = Actor.AIMODE_DELIVER
 							MovableMan:AddActor(ship)
 
-							self.missionData["enemyDropShips"] = self.missionData["enemyDropShips"] - 1
+							self.enemyDropShips = self.enemyDropShips - 1
 						end
 					else
 						-- Don't stop at zero dropships, just delay the enemy whenever they lose one
-						self.missionData["enemyDropShips"] = self.missionData["enemyDropShips"] + 1
+						self.enemyDropShips = self.enemyDropShips + 1
 					end
 				end
-				self.missionData["reinforcementsNext"] = tonumber(self.GS["Time"])
-					+ self.missionData["interval"]
+				self.reinforcementsNext = tonumber(activity.GS["Time"])
+					+ self.interval
 					+ math.ceil(actorCount[CF.CPUTeam] / math.sqrt(math.max(actorCount[CF.PlayerTeam], 1)))
 			end
 		end
-	elseif self.missionData["stage"] == CF.MissionStages.FAILED then
-		self.missionData["missionStatus"] = "MISSION FAILED"
-		if not self.missionData["endMusicPlayed"] then
-			self:StartMusic(CF.MusicTypes.DEFEAT)
-			self.missionData["endMusicPlayed"] = true
+	elseif self.stage == CF.MissionStages.FAILED then
+		self.missionStatus = "MISSION FAILED"
+		if not self.endMusicPlayed then
+			activity:StartMusic(CF.MusicTypes.DEFEAT)
+			self.endMusicPlayed = true
 		end
 
-		if tonumber(self.GS["Time"]) < self.missionData["statusShowStart"] + CF.MissionResultShowInterval then
+		if tonumber(activity.GS["Time"]) < self.statusShowStart + CF.MissionResultShowInterval then
 			for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 				FrameMan:ClearScreenText(player)
-				FrameMan:SetScreenText(self.missionData["missionStatus"], player, 0, 1000, true)
+				FrameMan:SetScreenText(self.missionStatus, player, 0, 1000, true)
 			end
 		end
-	elseif self.missionData["stage"] == CF.MissionStages.COMPLETED then
-		self.missionData["missionStatus"] = "MISSION COMPLETED"
-		if not self.missionData["endMusicPlayed"] then
-			self:StartMusic(CF.MusicTypes.VICTORY)
-			self.missionData["endMusicPlayed"] = true
+	elseif self.stage == CF.MissionStages.COMPLETED then
+		self.missionStatus = "MISSION COMPLETED"
+		if not self.endMusicPlayed then
+			activity:StartMusic(CF.MusicTypes.VICTORY)
+			self.endMusicPlayed = true
 		end
 
-		if tonumber(self.GS["Time"]) < self.missionData["statusShowStart"] + CF.MissionResultShowInterval then
+		if tonumber(activity.GS["Time"]) < self.statusShowStart + CF.MissionResultShowInterval then
 			for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 				FrameMan:ClearScreenText(player)
-				FrameMan:SetScreenText(self.missionData["missionStatus"], player, 0, 1000, true)
+				FrameMan:SetScreenText(self.missionStatus, player, 0, 1000, true)
 			end
 		end
 	end
@@ -381,9 +381,9 @@ end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function mission.craftEnteredOrbit(self, orbitedCraft)
-	if self.missionData and orbitedCraft:HasObjectInGroup("MissionBrain") then
-		self.missionData["evacuated"] = true
+function mission:craftEnteredOrbit(activity, orbitedCraft)
+	if orbitedCraft:HasObjectInGroup("MissionBrain") then
+		self.evacuated = true
 	end
 end
 

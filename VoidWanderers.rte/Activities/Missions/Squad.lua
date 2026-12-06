@@ -6,11 +6,11 @@ local mission = {};
 --	Events:
 --
 -----------------------------------------------------------------------
-function mission.create(self)
+function mission:create(activity)
 	print("SQUAD CREATE")
 	
 	-- Mission difficulty settings
-	local diff = self.missionData["difficulty"];
+	local diff = self.difficulty;
 
 	for actor in MovableMan.Actors do
 		if actor.ClassName == "ADoor" then
@@ -43,47 +43,47 @@ function mission.create(self)
 	};
 
 	-- Use generic enemy set
-	local set = CF.GetRandomMissionPointsSet(self.Pts, "Squad")
-	local troops = CF.GetPointsArray(self.Pts, "Squad", set, "Trooper")
-	local brainPoints = CF.GetPointsArray(self.Pts, "Squad", set, "Commander")
+	local set = CF.GetRandomMissionPointsSet(activity.Pts, "Squad")
+	local troops = CF.GetPointsArray(activity.Pts, "Squad", set, "Trooper")
+	local brainPoints = CF.GetPointsArray(activity.Pts, "Squad", set, "Commander")
 
 	-- Spawn commander
-	local faction = CF.GetPlayerFaction(self.GS, self.missionData["missionTarget"]);
+	local faction = CF.GetPlayerFaction(activity.GS, self.missionTarget);
 	local brain = CF.MakeRPGBrain(faction, true, math.floor((diff + math.random()) * 21));
 
 	if brain then
 		brain.Team = CF.CPUTeam;
 		brain.Pos = brainPoints[math.random(#brainPoints)];
 		MovableMan:AddActor(brain)
-		brain:AddInventoryItem(CF.CreateBluePrint(self.GS, self.missionData["missionContractor"]));
-		self.missionData["brain"] = MOHandle(brain);
+		brain:AddInventoryItem(CF.CreateBluePrint(activity.GS, self.missionContractor));
+		self.brain = MOHandle(brain);
 	end
 
-	self.missionData["sentryRadius"] = 100 + math.sqrt(FrameMan.PlayerScreenHeight ^ 2 + FrameMan.PlayerScreenWidth ^ 2) * 0.5;
-	self.missionData["squad"] = {};
-	self.missionData["brainHuntTriggered"] = false;
-	self.missionData["assaultWaitTime"] = tonumber(self.GS["Time"]);
+	self.sentryRadius = 100 + math.sqrt(FrameMan.PlayerScreenHeight ^ 2 + FrameMan.PlayerScreenWidth ^ 2) * 0.5;
+	self.squad = {};
+	self.brainHuntTriggered = false;
+	self.assaultWaitTime = tonumber(activity.GS["Time"]);
 
 	for i = 1, diff + 2 do
-		local actor = self:SpawnViaTable{
+		local actor = activity:SpawnViaTable{
 			Preset = squad[math.random(#squad)],
 			Team = CF.CPUTeam,
-			Player = self.missionData["missionTarget"],
+			Player = self.missionTarget,
 			AIMode = Actor.AIMODE_GOTO,
 			Pos = troops[(i - 1) % #troops + 1]
 		};
 		actor:AddAIMOWaypoint(brain);
 
-		table.insert(self.missionData["squad"], { Actor = MOHandle(actor), Abandoned = tonumber(self.GS["Time"]) });
+		table.insert(self.squad, { Actor = MOHandle(actor), Abandoned = tonumber(activity.GS["Time"]) });
 	end
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function mission.update(self)
-	if self.missionData["stage"] == CF.MissionStages.ACTIVE then
+function mission:update(activity)
+	if self.stage == CF.MissionStages.ACTIVE then
 		local count = 0
-		local brain = self.missionData["brain"] and self.missionData["brain"]:actor();
+		local brain = self.brain and self.brain:actor();
 
 		local enemydist = 100000
 
@@ -91,9 +91,9 @@ function mission.update(self)
 			if actor.Team == CF.CPUTeam and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
 				count = count + 1
 
-				if tonumber(self.GS["Time"]) % 4 == 1 then
+				if tonumber(activity.GS["Time"]) % 4 == 1 then
 					if not SceneMan:IsUnseen(actor.Pos.X, actor.Pos.Y, CF.PlayerTeam) then
-						self:AddObjectivePoint("KILL", actor.AboveHUDPos, CF.PlayerTeam, GameActivity.ARROWDOWN)
+						activity:AddObjectivePoint("KILL", actor.AboveHUDPos, CF.PlayerTeam, GameActivity.ARROWDOWN)
 					end
 				end
 			end
@@ -109,22 +109,22 @@ function mission.update(self)
 			end
 		end
 
-		self.missionData["missionStatus"] = "Enemies left: " .. tostring(count)
+		self.missionStatus = "Enemies left: " .. tostring(count)
 
 		-- Give squad orders
 		if brain then
 			--brain.Health = 10
 
 			-- If we're close to enemy send squad to fight
-			if enemydist < self.missionData["sentryRadius"] then
+			if enemydist < self.sentryRadius then
 				-- Brain itself will wait
-				if #self.missionData["squad"] > 0 then
+				if #self.squad > 0 then
 					if brain.AIMode ~= Actor.AIMODE_SENTRY then
 						brain.AIMode = Actor.AIMODE_SENTRY
 						--brain:FlashWhite(500)
 
 						-- Start waiting for squad to assemble
-						self.missionData["assaultWaitTime"] = tonumber(self.GS["Time"]) + 25
+						self.assaultWaitTime = tonumber(activity.GS["Time"]) + 25
 					end
 				else
 					if brain.AIMode ~= Actor.AIMODE_BRAINHUNT then
@@ -133,9 +133,9 @@ function mission.update(self)
 				end
 
 				-- Send troops to fight
-				if tonumber(self.GS["Time"]) > self.missionData["assaultWaitTime"] then
-					for i = 1, #self.missionData["squad"] do
-						local member = self.missionData["squad"][i]["Actor"] and self.missionData["squad"][i]["Actor"]:actor();
+				if tonumber(activity.GS["Time"]) > self.assaultWaitTime then
+					for i = 1, #self.squad do
+						local member = self.squad[i]["Actor"] and self.squad[i]["Actor"]:actor();
 
 						if member then
 							if member.AIMode ~= Actor.AIMODE_BRAINHUNT then
@@ -148,15 +148,15 @@ function mission.update(self)
 				-- Wait for troops
 				local abandoned = 0
 
-				for i = 1, #self.missionData["squad"] do
-					local member = self.missionData["squad"][i]["Actor"] and self.missionData["squad"][i]["Actor"]:actor();
+				for i = 1, #self.squad do
+					local member = self.squad[i]["Actor"] and self.squad[i]["Actor"]:actor();
 
 					if member then
 						if CF.Dist(brain.Pos, member.Pos) < 200 then
-							self.missionData["squad"][i]["Abandoned"] = tonumber(self.GS["Time"])
+							self.squad[i]["Abandoned"] = tonumber(activity.GS["Time"])
 						else
 							abandoned = abandoned + 1
-							--self.missionData["squad"][i]["Actor"]:FlashWhite(500)
+							--self.squad[i]["Actor"]:FlashWhite(500)
 							if member.AIMode ~= Actor.AIMODE_GOTO then
 								member.AIMode = Actor.AIMODE_GOTO
 								member:ClearAIWaypoints()
@@ -165,9 +165,9 @@ function mission.update(self)
 						end
 
 						-- if actor is abandoned for too long, i.e. fell somewhere then just exclude it from squad
-						if tonumber(self.GS["Time"]) > self.missionData["squad"][i]["Abandoned"] + 25 then
+						if tonumber(activity.GS["Time"]) > self.squad[i]["Abandoned"] + 25 then
 							member.AIMode = Actor.AIMODE_BRAINHUNT
-							self.missionData["squad"][i]["Actor"] = nil
+							self.squad[i]["Actor"] = nil
 						end
 					end
 				end
@@ -190,7 +190,7 @@ function mission.update(self)
 			-- Attempt to find another commander
 			for actor in MovableMan.Actors do
 				if actor.Team == CF.CPUTeam and CF.IsBrain(actor) then
-					self.missionData["brain"] = MOHandle(actor);
+					self.brain = MOHandle(actor);
 					brain = actor;
 					brainwasfound = true
 					break
@@ -198,36 +198,36 @@ function mission.update(self)
 			end
 
 			if not brainwasfound then
-				if not self.missionData["brainHuntTriggered"] then
+				if not self.brainHuntTriggered then
 					for actor in MovableMan.Actors do
 						if actor.Team == CF.CPUTeam then
 							actor.AIMode = Actor.AIMODE_BRAINHUNT
 						end
 					end
-					self.missionData["brainHuntTriggered"] = true
+					self.brainHuntTriggered = true
 				end
 			end
 		end
 
 		-- Start checking for victory only when all units were spawned
 		if not brain or brain:IsStatus(Actor.DEAD) then
-			self:GiveMissionRewards()
-			self.missionData["stage"] = CF.MissionStages.COMPLETED
+			activity:GiveMissionRewards()
+			self.stage = CF.MissionStages.COMPLETED
 
 			-- Remember when we started showing misison status message
-			self.missionData["statusShowStart"] = tonumber(self.GS["Time"])
+			self.statusShowStart = tonumber(activity.GS["Time"])
 		end
-	elseif self.missionData["stage"] == CF.MissionStages.COMPLETED then
-		self.missionData["missionStatus"] = "MISSION COMPLETED"
-		if not self.missionData["endMusicPlayed"] then
-			self:StartMusic(CF.MusicTypes.VICTORY)
-			self.missionData["endMusicPlayed"] = true
+	elseif self.stage == CF.MissionStages.COMPLETED then
+		self.missionStatus = "MISSION COMPLETED"
+		if not self.endMusicPlayed then
+			activity:StartMusic(CF.MusicTypes.VICTORY)
+			self.endMusicPlayed = true
 		end
 
-		if tonumber(self.GS["Time"]) < self.missionData["statusShowStart"] + CF.MissionResultShowInterval then
+		if tonumber(activity.GS["Time"]) < self.statusShowStart + CF.MissionResultShowInterval then
 			for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 				FrameMan:ClearScreenText(player)
-				FrameMan:SetScreenText(self.missionData["missionStatus"], player, 0, 1000, true)
+				FrameMan:SetScreenText(self.missionStatus, player, 0, 1000, true)
 			end
 		end
 	end --]]--

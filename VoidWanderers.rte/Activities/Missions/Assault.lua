@@ -8,42 +8,42 @@ local mission = {};
 --				1/3 of it's actors. Initial spawn rate varies based on mission difficulty
 --
 -----------------------------------------------------------------------
-function mission.create(self)
+function mission:create(activity)
 	print("ASSAULT CREATE");
 	
 	-- Mission difficulty settings
-	local diff = self.missionData["difficulty"];
+	local diff = self.difficulty;
 
 	if diff == 1 then
-		self.missionData["spawnRate"] = 0.20;
-		self.missionData["reinforcements"] = 0; 
-		self.missionData["interval"] = 45;
-		self.missionData["counterAttackDelay"] = 0;
+		self.spawnRate = 0.20;
+		self.reinforcements = 0; 
+		self.interval = 45;
+		self.counterAttackDelay = 0;
 	elseif diff == 2 then
-		self.missionData["spawnRate"] = 0.35;
-		self.missionData["reinforcements"] = 0;
-		self.missionData["interval"] = 45;
-		self.missionData["counterAttackDelay"] = 300;
+		self.spawnRate = 0.35;
+		self.reinforcements = 0;
+		self.interval = 45;
+		self.counterAttackDelay = 300;
 	elseif diff == 3 then
-		self.missionData["spawnRate"] = 0.50;
-		self.missionData["reinforcements"] = 1;
-		self.missionData["interval"] = 45;
-		self.missionData["counterAttackDelay"] = 260;
+		self.spawnRate = 0.50;
+		self.reinforcements = 1;
+		self.interval = 45;
+		self.counterAttackDelay = 260;
 	elseif diff == 4 then
-		self.missionData["spawnRate"] = 0.65;
-		self.missionData["reinforcements"] = 2;
-		self.missionData["interval"] = 45;
-		self.missionData["counterAttackDelay"] = 190;
+		self.spawnRate = 0.65;
+		self.reinforcements = 2;
+		self.interval = 45;
+		self.counterAttackDelay = 190;
 	elseif diff == 5 then
-		self.missionData["spawnRate"] = 0.80;
-		self.missionData["reinforcements"] = 3;
-		self.missionData["interval"] = 40;
-		self.missionData["counterAttackDelay"] = 130;
+		self.spawnRate = 0.80;
+		self.reinforcements = 3;
+		self.interval = 40;
+		self.counterAttackDelay = 130;
 	elseif diff == 6 then
-		self.missionData["spawnRate"] = 0.90;
-		self.missionData["reinforcements"] = 4;
-		self.missionData["interval"] = 35;
-		self.missionData["counterAttackDelay"] = 90;
+		self.spawnRate = 0.90;
+		self.reinforcements = 4;
+		self.interval = 35;
+		self.counterAttackDelay = 90;
 	end
 	
 	for actor in MovableMan.AddedActors do
@@ -53,35 +53,35 @@ function mission.create(self)
 	end
 
 	-- Use generic enemy set
-	local target = self.missionData["missionTarget"];
-	local set = CF.GetRandomMissionPointsSet(self.Pts, "Enemy");
+	local target = self.missionTarget;
+	local set = CF.GetRandomMissionPointsSet(activity.Pts, "Enemy");
 
 	-- Get enemies placed
-	self:DeployGenericMissionEnemies(set, "Enemy", target, CF.CPUTeam, self.missionData["spawnRate"]);
+	activity:DeployGenericMissionEnemies(set, "Enemy", target, CF.CPUTeam, self.spawnRate);
 
 	-- Get LZs
-	self.missionData["landingZones"] = CF.GetPointsArray(self.Pts, "Enemy", set, "LZ");
+	self.landingZones = CF.GetPointsArray(activity.Pts, "Enemy", set, "LZ");
 
 	-- Get base
-	self:ObtainBaseBoxes("Enemy", set);
+	self.missionBase = activity:ObtainBaseBoxes("Enemy", set);
 
 	-- Deploy mines
-	local rate = math.min(-tonumber(self.GS["Participant" .. target .. "Reputation"]) / (CF.MaxDifficulty * CF.ReputationPerDifficulty), 1) - 0.75;
-	self:DeployInfantryMines(CF.CPUTeam, rate);
+	local rate = math.min(-tonumber(activity.GS["Participant" .. target .. "Reputation"]) / (CF.MaxDifficulty * CF.ReputationPerDifficulty), 1) - 0.75;
+	activity:DeployInfantryMines(CF.CPUTeam, rate);
 	
-	self.missionData["craft"] = nil;
-	self.missionData["craftCheckTime"] = tonumber(self.GS["Time"]);
+	self.craft = nil;
+	self.craftCheckTime = tonumber(activity.GS["Time"]);
 
-	self.missionData["reinforcementsTriggered"] = false;
-	self.missionData["reinforcementsLast"] = 0;
-	self.missionData["reinforcementsFirst"] = 0;
-	self.missionData["counterAttackTriggered"] = false;
+	self.reinforcementsTriggered = false;
+	self.reinforcementsLast = 0;
+	self.reinforcementsFirst = 0;
+	self.counterAttackTriggered = false;
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function mission.update(self)
-	if self.missionData["stage"] == CF.MissionStages.ACTIVE then
+function mission:update(activity)
+	if self.stage == CF.MissionStages.ACTIVE then
 		local count = 0;
 		
 		for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
@@ -89,20 +89,20 @@ function mission.update(self)
 				local inside = false;
 				count = count + 1;
 
-				for i = 1, #self.missionData["missionBase"] do
-					if self.missionData["missionBase"][i]:IsWithinBox(actor.Pos) then
+				for i = 1, #self.missionBase do
+					if self.missionBase[i]:IsWithinBox(actor.Pos) then
 						inside = true;
 						break;
 					end
 				end
 
-				if not self.missionData["reinforcementsTriggered"] then
+				if not self.reinforcementsTriggered then
 					if actor.Health > 0 and math.random(100) > actor.Health then
-						self.missionData["reinforcementsTriggered"] = true;
-						self.missionData["reinforcementsLast"] = tonumber(self.GS["Time"]);
-						self.missionData["reinforcementsFirst"] = tonumber(self.GS["Time"]);
+						self.reinforcementsTriggered = true;
+						self.reinforcementsLast = tonumber(activity.GS["Time"]);
+						self.reinforcementsFirst = tonumber(activity.GS["Time"]);
 					end
-				elseif self.missionData["counterAttackTriggered"] then
+				elseif self.counterAttackTriggered then
 					if count % 3 == 0 then
 						CF.HuntForActors(actor, CF.PlayerTeam);
 					end
@@ -110,28 +110,28 @@ function mission.update(self)
 			end
 		end end
 
-		self.missionData["missionStatus"] = "Enemies left: " .. tostring(count);
+		self.missionStatus = "Enemies left: " .. tostring(count);
 
 		-- Start checking for victory only when all units were spawned
 		if count == 0 then
-			self:GiveMissionRewards();
-			self.missionData["stage"] = CF.MissionStages.COMPLETED;
+			activity:GiveMissionRewards();
+			self.stage = CF.MissionStages.COMPLETED;
 
 			-- Remember when we started showing misison status message
-			self.missionData["statusShowStart"] = tonumber(self.GS["Time"]);
-			self.missionData["missionEndTime"] = tonumber(self.GS["Time"]);
+			self.statusShowStart = tonumber(activity.GS["Time"]);
+			self.missionEndTime = tonumber(activity.GS["Time"]);
 		end
 
 		-- Send reinforcements if available
-		if self.missionData["reinforcementsTriggered"] and tonumber(self.GS["Time"]) >= self.missionData["reinforcementsLast"] + self.missionData["interval"] then
-			if #self.missionData["landingZones"] > 0 and self.missionData["reinforcements"] > 0 then
+		if self.reinforcementsTriggered and tonumber(activity.GS["Time"]) >= self.reinforcementsLast + self.interval then
+			if #self.landingZones > 0 and self.reinforcements > 0 then
 				local count = math.random(2);
-				local faction = CF.GetPlayerFaction(self.GS, self.missionData["missionTarget"]);
+				local faction = CF.GetPlayerFaction(activity.GS, self.missionTarget);
 				local ship = CF.MakeActor(CF.CraftClasses[faction], CF.CraftPresets[faction], CF.CraftModules[faction]);
 
 				if ship then
 					for i = 1, count do
-						local actor = CF.MakeUnit(self.GS, self.missionData["missionTarget"]);
+						local actor = CF.MakeUnit(activity.GS, self.missionTarget);
 
 						if actor then
 							actor.Team = CF.CPUTeam;
@@ -142,44 +142,44 @@ function mission.update(self)
 
 					if ship.Inventory() then
 						ship.Team = CF.CPUTeam;
-						ship.Pos = Vector(self.missionData["landingZones"][math.random(#self.missionData["landingZones"])].X, -20);
+						ship.Pos = Vector(self.landingZones[math.random(#self.landingZones)].X, -20);
 						ship.Vel = Vector(0, 3);
 						ship.AIMode = Actor.AIMODE_DELIVER;
 						MovableMan:AddActor(ship);
 
-						if self.missionData["reinforcementsLast"] == self.missionData["reinforcementsFirst"] then
-							self:StartMusic(CF.MusicTypes.MISSION_INTENSE);
+						if self.reinforcementsLast == self.reinforcementsFirst then
+							activity:StartMusic(CF.MusicTypes.MISSION_INTENSE);
 						end
 
-						self.missionData["reinforcements"] = self.missionData["reinforcements"] - 1;
+						self.reinforcements = self.reinforcements - 1;
 					end
 				end
 			end
 
-			self.missionData["reinforcementsLast"] = tonumber(self.GS["Time"]);
+			self.reinforcementsLast = tonumber(activity.GS["Time"]);
 		end
 
 		-- Trigger 'counterattack', send every third actor to attack player troops
 		if
-			self.missionData["reinforcementsTriggered"]
-			and not self.missionData["counterAttackTriggered"]
-			and self.missionData["counterAttackDelay"] > 0
-			and tonumber(self.GS["Time"]) >= self.missionData["reinforcementsFirst"] + self.missionData["counterAttackDelay"]
+			self.reinforcementsTriggered
+			and not self.counterAttackTriggered
+			and self.counterAttackDelay > 0
+			and tonumber(activity.GS["Time"]) >= self.reinforcementsFirst + self.counterAttackDelay
 		then
-			self.missionData["reinforcementsTriggered"] = true
+			self.reinforcementsTriggered = true
 		end
-	elseif self.missionData["stage"] == CF.MissionStages.COMPLETED then
-		self.missionData["missionStatus"] = "MISSION COMPLETED";
+	elseif self.stage == CF.MissionStages.COMPLETED then
+		self.missionStatus = "MISSION COMPLETED";
 
-		if not self.missionData["endMusicPlayed"] then
-			self:StartMusic(CF.MusicTypes.VICTORY);
-			self.missionData["endMusicPlayed"] = true;
+		if not self.endMusicPlayed then
+			activity:StartMusic(CF.MusicTypes.VICTORY);
+			self.endMusicPlayed = true;
 		end
 
-		if tonumber(self.GS["Time"]) < self.missionData["statusShowStart"] + CF.MissionResultShowInterval then
+		if tonumber(activity.GS["Time"]) < self.statusShowStart + CF.MissionResultShowInterval then
 			for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 				FrameMan:ClearScreenText(player);
-				FrameMan:SetScreenText(self.missionData["missionStatus"], player, 0, 1000, true);
+				FrameMan:SetScreenText(self.missionStatus, player, 0, 1000, true);
 			end
 		end
 	end

@@ -1,12 +1,12 @@
 local ambience = {};
 
-function ambience.create(self)
-	self.ambientData["nextHealthDamage"] = tonumber(self.GS["Time"]);
+function ambience:create(activity)
+	self.nextHealthDamage = tonumber(activity.GS["Time"]);
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function ambience.update(self)
+function ambience:update(activity)
 
 	--[[ Generate artificial gravity inside the ship
 
@@ -16,12 +16,12 @@ function ambience.update(self)
 	for i = 1, #coll do
 		for mo in coll[i] do
 			if mo.PinStrength == 0 then
-				if self.vesselData["ship"]:IsInside(mo.Pos) then
+				if activity.vesselData["ship"]:IsInside(mo.Pos) then
 
 					mo.Vel = mo.Vel + Vector(0, grav)
 				else
-					if tonumber(self.GS["Time"]) >= self.ambientData["nextHealthDamage"] then
-						self.ambientData["nextHealthDamage"] = tonumber(self.GS["Time"]) + 1
+					if tonumber(activity.GS["Time"]) >= self.nextHealthDamage then
+						self.nextHealthDamage = tonumber(activity.GS["Time"]) + 1
 
 						if IsActor(mo) and not actor:IsInGroup("Brains") then
 							local actor = ToActor(mo)
@@ -31,9 +31,9 @@ function ambience.update(self)
 						end
 					end
 					-- God forbid you exit the ship when the engines are on
-					if self.vesselData["engines"] ~= nil then
-						for i = 1, #self.vesselData["engines"] do
-							local em = self.vesselData["engines"][i]
+					if activity.vesselData["engines"] ~= nil then
+						for i = 1, #activity.vesselData["engines"] do
+							local em = activity.vesselData["engines"][i]
 							if em and IsAEmitter(em) and ToAEmitter(em):IsEmitting() then
 								mo.Vel = mo.Vel + Vector(0.2, 0)
 							end

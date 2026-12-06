@@ -5,20 +5,18 @@ local encounter = {};
 --	Events: 	
 --
 -----------------------------------------------------------------------
-function encounter.create(self)
+function encounter:create(activity)
 	print("REAVERS CREATE");
 
-	local encounterData = self.encounterData;
-
-	encounterData["reaversAct"] = { "Reaver", "Bone Reaver" };
-	encounterData["reaversActMod"] = { "MirandaZoneReavers.rte", "MirandaZoneReavers.rte" };
-	encounterData["reaversLight"] = { "JPL 10 Auto", "K-LDP 7.7mm" };
-	encounterData["reaversLightMod"] = { "MirandaZoneReavers.rte", "MirandaZoneReavers.rte" };
-	encounterData["reaversHeavy"] = { "K-HAR 10mm", "Shrike Mdl.G", "PBL Maw" };
-	encounterData["reaversHeavyMod"] = { "MirandaZoneReavers.rte", "MirandaZoneReavers.rte", "MirandaZoneReavers.rte" };
-	encounterData["reaversThrown"] = { "M67 Grenade", "M24 Potato Masher", "Molotov Cocktail", "Scrambler" };
-	encounterData["reaversThrownMod"] = { "Ronin.rte", "Ronin.rte", "Ronin.rte", "Ronin.rte" };
-	encounterData["reaversInterval"] = 8;
+	self.reaversAct = { "Reaver", "Bone Reaver" };
+	self.reaversActMod = { "MirandaZoneReavers.rte", "MirandaZoneReavers.rte" };
+	self.reaversLight = { "JPL 10 Auto", "K-LDP 7.7mm" };
+	self.reaversLightMod = { "MirandaZoneReavers.rte", "MirandaZoneReavers.rte" };
+	self.reaversHeavy = { "K-HAR 10mm", "Shrike Mdl.G", "PBL Maw" };
+	self.reaversHeavyMod = { "MirandaZoneReavers.rte", "MirandaZoneReavers.rte", "MirandaZoneReavers.rte" };
+	self.reaversThrown = { "M67 Grenade", "M24 Potato Masher", "Molotov Cocktail", "Scrambler" };
+	self.reaversThrownMod = { "Ronin.rte", "Ronin.rte", "Ronin.rte", "Ronin.rte" };
+	self.reaversInterval = 8;
 
 	-- Pick one vessel that will contain at least one unit.
 	local validVessels = {};
@@ -41,18 +39,18 @@ function encounter.create(self)
 	local vessel = validVessels[math.random(#validVessels)];
 
 	-- Eat the rich! Boost difficulty based on player gold.
-	encounterData["playerGoldScalar"] = math.sqrt(1 + CF.GetPlayerGold(self.GS, 0) * 0.001);
+	self.playerGoldScalar = math.sqrt(1 + CF.GetPlayerGold(activity.GS, 0) * 0.001);
 
-	encounterData["distance"] = math.random(300, 400);
-	encounterData["triggerDistance"] = math.random(400, 500);
-	encounterData["difficulty"] = math.min(CF.MaxDifficulty, math.max(0, math.floor(vessel.onboard * 0.2)));
+	self.distance = math.random(300, 400);
+	self.triggerDistance = math.random(400, 500);
+	self.difficulty = math.min(CF.MaxDifficulty, math.max(0, math.floor(vessel.onboard * 0.2)));
 	
 	local message = "";
-	if encounterData["playerGoldScalar"] > 25 then
+	if self.playerGoldScalar > 25 then
 		message = "The Reavers can smell your money! An incoming "
 			.. vessel.name
 			.. " class ship has been detected, hiding will not be easy...";
-	elseif encounterData["playerGoldScalar"] > 10 then
+	elseif self.playerGoldScalar > 10 then
 		message = "The Reavers are after our gold! An incoming "
 			.. vessel.name
 			.. " class ship has been detected, what should we do?";
@@ -62,8 +60,8 @@ function encounter.create(self)
 			.. " class ship detected, it must be Reavers!! If we hide everything, they might think it's a dead ship.";
 	end
 
-	encounterData["scanTimeMax"] = math.ceil(25 / math.sqrt(vessel.onboard));
-	encounterData["scanTime"] = math.random(math.min(CF.CountActors(CF.PlayerTeam) * 5 + 10, encounterData["scanTimeMax"] - 1), encounterData["scanTimeMax"]);
+	self.scanTimeMax = math.ceil(25 / math.sqrt(vessel.onboard));
+	self.scanTime = math.random(math.min(CF.CountActors(CF.PlayerTeam) * 5 + 10, self.scanTimeMax - 1), self.scanTimeMax);
 
 	local scene = SceneMan.Scene;
 
@@ -85,85 +83,84 @@ function encounter.create(self)
 
 	local centerGates = gates:GetCenterPoint();
 
-	encounterData["shotCount"] = 0;
+	self.shotCount = 0;
 	for actor in MovableMan.Actors do
 		if IsADoor(actor) and SceneMan:ShortestDistance(actor.Pos, centerGates, false):MagnitudeIsLessThan(actor.Radius) then
-			encounterData["shotCount"] = encounterData["shotCount"] + 1;
+			self.shotCount = self.shotCount + 1;
 		end
 	end
 
 	local screenRight = Vector(SceneMan.SceneWidth, centerGates.Y);
-	encounterData["gateDistance"] = SceneMan:ShortestDistance(centerGates, screenRight, false).Magnitude;
+	self.gateDistance = SceneMan:ShortestDistance(centerGates, screenRight, false).Magnitude;
 
-	encounterData["attackLaunched"] = false;
-	encounterData["scanLaunched"] = false;
-	encounterData["runLaunched"] = false;
-	encounterData["fightSelected"] = false;
-	encounterData["abortChase"] = false;
-	encounterData["isInitialized"] = true;
-	encounterData["vessel"] = vessel;
-	encounterData["gates"] = gates;
+	self.attackLaunched = false;
+	self.scanLaunched = false;
+	self.runLaunched = false;
+	self.fightSelected = false;
+	self.abortChase = false;
+	self.isInitialized = true;
+	self.vessel = vessel;
+	self.gates = gates;
 
-	self.vesselData["flightDisabled"] = true;
-	self.vesselData["flightAimless"] = true;
+	activity.vesselData["flightDisabled"] = true;
+	activity.vesselData["flightAimless"] = true;
 
 	local options = { "Fight the bastards!", "Stay low", "RUN!!!" };
-	self:SendTransmission(message, options);
+	activity:SendTransmission(message, options);
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function encounter.update(self)
-	local encounterData = self.encounterData;
-	local vessel = encounterData["vessel"];
+function encounter:update(activity)
+	local vessel = self.vessel;
 
-	if encounterData["encounterStartTime"] > tonumber(self.GS["Time"]) then
-		if tonumber(self.GS["Time"]) % 2 == 0 then
-			self:MakeAlertSound(1 / math.max((encounterData["encounterStartTime"] - tonumber(self.GS["Time"])) / 3, 1))
+	if self.encounterStartTime > tonumber(activity.GS["Time"]) then
+		if tonumber(activity.GS["Time"]) % 2 == 0 then
+			activity:MakeAlertSound(1 / math.max((self.encounterStartTime - tonumber(activity.GS["Time"])) / 3, 1))
 		end
 	end
 
-	local variant = self.vesselData["dialogOptionChosen"];
+	local variant = activity.vesselData["dialogOptionChosen"];
 	if variant == 1 then
-		self:SendTransmission("BATTLE STATIONS!!!", {});
-		encounterData["fightSelected"] = true
-		encounterData["runLaunched"] = true
-		encounterData["runStarted"] = tonumber(self.GS["Time"])
-		encounterData["chaseTimer"] = Timer()
+		activity:SendTransmission("BATTLE STATIONS!!!", {});
+		self.fightSelected = true
+		self.runLaunched = true
+		self.runStarted = tonumber(activity.GS["Time"])
+		self.chaseTimer = Timer()
 		
-		self.vesselData["flightDisabled"] = false
+		activity.vesselData["flightDisabled"] = false
 	end
 
 	if variant == 2 then
-		self:SendTransmission("They are scanning us...", {});
-		encounterData["scanLaunched"] = true
-		encounterData["ScanStarted"] = tonumber(self.GS["Time"])
+		activity:SendTransmission("They are scanning us...", {});
+		self.scanLaunched = true
+		self.ScanStarted = tonumber(activity.GS["Time"])
 	end
 
 	if variant == 3 then
-		self:SendTransmission("Let's pray we're faster...", {});
-		encounterData["boostTriggered"] = false
-		encounterData["runLaunched"] = true
-		encounterData["runStarted"] = tonumber(self.GS["Time"])
-		encounterData["chaseTimer"] = Timer()
+		activity:SendTransmission("Let's pray we're faster...", {});
+		self.boostTriggered = false
+		self.runLaunched = true
+		self.runStarted = tonumber(activity.GS["Time"])
+		self.chaseTimer = Timer()
 		
-		self.vesselData["flightDisabled"] = false
+		activity.vesselData["flightDisabled"] = false
 	end
 
-	if encounterData["scanLaunched"] == true then
+	if self.scanLaunched == true then
 		local prob = math.min(
 			math.floor(
-				encounterData["playerGoldScalar"]
-					+ CF.CountActors(CF.PlayerTeam) * math.max(encounterData["playerGoldScalar"], 5)
+				self.playerGoldScalar
+					+ CF.CountActors(CF.PlayerTeam) * math.max(self.playerGoldScalar, 5)
 			),
 			99
 		)
 
-		local progress = tonumber(self.GS["Time"]) - encounterData["ScanStarted"]
+		local progress = tonumber(activity.GS["Time"]) - self.ScanStarted
 
 		FrameMan:SetScreenText(
 			"Scan progress "
-				.. math.floor(progress / encounterData["scanTimeMax"] * 100)
+				.. math.floor(progress / self.scanTimeMax * 100)
 				.. "%\nProbability of being detected: "
 				.. prob
 				.. "%",
@@ -173,106 +170,106 @@ function encounter.update(self)
 			true
 		)
 
-		if tonumber(self.GS["Time"]) >= encounterData["ScanStarted"] + encounterData["scanTime"] then
+		if tonumber(activity.GS["Time"]) >= self.ScanStarted + self.scanTime then
 			if math.random(100) < prob then
-				self:SendTransmission("BATTLE STATIONS!!!", {});
-				encounterData["Text"] = "BATTLE STATIONS!!!"
-				encounterData["Variants"] = {}
-				self.vesselData["dialogOptionChosen"] = 0
-				encounterData["runLaunched"] = true
-				encounterData["scanLaunched"] = false
-				encounterData["runStarted"] = tonumber(self.GS["Time"])
-				encounterData["fightSelected"] = true
-				encounterData["chaseTimer"] = Timer()
+				activity:SendTransmission("BATTLE STATIONS!!!", {});
+				self.Text = "BATTLE STATIONS!!!"
+				self.Variants = {}
+				activity.vesselData["dialogOptionChosen"] = 0
+				self.runLaunched = true
+				self.scanLaunched = false
+				self.runStarted = tonumber(activity.GS["Time"])
+				self.fightSelected = true
+				self.chaseTimer = Timer()
 			else
-				self.reportData = {}
-				self.reportData[#self.reportData + 1] = prob > 90 and "They must be blind..."
+				activity.reportData = {}
+				activity.reportData[#activity.reportData + 1] = prob > 90 and "They must be blind..."
 					or "We tricked them. Lucky we are."
-				CF.SaveMissionReport(self.GS, self.reportData)
+				CF.SaveMissionReport(activity.GS, activity.reportData)
 
-				encounterData["encounterConcluded"] = true
-				self.vesselData["flightDisabled"] = false
-				self.vesselData["flightAimless"] = false
-				self.vesselData["dialog"] = nil
-				self.vesselData["beamEnabled"] = true;
-				self:RemoveDeployedTurrets()
+				self.encounterConcluded = true
+				activity.vesselData["flightDisabled"] = false
+				activity.vesselData["flightAimless"] = false
+				activity.vesselData["dialog"] = nil
+				activity.vesselData["beamEnabled"] = true;
+				activity:RemoveDeployedTurrets()
 			end
 		end
 	end
 
-	if encounterData["runLaunched"] == true then
-		FrameMan:SetScreenText("\nDistance: " .. math.floor(encounterData["distance"]) .. "km", 0, 0, 1500, true)
+	if self.runLaunched == true then
+		FrameMan:SetScreenText("\nDistance: " .. math.floor(self.distance) .. "km", 0, 0, 1500, true)
 
-		if encounterData["chaseTimer"]:IsPastSimMS(350) then
-			if encounterData["fightSelected"] then
-				encounterData["distance"] = encounterData["distance"] - vessel.speed
+		if self.chaseTimer:IsPastSimMS(350) then
+			if self.fightSelected then
+				self.distance = self.distance - vessel.speed
 			else
-				encounterData["distance"] = encounterData["distance"]
+				self.distance = self.distance
 					- vessel.speed
-					+ tonumber(self.GS["PlayerVesselSpeed"])
+					+ tonumber(activity.GS["PlayerVesselSpeed"])
 			end
-			encounterData["chaseTimer"]:Reset()
+			self.chaseTimer:Reset()
 
 			-- Boost reavers if they're too far
-			if not encounterData["boostTriggered"] then
+			if not self.boostTriggered then
 				if
-					encounterData["distance"] > encounterData["triggerDistance"]
-					or vessel.speed == tonumber(self.GS["PlayerVesselSpeed"])
+					self.distance > self.triggerDistance
+					or vessel.speed == tonumber(activity.GS["PlayerVesselSpeed"])
 				then
-					encounterData["boostTriggered"] = true
-					vessel.speed = vessel.speed + math.floor(math.random(4) * encounterData["playerGoldScalar"])
-					encounterData["Text"] = (math.random() < 0.5 and "Oh crap" or "O kurwa")
+					self.boostTriggered = true
+					vessel.speed = vessel.speed + math.floor(math.random(4) * self.playerGoldScalar)
+					self.Text = (math.random() < 0.5 and "Oh crap" or "O kurwa")
 						.. ", they overloaded their reactor to boost the engines!!!"
 
-					if vessel.speed <= tonumber(self.GS["PlayerVesselSpeed"]) then
-						encounterData["abortChase"] = true
+					if vessel.speed <= tonumber(activity.GS["PlayerVesselSpeed"]) then
+						self.abortChase = true
 					end
 				end
 			end
 
 			-- Stop chasing if it's too long
-			if not encounterData["fightSelected"] then
+			if not self.fightSelected then
 				if
-					(tonumber(self.GS["Time"]) > encounterData["runStarted"] + 40 and encounterData["distance"] > 150)
-					or encounterData["distance"] > encounterData["triggerDistance"] + 100
-					or encounterData["abortChase"]
+					(tonumber(activity.GS["Time"]) > self.runStarted + 40 and self.distance > 150)
+					or self.distance > self.triggerDistance + 100
+					or self.abortChase
 				then
-					self.reportData = {}
-					self.reportData[#self.reportData + 1] = "They stopped chasing us. Lucky we are."
-					CF.SaveMissionReport(self.GS, self.reportData)
+					activity.reportData = {}
+					activity.reportData[#activity.reportData + 1] = "They stopped chasing us. Lucky we are."
+					CF.SaveMissionReport(activity.GS, activity.reportData)
 
-					encounterData["encounterConcluded"] = true
-					self.vesselData["flightDisabled"] = false
-					self.vesselData["flightAimless"] = false
-					self.vesselData["dialog"] = nil
-					self.vesselData["beamEnabled"] = true;
-					self:RemoveDeployedTurrets()
+					self.encounterConcluded = true
+					activity.vesselData["flightDisabled"] = false
+					activity.vesselData["flightAimless"] = false
+					activity.vesselData["dialog"] = nil
+					activity.vesselData["beamEnabled"] = true;
+					activity:RemoveDeployedTurrets()
 				end
 			end
 
-			if encounterData["distance"] <= 0 then
-				encounterData["attackLaunched"] = true
-				encounterData["runLaunched"] = false
-				encounterData["NextAttackTime"] = tonumber(self.GS["Time"])
+			if self.distance <= 0 then
+				self.attackLaunched = true
+				self.runLaunched = false
+				self.NextAttackTime = tonumber(activity.GS["Time"])
 
 				--Deploy turrets
-				self:DeployTurrets()
+				activity:DeployTurrets()
 
 				-- Disable consoles
-				self:DestroyStorageControlPanelUI()
-				self:DestroyBeamControlPanelUI()
-				self:DestroyTurretsControlPanelUI()
+				activity:DestroyStorageControlPanelUI()
+				activity:DestroyBeamControlPanelUI()
+				activity:DestroyTurretsControlPanelUI()
 			end
 		end
 	end
 
-	if encounterData["attackLaunched"] then
-		if tonumber(self.GS["Time"]) % 10 == 0 and vessel.onboard > 0 then
+	if self.attackLaunched then
+		if tonumber(activity.GS["Time"]) % 10 == 0 and vessel.onboard > 0 then
 			FrameMan:SetScreenText("Remaining Reavers: " .. vessel.onboard, 0, 0, 1500, true)
 		end
-		local centerGates = encounterData["gates"]:GetCenterPoint()
-		if tonumber(self.GS["Time"]) >= encounterData["NextAttackTime"] then
-			encounterData["NextAttackTime"] = tonumber(self.GS["Time"]) + encounterData["reaversInterval"]
+		local centerGates = self.gates:GetCenterPoint()
+		if tonumber(activity.GS["Time"]) >= self.NextAttackTime then
+			self.NextAttackTime = tonumber(activity.GS["Time"]) + self.reaversInterval
 
 			-- Create assault bot
 			if MovableMan:GetMOIDCount() < CF.MOIDLimit and vessel.onboard > 0 then
@@ -292,14 +289,14 @@ function encounter.update(self)
 
 					for i = 1, 2 do
 						if vessel.onboard > 0 then
-							local r1 = math.random(#encounterData["reaversAct"])
-							local r2 = math.random(#encounterData["reaversLight"])
-							local r3 = math.random(#encounterData["reaversHeavy"])
-							local r4 = math.random(#encounterData["reaversThrown"])
+							local r1 = math.random(#self.reaversAct)
+							local r2 = math.random(#self.reaversLight)
+							local r3 = math.random(#self.reaversHeavy)
+							local r4 = math.random(#self.reaversThrown)
 
 							local actor = CreateAHuman(
-								encounterData["reaversAct"][r1],
-								encounterData["reaversActMod"][r1]
+								self.reaversAct[r1],
+								self.reaversActMod[r1]
 							)
 							if actor then
 								actor.Team = CF.CPUTeam
@@ -347,12 +344,12 @@ function encounter.update(self)
 								if math.random() < 0.01 then
 									itm = CreateHDFirearm(
 										math.random() < 0.3 and "Lazor Rifle" or "YAK-4700",
-										self.ModuleName
+										activity.ModuleName
 									)
 								else
 									itm = CreateHDFirearm(
-										encounterData["reaversHeavy"][r3],
-										encounterData["reaversHeavyMod"][r3]
+										self.reaversHeavy[r3],
+										self.reaversHeavyMod[r3]
 									)
 								end
 								if itm then
@@ -360,16 +357,16 @@ function encounter.update(self)
 								end
 
 								itm = CreateHDFirearm(
-									encounterData["reaversLight"][r2],
-									encounterData["reaversLightMod"][r2]
+									self.reaversLight[r2],
+									self.reaversLightMod[r2]
 								)
 								if itm then
 									actor:AddInventoryItem(itm)
 								end
 								itm = math.random() < 0.1 and CreateTDExplosive("Timed Explosive", "Coalition.rte")
 									or CreateTDExplosive(
-										encounterData["reaversThrown"][r4],
-										encounterData["reaversThrownMod"][r4]
+										self.reaversThrown[r4],
+										self.reaversThrownMod[r4]
 									)
 								if itm then
 									actor:AddInventoryItem(itm)
@@ -384,12 +381,12 @@ function encounter.update(self)
 					MovableMan:AddActor(rocket)
 
 					-- Shoot rockets at doors
-					if encounterData["shotCount"] > 0 then
+					if self.shotCount > 0 then
 						local startPos = rocket.Pos + Vector(0, rocket.Radius * (math.random() < 0.5 and -1 or 1))
 						local findMO = MovableMan:GetMOFromID(
 							SceneMan:CastMORay(
 								startPos,
-								Vector(-(50 + encounterData["gateDistance"]), 0),
+								Vector(-(50 + self.gateDistance), 0),
 								rocket.ID,
 								CF.CPUTeam,
 								rte.grassID,
@@ -403,28 +400,28 @@ function encounter.update(self)
 							expl.Team = CF.CPUTeam
 							expl.IgnoresTeamHits = true
 							expl.Pos = startPos
-							expl.LifeTime = encounterData["gateDistance"]
+							expl.LifeTime = self.gateDistance
 							expl.Vel.X = -math.random(40, 45)
 							expl.RotAngle = expl.Vel.AbsRadAngle
 							MovableMan:AddParticle(expl)
-							encounterData["shotCount"] = encounterData["shotCount"] - 1
+							self.shotCount = self.shotCount - 1
 						end
 					end
 
-					encounterData["Rocket"] = MOHandle(rocket);
+					self.Rocket = MOHandle(rocket);
 				end
 			end
 		end
 
-		if encounterData["Rocket"] then
-			local rocket = encounterData["Rocket"]:actor();
+		if self.Rocket then
+			local rocket = self.Rocket:actor();
 
 			if rocket then
 				local empty = rocket:IsInventoryEmpty()
-				local boundsDist = encounterData["gateDistance"] * 0.8 - 150
+				local boundsDist = self.gateDistance * 0.8 - 150
 				if
 					(
-						self.vesselData["ship"]:IsInside(rocket.Pos)
+						activity.vesselData["ship"]:IsInside(rocket.Pos)
 						or not (rocket.Pos.X > SceneMan.SceneWidth - boundsDist or rocket.Pos.X < boundsDist)
 					) and not empty
 				then
@@ -448,7 +445,7 @@ function encounter.update(self)
 				end
 
 				local futurePos = rocket.Pos + rocket.Vel * rte.PxTravelledPerFrame
-				if encounterData["gates"] and encounterData["gates"]:IsInside(rocket.Pos) then
+				if self.gates and self.gates:IsInside(rocket.Pos) then
 					rocket.Health = rocket.Health - 1
 				elseif not SceneMan:IsWithinBounds(futurePos.X, futurePos.Y, 100) and math.random() > healthFactor then
 					-- The rocket made it to safety, add an extra Reaver
@@ -456,40 +453,40 @@ function encounter.update(self)
 					rocket.ToDelete = true
 				end
 			else
-				encounterData["Rocket"] = nil
+				self.Rocket = nil
 			end
 		end
 
 		-- Check winning conditions
 		if
 			vessel.onboard <= 0
-			and encounterData["Rocket"] == nil
+			and self.Rocket == nil
 			and CF.CountActors(CF.CPUTeam) == 0
 		then
-			self.reportData = {}
-			self.reportData[#self.reportData + 1] = "Those were the last of them."
+			activity.reportData = {}
+			activity.reportData[#activity.reportData + 1] = "Those were the last of them."
 
-			self:GiveRandomExperienceReward(encounterData["difficulty"])
+			activity:GiveRandomExperienceReward(self.difficulty)
 			
 
 			-- Finish encounter
-			encounterData["encounterConcluded"] = true
-			self.vesselData["flightDisabled"] = false
-			self.vesselData["flightAimless"] = false
-			self.vesselData["dialog"] = nil
-			self.vesselData["beamEnabled"] = true;
-			self:RemoveDeployedTurrets()
-			CF.SaveMissionReport(self.GS, self.reportData)
+			self.encounterConcluded = true
+			activity.vesselData["flightDisabled"] = false
+			activity.vesselData["flightAimless"] = false
+			activity.vesselData["dialog"] = nil
+			activity.vesselData["beamEnabled"] = true;
+			activity:RemoveDeployedTurrets()
+			CF.SaveMissionReport(activity.GS, activity.reportData)
 			-- Rebuild destroyed consoles
-			self:InitStorageControlPanelUI()
-			--self:InitClonesControlPanelUI()
-			self:InitBeamControlPanelUI()
-			self:InitTurretsControlPanelUI()
+			activity:InitStorageControlPanelUI()
+			--activity:InitClonesControlPanelUI()
+			activity:InitBeamControlPanelUI()
+			activity:InitTurretsControlPanelUI()
 		else
 			for actor in MovableMan.Actors do
-				local boundsDist = encounterData["gateDistance"] - actor.IndividualRadius
+				local boundsDist = self.gateDistance - actor.IndividualRadius
 				--Reavers in danger of flying out of bounds
-				if actor.Team == CF.CPUTeam and IsAHuman(actor) and not self.vesselData["ship"]:IsInside(actor.Pos) then --(actor.Pos.X > SceneMan.SceneWidth - boundsDist or actor.Pos.X < boundsDist) then
+				if actor.Team == CF.CPUTeam and IsAHuman(actor) and not activity.vesselData["ship"]:IsInside(actor.Pos) then --(actor.Pos.X > SceneMan.SceneWidth - boundsDist or actor.Pos.X < boundsDist) then
 					local active = actor.Status < Actor.INACTIVE
 					if active then
 						actor.Status = Actor.UNSTABLE
@@ -530,7 +527,7 @@ function encounter.update(self)
 							actor.HFlipped = true
 							actor.AIMode = Actor.AIMODE_GOTO
 							actor:AddAIMOWaypoint(
-								self:GetPlayerBrain(Activity.PLAYER_1) or self:GetPlayerBrain(Activity.PLAYER_2)
+								activity:GetPlayerBrain(Activity.PLAYER_1) or activity:GetPlayerBrain(Activity.PLAYER_2)
 							)
 						end
 					else

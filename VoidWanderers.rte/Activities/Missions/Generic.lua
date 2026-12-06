@@ -17,24 +17,24 @@ local mission = {};
 --	enemy actors, if not they will probably move to player LZ's since they are brain units
 --
 -----------------------------------------------------------------------
-function mission.create(self)
+function mission:create(activity)
 	print("GENERIC CREATE");
 
 	-- Enumerated constant
-	self.missionData["defaultHostilities"] = { Activity.TEAM_1, Activity.TEAM_4, Activity.TEAM_3 };
+	self.defaultHostilities = { Activity.TEAM_1, Activity.TEAM_4, Activity.TEAM_3 };
 
 	-- Load some positional data
-	local pointSetIndex = CF.GetRandomMissionPointsSet(self.Pts, "Deploy");
-	local ambientEnemyLocations = CF.GetPointsArray(self.Pts, "Deploy", pointSetIndex, "AmbientEnemy");
-	self.missionData["enemyLandingZones"] = CF.GetPointsArray(self.Pts, "Deploy", pointSetIndex, "EnemyLZ");
+	local pointSetIndex = CF.GetRandomMissionPointsSet(activity.Pts, "Deploy");
+	local ambientEnemyLocations = CF.GetPointsArray(activity.Pts, "Deploy", pointSetIndex, "AmbientEnemy");
+	self.enemyLandingZones = CF.GetPointsArray(activity.Pts, "Deploy", pointSetIndex, "EnemyLZ");
 	local ambientEnemyQuantity = math.ceil(CF.AmbientEnemyRate * #ambientEnemyLocations);
 	local ambientEnemyPositions = CF.RandomSampleOfList(ambientEnemyLocations, ambientEnemyQuantity);
 
 	local team1Player = 1;
 		
 	-- Find player's enemies
-	local activeCPUs = tonumber(self.GS["ActiveCPUs"]);
-	local team2Player = CF.GetAngriestPlayer(self.GS);
+	local activeCPUs = tonumber(activity.GS["ActiveCPUs"]);
+	local team2Player = CF.GetAngriestPlayer(activity.GS);
 	local team3Player = math.random(2, activeCPUs);
 	local team4Player = math.random(2, activeCPUs - 1);
 	
@@ -42,13 +42,13 @@ function mission.create(self)
 		team4Player = team4Player + 1;
 	end
 
-	self.missionData["teamParticipants"] = { team2Player, team3Player, team4Player };
+	self.teamParticipants = { team2Player, team3Player, team4Player };
 	
 	for i = Activity.TEAM_2, Activity.MAXTEAMCOUNT - 1 do
-		local teamParticipant = self.missionData["teamParticipants"][i];
-		local faction = CF.GetPlayerFaction(self.GS, teamParticipant);
-		local techLevel = CF.GetTechLevelFromDifficulty(faction, self.missionData["difficulty"]);
-		CF.CreateAIUnitPresets(self.GS, teamParticipant, techLevel);
+		local teamParticipant = self.teamParticipants[i];
+		local faction = CF.GetPlayerFaction(activity.GS, teamParticipant);
+		local techLevel = CF.GetTechLevelFromDifficulty(faction, self.difficulty);
+		CF.CreateAIUnitPresets(activity.GS, teamParticipant, techLevel);
 	end
 
 	-- Place some ambient randos
@@ -63,10 +63,10 @@ function mission.create(self)
 			aimode = math.random() < 0.7 and Actor.AIMODE_SENTRY or Actor.AIMODE_PATROL
 		end
 
-		self:SpawnViaTable{ Preset=preset, Team=team, Player=player, AIMode=aimode, Pos=pos }
+		activity:SpawnViaTable{ Preset=preset, Team=team, Player=player, AIMode=aimode, Pos=pos }
 
 		if math.random() < CF.AmbientEnemyDoubleSpawn then
-			self:SpawnViaTable{ Preset=CF.PresetTypes.ENGINEER, Team=team, Player=player, AIMode=Actor.AIMODE_GOLDDIG, Pos=pos }
+			activity:SpawnViaTable{ Preset=CF.PresetTypes.ENGINEER, Team=team, Player=player, AIMode=Actor.AIMODE_GOLDDIG, Pos=pos }
 		end
 	end
 
@@ -90,20 +90,20 @@ function mission.create(self)
 	end
 
 	-- Data
-	self.missionData["dropShipCount"] = 0
-	self.missionData["missionNextDropShip"] = tonumber(self.GS["Time"]) + CF.AmbientReinforcementsInterval
-	self.missionData["missionNextIntervention"] = tonumber(self.GS["Time"]) + CF.AmbientReinforcementsInterval * 2.5
+	self.dropShipCount = 0
+	self.missionNextDropShip = tonumber(activity.GS["Time"]) + CF.AmbientReinforcementsInterval
+	self.missionNextIntervention = tonumber(activity.GS["Time"]) + CF.AmbientReinforcementsInterval * 2.5
 
 	-- Read some out
-	print("TEAM 1: " .. CF.GetPlayerFaction(self.GS, team1Player))
-	print("TEAM 2: " .. CF.GetPlayerFaction(self.GS, team2Player))
-	print("TEAM 3: " .. CF.GetPlayerFaction(self.GS, team3Player))
-	print("TEAM 4: " .. CF.GetPlayerFaction(self.GS, team4Player))
+	print("TEAM 1: " .. CF.GetPlayerFaction(activity.GS, team1Player))
+	print("TEAM 2: " .. CF.GetPlayerFaction(activity.GS, team2Player))
+	print("TEAM 3: " .. CF.GetPlayerFaction(activity.GS, team3Player))
+	print("TEAM 4: " .. CF.GetPlayerFaction(activity.GS, team4Player))
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function mission.update(self)
+function mission:update(activity)
 
 	-- Count actors
 	local totalUnits = {}
@@ -136,7 +136,7 @@ function mission.update(self)
 		end
 		
 		if actor.Team ~= CF.PlayerTeam and actor.ClassName == "ACDropShip" then
-			self:AddObjectivePoint(
+			activity:AddObjectivePoint(
 				"INCOMING\nDROP SHIP",
 				actor.Pos + Vector(0, -50),
 				CF.PlayerTeam,
@@ -145,21 +145,21 @@ function mission.update(self)
 		end
 	end
 
-	if tonumber(self.GS["Time"]) > self.missionData["missionNextDropShip"]
-		and #self.missionData["enemyLandingZones"] > 0 
+	if tonumber(activity.GS["Time"]) > self.missionNextDropShip
+		and #self.enemyLandingZones > 0 
 	then
 		local team = math.random() < 0.5 and Activity.TEAM_3 or Activity.TEAM_4
 
 		if #activeUnits[team] < 5 then
-			self.missionData["missionNextDropShip"] = tonumber(self.GS["Time"]) + CF.AmbientReinforcementsInterval + math.random(15)
-			self.missionData["dropShipCount"] = self.missionData["dropShipCount"] + 1
-			local count = math.random(math.ceil(math.max(1, math.min(CF.MaxDifficulty, self.missionData["difficulty"] / 2))))
-			local f = CF.GetPlayerFaction(self.GS, self.missionData["teamParticipants"][team])
+			self.missionNextDropShip = tonumber(activity.GS["Time"]) + CF.AmbientReinforcementsInterval + math.random(15)
+			self.dropShipCount = self.dropShipCount + 1
+			local count = math.random(math.ceil(math.max(1, math.min(CF.MaxDifficulty, self.difficulty / 2))))
+			local f = CF.GetPlayerFaction(activity.GS, self.teamParticipants[team])
 			local ship = CF.MakeActor(CF.CraftClasses[f], CF.CraftPresets[f], CF.CraftModules[f])
 
 			if ship then
 				for i = 1, count do
-					local actor = CF.MakeUnit(self.GS, self.missionData["teamParticipants"][team]);
+					local actor = CF.MakeUnit(activity.GS, self.teamParticipants[team]);
 
 					if actor then
 						actor.Team = team;
@@ -169,7 +169,7 @@ function mission.update(self)
 				end
 
 				ship.Team = team
-				ship.Pos = Vector(self.missionData["enemyLandingZones"][math.random(#self.missionData["enemyLandingZones"])].X, -10)
+				ship.Pos = Vector(self.enemyLandingZones[math.random(#self.enemyLandingZones)].X, -10)
 				ship.AIMode = Actor.AIMODE_DELIVER
 				MovableMan:AddActor(ship)
 			end
@@ -178,25 +178,25 @@ function mission.update(self)
 
 	-- Spawn green team dropship
 	if
-		self.missionData["difficulty"] >= 2
-		and self.missionData["teamParticipants"][Activity.TEAM_2] ~= nil
-		and tonumber(self.GS["Time"]) > self.missionData["missionNextIntervention"]
-		and #self.missionData["enemyLandingZones"] > 0
+		self.difficulty >= 2
+		and self.teamParticipants[Activity.TEAM_2] ~= nil
+		and tonumber(activity.GS["Time"]) > self.missionNextIntervention
+		and #self.enemyLandingZones > 0
 	then
-		self.missionData["missionNextIntervention"] = tonumber(self.GS["Time"]) + CF.AmbientReinforcementsInterval + math.random(30)
+		self.missionNextIntervention = tonumber(activity.GS["Time"]) + CF.AmbientReinforcementsInterval + math.random(30)
 		local team = Activity.TEAM_2
 		local count = 3
-		local f = CF.GetPlayerFaction(self.GS, self.missionData["teamParticipants"][team])
+		local f = CF.GetPlayerFaction(activity.GS, self.teamParticipants[team])
 		local ship = CF.MakeActor(CF.CraftClasses[f], CF.CraftPresets[f], CF.CraftModules[f])
 
 		if ship then
 			for i = 1, count do
-				local actor = CF.MakeUnit(self.GS, self.missionData["teamParticipants"][team]);
+				local actor = CF.MakeUnit(activity.GS, self.teamParticipants[team]);
 
 				if actor then
 					actor.Team = team;
 					
-					if math.random(100) <= self.missionData["difficulty"] then
+					if math.random(100) <= self.difficulty then
 						actor:AddInventoryItem(
 							CreateHeldDevice((math.random() < 0.25 and "Black" or "Blue") .. "print", CF.ModuleName)
 						)
@@ -207,19 +207,19 @@ function mission.update(self)
 			end
 
 			ship.Team = team
-			ship.Pos = Vector(self.missionData["enemyLandingZones"][math.random(#self.missionData["enemyLandingZones"])].X, -10)
+			ship.Pos = Vector(self.enemyLandingZones[math.random(#self.enemyLandingZones)].X, -10)
 			ship.AIMode = Actor.AIMODE_DELIVER
 			MovableMan:AddActor(ship)
 		end
 	end
 
 	-- Have patrollers go out to fight instead, after some time
-	if tonumber(self.GS["Time"]) > self.missionData["missionStartTime"] + 90 then
+	if tonumber(activity.GS["Time"]) > self.missionStartTime + 90 then
 		-- Teams will go after their default enemies if there are any left, and otherwise will find someone to kill, or default to the rogue team
 		local targets = {}
 
 		for team = Activity.TEAM_2, Activity.MAXTEAMCOUNT - 1 do
-			targets[team] = self.missionData["defaultHostilities"][team]
+			targets[team] = self.defaultHostilities[team]
 
 			while targets[team] >= Activity.TEAM_1 and (team == targets[team] or totalUnits[targets[team]] <= 0) do 
 				targets[team] = targets[team] - 1
@@ -235,7 +235,7 @@ function mission.update(self)
 
 				for _, actor in ipairs(activeUnits[team]) do
 					local assignable = true
-					local unassignables = CF.UnassignableUnits[CF.GetPlayerFaction(self.GS, self.missionData["teamParticipants"][team])]
+					local unassignables = CF.UnassignableUnits[CF.GetPlayerFaction(activity.GS, self.teamParticipants[team])]
 
 					if unassignables then
 						for i = 1, #unassignables do

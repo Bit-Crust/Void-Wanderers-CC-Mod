@@ -311,7 +311,7 @@ function VoidWanderers:ProcessShipControlPanelUI()
 					local selectedLocation = locations[self.ShipControlSelectedLocation];
 
 					if self.firePressState[player] == self.pressStates.FRESH then
-						if not self.encounterData.initialized then
+						if not self.encounter then
 							if self.GS["Location"] == nil then
 								if self.GS["ShipX"] == nil or self.GS["ShipY"] == nil then
 									self:SetRandomOrbitLocation();
@@ -501,7 +501,7 @@ function VoidWanderers:ProcessShipControlPanelUI()
 					end
 
 					if self.firePressState[player] == self.pressStates.FRESH then
-						if not self.encounterData.initialized then
+						if not self.encounter then
 							-- Travel to another planet
 							self.GS["Planet"] = planets[planetSelected];
 							self.GS["Location"] = nil;
@@ -1267,7 +1267,7 @@ function VoidWanderers:ProcessShipControlPanelUI()
 				end
 				-----------------------------------------------------------------------
 
-				if not self.encounterData.initialized then
+				if not self.encounter then
 					if cont:IsState(Controller.PRESS_LEFT) then
 						self.ShipControlMode = self.ShipControlMode - 1
 						self.ShipSelectedItem = 1

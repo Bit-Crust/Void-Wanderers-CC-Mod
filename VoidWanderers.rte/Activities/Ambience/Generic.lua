@@ -1,9 +1,9 @@
 local ambience = {};
 
-function ambience.create(self) end
+function ambience:create(activity) end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function ambience.update(self) end
+function ambience:update(activity) end
 
 return ambience;

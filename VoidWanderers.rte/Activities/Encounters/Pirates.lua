@@ -7,47 +7,47 @@ local encounter = {};
 --				1/3 of it's actors. Initial spawn rate varies based on mission difficulty
 --
 -----------------------------------------------------------------------
-function encounter.create(self)
+function encounter:create(activity)
 	print("PIRATE ENCOUNTER CREATE");
 
-	self.vesselData["flightDisabled"] = true;
-	self.vesselData["flightAimless"] = true;
-	self.vesselData["lifeSupportEnabled"] = true;
-	self.vesselData["beamEnabled"] = false;
-	self.vesselData["itemStorageEnabled"] = true;
-	self.vesselData["cloneStorageEnabled"] = true;
-	self.vesselData["bridgeEnabled"] = true;
+	activity.vesselData["flightDisabled"] = true;
+	activity.vesselData["flightAimless"] = true;
+	activity.vesselData["lifeSupportEnabled"] = true;
+	activity.vesselData["beamEnabled"] = false;
+	activity.vesselData["itemStorageEnabled"] = true;
+	activity.vesselData["cloneStorageEnabled"] = true;
+	activity.vesselData["bridgeEnabled"] = true;
 
 	-- Select random pirate party
 	local bandEncountered = CF.PirateBands[math.random(#CF.PirateBands)];
-	local feeKey = "RandomEncounter_" .. self.encounterData["encounterName"] .. "_" .. bandEncountered.Org .. "_" .. "Fee";
-	self.encounterData["bandEncountered"] = bandEncountered;
-	self.encounterData["feeKey"] = feeKey;
-	local fee = tonumber(self.GS[feeKey]) or bandEncountered.FeeInc;
+	local feeKey = "RandomEncounter_" .. self.encounterName .. "_" .. bandEncountered.Org .. "_" .. "Fee";
+	self.bandEncountered = bandEncountered;
+	self.feeKey = feeKey;
+	local fee = tonumber(activity.GS[feeKey]) or bandEncountered.FeeInc;
 
 	-- If we killed selected pirate then show some info and give player some gold
 	if fee == -1 then
 		local gold = math.random(bandEncountered.FeeInc);
-		self.reportData = {};
-		self.reportData[#self.reportData + 1] = "Dead pirate vessel floats nearby. It seems to have been raided countless times, but you managed to scavenge " .. gold .. "oz of gold from it.";
-		CF.SaveMissionReport(self.GS, self.reportData);
-		CF.ChangePlayerGold(self.GS, gold);
+		activity.reportData = {};
+		activity.reportData[#activity.reportData + 1] = "Dead pirate vessel floats nearby. It seems to have been raided countless times, but you managed to scavenge " .. gold .. "oz of gold from it.";
+		CF.SaveMissionReport(activity.GS, activity.reportData);
+		CF.ChangePlayerGold(activity.GS, gold);
 		
 		-- Finish encounter
-		self.encounterData["encounterConcluded"] = true;
-		self.vesselData["dialog"] = nil;
+		self.encounterConcluded = true;
+		activity.vesselData["dialog"] = nil;
 
-		self.vesselData["flightDisabled"] = false;
-		self.vesselData["flightAimless"] = false;
-		self.vesselData["lifeSupportEnabled"] = true;
-		self.vesselData["beamEnabled"] = true;
-		self.vesselData["itemStorageEnabled"] = true;
-		self.vesselData["cloneStorageEnabled"] = true;
-		self.vesselData["bridgeEnabled"] = true;
-		self:RemoveDeployedTurrets();
+		activity.vesselData["flightDisabled"] = false;
+		activity.vesselData["flightAimless"] = false;
+		activity.vesselData["lifeSupportEnabled"] = true;
+		activity.vesselData["beamEnabled"] = true;
+		activity.vesselData["itemStorageEnabled"] = true;
+		activity.vesselData["cloneStorageEnabled"] = true;
+		activity.vesselData["bridgeEnabled"] = true;
+		activity:RemoveDeployedTurrets();
 	else
-		self.encounterData["askingFee"] = fee;
-		self.encounterData["unitsWithheld"] = bandEncountered.Units;
+		self.askingFee = fee;
+		self.unitsWithheld = bandEncountered.Units;
 		local message = bandEncountered.EncounterText;
 
 		if not message then
@@ -62,49 +62,49 @@ function encounter.create(self)
 				.. "oz of gold to pass. Comply at once and no one will get hurt.";
 		end
 
-		self:SendTransmission(message, {"I'm at your mercy, take whatever you want.", "Kid, don't threaten me. There are worse things than death and I can do all of them."});
-		self:GiveFocusToBridge();
-		self:StartMusic(CF.MusicTypes.SHIP_INTENSE);
+		activity:SendTransmission(message, {"I'm at your mercy, take whatever you want.", "Kid, don't threaten me. There are worse things than death and I can do all of them."});
+		activity:GiveFocusToBridge();
+		activity:StartMusic(CF.MusicTypes.SHIP_INTENSE);
 
-		self.GS[feeKey] = fee + bandEncountered.FeeInc;
+		activity.GS[feeKey] = fee + bandEncountered.FeeInc;
 	end
 
-	self.encounterData["attackLaunched"] = false;
-	self.encounterData["attackWarningPeriod"] = math.random(5, 6);
-	self.encounterData["attackSpawn"] = SceneMan.Scene:GetArea("Vessel Assault Spawn");
+	self.attackLaunched = false;
+	self.attackWarningPeriod = math.random(5, 6);
+	self.attackSpawn = SceneMan.Scene:GetArea("Vessel Assault Spawn");
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function encounter.update(self)
+function encounter:update(activity)
 	FrameMan:ClearScreenText(0);
 	
 	local concludeEncounter = false;
 	local conclusionMessage = "";
-	local bandEncountered = self.encounterData["bandEncountered"];
+	local bandEncountered = self.bandEncountered;
 
-	if not self.encounterData["attackLaunched"] then
-		local variant = self.vesselData["dialogOptionChosen"];
+	if not self.attackLaunched then
+		local variant = activity.vesselData["dialogOptionChosen"];
 		local launchAttack = false;
 
 		if variant == 1 then
-			local gold = CF.GetPlayerGold(self.GS);
+			local gold = CF.GetPlayerGold(activity.GS);
 
-			if gold < math.random(self.encounterData["askingFee"]) then
+			if gold < math.random(self.askingFee) then
 				local message = "";
 
-				if gold >= self.encounterData["askingFee"] * 0.5 then
-					CF.SetPlayerGold(self.GS, 0);
+				if gold >= self.askingFee * 0.5 then
+					CF.SetPlayerGold(activity.GS, 0);
 					message = "Thank you for your payment. My troops will come by to collect the rest. " .. bandEncountered.Captain .. " out.";
 				else
 					message = bandEncountered.MsgBroke or "In that case, we take your ship. " .. bandEncountered.Captain .. " out.";
 				end
 
-				self:SendTransmission(message, {});
-				self:GiveFocusToBridge();
+				activity:SendTransmission(message, {});
+				activity:GiveFocusToBridge();
 				launchAttack = true;
 			else
-				gold = CF.GetPlayerGold(self.GS) - self.encounterData["askingFee"];
+				gold = CF.GetPlayerGold(activity.GS) - self.askingFee;
 
 				if gold < 0 then
 					gold = 0;
@@ -113,29 +113,29 @@ function encounter.update(self)
 					conclusionMessage = bandEncountered.MsgBribe or bandEncountered.Org .. " is always at your service. " .. bandEncountered.Captain .. " out.";
 				end
 				
-				CF.SetPlayerGold(self.GS, gold);
+				CF.SetPlayerGold(activity.GS, gold);
 				concludeEncounter = true;
 			end
 		end
 
 		if variant == 2 then
 			local message = bandEncountered.MsgHostile or "Prepare to be punished! " .. bandEncountered.Captain .. " out.";
-			self:SendTransmission(message, {});
-			self:GiveFocusToBridge();
+			activity:SendTransmission(message, {});
+			activity:GiveFocusToBridge();
 			launchAttack = true;
 		end
 
 		if launchAttack then
 			-- Indicate thet we fought this pirate and defeated him
-			self.GS[self.encounterData["feeKey"]] = -1;
-			self.encounterData["attackLaunched"] = true;
-			self.encounterData["attackNextSpawnTime"] = tonumber(self.GS["Time"]) + bandEncountered.Interval;
-			self.encounterData["attackNextSpawnPos"] = self.encounterData["attackSpawn"]:GetRandomPoint();
+			activity.GS[self.feeKey] = -1;
+			self.attackLaunched = true;
+			self.attackNextSpawnTime = tonumber(activity.GS["Time"]) + bandEncountered.Interval;
+			self.attackNextSpawnPos = self.attackSpawn:GetRandomPoint();
 
-			self.vesselData["lifeSupportEnabled"] = false;
-			self.vesselData["beamEnabled"] = false;
-			self.vesselData["itemStorageEnabled"] = false;
-			self.vesselData["cloneStorageEnabled"] = false;
+			activity.vesselData["lifeSupportEnabled"] = false;
+			activity.vesselData["beamEnabled"] = false;
+			activity.vesselData["itemStorageEnabled"] = false;
+			activity.vesselData["cloneStorageEnabled"] = false;
 		end
 	else
 		local enemyCount = 0;
@@ -147,20 +147,20 @@ function encounter.update(self)
 			end
 		end end
 
-		if self.encounterData["unitsWithheld"] == 0 then
+		if self.unitsWithheld == 0 then
 			if enemyCount == 0 then
-				self:GiveRandomExperienceReward();
+				activity:GiveRandomExperienceReward();
 				conclusionMessage = bandEncountered.MsgDefeat or "Fine, looks like you're a tough one. You can pass for free. " .. bandEncountered.Captain .. " out.";
 				concludeEncounter = true;
 			end
 		end
 
-		if self.encounterData["attackNextSpawnTime"] == tonumber(self.GS["Time"]) then
+		if self.attackNextSpawnTime == tonumber(activity.GS["Time"]) then
 			local cnt = math.random(math.ceil(bandEncountered.Burst * 0.5), bandEncountered.Burst);
 
 			for i = 1, cnt do
-				if MovableMan:GetMOIDCount() < CF.MOIDLimit and self.encounterData["unitsWithheld"] > 0 then
-					self.encounterData["unitsWithheld"] = self.encounterData["unitsWithheld"] - 1;
+				if MovableMan:GetMOIDCount() < CF.MOIDLimit and self.unitsWithheld > 0 then
+					self.unitsWithheld = self.unitsWithheld - 1;
 
 					local actorIndex = math.random(#bandEncountered.Act);
 					local actor = CreateAHuman(bandEncountered.Act[actorIndex], bandEncountered.ActMod[actorIndex]);
@@ -243,7 +243,7 @@ function encounter.update(self)
 						end
 
 						actor.HFlipped = cnt == 1 and math.random() < 0.5 or i % 2 == 0
-						actor.Pos = self.encounterData["attackNextSpawnPos"] + Vector(math.random(-4, 4), math.random(-2, 2))
+						actor.Pos = self.attackNextSpawnPos + Vector(math.random(-4, 4), math.random(-2, 2))
 						actor.Team = Activity.TEAM_2
 						actor.AIMode = Actor.AIMODE_BRAINHUNT
 						MovableMan:AddActor(actor)
@@ -254,47 +254,47 @@ function encounter.update(self)
 			end
 
 			local sfx = CreateAEmitter("Teleporter Effect 1", "VoidWanderers.rte");
-			sfx.Pos = self.encounterData["attackNextSpawnPos"];
+			sfx.Pos = self.attackNextSpawnPos;
 			MovableMan:AddParticle(sfx);
 
-			self.encounterData["attackNextSpawnPos"] = self.EnemySpawn[math.random(#self.EnemySpawn)];
-			self.encounterData["attackNextSpawnTime"] = tonumber(self.GS["Time"]) + bandEncountered.Interval + math.random(0, 2);
+			self.attackNextSpawnPos = activity.EnemySpawn[math.random(#activity.EnemySpawn)];
+			self.attackNextSpawnTime = tonumber(activity.GS["Time"]) + bandEncountered.Interval + math.random(0, 2);
 		end
 
-		if tonumber(self.GS["Time"]) % 10 == 0 and self.encounterData["unitsWithheld"] > 0 then
-			FrameMan:SetScreenText("Remaining intruders: " .. self.encounterData["unitsWithheld"], 0, 0, 1500, true);
+		if tonumber(activity.GS["Time"]) % 10 == 0 and self.unitsWithheld > 0 then
+			FrameMan:SetScreenText("Remaining intruders: " .. self.unitsWithheld, 0, 0, 1500, true);
 		end
 
-		if self.encounterData["unitsWithheld"] > 0 and tonumber(self.GS["Time"]) > self.encounterData["attackNextSpawnTime"] - self.encounterData["attackWarningPeriod"] then
-			self:AddObjectivePoint("INTRUDER\nALERT", self.encounterData["attackNextSpawnPos"], CF.PlayerTeam, GameActivity.ARROWDOWN);
+		if self.unitsWithheld > 0 and tonumber(activity.GS["Time"]) > self.attackNextSpawnTime - self.attackWarningPeriod then
+			activity:AddObjectivePoint("INTRUDER\nALERT", self.attackNextSpawnPos, CF.PlayerTeam, GameActivity.ARROWDOWN);
 
-			if self.TeleportEffectTimer:IsPastSimMS(50) then
-				local p = CreateMOSParticle("Tiny Blue Glow", self.ModuleName);
-				p.Pos = self.encounterData["attackNextSpawnPos"] + Vector(math.random(-20, 20), math.random(10, 30));
+			if activity.TeleportEffectTimer:IsPastSimMS(50) then
+				local p = CreateMOSParticle("Tiny Blue Glow", activity.ModuleName);
+				p.Pos = self.attackNextSpawnPos + Vector(math.random(-20, 20), math.random(10, 30));
 				MovableMan:AddParticle(p);
-				self.TeleportEffectTimer:Reset();
+				activity.TeleportEffectTimer:Reset();
 			end
 		end
 	end
 
 	if concludeEncounter then
 		-- Report conclusion
-		self.reportData = {};
-		self.reportData[#self.reportData + 1] = conclusionMessage;
-		CF.SaveMissionReport(self.GS, self.reportData);
+		activity.reportData = {};
+		activity.reportData[#activity.reportData + 1] = conclusionMessage;
+		CF.SaveMissionReport(activity.GS, activity.reportData);
 
 		-- Finish encounter
-		self.encounterData["encounterConcluded"] = true;
-		self.vesselData["dialog"] = nil;
+		self.encounterConcluded = true;
+		activity.vesselData["dialog"] = nil;
 
-		self.vesselData["flightDisabled"] = false;
-		self.vesselData["flightAimless"] = false;
-		self.vesselData["lifeSupportEnabled"] = true;
-		self.vesselData["beamEnabled"] = true;
-		self.vesselData["itemStorageEnabled"] = true;
-		self.vesselData["cloneStorageEnabled"] = true;
-		self.vesselData["bridgeEnabled"] = true;
-		self:RemoveDeployedTurrets();
+		activity.vesselData["flightDisabled"] = false;
+		activity.vesselData["flightAimless"] = false;
+		activity.vesselData["lifeSupportEnabled"] = true;
+		activity.vesselData["beamEnabled"] = true;
+		activity.vesselData["itemStorageEnabled"] = true;
+		activity.vesselData["cloneStorageEnabled"] = true;
+		activity.vesselData["bridgeEnabled"] = true;
+		activity:RemoveDeployedTurrets();
 	end
 end
 

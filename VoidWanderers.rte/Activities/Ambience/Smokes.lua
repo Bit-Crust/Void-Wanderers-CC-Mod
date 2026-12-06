@@ -1,12 +1,12 @@
 local ambience = {};
 
-function ambience.create(self)
+function ambience:create(activity)
 	local vesselInterior = SceneMan.Scene:GetArea("Vessel Interior") or SceneMan.Scene:GetArea("Vessel");
-	self.ambientData["vesselInterior"] = vesselInterior;
+	self.vesselInterior = vesselInterior;
 
-	self.ambientData["smokeNextEmission"] = tonumber(self.GS["Time"]) + math.random(3);
-	self.ambientData["smokeEmitters"] = {};
-	self.ambientData["smokeEmitterCount"] = 4;
+	self.smokeNextEmission = tonumber(activity.GS["Time"]) + math.random(3);
+	self.smokeEmitters = {};
+	self.smokeEmitterCount = 4;
 
 	for i = 1, 10 do
 		local skullPos = vesselInterior:GetRandomPoint();
@@ -170,35 +170,35 @@ function ambience.create(self)
 		end
 	end
 
-	for i = 1, self.ambientData["smokeEmitterCount"] do
-		local emitter = CreateAEmitter("White Smoke Burst", self.ModuleName);
-		local newPos = self.ambientData["vesselInterior"]:GetRandomPoint();
+	for i = 1, self.smokeEmitterCount do
+		local emitter = CreateAEmitter("White Smoke Burst", activity.ModuleName);
+		local newPos = self.vesselInterior:GetRandomPoint();
 		SceneMan:CastNotMaterialRay(newPos, Vector(0, -1000), rte.airID, newPos, 0, false);
 		emitter.Pos = newPos + Vector(0, 1);
 		emitter.RotAngle = math.rad(270);
 		emitter:EnableEmission(true);
 		MovableMan:AddParticle(emitter);
-		self.ambientData["smokeEmitters"][i] = MOHandle(emitter);
+		self.smokeEmitters[i] = MOHandle(emitter);
 	end
 
 	-- Explosions
-	self.ambientData["explosionInterval"] = 5
-	self.ambientData["explosionVariance"] = 3
-	self.ambientData["explosionSafeDistance"] = 250
-	self.ambientData["explosionNext"] = tonumber(self.GS["Time"]) + self.ambientData["explosionInterval"] + math.random(-self.ambientData["explosionVariance"], self.ambientData["explosionVariance"])
+	self.explosionInterval = 5
+	self.explosionVariance = 3
+	self.explosionSafeDistance = 250
+	self.explosionNext = tonumber(activity.GS["Time"]) + self.explosionInterval + math.random(-self.explosionVariance, self.explosionVariance)
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function ambience.update(self)
-	if tonumber(self.GS["Time"]) >= self.ambientData["smokeNextEmission"] then
-		self.ambientData["smokeNextEmission"] = tonumber(self.GS["Time"]) + math.random(2)
+function ambience:update(activity)
+	if tonumber(activity.GS["Time"]) >= self.smokeNextEmission then
+		self.smokeNextEmission = tonumber(activity.GS["Time"]) + math.random(2)
 
-		for i = 1, self.ambientData["smokeEmitterCount"] do
-			local emitter = self.ambientData["smokeEmitters"][i]();
+		for i = 1, self.smokeEmitterCount do
+			local emitter = self.smokeEmitters[i]();
 
 			if emitter then
-				local newPos = self.ambientData["vesselInterior"]:GetRandomPoint();
+				local newPos = self.vesselInterior:GetRandomPoint();
 				SceneMan:CastNotMaterialRay(newPos, Vector(0, -1000), rte.airID, newPos, 0, false);
 				emitter.Pos = newPos + Vector(0, 1);
 			end
@@ -206,13 +206,13 @@ function ambience.update(self)
 	end
 
 	-- Put explosion
-	if tonumber(self.GS["Time"]) >= self.ambientData["explosionNext"] then
-		local pos = self.ambientData["vesselInterior"]:GetRandomPoint();
+	if tonumber(activity.GS["Time"]) >= self.explosionNext then
+		local pos = self.vesselInterior:GetRandomPoint();
 		local ok = true;
 
 		for actor in MovableMan.Actors do
 			if actor.Team == CF.PlayerTeam then
-				if CF.Dist(pos, actor.Pos) < self.ambientData["explosionSafeDistance"] then
+				if CF.Dist(pos, actor.Pos) < self.explosionSafeDistance then
 					ok = false;
 					break;
 				end
@@ -221,7 +221,7 @@ function ambience.update(self)
 
 		for particle in MovableMan.Particles do
 			if IsActor(particle) and particle.Team == CF.PlayerTeam then
-				if CF.Dist(pos, particle.Pos) < self.ambientData["explosionSafeDistance"] then
+				if CF.Dist(pos, particle.Pos) < self.explosionSafeDistance then
 					ok = false;
 					break;
 				end
@@ -249,17 +249,17 @@ function ambience.update(self)
 			explosion.Pos = pos;
 			MovableMan:AddParticle(explosion);
 			explosion:GibThis();
-			self.ambientData["explosionNext"] = tonumber(self.GS["Time"]) + self.ambientData["explosionInterval"] + math.random(-self.ambientData["explosionVariance"], self.ambientData["explosionVariance"])
+			self.explosionNext = tonumber(activity.GS["Time"]) + self.explosionInterval + math.random(-self.explosionVariance, self.explosionVariance)
 		end
 	end
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function ambience.destroy(self)
+function ambience:destroy(activity)
 	-- Destroy smoke emitters
-	for i = 1, self.ambientData["smokeEmitterCount"] do
-		local emitter = self.ambientData["smokeEmitters"][i]();
+	for i = 1, self.smokeEmitterCount do
+		local emitter = self.smokeEmitters[i]();
 
 		if emitter then
 			emitter.ToDelete = true

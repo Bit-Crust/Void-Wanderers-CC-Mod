@@ -10,9 +10,6 @@ function VoidWanderers:StartSceneProcess(isNewGame)
 	CF.GS = self.GS;
 
 	self.vesselData = {};
-	self.missionData = {};
-	self.ambientData = {};
-	self.encounterData = {};
 	self.mission = nil;
 	self.ambience = nil;
 	self.encounter = nil;
@@ -389,10 +386,14 @@ function VoidWanderers:StartSceneProcess(isNewGame)
 		self.Pts = CF.ReadPtsData(self.GS["Location"], self.SceneConfig);
 
 		if not isNewGame then
-			self.missionData = self.saveLoadHandler:ReadSavedStringAsTable("missionData");
+			local mission = self.saveLoadHandler:ReadSavedStringAsTable("missionData");
+
+			if mission.scriptPath then
+				self.mission = setmetatable(mission, { __index = dofile(mission.scriptPath) });
+			end
 		end
 
-		self.MissionDeploySet = self.missionData["deploySet"] or CF.GetRandomMissionPointsSet(self.Pts, "Deploy");
+		self.MissionDeploySet = self.mission and self.mission.deploySet or CF.GetRandomMissionPointsSet(self.Pts, "Deploy");
 
 		-- Init LZs
 		self:InitLZControlPanelUI();
@@ -514,51 +515,46 @@ function VoidWanderers:StartSceneProcess(isNewGame)
 
 		-- Load ambience and mission data if possible
 		if not isNewGame then
-			self.ambientData = self.saveLoadHandler:ReadSavedStringAsTable("ambientData");
+			local ambience = self.saveLoadHandler:ReadSavedStringAsTable("ambientData");
 
-			if self.missionData["initialized"] then
-				self.mission = dofile(self.missionData["scriptPath"]);
-			end
-
-			if self.ambientData["initialized"] then
-				self.ambience = dofile(self.ambientData["scriptPath"]);
+			if ambience.scriptPath then
+				self.ambience = setmetatable(ambience, { __index = dofile(ambience.scriptPath) });
 			end
 		else
 			-- Generic mission data, some may be overwritten
-			self.missionData = {};
-			self.missionData["initialized"] = true;
-			self.missionData["deploySet"] = self.MissionDeploySet;
-			self.missionData["endMusicPlayed"] = false;
-			self.missionData["missionStartTime"] = tonumber(self.GS["Time"]);
-			self.missionData["stage"] = CF.MissionStages.ACTIVE;
-			self.missionData["advanceMissions"] = true;
-			self.missionData["missionStatus"] = "";
-			self.missionData["difficulty"] = CF.NormalizeDifficulty(CF.GetLocationSecurity(self.GS, self.GS["Location"]) / 10);
-			self.missionData["reputationReward"] = 0;
-			self.missionData["goldReward"] = 0;
+			local mission = {};
+			mission.deploySet = self.MissionDeploySet;
+			mission.endMusicPlayed = false;
+			mission.missionStartTime = tonumber(self.GS["Time"]);
+			mission.stage = CF.MissionStages.ACTIVE;
+			mission.advanceMissions = true;
+			mission.missionStatus = "";
+			mission.difficulty = CF.NormalizeDifficulty(CF.GetLocationSecurity(self.GS, self.GS["Location"]) / 10);
+			mission.reputationReward = 0;
+			mission.goldReward = 0;
 
 			-- Find available mission
-			for mission = 1, CF.MaxMissions do
-				if self.GS["Location"] == self.GS["Mission" .. mission .. "Location"] then
-					local missionType = self.GS["Mission" .. mission .. "Type"];
+			for index = 1, CF.MaxMissions do
+				if self.GS["Location"] == self.GS["Mission" .. index .. "Location"] then
+					local missionType = self.GS["Mission" .. index .. "Type"];
 
-					self.missionData["difficulty"] = CF.GetFullMissionDifficulty(self.GS, self.GS["Location"], mission);
-					self.missionData["scriptPath"] = CF.MissionScript[missionType];
+					mission.difficulty = CF.GetFullMissionDifficulty(self.GS, self.GS["Location"], index);
+					mission.scriptPath = CF.MissionScript[missionType];
 
 					local goldBase = CF.MissionGoldRewardPerDifficulty[missionType];
-					self.missionData["goldReward"] = CF.CalculateReward(goldBase, self.missionData["difficulty"]);
+					mission.goldReward = CF.CalculateReward(goldBase, mission.difficulty);
 					local reputationBase = CF.MissionReputationRewardPerDifficulty[missionType];
-					self.missionData["reputationReward"] = CF.CalculateReward(reputationBase, self.missionData["difficulty"]);
+					mission.reputationReward = CF.CalculateReward(reputationBase, mission.difficulty);
 
-					self.missionData["missionContractor"] = tonumber(self.GS["Mission" .. mission .. "SourcePlayer"]);
-					local contractorFaction = CF.GetPlayerFaction(self.GS, self.missionData["missionContractor"]);
-					local contractorTech = CF.GetTechLevelFromDifficulty(contractorFaction, self.missionData["difficulty"]);
-					CF.CreateAIUnitPresets(self.GS, self.missionData["missionContractor"], contractorTech);
+					mission.missionContractor = tonumber(self.GS["Mission" .. index .. "SourcePlayer"]);
+					local contractorFaction = CF.GetPlayerFaction(self.GS, mission.missionContractor);
+					local contractorTech = CF.GetTechLevelFromDifficulty(contractorFaction, mission.difficulty);
+					CF.CreateAIUnitPresets(self.GS, mission.missionContractor, contractorTech);
 
-					self.missionData["missionTarget"] = tonumber(self.GS["Mission" .. mission .. "TargetPlayer"]);
-					local targetFaction = CF.GetPlayerFaction(self.GS, self.missionData["missionTarget"]);
-					local targetTech = CF.GetTechLevelFromDifficulty(targetFaction, self.missionData["difficulty"]);
-					CF.CreateAIUnitPresets(self.GS, self.missionData["missionTarget"], targetTech);
+					mission.missionTarget = tonumber(self.GS["Mission" .. index .. "TargetPlayer"]);
+					local targetFaction = CF.GetPlayerFaction(self.GS, mission.missionTarget);
+					local targetTech = CF.GetTechLevelFromDifficulty(targetFaction, mission.difficulty);
+					CF.CreateAIUnitPresets(self.GS, mission.missionTarget, targetTech);
 
 					break;
 				end
@@ -568,29 +564,24 @@ function VoidWanderers:StartSceneProcess(isNewGame)
 			CF.ChangeLocationSecurity(self.GS, self.GS["Location"], CF.SecurityIncrementPerDeployment);
 
 			-- Backup mission script
-			if self.missionData["scriptPath"] == nil then
+			if mission.scriptPath == nil then
 				local defaultScripts = CF.LocationScript[self.GS["Location"]];
 
 				if defaultScripts then
-					self.missionData["scriptPath"] = defaultScripts[math.random(#defaultScripts)];
+					mission.scriptPath = defaultScripts[math.random(#defaultScripts)];
 				else
-					self.missionData["scriptPath"] = "VoidWanderers.rte/Activities/Missions/Generic.lua";
+					mission.scriptPath = "VoidWanderers.rte/Activities/Missions/Generic.lua";
 				end
 			end
 
 			-- Generic ambient bits, I don't think they're ever used
-			self.ambientData = {};
-			self.ambientData["scriptPath"] = CF.LocationAmbientScript[self.GS["Location"]];
-			self.ambientData["initialized"] = true;
-			
-			if self.ambientData["scriptPath"] == nil then
-				self.ambientData["scriptPath"] = "VoidWanderers.rte/Activities/Ambience/Generic.lua";
-			end
+			local ambience = {};
+			ambience.scriptPath = CF.LocationAmbientScript[self.GS["Location"]] or "VoidWanderers.rte/Activities/Ambience/Generic.lua";
 
-			self.mission = dofile(self.missionData["scriptPath"]);
-			self.ambience = dofile(self.ambientData["scriptPath"]);
-			self.mission.create(self);
-			self.ambience.create(self);
+			self.mission = setmetatable(mission, { __index = dofile(mission.scriptPath) });
+			self.ambience = setmetatable(ambience, { __index = dofile(ambience.scriptPath) });
+			self.mission:create(self);
+			self.ambience:create(self);
 		end
 
 		if isNewGame then
@@ -746,10 +737,10 @@ function VoidWanderers:StartSceneProcess(isNewGame)
 
 	-- Load encounter data if non-empty
 	if not isNewGame then
-		self.encounterData = self.saveLoadHandler:ReadSavedStringAsTable("encounterData");
+		local encounter = self.saveLoadHandler:ReadSavedStringAsTable("encounterData");
 
-		if self.encounterData["initialized"] then
-			self.encounter = dofile(self.encounterData["scriptPath"]);
+		if encounter.scriptPath then
+			self.encounter = setmetatable(encounter, { __index = dofile(encounter.scriptPath) });
 		end
 	end
 
@@ -1219,10 +1210,9 @@ function VoidWanderers:UpdateSceneProcess()
 
 	tracy.ZoneBeginN("Encounter");
 	if self.encounter then
-		self.encounter.update(self);
+		self.encounter:update(self);
 
-		if self.encounterData["encounterConcluded"] == true then
-			self.encounterData = {};
+		if self.encounter.encounterConcluded then
 			self.encounter = nil;
 		end
 	end
@@ -1230,7 +1220,7 @@ function VoidWanderers:UpdateSceneProcess()
 
 	tracy.ZoneBeginN("Ambience");
 	if self.ambience then
-		self.ambience.update(self);
+		self.ambience:update(self);
 	end
 	tracy.ZoneEnd();
 
@@ -1239,7 +1229,7 @@ function VoidWanderers:UpdateSceneProcess()
 
 		tracy.ZoneBeginN("Mission");
 		if self.mission then
-			self.mission.update(self);
+			self.mission:update(self);
 		end
 		tracy.ZoneEnd();
 	end
@@ -2020,21 +2010,19 @@ function VoidWanderers:AttemptRandomEncounter()
 
 	-- Trigger random encounter if there are any eligible to occur
 	if next(potentialEncounters) and math.random() < CF.RandomEncounterProbability then
-		local encounter = potentialEncounters[math.random(#potentialEncounters)];
+		local name = potentialEncounters[math.random(#potentialEncounters)];
 
 		-- Launch encounter
-		if encounter ~= nil then
+		if name ~= nil then
 			-- Generic encounter data, some may be overwritten
-			self.encounterData = {};
-			self.encounterData["initialized"] = true;
-			self.encounterData["encounterName"] = encounter;
-			self.encounterData["encounterStartTime"] = tonumber(self.GS["Time"]);
-			self.encounterData["scriptPath"] = CF.RandomEncounterScripts[encounter];
+			local encounter = {};
+			encounter.encounterName = name;
+			encounter.encounterStartTime = tonumber(self.GS["Time"]);
+			encounter.scriptPath = CF.RandomEncounterScripts[name];
+			encounter.encounterConcluded = false;
 
-			self.encounterData["encounterConcluded"] = false;
-
-			self.encounter = dofile(self.encounterData["scriptPath"]);
-			self.encounter.create(self);
+			self.encounter = setmetatable(encounter, { __index = dofile(encounter.scriptPath) });
+			self.encounter:create(self);
 		end
 	end
 end
@@ -2112,7 +2100,7 @@ end
 -----------------------------------------------------------------------
 function VoidWanderers:CraftEnteredOrbit(orbitedCraft)
 	if self.mission and self.mission.craftEnteredOrbit then
-		self.mission.craftEnteredOrbit(self, orbitedCraft);
+		self.mission:craftEnteredOrbit(self, orbitedCraft);
 	end
 
 	if orbitedCraft.Team == CF.PlayerTeam then
@@ -2230,35 +2218,33 @@ end
 --
 -----------------------------------------------------------------------
 function VoidWanderers:ObtainBaseBoxes(setname, setnumber)
-	if self.missionData["initialized"] then
-		local boxes = {};
-		local corners = CF.GetPointsArray(self.Pts, setname, setnumber, "Base");
+	local boxes = {};
+	local corners = CF.GetPointsArray(self.Pts, setname, setnumber, "Base");
 
-		for i = 1, #corners, 2 do
-			local c1, c2 = corners[i], corners[i + 1];
+	for i = 1, #corners, 2 do
+		local c1, c2 = corners[i], corners[i + 1];
 
-			if c1.X > c2.X then
-				if c1.Y > c2.Y then
-					table.insert(boxes, Box(c1.X, c1.Y, SceneMan.Scene.Width, SceneMan.Scene.Height));
-					table.insert(boxes, Box(0, c1.Y, c2.X, SceneMan.Scene.Height));
-					table.insert(boxes, Box(c1.X, 0, SceneMan.Scene.Width, c2.Y));
-					table.insert(boxes, Box(0, 0, c2.X, c2.Y));
-				else
-					table.insert(boxes, Box(c1.X, c1.Y, SceneMan.Scene.Width, c2.Y));
-					table.insert(boxes, Box(0, c1.Y, c2.X, c2.Y));
-				end
+		if c1.X > c2.X then
+			if c1.Y > c2.Y then
+				table.insert(boxes, Box(c1.X, c1.Y, SceneMan.Scene.Width, SceneMan.Scene.Height));
+				table.insert(boxes, Box(0, c1.Y, c2.X, SceneMan.Scene.Height));
+				table.insert(boxes, Box(c1.X, 0, SceneMan.Scene.Width, c2.Y));
+				table.insert(boxes, Box(0, 0, c2.X, c2.Y));
 			else
-				if c1.Y > c2.Y then
-					table.insert(boxes, Box(c1.X, c1.Y, c2.X, SceneMan.Scene.Height));
-					table.insert(boxes, Box(c1.X, 0, c2.X, c2.Y));
-				else
-					table.insert(boxes, Box(c1.X, c1.Y, c2.X, c2.Y));
-				end
+				table.insert(boxes, Box(c1.X, c1.Y, SceneMan.Scene.Width, c2.Y));
+				table.insert(boxes, Box(0, c1.Y, c2.X, c2.Y));
+			end
+		else
+			if c1.Y > c2.Y then
+				table.insert(boxes, Box(c1.X, c1.Y, c2.X, SceneMan.Scene.Height));
+				table.insert(boxes, Box(c1.X, 0, c2.X, c2.Y));
+			else
+				table.insert(boxes, Box(c1.X, c1.Y, c2.X, c2.Y));
 			end
 		end
-
-		self.missionData["missionBase"] = boxes;
 	end
+
+	return boxes;
 end
 -----------------------------------------------------------------------
 --
@@ -2289,16 +2275,16 @@ end
 -----------------------------------------------------------------------
 function VoidWanderers:GiveMissionRewards(disablepenalties)
 	print("MISSION COMPLETED")
-	self.GS["Participant" .. self.missionData["missionContractor"] .. "Reputation"] = tonumber(
-		self.GS["Participant" .. self.missionData["missionContractor"] .. "Reputation"]
-	) + self.missionData["reputationReward"]
+	self.GS["Participant" .. self.mission.missionContractor .. "Reputation"] = tonumber(
+		self.GS["Participant" .. self.mission.missionContractor .. "Reputation"]
+	) + self.mission.reputationReward
 	if not disablepenalties then
-		self.GS["Participant" .. self.missionData["missionTarget"] .. "Reputation"] = tonumber(
-			self.GS["Participant" .. self.missionData["missionTarget"] .. "Reputation"]
-		) - math.ceil(self.missionData["reputationReward"] * CF.ReputationPenaltyRatio)
+		self.GS["Participant" .. self.mission.missionTarget .. "Reputation"] = tonumber(
+			self.GS["Participant" .. self.mission.missionTarget .. "Reputation"]
+		) - math.ceil(self.mission.reputationReward * CF.ReputationPenaltyRatio)
 	end
 
-	CF.ChangePlayerGold(self.GS, self.missionData["goldReward"])
+	CF.ChangePlayerGold(self.GS, self.mission.goldReward)
 
 	-- Refresh Black Market listing after every completed mission
 	self.GS["BlackMarket" .. "Station Ypsilon-2" .. "LastRefresh"] = nil
@@ -2311,11 +2297,11 @@ function VoidWanderers:GiveMissionRewards(disablepenalties)
 	end
 
 	self.reportData[#self.reportData + 1] = "MISSION COMPLETED"
-	if self.missionData["goldReward"] > 0 then
-		self.reportData[#self.reportData + 1] = tostring(self.missionData["goldReward"]) .. "oz of gold received"
+	if self.mission.goldReward > 0 then
+		self.reportData[#self.reportData + 1] = tostring(self.mission.goldReward) .. "oz of gold received"
 	end
 
-	local exppts = math.floor((self.missionData["reputationReward"] + self.missionData["goldReward"]) / 8)
+	local exppts = math.floor((self.mission.reputationReward + self.mission.goldReward) / 8)
 
 	local levelUp = false
 
@@ -2365,17 +2351,17 @@ function VoidWanderers:GiveMissionRewards(disablepenalties)
 		end
 	end
 
-	if self.missionData["reputationReward"] > 0 then
+	if self.mission.reputationReward > 0 then
 		self.reportData[#self.reportData + 1] = "+"
-			.. self.missionData["reputationReward"]
+			.. self.mission.reputationReward
 			.. " "
-			.. CF.FactionNames[CF.GetPlayerFaction(self.GS, self.missionData["missionContractor"])]
+			.. CF.FactionNames[CF.GetPlayerFaction(self.GS, self.mission.missionContractor)]
 			.. " reputation"
 		if not disablepenalties then
 			self.reportData[#self.reportData + 1] = "-"
-				.. math.ceil(self.missionData["reputationReward"] * CF.ReputationPenaltyRatio)
+				.. math.ceil(self.mission.reputationReward * CF.ReputationPenaltyRatio)
 				.. " "
-				.. CF.FactionNames[CF.GetPlayerFaction(self.GS, self.missionData["missionTarget"])]
+				.. CF.FactionNames[CF.GetPlayerFaction(self.GS, self.mission.missionTarget)]
 				.. " reputation"
 		end
 		if CF.MissionCombo > 1 then
@@ -2392,36 +2378,36 @@ end
 -----------------------------------------------------------------------
 function VoidWanderers:GiveMissionPenalties()
 	print("MISSION FAILED")
-	if self.missionData["missionContractor"] then
-		self.GS["Participant" .. self.missionData["missionContractor"] .. "Reputation"] = tonumber(
-			self.GS["Participant" .. self.missionData["missionContractor"] .. "Reputation"]
-		) - math.ceil(self.missionData["reputationReward"] * CF.MissionFailedReputationPenaltyRatio)
+	if self.mission.missionContractor then
+		self.GS["Participant" .. self.mission.missionContractor .. "Reputation"] = tonumber(
+			self.GS["Participant" .. self.mission.missionContractor .. "Reputation"]
+		) - math.ceil(self.mission.reputationReward * CF.MissionFailedReputationPenaltyRatio)
 	end
-	if self.missionData["missionTarget"] then
-		self.GS["Participant" .. self.missionData["missionTarget"] .. "Reputation"] = tonumber(
-			self.GS["Participant" .. self.missionData["missionTarget"] .. "Reputation"]
-		) - math.ceil(self.missionData["reputationReward"] * CF.MissionFailedReputationPenaltyRatio)
+	if self.mission.missionTarget then
+		self.GS["Participant" .. self.mission.missionTarget .. "Reputation"] = tonumber(
+			self.GS["Participant" .. self.mission.missionTarget .. "Reputation"]
+		) - math.ceil(self.mission.reputationReward * CF.MissionFailedReputationPenaltyRatio)
 	end
 
 	self.reportData[#self.reportData + 1] = "MISSION FAILED"
 
 	CF.MissionCombo = 0
-	local loss = math.floor((self.missionData["reputationReward"] + self.missionData["goldReward"]) * 0.005)
+	local loss = math.floor((self.mission.reputationReward + self.mission.goldReward) * 0.005)
 	for actor in MovableMan.Actors do
 		if CF.IsCommonUnit(actor) and actor.Team == CF.PlayerTeam then
 			self:GiveXP(actor, -(loss + actor:GetNumberValue("VW_XP") * 0.1))
 		end
 	end
-	if self.missionData["reputationReward"] > 0 then
+	if self.mission.reputationReward > 0 then
 		self.reportData[#self.reportData + 1] = "-"
-			.. math.ceil(self.missionData["reputationReward"] * CF.MissionFailedReputationPenaltyRatio)
+			.. math.ceil(self.mission.reputationReward * CF.MissionFailedReputationPenaltyRatio)
 			.. " "
-			.. CF.FactionNames[CF.GetPlayerFaction(self.GS, self.missionData["missionContractor"])]
+			.. CF.FactionNames[CF.GetPlayerFaction(self.GS, self.mission.missionContractor)]
 			.. " reputation"
 		self.reportData[#self.reportData + 1] = "-"
-			.. math.ceil(self.missionData["reputationReward"] * CF.MissionFailedReputationPenaltyRatio)
+			.. math.ceil(self.mission.reputationReward * CF.MissionFailedReputationPenaltyRatio)
 			.. " "
-			.. CF.FactionNames[CF.GetPlayerFaction(self.GS, self.missionData["missionTarget"])]
+			.. CF.FactionNames[CF.GetPlayerFaction(self.GS, self.mission.missionTarget)]
 			.. " reputation"
 	end
 end
@@ -2445,39 +2431,39 @@ end
 function VoidWanderers:InitExplorationPoints()
 	local set = CF.GetRandomMissionPointsSet(self.Pts, "Exploration");
 	local pts = CF.GetPointsArray(self.Pts, "Exploration", set, "Explore");
-	self.missionData["explorationPoint"] = pts[math.random(#pts)];
+	self.mission.explorationPoint = pts[math.random(#pts)];
 
-	self.missionData["explorationRecovered"] = false;
+	self.mission.explorationRecovered = false;
 
 	local hologram = ToMOSRotating(PresetMan:GetPreset("MOSRotating", "Hologram", "VoidWanderers.rte")):Clone();
 	hologram.Frame = math.random(hologram.FrameCount - 1);
-	hologram.Pos = self.missionData["explorationPoint"] * 1;
+	hologram.Pos = self.mission.explorationPoint * 1;
 	MovableMan:AddParticle(hologram);
-	self.missionData["explorationHologram"] = MOHandle(hologram);
+	self.mission.explorationHologram = MOHandle(hologram);
 
-	self.missionData["explorationText"] = {};
-	self.missionData["explorationTextStart"] = -100;
+	self.mission.explorationText = {};
+	self.mission.explorationTextStart = -100;
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
 function VoidWanderers:ProcessExplorationPoints()
-	local pos = self.missionData["explorationPoint"];
+	local pos = self.mission.explorationPoint;
 
 	if pos ~= nil then
-		if not self.missionData["explorationRecovered"] then
+		if not self.mission.explorationRecovered then
 			for actor in MovableMan.Actors do
 				if actor.Team == CF.PlayerTeam and CF.Dist(actor.Pos, pos) < 25 then
 					if CF.IsCommander(actor) then
-						self.missionData["explorationText"] = self:GiveRandomExplorationReward();
-						self.missionData["explorationRecovered"] = true;
-						local hologram = self.missionData["explorationHologram"]();
+						self.mission.explorationText = self:GiveRandomExplorationReward();
+						self.mission.explorationRecovered = true;
+						local hologram = self.mission.explorationHologram();
 
 						if hologram then
 							MovableMan:RemoveParticle(hologram);
 						end
-						self.missionData["explorationTextStart"] = tonumber(self.GS["Time"]);
-						self.missionData["stage"] = CF.MissionStages.COMPLETED;
+						self.mission.explorationTextStart = tonumber(self.GS["Time"]);
+						self.mission.stage = CF.MissionStages.COMPLETED;
 
 						break;
 					else
@@ -2489,11 +2475,11 @@ function VoidWanderers:ProcessExplorationPoints()
 		end
 	end
 
-	if tonumber(self.GS["Time"]) > self.missionData["explorationTextStart"] and tonumber(self.GS["Time"]) < self.missionData["explorationTextStart"] + 10 then
+	if tonumber(self.GS["Time"]) > self.mission.explorationTextStart and tonumber(self.GS["Time"]) < self.mission.explorationTextStart + 10 then
 		local text = "";
 
-		for i = 1, #self.missionData["explorationText"] do
-			text = text .. self.missionData["explorationText"][i] .. "\n";
+		for i = 1, #self.mission.explorationText do
+			text = text .. self.mission.explorationText[i] .. "\n";
 		end
 		
 		self:AddObjectivePoint(text, pos + Vector(0, -30), CF.PlayerTeam, GameActivity.ARROWDOWN);
@@ -2509,7 +2495,7 @@ function VoidWanderers:GiveRandomExplorationReward()
 	local r = math.random(rewards.gold, rewards.nothing);
 
 	if r == rewards.gold then
-		local amount = math.floor(math.random(self.missionData["difficulty"] * 200, self.missionData["difficulty"] * 400));
+		local amount = math.floor(math.random(self.mission.difficulty * 200, self.mission.difficulty * 400));
 		CF.ChangePlayerGold(self.GS, amount);
 
 		text = {
@@ -2517,7 +2503,7 @@ function VoidWanderers:GiveRandomExplorationReward()
 			tostring(amount) .. "oz of gold received."
 		};
 	elseif r == rewards.experience then
-		local exppts = math.floor(math.random(self.missionData["difficulty"] * 25, self.missionData["difficulty"] * 50));local levelUp = CF.AwardBrainExperience(self.GS, gain, killer:GetNumberValue("VW_BrainOfPlayer") - 1);
+		local exppts = math.floor(math.random(self.mission.difficulty * 25, self.mission.difficulty * 50));local levelUp = CF.AwardBrainExperience(self.GS, gain, killer:GetNumberValue("VW_BrainOfPlayer") - 1);
 		local levelUp = CF.AwardBrainExperience(self.GS, exppts);
 
 		text = {
@@ -2526,7 +2512,7 @@ function VoidWanderers:GiveRandomExplorationReward()
 			levelUp and "LEVEL UP!" or ""
 		};
 	elseif r == rewards.reputation then
-		local amount = math.floor(math.random(self.missionData["difficulty"] * 50, self.missionData["difficulty"] * 100));
+		local amount = math.floor(math.random(self.mission.difficulty * 50, self.mission.difficulty * 100));
 		local plr = math.random(tonumber(self.GS["ActiveCPUs"]));
 		local rep = tonumber(self.GS["Participant" .. plr .. "Reputation"]);
 		self.GS["Participant" .. plr .. "Reputation"] = rep + amount;

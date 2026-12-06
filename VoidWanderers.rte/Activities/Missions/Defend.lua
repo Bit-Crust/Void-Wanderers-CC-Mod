@@ -7,42 +7,42 @@ local mission = {};
 --	Events: 	AI will send a few dropships with troops depending on mission difficulty.
 --
 -----------------------------------------------------------------------
-function mission.create(self)
+function mission:create(activity)
 	print("DEFEND CREATE");
 	
 	-- Mission difficulty settings
-	local diff = self.missionData["difficulty"];
+	local diff = self.difficulty;
 	
 	if diff == 1 then
-		self.missionData["spawnRate"] = 0.40;
-		self.missionData["enemyDropShips"] = 3;
-		self.missionData["interval"] = 28;
-		self.missionData["troopCount"] = 2;
+		self.spawnRate = 0.40;
+		self.enemyDropShips = 3;
+		self.interval = 28;
+		self.troopCount = 2;
 	elseif diff == 2 then
-		self.missionData["spawnRate"] = 0.40;
-		self.missionData["enemyDropShips"] = 3;
-		self.missionData["interval"] = 26;
-		self.missionData["troopCount"] = 2;
+		self.spawnRate = 0.40;
+		self.enemyDropShips = 3;
+		self.interval = 26;
+		self.troopCount = 2;
 	elseif diff == 3 then
-		self.missionData["spawnRate"] = 0.35;
-		self.missionData["enemyDropShips"] = 4;
-		self.missionData["interval"] = 24;
-		self.missionData["troopCount"] = 2;
+		self.spawnRate = 0.35;
+		self.enemyDropShips = 4;
+		self.interval = 24;
+		self.troopCount = 2;
 	elseif diff == 4 then
-		self.missionData["spawnRate"] = 0.35;
-		self.missionData["enemyDropShips"] = 4;
-		self.missionData["interval"] = 22;
-		self.missionData["troopCount"] = 3;
+		self.spawnRate = 0.35;
+		self.enemyDropShips = 4;
+		self.interval = 22;
+		self.troopCount = 3;
 	elseif diff == 5 then
-		self.missionData["spawnRate"] = 0.30;
-		self.missionData["enemyDropShips"] = 4;
-		self.missionData["interval"] = 21;
-		self.missionData["troopCount"] = 3;
+		self.spawnRate = 0.30;
+		self.enemyDropShips = 4;
+		self.interval = 21;
+		self.troopCount = 3;
 	elseif diff == 6 then
-		self.missionData["spawnRate"] = 0.30;
-		self.missionData["enemyDropShips"] = 5;
-		self.missionData["interval"] = 20;
-		self.missionData["troopCount"] = 3;
+		self.spawnRate = 0.30;
+		self.enemyDropShips = 5;
+		self.interval = 20;
+		self.troopCount = 3;
 	end
 	
 	for actor in MovableMan.AddedActors do
@@ -52,27 +52,27 @@ function mission.create(self)
 	end
 
 	-- Use generic enemy set
-	local set = CF.GetRandomMissionPointsSet(self.Pts, "Enemy");
+	local set = CF.GetRandomMissionPointsSet(activity.Pts, "Enemy");
 
 	-- Get LZs
-	self.missionData["landingZones"] = CF.GetPointsArray(self.Pts, "Enemy", set, "LZ");
+	self.landingZones = CF.GetPointsArray(activity.Pts, "Enemy", set, "LZ");
 
 	-- Get base
-	self:ObtainBaseBoxes("Enemy", set);
+	self.missionBase = activity:ObtainBaseBoxes("Enemy", set);
 
-	self:DeployGenericMissionEnemies(set, "Enemy", self.missionData["missionContractor"], CF.PlayerTeam, self.missionData["spawnRate"]);
+	activity:DeployGenericMissionEnemies(set, "Enemy", self.missionContractor, CF.PlayerTeam, self.spawnRate);
 
-	self.missionData["reinforcementsTriggered"] = false;
-	self.missionData["reinforcementsNext"] = tonumber(self.GS["Time"]) + math.ceil(self.missionData["interval"] * 0.5);
+	self.reinforcementsTriggered = false;
+	self.reinforcementsNext = tonumber(activity.GS["Time"]) + math.ceil(self.interval * 0.5);
 
-	self.missionData["baseEffectTimer"] = Timer();
-	self.missionData["baseEffectTimer"]:Reset();
+	self.baseEffectTimer = Timer();
+	self.baseEffectTimer:Reset();
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function mission.update(self)
-	if self.missionData["stage"] == CF.MissionStages.ACTIVE then
+function mission:update(activity)
+	if self.stage == CF.MissionStages.ACTIVE then
 		local friends = 0
 		local enemies = 0
 		
@@ -88,16 +88,16 @@ function mission.update(self)
 				if actor.Team == CF.PlayerTeam then
 					local inside = false
 
-					for i = 1, #self.missionData["missionBase"] do
-						if self.missionData["missionBase"][i]:IsWithinBox(actor.Pos) then
+					for i = 1, #self.missionBase do
+						if self.missionBase[i]:IsWithinBox(actor.Pos) then
 							friends = friends + 1
 							inside = true
 							break
 						end
 					end
 
-					if inside and tonumber(self.GS["Time"]) % 5 == 0 then
-						self:AddObjectivePoint("HOLD POSITION", actor.AboveHUDPos, CF.PlayerTeam, GameActivity.ARROWDOWN)
+					if inside and tonumber(activity.GS["Time"]) % 5 == 0 then
+						activity:AddObjectivePoint("HOLD POSITION", actor.AboveHUDPos, CF.PlayerTeam, GameActivity.ARROWDOWN)
 					end
 				elseif actor.Team == CF.CPUTeam then
 					enemies = enemies + 1
@@ -107,60 +107,60 @@ function mission.update(self)
 		end
 
 		-- As soon as there's at least one defender ready - start assault
-		if friends > 0 and self.missionData["reinforcementsTriggered"] == false then
-			self.missionData["reinforcementsTriggered"] = true
-			self.missionData["reinforcementsNext"] = tonumber(self.GS["Time"]) + 10
+		if friends > 0 and self.reinforcementsTriggered == false then
+			self.reinforcementsTriggered = true
+			self.reinforcementsNext = tonumber(activity.GS["Time"]) + 10
 		end
 
-		if not self.missionData["reinforcementsTriggered"] or friends < 2 then
+		if not self.reinforcementsTriggered or friends < 2 then
 			-- If nobody was spawned at the base then show player where to go and what to defend
-			for i = 1, #self.missionData["missionBase"] do
-				self:AddObjectivePoint("DEFEND BASE", self.missionData["missionBase"][i].Center, CF.PlayerTeam, GameActivity.ARROWDOWN)
+			for i = 1, #self.missionBase do
+				activity:AddObjectivePoint("DEFEND BASE", self.missionBase[i].Center, CF.PlayerTeam, GameActivity.ARROWDOWN)
 			end
 
-			if self.missionData["baseEffectTimer"]:IsPastSimMS(25) then
+			if self.baseEffectTimer:IsPastSimMS(25) then
 				-- Create particle
-				for i = 1, #self.missionData["missionBase"] do
-					local p = CreateMOSParticle("Tiny Static Blue Glow", self.ModuleName)
-					p.Pos = self.missionData["missionBase"][i]:GetRandomPoint()
+				for i = 1, #self.missionBase do
+					local p = CreateMOSParticle("Tiny Static Blue Glow", activity.ModuleName)
+					p.Pos = self.missionBase[i]:GetRandomPoint()
 					MovableMan:AddParticle(p)
 				end
-				self.missionData["baseEffectTimer"]:Reset()
+				self.baseEffectTimer:Reset()
 			end
 		end --]]--
 
-		self.missionData["missionStatus"] = "Dropships: " .. math.ceil(self.missionData["enemyDropShips"])
+		self.missionStatus = "Dropships: " .. math.ceil(self.enemyDropShips)
 
 		-- Start checking for defeat only when all units were spawned
-		if friends == 0 and self.missionData["reinforcementsTriggered"] then
-			self.missionData["stage"] = CF.MissionStages.FAILED
-			self.missionData["statusShowStart"] = tonumber(self.GS["Time"])
+		if friends == 0 and self.reinforcementsTriggered then
+			self.stage = CF.MissionStages.FAILED
+			self.statusShowStart = tonumber(activity.GS["Time"])
 		end
 
 		-- Check for victory
-		if enemies == 0 and self.missionData["enemyDropShips"] <= 0 then
-			self:GiveMissionRewards()
-			self.missionData["stage"] = CF.MissionStages.COMPLETED
-			self.missionData["statusShowStart"] = tonumber(self.GS["Time"])
+		if enemies == 0 and self.enemyDropShips <= 0 then
+			activity:GiveMissionRewards()
+			self.stage = CF.MissionStages.COMPLETED
+			self.statusShowStart = tonumber(activity.GS["Time"])
 		end
 
 		-- Send reinforcements if available
 		if
-			self.missionData["reinforcementsTriggered"]
-			and #self.missionData["landingZones"] > 0
-			and self.missionData["enemyDropShips"] > 0
-			and tonumber(self.GS["Time"]) >= self.missionData["reinforcementsNext"]
+			self.reinforcementsTriggered
+			and #self.landingZones > 0
+			and self.enemyDropShips > 0
+			and tonumber(activity.GS["Time"]) >= self.reinforcementsNext
 		then
 			if MovableMan:GetMOIDCount() < CF.MOIDLimit then
 				local count = math.random(
-					math.ceil(self.missionData["troopCount"] * 0.5),
-					self.missionData["troopCount"]
+					math.ceil(self.troopCount * 0.5),
+					self.troopCount
 				)
-				local f = CF.GetPlayerFaction(self.GS, self.missionData["missionTarget"])
+				local f = CF.GetPlayerFaction(activity.GS, self.missionTarget)
 				local ship = CF.MakeActor(CF.CraftClasses[f], CF.CraftPresets[f], CF.CraftModules[f])
 				if ship then
 					for i = 1, count do
-						local actor = CF.MakeUnit(self.GS, self.missionData["missionTarget"]);
+						local actor = CF.MakeUnit(activity.GS, self.missionTarget);
 						if actor then
 							actor.Team = CF.CPUTeam;
 							actor.AIMode = Actor.AIMODE_SENTRY;
@@ -168,43 +168,43 @@ function mission.update(self)
 						end
 					end
 					ship.Team = CF.CPUTeam
-					ship.Pos = Vector(self.missionData["landingZones"][math.random(#self.missionData["landingZones"])].X, -10)
+					ship.Pos = Vector(self.landingZones[math.random(#self.landingZones)].X, -10)
 					ship.AIMode = Actor.AIMODE_DELIVER
 					MovableMan:AddActor(ship)
 				end
 				-- Remove one and a half drop ships on every spawn so that the enemy eventually runs out
-				self.missionData["enemyDropShips"] = self.missionData["enemyDropShips"] - 1.5
+				self.enemyDropShips = self.enemyDropShips - 1.5
 			end
-			self.missionData["reinforcementsNext"] = tonumber(self.GS["Time"])
-				+ self.missionData["interval"]
+			self.reinforcementsNext = tonumber(activity.GS["Time"])
+				+ self.interval
 				+ math.ceil(enemies / math.sqrt(math.max(friends, 1)))
 		end
-	elseif self.missionData["stage"] == CF.MissionStages.FAILED then
-		self.missionData["missionStatus"] = "MISSION FAILED"
-		if not self.missionData["endMusicPlayed"] then
-			self:StartMusic(CF.MusicTypes.DEFEAT)
-			self.missionData["endMusicPlayed"] = true
+	elseif self.stage == CF.MissionStages.FAILED then
+		self.missionStatus = "MISSION FAILED"
+		if not self.endMusicPlayed then
+			activity:StartMusic(CF.MusicTypes.DEFEAT)
+			self.endMusicPlayed = true
 		end
 
-		if tonumber(self.GS["Time"]) < self.missionData["statusShowStart"] + CF.MissionResultShowInterval then
+		if tonumber(activity.GS["Time"]) < self.statusShowStart + CF.MissionResultShowInterval then
 			for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-				local screen = self:ScreenOfPlayer(player);
+				local screen = activity:ScreenOfPlayer(player);
 				FrameMan:ClearScreenText(screen)
-				FrameMan:SetScreenText(self.missionData["missionStatus"], screen, 0, 1000, true)
+				FrameMan:SetScreenText(self.missionStatus, screen, 0, 1000, true)
 			end
 		end
-	elseif self.missionData["stage"] == CF.MissionStages.COMPLETED then
-		self.missionData["missionStatus"] = "MISSION COMPLETED"
-		if not self.missionData["endMusicPlayed"] then
-			self:StartMusic(CF.MusicTypes.VICTORY)
-			self.missionData["endMusicPlayed"] = true
+	elseif self.stage == CF.MissionStages.COMPLETED then
+		self.missionStatus = "MISSION COMPLETED"
+		if not self.endMusicPlayed then
+			activity:StartMusic(CF.MusicTypes.VICTORY)
+			self.endMusicPlayed = true
 		end
 
-		if tonumber(self.GS["Time"]) < self.missionData["statusShowStart"] + CF.MissionResultShowInterval then
+		if tonumber(activity.GS["Time"]) < self.statusShowStart + CF.MissionResultShowInterval then
 			for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-				local screen = self:ScreenOfPlayer(player);
+				local screen = activity:ScreenOfPlayer(player);
 				FrameMan:ClearScreenText(screen)
-				FrameMan:SetScreenText(self.missionData["missionStatus"], screen, 0, 1000, true)
+				FrameMan:SetScreenText(self.missionStatus, screen, 0, 1000, true)
 			end
 		end
 	end

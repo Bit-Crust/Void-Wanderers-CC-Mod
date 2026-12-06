@@ -5,10 +5,8 @@ local encounter = {};
 --	Events: 	
 --
 -----------------------------------------------------------------------
-function encounter.create(self)
+function encounter:create(activity)
 	print("ABANDONED VESSEL CREATE");
-
-	local encounterData = self.encounterData;
 
 	local locations = {};
 
@@ -21,10 +19,10 @@ function encounter.create(self)
 		end
 	end
 
-	encounterData["location"] = locations[math.random(#locations)];
+	self.location = locations[math.random(#locations)];
 
-	self.vesselData["flightDisabled"] = true;
-	self.vesselData["flightAimless"] = true;
+	activity.vesselData["flightDisabled"] = true;
+	activity.vesselData["flightAimless"] = true;
 
 	local message = "A dead vessel floats in an asteroid field. It might have been abandoned for years, although that does not mean that it is empty.\n\nYou may deploy at will.";
 	local options = {
@@ -32,16 +30,15 @@ function encounter.create(self)
 		"Leave it alone... we're going elsewhere.",
 	};
 
-	self:SendTransmission(message, options);
-	self:GiveFocusToBridge();
-	self.GS["Location"] = encounterData["location"];
+	activity:SendTransmission(message, options);
+	activity:GiveFocusToBridge();
+	activity.GS["Location"] = self.location;
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function encounter.update(self)
-	local encounterData = self.encounterData;
-	local variant = self.vesselData["dialogOptionChosen"];
+function encounter:update(activity)
+	local variant = activity.vesselData["dialogOptionChosen"];
 
 	if variant == 1 then
 		local devices = {
@@ -63,32 +60,32 @@ function encounter.update(self)
 			local r = math.random(5);
 
 			for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-				FrameMan:FlashScreen(self:ScreenOfPlayer(player), 13, 1000);
+				FrameMan:FlashScreen(activity:ScreenOfPlayer(player), 13, 1000);
 			end
 
 			local charge = CreateMOSRotating("Explosion Sound " .. math.random(10));
-			charge.Pos = self.ShipControlPanelPos;
+			charge.Pos = activity.ShipControlPanelPos;
 			MovableMan:AddParticle(charge);
 			charge:GibThis();
 
 			if r == 1 then
 				-- Destroy stored clone if any
-				local clones = CF.GetClonesArray(self.GS);
-				local hitCell = math.random(tonumber(self.GS["PlayerVesselClonesCapacity"]));
+				local clones = CF.GetClonesArray(activity.GS);
+				local hitCell = math.random(tonumber(activity.GS["PlayerVesselClonesCapacity"]));
 
 				if hitCell <= #clones then
 					table.remove(clones, hitCell);
 				end
 
-				CF.SetClonesArray(self.GS, clones);
-				self.Clones = CF.GetClonesArray(self.GS);
+				CF.SetClonesArray(activity.GS, clones);
+				activity.Clones = CF.GetClonesArray(activity.GS);
 
-				self.GS["PlayerVesselClonesCapacity"] = math.max(tonumber(self.GS["PlayerVesselClonesCapacity"]) - 1, 1);
+				activity.GS["PlayerVesselClonesCapacity"] = math.max(tonumber(activity.GS["PlayerVesselClonesCapacity"]) - 1, 1);
 
 				losstext = "and destroyed one of our cryo-chambers."
 			elseif r == 2 then
 				-- Destroy storage cells
-				local items = CF.GetStorageArray(self.GS, false);
+				local items = CF.GetStorageArray(activity.GS, false);
 				local damage = math.random(3, 9);
 
 				if #items > 0 then
@@ -98,20 +95,20 @@ function encounter.update(self)
 					end
 				end
 
-				self.GS["PlayerVesselStorageCapacity"] = math.max(tonumber(self.GS["PlayerVesselStorageCapacity"]) - damage, 1);
+				activity.GS["PlayerVesselStorageCapacity"] = math.max(tonumber(activity.GS["PlayerVesselStorageCapacity"]) - damage, 1);
 
 				-- If we have some items left in nonexisting cell then throw them around
-				while CF.CountUsedStorageInArray(items) > self.GS["PlayerVesselStorageCapacity"] do
+				while CF.CountUsedStorageInArray(items) > activity.GS["PlayerVesselStorageCapacity"] do
 					local item = items[math.random(#items)];
 
 					if item.Count > 0 then
 						item.Count = item.Count - 1;
 
-						if self.StorageInputPos ~= nil then
+						if activity.StorageInputPos ~= nil then
 							local thrown = CF.MakeItem(item.Class, item.Preset, item.Module);
 
 							if thrown then
-								thrown.Pos = self.StorageInputPos;
+								thrown.Pos = activity.StorageInputPos;
 								local a = math.random(360);
 								local r = 10 + math.random(40);
 								thrown.Vel = Vector(math.cos(a / (180 / 3.14)) * r, math.sin(a / (180 / 3.14) * r));
@@ -121,79 +118,79 @@ function encounter.update(self)
 					end
 				end
 
-				CF.SetStorageArray(self.GS, items);
-				self.StorageItems, self.StorageFilters = CF.GetStorageArray(self.GS, true);
+				CF.SetStorageArray(activity.GS, items);
+				activity.StorageItems, activity.StorageFilters = CF.GetStorageArray(activity.GS, true);
 
 				losstext = "and destroyed some of our storage cells."
 			elseif r == 3 then
 				-- Destroy life support
-				self.GS["PlayerVesselLifeSupport"] = tonumber(self.GS["PlayerVesselLifeSupport"]) - 1
+				activity.GS["PlayerVesselLifeSupport"] = tonumber(activity.GS["PlayerVesselLifeSupport"]) - 1
 
-				if self.GS["PlayerVesselLifeSupport"] <= 0 then
-					self.GS["PlayerVesselLifeSupport"] = 1
+				if activity.GS["PlayerVesselLifeSupport"] <= 0 then
+					activity.GS["PlayerVesselLifeSupport"] = 1
 				end
 
 				losstext = "and destroyed our oxygen regeneration tank. Our life support system degraded."
 			elseif r == 4 then
 				-- Destroy life support
-				self.GS["PlayerVesselCommunication"] = tonumber(self.GS["PlayerVesselCommunication"]) - 1
+				activity.GS["PlayerVesselCommunication"] = tonumber(activity.GS["PlayerVesselCommunication"]) - 1
 
-				if self.GS["PlayerVesselCommunication"] <= 0 then
-					self.GS["PlayerVesselCommunication"] = 1
+				if activity.GS["PlayerVesselCommunication"] <= 0 then
+					activity.GS["PlayerVesselCommunication"] = 1
 				end
 
 				losstext = "and destroyed one of our antennas. Communications to ground will suffer."
 			elseif r == 5 then
 				-- Destroy engine
-				self.GS["PlayerVesselSpeed"] = math.floor(tonumber(self.GS["PlayerVesselSpeed"]) * 0.9 + 0.5)
+				activity.GS["PlayerVesselSpeed"] = math.floor(tonumber(activity.GS["PlayerVesselSpeed"]) * 0.9 + 0.5)
 					- math.random(5)
 
-				if self.GS["PlayerVesselSpeed"] <= 5 then
-					self.GS["PlayerVesselSpeed"] = 5
+				if activity.GS["PlayerVesselSpeed"] <= 5 then
+					activity.GS["PlayerVesselSpeed"] = 5
 				end
 
 				losstext = "and damaged our engine. We've lost some speed."
 			end
 
-			self.reportData = {}
-			self.reportData[#self.reportData + 1] = "We tried to cut off "
+			activity.reportData = {}
+			activity.reportData[#activity.reportData + 1] = "We tried to cut off "
 				.. devices[math.random(#devices)]
 				.. ", but it exploded "
 				.. losstext
-			CF.SaveMissionReport(self.GS, self.reportData)
+			CF.SaveMissionReport(activity.GS, activity.reportData)
 		else
-			local gold = math.random(1000 - self.GS["Difficulty"] * 5)
-			CF.ChangePlayerGold(self.GS, gold);
+			local gold = math.random(1000 - activity.GS["Difficulty"] * 5)
+			CF.ChangePlayerGold(activity.GS, gold);
 
-			self.reportData = {}
-			self.reportData[#self.reportData + 1] = "We managed to find some intact parts of "
+			activity.reportData = {}
+			activity.reportData[#activity.reportData + 1] = "We managed to find some intact parts of "
 				.. devices[math.random(#devices)]
 				.. " worth "
 				.. gold
 				.. " oz of gold.";
 
-			CF.SaveMissionReport(self.GS, self.reportData);
+			CF.SaveMissionReport(activity.GS, activity.reportData);
 		end
 
 		-- Finish encounter
-		encounterData["encounterConcluded"] = true
-		self.vesselData["flightDisabled"] = false
-		self.vesselData["flightAimless"] = false
-		self.vesselData["dialog"] = nil
-		self:RemoveDeployedTurrets()
+		self.encounterConcluded = true
+		activity.vesselData["flightDisabled"] = false
+		activity.vesselData["flightAimless"] = false
+		activity.vesselData["dialog"] = nil
+		activity:RemoveDeployedTurrets()
 	end
 
 	if variant == 2 then
-		self.reportData = {}
-		self.reportData[#self.reportData + 1] = "Farewell, silent wanderer of the void." --"Adios, lone nomad of the unknown."
-		CF.SaveMissionReport(self.GS, self.reportData)
+		activity.reportData = {}
+		activity.reportData[#activity.reportData + 1] = "Farewell, silent wanderer of the void." --"Adios, lone nomad of the unknown."
+		CF.SaveMissionReport(activity.GS, activity.reportData)
 
 		-- Finish encounter
-		encounterData["encounterConcluded"] = true
-		self.vesselData["flightDisabled"] = false
-		self.vesselData["flightAimless"] = false
-		self.vesselData["dialog"] = nil
-		self:RemoveDeployedTurrets()
+		self.encounterConcluded = true
+		activity.vesselData["flightDisabled"] = false
+		activity.vesselData["flightAimless"] = false
+		activity.vesselData["dialog"] = nil
+		activity:RemoveDeployedTurrets()
 	end
 end
 

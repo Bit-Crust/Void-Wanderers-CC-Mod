@@ -451,11 +451,11 @@ function VoidWanderers:ProcessLZControlPanelUI()
 							self.onboardToSerialize = nil;
 
 							
-							if self.missionData["stage"] and self.missionData["stage"] ~= CF.MissionStages.COMPLETED then
+							if self.mission.stage and self.mission.stage ~= CF.MissionStages.COMPLETED then
 								self:GiveMissionPenalties();
 							end
 
-							if self.missionData["advanceMissions"] and self.missionData["advanceMissions"] == true then
+							if self.mission.advanceMissions then
 								CF.GenerateRandomMissions(self.GS);
 							end
 
@@ -486,19 +486,16 @@ function VoidWanderers:ProcessLZControlPanelUI()
 
 							-- Wrap it up
 							if self.ambience and self.ambience.destroy then
-								self.ambience.destroy(self);
+								self.ambience:destroy(self);
 							end
 
 							if self.mission.destroy then
-								self.mission.destroy(self);
+								self.mission:destroy(self);
 							end
 
 							-- Clean everything
 							self.mission = nil;
-							self.missionData = {};
-
 							self.ambience = nil;
-							self.ambientData = {};
 
 							print(collectgarbage('count'));
 							collectgarbage("collect");
@@ -521,9 +518,8 @@ function VoidWanderers:ProcessLZControlPanelUI()
 					text = text .. "\n";
 				end
 
-				if self.missionData["missionStatus"] ~= nil then
-					local l = CF.GetStringPixelWidth(self.missionData["missionStatus"])
-					text = text .. self.missionData["missionStatus"];
+				if self.mission and self.mission.missionStatus then
+					text = text .. self.mission.missionStatus;
 				end
 				
 				CF.DrawString(text, pos, 155, 44, nil, nil, 1, 1);

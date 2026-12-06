@@ -251,17 +251,9 @@ function VoidWanderers:OnSave()
 		self.saveLoadHandler:SaveTableAsString("gameState", self.GS);
 	end
 
-	if self.missionData then
-		self.saveLoadHandler:SaveTableAsString("missionData", self.missionData);
-	end
-
-	if self.ambientData then
-		self.saveLoadHandler:SaveTableAsString("ambientData", self.ambientData);
-	end
-
-	if self.encounterData then
-		self.saveLoadHandler:SaveTableAsString("encounterData", self.encounterData);
-	end
+	self.saveLoadHandler:SaveTableAsString("missionData", self.mission or {});
+	self.saveLoadHandler:SaveTableAsString("ambientData", self.ambience or {});
+	self.saveLoadHandler:SaveTableAsString("encounterData", self.encounter or {});
 
 	if self.vesselData then
 		self.saveLoadHandler:SaveTableAsString("vesselData", self.vesselData);

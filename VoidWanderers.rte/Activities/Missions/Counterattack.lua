@@ -253,5 +253,17 @@ function mission:update(activity)
 		end
 	end --]]--
 end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function mission:save(activity, saved)
+	saved.brain = self.brain and self.brain.tag;
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function mission:hydrate(activity)
+	self.brain = self.brain and MOHandle(self.brain);
+end
 
 return mission;

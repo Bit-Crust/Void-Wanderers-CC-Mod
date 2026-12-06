@@ -232,5 +232,27 @@ function mission:update(activity)
 		end
 	end --]]--
 end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function mission:save(activity, saved)
+	saved.brain = self.brain and self.brain.tag;
+
+	saved.squad = {};
+
+	for i, member in ipairs(self.squad) do
+		saved.squad[i] = { Actor = member.Actor and member.Actor.tag, Abandoned = member.Abandoned };
+	end
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function mission:hydrate(activity)
+	self.brain = self.brain and MOHandle(self.brain);
+
+	for _, member in ipairs(self.squad) do
+		member.Actor = member.Actor and MOHandle(member.Actor);
+	end
+end
 
 return mission;

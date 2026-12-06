@@ -177,5 +177,19 @@ function mission:update(activity)
 		end
 	end
 end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function mission:save(activity, saved)
+	saved.essentialZombie = self.essentialZombie and self.essentialZombie.tag;
+	saved.explorationHologram = self.explorationHologram and self.explorationHologram.tag;
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function mission:hydrate(activity)
+	self.essentialZombie = self.essentialZombie and MOHandle(self.essentialZombie);
+	self.explorationHologram = self.explorationHologram and MOHandle(self.explorationHologram);
+end
 
 return mission;

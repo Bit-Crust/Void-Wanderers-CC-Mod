@@ -108,5 +108,17 @@ end
 function mission:update(activity)
 	activity:ProcessExplorationPoints()
 end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function mission:save(activity, saved)
+	saved.explorationHologram = self.explorationHologram and self.explorationHologram.tag;
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function mission:hydrate(activity)
+	self.explorationHologram = self.explorationHologram and MOHandle(self.explorationHologram);
+end
 
 return mission;

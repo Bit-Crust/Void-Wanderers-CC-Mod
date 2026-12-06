@@ -211,5 +211,23 @@ function mission:update(activity)
 	end
 	--]]--
 end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function mission:save(activity, saved)
+	saved.devices = {};
+
+	for i, device in pairs(self.devices) do
+		saved.devices[i] = device.tag;
+	end
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function mission:hydrate(activity)
+	for i, tag in pairs(self.devices) do
+		self.devices[i] = MOHandle(tag);
+	end
+end
 
 return mission;

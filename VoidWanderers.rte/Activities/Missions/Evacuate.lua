@@ -386,5 +386,19 @@ function mission:craftEnteredOrbit(activity, orbitedCraft)
 		self.evacuated = true
 	end
 end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function mission:save(activity, saved)
+	saved.brain = self.brain and self.brain.tag;
+	saved.craft = self.craft and self.craft.tag;
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function mission:hydrate(activity)
+	self.brain = self.brain and MOHandle(self.brain);
+	self.craft = self.craft and MOHandle(self.craft);
+end
 
 return mission;

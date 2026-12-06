@@ -200,5 +200,23 @@ function mission:update(activity)
 		end
 	end
 end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function mission:save(activity, saved)
+	saved.vats = {};
+
+	for i, vat in pairs(self.vats) do
+		saved.vats[i] = vat.tag;
+	end
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function mission:hydrate(activity)
+	for i, tag in pairs(self.vats) do
+		self.vats[i] = MOHandle(tag);
+	end
+end
 
 return mission;

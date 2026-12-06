@@ -251,12 +251,26 @@ function VoidWanderers:OnSave()
 		self.saveLoadHandler:SaveTableAsString("gameState", self.GS);
 	end
 
-	self.saveLoadHandler:SaveTableAsString("missionData", self.mission or {});
-	self.saveLoadHandler:SaveTableAsString("ambientData", self.ambience or {});
-	self.saveLoadHandler:SaveTableAsString("encounterData", self.encounter or {});
+	self:saveObject("missionData", self.mission);
+	self:saveObject("ambientData", self.ambience);
+	self:saveObject("encounterData", self.encounter);
 
 	if self.vesselData then
-		self.saveLoadHandler:SaveTableAsString("vesselData", self.vesselData);
+		local vessel = {};
+
+		for key, value in pairs(self.vesselData) do
+			vessel[key] = value;
+		end
+
+		if self.vesselData.engines then
+			vessel.engines = {};
+
+			for i, engine in pairs(self.vesselData.engines) do
+				vessel.engines[i] = engine.tag;
+			end
+		end
+
+		self.saveLoadHandler:SaveTableAsString("vesselData", vessel);
 	end
 
 	if self.reportData then
@@ -270,6 +284,42 @@ function VoidWanderers:OnSave()
 	end
 
 	self.saveLoadHandler:SaveTableAsString("controlledActors", controlledActors);
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function VoidWanderers:saveObject(name, object)
+	local saved = {};
+
+	if object then
+		for key, value in pairs(object) do
+			saved[key] = value;
+		end
+
+		if object.save then
+			object:save(self, saved);
+		end
+	end
+
+	self.saveLoadHandler:SaveTableAsString(name, saved);
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function VoidWanderers:loadObject(name)
+	local object = self.saveLoadHandler:ReadSavedStringAsTable(name);
+
+	if not object.scriptPath then
+		return nil;
+	end
+
+	setmetatable(object, { __index = dofile(object.scriptPath) });
+
+	if object.hydrate then
+		object:hydrate(self);
+	end
+
+	return object;
 end
 -----------------------------------------------------------------------
 -- Scene is case sensitive!

@@ -539,5 +539,17 @@ function encounter:update(activity)
 		end
 	end
 end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function encounter:save(activity, saved)
+	saved.Rocket = self.Rocket and self.Rocket.tag;
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function encounter:hydrate(activity)
+	self.Rocket = self.Rocket and MOHandle(self.Rocket);
+end
 
 return encounter;

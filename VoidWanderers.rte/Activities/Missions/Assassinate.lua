@@ -54,7 +54,8 @@ function mission:create(activity)
 	-- Get LZs
 	self.landingZones = CF.GetPointsArray(activity.Pts, "Enemy", pointSetIndex, "LZ");
 	-- Get base
-	self.missionBase = activity:ObtainBaseBoxes("Enemy", pointSetIndex);
+	self.baseSet = pointSetIndex;
+	self.missionBase = activity:ObtainBaseBoxes("Enemy", self.baseSet);
 	-- Deploy mines
 	activity:DeployInfantryMines(CF.CPUTeam, math.min(-tonumber(activity.GS["Participant" .. self.missionTarget .. "Reputation"]) / (CF.MaxDifficulty * CF.ReputationPerDifficulty), 1) - 0.5);
 
@@ -373,6 +374,22 @@ function mission:craftEnteredOrbit(activity, orbitedCraft)
 	if self.brain and orbitedCraft:HasObjectInGroup(self.brain.tag) then
 		self.evacuated = true;
 	end
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function mission:save(activity, saved)
+	saved.brain = self.brain and self.brain.tag;
+	saved.craft = self.craft and self.craft.tag;
+	saved.missionBase = nil;
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function mission:hydrate(activity)
+	self.brain = self.brain and MOHandle(self.brain);
+	self.craft = self.craft and MOHandle(self.craft);
+	self.missionBase = activity:ObtainBaseBoxes("Enemy", self.baseSet);
 end
 
 return mission;

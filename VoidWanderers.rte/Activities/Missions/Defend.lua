@@ -58,7 +58,8 @@ function mission:create(activity)
 	self.landingZones = CF.GetPointsArray(activity.Pts, "Enemy", set, "LZ");
 
 	-- Get base
-	self.missionBase = activity:ObtainBaseBoxes("Enemy", set);
+	self.baseSet = set;
+	self.missionBase = activity:ObtainBaseBoxes("Enemy", self.baseSet);
 
 	activity:DeployGenericMissionEnemies(set, "Enemy", self.missionContractor, CF.PlayerTeam, self.spawnRate);
 
@@ -208,6 +209,18 @@ function mission:update(activity)
 			end
 		end
 	end
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function mission:save(activity, saved)
+	saved.missionBase = nil;
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function mission:hydrate(activity)
+	self.missionBase = activity:ObtainBaseBoxes("Enemy", self.baseSet);
 end
 
 return mission;

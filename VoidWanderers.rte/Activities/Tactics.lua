@@ -55,6 +55,10 @@ function VoidWanderers:StartSceneProcess(isNewGame)
 	if vesselArea then
 		if not isNewGame then
 			self.vesselData = self.saveLoadHandler:ReadSavedStringAsTable("vesselData");
+
+			for i, tag in pairs(self.vesselData.engines) do
+				self.vesselData.engines[i] = MOHandle(tag);
+			end
 		else
 			self.vesselData = {};
 			self.vesselData["initialized"] = true;
@@ -386,11 +390,7 @@ function VoidWanderers:StartSceneProcess(isNewGame)
 		self.Pts = CF.ReadPtsData(self.GS["Location"], self.SceneConfig);
 
 		if not isNewGame then
-			local mission = self.saveLoadHandler:ReadSavedStringAsTable("missionData");
-
-			if mission.scriptPath then
-				self.mission = setmetatable(mission, { __index = dofile(mission.scriptPath) });
-			end
+			self.mission = self:loadObject("missionData");
 		end
 
 		self.MissionDeploySet = self.mission and self.mission.deploySet or CF.GetRandomMissionPointsSet(self.Pts, "Deploy");
@@ -515,11 +515,7 @@ function VoidWanderers:StartSceneProcess(isNewGame)
 
 		-- Load ambience and mission data if possible
 		if not isNewGame then
-			local ambience = self.saveLoadHandler:ReadSavedStringAsTable("ambientData");
-
-			if ambience.scriptPath then
-				self.ambience = setmetatable(ambience, { __index = dofile(ambience.scriptPath) });
-			end
+			self.ambience = self:loadObject("ambientData");
 		else
 			-- Generic mission data, some may be overwritten
 			local mission = {};
@@ -737,11 +733,7 @@ function VoidWanderers:StartSceneProcess(isNewGame)
 
 	-- Load encounter data if non-empty
 	if not isNewGame then
-		local encounter = self.saveLoadHandler:ReadSavedStringAsTable("encounterData");
-
-		if encounter.scriptPath then
-			self.encounter = setmetatable(encounter, { __index = dofile(encounter.scriptPath) });
-		end
+		self.encounter = self:loadObject("encounterData");
 	end
 
 	if not isNewGame then

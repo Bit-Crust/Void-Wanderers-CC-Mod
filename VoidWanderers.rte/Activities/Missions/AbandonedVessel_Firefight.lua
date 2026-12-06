@@ -217,5 +217,43 @@ function mission:update(activity)
 		end
 	end
 end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function mission:save(activity, saved)
+	saved.groupBrains = {};
+
+	for i, brain in pairs(self.groupBrains) do
+		saved.groupBrains[i] = brain.tag;
+	end
+
+	saved.groupUnits = {};
+
+	for group, units in pairs(self.groupUnits) do
+		saved.groupUnits[group] = {};
+
+		for i, unit in ipairs(units) do
+			saved.groupUnits[group][i] = unit.tag;
+		end
+	end
+
+	saved.explorationHologram = self.explorationHologram and self.explorationHologram.tag;
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function mission:hydrate(activity)
+	for i, tag in pairs(self.groupBrains) do
+		self.groupBrains[i] = MOHandle(tag);
+	end
+
+	for _, units in pairs(self.groupUnits) do
+		for i, tag in ipairs(units) do
+			units[i] = MOHandle(tag);
+		end
+	end
+
+	self.explorationHologram = self.explorationHologram and MOHandle(self.explorationHologram);
+end
 
 return mission;

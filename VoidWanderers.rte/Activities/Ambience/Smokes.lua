@@ -266,5 +266,23 @@ function ambience:destroy(activity)
 		end
 	end
 end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function ambience:save(activity, saved)
+	saved.smokeEmitters = {};
+
+	for i, emitter in pairs(self.smokeEmitters) do
+		saved.smokeEmitters[i] = emitter.tag;
+	end
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function ambience:hydrate(activity)
+	for i, tag in pairs(self.smokeEmitters) do
+		self.smokeEmitters[i] = MOHandle(tag);
+	end
+end
 
 return ambience;

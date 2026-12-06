@@ -34,7 +34,7 @@ function ShipPanel:Create()
 		if not panelActor then
 			panelActor = CreateActor(self.presetName);
 			panelActor.Pos = self.pos;
-			panelActor.Team = CF.PlayerTeam;
+			panelActor.Team = activity.constants.PlayerTeam;
 			MovableMan:AddActor(panelActor);
 		end
 
@@ -135,7 +135,7 @@ function ShipPanel:Update()
 					down = true;
 				end
 
-				if activity.HoldTimer[player + 1]:IsPastSimMS(CF.KeyRepeatDelay) then
+				if activity.HoldTimer[player + 1]:IsPastSimMS(activity.constants.KeyRepeatDelay) then
 					activity.HoldTimer[player + 1]:Reset();
 
 					if cont:IsState(Controller.HOLD_UP) then
@@ -152,18 +152,18 @@ function ShipPanel:Update()
 					or self.mode == self.modes.REPUTATION
 					or (self.mode == self.modes.BRAIN and activity.GS["Brain" .. player .. "Detached"] == "True")
 				then
-					CF.DrawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 70, pos.X + 141, pos.Y + 71, CF.MenuNormalIdle);
+					activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 70, pos.X + 141, pos.Y + 71, activity.drawing.menuNormalIdle);
 				else
-					CF.DrawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 70, pos.X, pos.Y + 71, CF.MenuNormalIdle);
+					activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 70, pos.X, pos.Y + 71, activity.drawing.menuNormalIdle);
 					if self.mode == self.modes.PLANET then
 						local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship_GalaxyBackA.png";
 						PrimitiveMan.DrawPrimitives(PrimitiveMan, DrawBlendMode.NoBlend, 080, 080, 080, 080, { BitmapPrimitive(Activity.PLAYER_NONE, pos + Vector(70, 0), path, 0, false, false) });
 					else
 						if self.mode == self.modes.LOCATION then
-							local path = CF.PlanetGlow[activity.GS["Planet"]];
+							local path = activity.registry.PlanetGlow[activity.GS["Planet"]];
 							PrimitiveMan.DrawPrimitives(PrimitiveMan, DrawBlendMode.NoBlend, 080, 080, 080, 080, { BitmapPrimitive(Activity.PLAYER_NONE, pos + Vector(70, 0), path, 0, false, false) });
 						else
-							CF.DrawMenuBox(Activity.PLAYER_NONE, pos.X + 0, pos.Y - 70, pos.X + 141, pos.Y + 71, CF.MenuNormalIdle);
+							activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X + 0, pos.Y - 70, pos.X + 141, pos.Y + 71, activity.drawing.menuNormalIdle);
 						end
 					end
 				end
@@ -171,10 +171,10 @@ function ShipPanel:Update()
 				local highBarLeftText = "";
 				local highBarCenterText = "";
 				local highBarRightText = "";
-				local highBarPalette = CF.MenuNormalIdle;
+				local highBarPalette = activity.drawing.menuNormalIdle;
 
 				local lowBarCenterText = "";
-				local lowBarPalette = CF.MenuNormalIdle;
+				local lowBarPalette = activity.drawing.menuNormalIdle;
 				
 				local linesPerPage = 12;
 				local topOfPage = -68;
@@ -187,29 +187,29 @@ function ShipPanel:Update()
 
 						local lineOffset = topOfPage;
 
-						CF.DrawString("AVAILABLE GOLD: " .. CF.GetPlayerGold(activity.GS, 0), pos + Vector(0, lineOffset), 276, 11, nil, nil, 1);
+						activity.drawing.drawString("AVAILABLE GOLD: " .. activity.economy.getPlayerGold(activity, 0), pos + Vector(0, lineOffset), 276, 11, nil, nil, 1);
 						lineOffset = lineOffset + 11;
-						CF.DrawString("-----------------------------------------------------------------------", pos + Vector(0, lineOffset), 276, 11, nil, nil, 1);
+						activity.drawing.drawString("-----------------------------------------------------------------------", pos + Vector(0, lineOffset), 276, 11, nil, nil, 1);
 						lineOffset = lineOffset + 11;
 
 						local fullReport = "";
 						
-						for i = 1, CF.MaxMissionReportLines do
+						for i = 1, activity.constants.MaxMissionReportLines do
 							local reportLine = activity.GS["MissionReport" .. i] or "";
-							fullReport = fullReport .. CF.SplitStringToFitWidth(reportLine, 276, false);
+							fullReport = fullReport .. activity.drawing.splitStringToFitWidth(reportLine, 276, false);
 							fullReport = fullReport .. "\n";
 						end
 					
-						CF.DrawString(fullReport, pos + Vector(0, lineOffset), 276, 110, nil, nil, 1, 0);
+						activity.drawing.drawString(fullReport, pos + Vector(0, lineOffset), 276, 110, nil, nil, 1, 0);
 
 						if cont:IsState(Controller.PRESS_DOWN) then
 							-- Save all items
 							for item in MovableMan.Items do
 								if IsHeldDevice(item) and not ToHeldDevice(item).UnPickupable then
-									local count = CF.CountUsedStorageInArray(activity.StorageItems);
+									local count = activity.storage.countUsedStorageInArray(activity.StorageItems);
 
 									if count < tonumber(activity.GS["PlayerVesselStorageCapacity"]) then
-										CF.PutItemToStorageArray(
+										activity.storage.putItemToStorageArray(
 											activity.StorageItems,
 											item.PresetName,
 											item.ClassName,
@@ -229,7 +229,7 @@ function ShipPanel:Update()
 								end
 							end
 
-							CF.SetStorageArray(activity.GS, activity.StorageItems);
+							activity.storage.setStorageArray(activity, activity.StorageItems);
 							activity.formToLoad = "FormSave.lua";
 							activity.sceneToLaunch = "Void Wanderers";
 							activity.modeToLaunch = "Strategy";
@@ -237,8 +237,8 @@ function ShipPanel:Update()
 						end
 					else
 						local lineOffset = topOfPage;
-						local message = CF.SplitStringToFitWidth(activity.vesselData.dialog.message, 276, false);
-						local offset = CF.DrawString(message, pos + Vector(0, lineOffset), 276, 135, nil, nil, 1);
+						local message = activity.drawing.splitStringToFitWidth(activity.vesselData.dialog.message, 276, false);
+						local offset = activity.drawing.drawString(message, pos + Vector(0, lineOffset), 276, 135, nil, nil, 1);
 
 						if activity.vesselData.dialog.options and activity.vesselData.dialogDefaultTimer:IsPastSimMS(1000) then
 							if up then
@@ -269,7 +269,7 @@ function ShipPanel:Update()
 						for i = 1, #activity.vesselData.dialog.options do
 							local prefix = activity.vesselData.dialogOptionSelected == i and "> " or "";
 							message = prefix .. activity.vesselData.dialog.options[i];
-							offset = offset + CF.DrawString(message, pos + Vector(-137, -55) + offset, 276, 135);
+							offset = offset + activity.drawing.drawString(message, pos + Vector(-137, -55) + offset, 276, 135);
 							offset.Y = offset.Y + 5;
 						end
 
@@ -282,9 +282,9 @@ function ShipPanel:Update()
 					-- Fill location list
 					local locations = {}
 
-					for i = 1, #CF.Location do
-						if CF.LocationPlanet[CF.Location[i]] == activity.GS["Planet"] then
-							locations[#locations + 1] = CF.Location[i]
+					for i = 1, #activity.registry.Location do
+						if activity.registry.LocationPlanet[activity.registry.Location[i]] == activity.GS["Planet"] then
+							locations[#locations + 1] = activity.registry.Location[i]
 						end
 					end
 
@@ -292,8 +292,8 @@ function ShipPanel:Update()
 					for i = 1, #locations do
 						for j = 1, #locations - 1 do
 							if
-								CF.LocationName[locations[j]]
-								> CF.LocationName[locations[j + 1]]
+								activity.registry.LocationName[locations[j]]
+								> activity.registry.LocationName[locations[j + 1]]
 							then
 								local s = locations[j]
 								locations[j] = locations[j + 1]
@@ -328,24 +328,24 @@ function ShipPanel:Update()
 
 							activity.GS["Location"] = nil;
 							activity.GS["Destination"] = selectedLocation;
-							local destpos = CF.LocationPos[activity.GS["Destination"]] or Vector();
+							local destpos = activity.registry.LocationPos[activity.GS["Destination"]] or Vector();
 							activity.GS["DestX"] = tonumber(math.floor(destpos.X));
 							activity.GS["DestY"] = tonumber(math.floor(destpos.Y));
 
-							activity.GS["Distance"] = CF.Dist(Vector(tonumber(activity.GS["ShipX"]), tonumber(activity.GS["ShipY"])), destpos);
+							activity.GS["Distance"] = SceneMan:ShortestDistance(Vector(tonumber(activity.GS["ShipX"]), tonumber(activity.GS["ShipY"])), destpos, true).Magnitude;
 						end
 					end
 
 					local locationListStart = self.selectedLocation - (self.selectedLocation - 1) % self.locationsPerPage;
 
 					if activity.GS["Destination"] ~= nil then
-						local scale = CF.PlanetScale[activity.GS["Planet"]] or 1;
-						local dst = tostring(math.ceil(tonumber(activity.GS["Distance"]) * CF.KmPerPixel * scale));
-						local destinationName = CF.LocationName[activity.GS["Destination"]];
+						local scale = activity.registry.PlanetScale[activity.GS["Planet"]] or 1;
+						local dst = tostring(math.ceil(tonumber(activity.GS["Distance"]) * activity.constants.KmPerPixel * scale));
+						local destinationName = activity.registry.LocationName[activity.GS["Destination"]];
 						highBarLeftText = "EN ROUTE TO: " .. (destinationName or "Unknown");
 						highBarRightText = (dst and (dst .. " km") or "");
 					else
-						local locationName = CF.LocationName[activity.GS["Location"]];
+						local locationName = activity.registry.LocationName[activity.GS["Location"]];
 						highBarLeftText = "CURRENT LOCATION: " .. (locationName or "Distant orbit");
 					end
 					
@@ -355,7 +355,7 @@ function ShipPanel:Update()
 					local msn = false
 
 					-- If we have mission in that location then draw red dot
-					for m = 1, CF.MaxMissions do
+					for m = 1, activity.constants.MaxMissions do
 						if activity.GS["Location"] == activity.GS["Mission" .. m .. "Location"] then
 							msn = true
 							break
@@ -393,11 +393,11 @@ function ShipPanel:Update()
 					local msncon
 
 					-- If we have mission in that location then draw red dot
-					for m = 1, CF.MaxMissions do
+					for m = 1, activity.constants.MaxMissions do
 						if selectedLocation == activity.GS["Mission" .. m .. "Location"] then
 							msn = true
 							msntype = activity.GS["Mission" .. m .. "Type"]
-							msndiff = CF.GetFullMissionDifficulty(activity.GS, activity.GS["Mission" .. m .. "Location"], m) --tonumber(activity.GS["Mission"..m.."Difficulty"])
+							msndiff = activity.missionBoard.getFullMissionDifficulty(activity, activity.GS["Mission" .. m .. "Location"], m) --tonumber(activity.GS["Mission"..m.."Difficulty"])
 							msntgt = tonumber(activity.GS["Mission" .. m .. "TargetPlayer"])
 							msncon = tonumber(activity.GS["Mission" .. m .. "SourcePlayer"])
 							break
@@ -405,7 +405,7 @@ function ShipPanel:Update()
 					end
 
 					-- Show selected location dot
-					local locpos = CF.LocationPos[selectedLocation]
+					local locpos = activity.registry.LocationPos[selectedLocation]
 					if locpos ~= nil then
 						if msn then
 							local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship_MissionDot.png";
@@ -428,49 +428,49 @@ function ShipPanel:Update()
 					if msn then
 						local text;
 						local offset = Vector(3, -topOfPage);
-						text = "TARGET: " .. CF.FactionNames[CF.GetPlayerFaction(activity.GS, msntgt)];
-						offset = offset - CF.DrawString(text, pos + offset, 136, 33, nil, nil, nil, 2, nil);
-						text = "CONTRACTOR: " .. CF.FactionNames[CF.GetPlayerFaction(activity.GS, msncon)];
-						offset = offset - CF.DrawString(text, pos + offset, 136, 33, nil, nil, nil, 2, nil);
-						text = "MISSION: " .. CF.MissionName[msntype];
-						offset = offset - CF.DrawString(text, pos + offset, 136, 33, nil, nil, nil, 2, nil);
+						text = "TARGET: " .. activity.registry.FactionNames[activity.factions.getPlayerFaction(activity, msntgt)];
+						offset = offset - activity.drawing.drawString(text, pos + offset, 136, 33, nil, nil, nil, 2, nil);
+						text = "CONTRACTOR: " .. activity.registry.FactionNames[activity.factions.getPlayerFaction(activity, msncon)];
+						offset = offset - activity.drawing.drawString(text, pos + offset, 136, 33, nil, nil, nil, 2, nil);
+						text = "MISSION: " .. activity.registry.MissionName[msntype];
+						offset = offset - activity.drawing.drawString(text, pos + offset, 136, 33, nil, nil, nil, 2, nil);
 
 						diff = msndiff;
 					else
-						diff = CF.NormalizeDifficulty(CF.GetLocationSecurity(activity.GS, activity.GS["Location"]) / 10);
+						diff = activity.missionBoard.normalizeDifficulty(activity, activity.locations.getLocationSecurity(activity, activity.GS["Location"]) / 10);
 					end
 
 					-- As long as it isn't marked NOT playable, assume we can go.
-					local playable = CF.LocationPlayable[selectedLocation] ~= false;
+					local playable = activity.registry.LocationPlayable[selectedLocation] ~= false;
 
 					if playable then
-						local text = "SECURITY: " .. string.upper(CF.LocationDifficultyTexts[diff]);
-						CF.DrawString(text, pos + Vector(70, topOfPage), 136, 11, nil, nil, 1, nil, nil);
+						local text = "SECURITY: " .. string.upper(activity.constants.LocationDifficultyTexts[diff]);
+						activity.drawing.drawString(text, pos + Vector(70, topOfPage), 136, 11, nil, nil, 1, nil, nil);
 					else
-						if CF.IsLocationHasAttribute(selectedLocation, CF.LocationAttributeTypes.TRADESTAR) then
-							CF.DrawString("TRADE STAR", pos + Vector(70, -71), 136, 11, nil, nil, 1, nil, nil);
-						elseif CF.IsLocationHasAttribute(selectedLocation, CF.LocationAttributeTypes.BLACKMARKET) then
-							CF.DrawString("BLACK MARKET", pos + Vector(70, -71), 136, 11, nil, nil, 1, nil, nil);
-						elseif CF.IsLocationHasAttribute(selectedLocation, CF.LocationAttributeTypes.SHIPYARD) then
-							CF.DrawString("SHIPYARD", pos + Vector(70, -71), 136, 11, nil, nil, 1, nil, nil);
+						if activity.locations.isLocationHasAttribute(activity, selectedLocation, activity.constants.LocationAttributeTypes.TRADESTAR) then
+							activity.drawing.drawString("TRADE STAR", pos + Vector(70, -71), 136, 11, nil, nil, 1, nil, nil);
+						elseif activity.locations.isLocationHasAttribute(activity, selectedLocation, activity.constants.LocationAttributeTypes.BLACKMARKET) then
+							activity.drawing.drawString("BLACK MARKET", pos + Vector(70, -71), 136, 11, nil, nil, 1, nil, nil);
+						elseif activity.locations.isLocationHasAttribute(activity, selectedLocation, activity.constants.LocationAttributeTypes.SHIPYARD) then
+							activity.drawing.drawString("SHIPYARD", pos + Vector(70, -71), 136, 11, nil, nil, 1, nil, nil);
 						end
 					end
 					
 					local lineOffset = topOfPage;
-					CF.DrawString("FLY TO LOCATION: ", pos + Vector(-138, lineOffset), 135, 40, nil, nil, nil, nil, nil);
+					activity.drawing.drawString("FLY TO LOCATION: ", pos + Vector(-138, lineOffset), 135, 40, nil, nil, nil, nil, nil);
 					lineOffset = lineOffset + 22;
 
 					if #locations > 0 then
 						for i = locationListStart, locationListStart + self.locationsPerPage - 1 do
-							local pname = CF.LocationName[locations[i]];
+							local pname = activity.registry.LocationName[locations[i]];
 							if pname ~= nil then
 								local prefix = (i == self.selectedLocation and "> " or "");
-								CF.DrawString(prefix .. pname, pos + Vector(-138, lineOffset), 135, 11, nil, nil, nil, nil, nil);
+								activity.drawing.drawString(prefix .. pname, pos + Vector(-138, lineOffset), 135, 11, nil, nil, nil, nil, nil);
 								lineOffset = lineOffset + 11;
 							end
 						end
 					else
-						CF.DrawString("--NO OTHER LOCATIONS--", pos + Vector(-138, (lineOffset - topOfPage) / 2), 135, 11, nil, nil, 1, 1);
+						activity.drawing.drawString("--NO OTHER LOCATIONS--", pos + Vector(-138, (lineOffset - topOfPage) / 2), 135, 11, nil, nil, 1, 1);
 					end
 				end
 				-----------------------------------------------------------------------
@@ -478,13 +478,13 @@ function ShipPanel:Update()
 					local planets = {};
 					local planetSelected = self.selectedPlanet;
 
-					for i = 1, #CF.Planet do
-						planets[#planets + 1] = CF.Planet[i];
+					for i = 1, #activity.registry.Planet do
+						planets[#planets + 1] = activity.registry.Planet[i];
 					end
 
 					for i = 1, #planets do
 						for j = 1, #planets - 1 do
-							if CF.PlanetName[planets[j]] > CF.PlanetName[planets[j + 1]] then
+							if activity.registry.PlanetName[planets[j]] > activity.registry.PlanetName[planets[j + 1]] then
 								local s = planets[j];
 								planets[j] = planets[j + 1];
 								planets[j + 1] = s;
@@ -526,19 +526,19 @@ function ShipPanel:Update()
 					local planetListStart = planetSelected - (planetSelected - 1) % self.planetsPerPage;
 
 					-- Show current planet
-					local locname = CF.PlanetName[activity.GS["Planet"]];
+					local locname = activity.registry.PlanetName[activity.GS["Planet"]];
 					highBarLeftText = "NOW ORBITING: " .. (locname or "");
 					lowBarCenterText = "U/D - Select planet, L/R - Mode, FIRE - Fly";
 
 					-- Show current planet dot
-					local locpos = CF.PlanetPos[activity.GS["Planet"]]
+					local locpos = activity.registry.PlanetPos[activity.GS["Planet"]]
 					if locpos ~= nil then
 						local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship_CurrentLocation.png";
 						PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, pos + locpos + Vector(70, 0), path, 0, false, false);
 					end
 
 					-- Show selected planet dot
-					local shppos = CF.PlanetPos[planets[planetSelected]]
+					local shppos = activity.registry.PlanetPos[planets[planetSelected]]
 					if shppos ~= nil then
 						local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship_LocationDot.png";
 						PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, pos + shppos + Vector(70, 0), path, 0, false, false);
@@ -554,23 +554,23 @@ function ShipPanel:Update()
 					end
 					
 					local lineOffset = topOfPage;
-					CF.DrawString("WARP TO ANOTHER PLANET:", pos + Vector(-138, lineOffset), 135, 11);
+					activity.drawing.drawString("WARP TO ANOTHER PLANET:", pos + Vector(-138, lineOffset), 135, 11);
 					lineOffset = lineOffset + 22;
 					-- Show planet list
 					if #planets > 0 then
 						for i = planetListStart, planetListStart + self.planetsPerPage - 1 do
-							local pname = CF.PlanetName[planets[i]]
+							local pname = activity.registry.PlanetName[planets[i]]
 							if pname ~= nil then
 								if i == planetSelected then
-									CF.DrawString("> " .. pname, pos + Vector(-138, lineOffset), 135, 11, nil, nil, nil, nil, nil)
+									activity.drawing.drawString("> " .. pname, pos + Vector(-138, lineOffset), 135, 11, nil, nil, nil, nil, nil)
 								else
-									CF.DrawString(pname, pos + Vector(-138, lineOffset), 135, 11, nil, nil, nil, nil, nil)
+									activity.drawing.drawString(pname, pos + Vector(-138, lineOffset), 135, 11, nil, nil, nil, nil, nil)
 								end
 								lineOffset = lineOffset + 11
 							end
 						end
 					else
-						CF.DrawString("NO OTHER LOCATIONS", pos + Vector(-138, -49), 130, 12, nil, nil, nil, nil, nil);
+						activity.drawing.drawString("NO OTHER LOCATIONS", pos + Vector(-138, -49), 130, 12, nil, nil, nil, nil, nil);
 					end
 
 					self.selectedPlanet = planetSelected;
@@ -583,28 +583,28 @@ function ShipPanel:Update()
 					local missions = {};
 					local missionSelected = self.selectedMission;
 
-					for i = 1, CF.MaxMissions do
+					for i = 1, activity.constants.MaxMissions do
 						if activity.GS["Mission" .. i .. "Location"] then
 							local mission = {};
 							mission.SourcePlayer = tonumber(activity.GS["Mission" .. i .. "SourcePlayer"]);
 							mission.TargetPlayer = tonumber(activity.GS["Mission" .. i .. "TargetPlayer"]);
-							mission.Difficulty = CF.GetFullMissionDifficulty(activity.GS, activity.GS["Mission" .. i .. "Location"], i);
+							mission.Difficulty = activity.missionBoard.getFullMissionDifficulty(activity, activity.GS["Mission" .. i .. "Location"], i);
 							mission.Location = activity.GS["Mission" .. i .. "Location"];
 							mission.Type = activity.GS["Mission" .. i .. "Type"];
 
 							local rep = math.floor(tonumber(activity.GS["Participant" .. mission.SourcePlayer .. "Reputation"]));
 							local srep = (rep > 0 and "+" or "") .. tostring(rep);
 							mission.SourceFactionReputation = srep;
-							mission.SourceFaction = CF.FactionNames[CF.GetPlayerFaction(activity.GS, mission.SourcePlayer)];
+							mission.SourceFaction = activity.registry.FactionNames[activity.factions.getPlayerFaction(activity, mission.SourcePlayer)];
 
 							local rep = math.floor(tonumber(activity.GS["Participant" .. mission.TargetPlayer .. "Reputation"]));
 							local srep = (rep > 0 and "+" or "") .. tostring(rep);
 							mission.TargetFactionRaputation = srep;
-							mission.TargetFaction = CF.FactionNames[CF.GetPlayerFaction(activity.GS, mission.TargetPlayer)];
+							mission.TargetFaction = activity.registry.FactionNames[activity.factions.getPlayerFaction(activity, mission.TargetPlayer)];
 
-							mission.Description = CF.MissionBriefingText[mission.Type];
-							mission.GoldReward = CF.CalculateReward(CF.MissionGoldRewardPerDifficulty[mission.Type], mission.Difficulty);
-							mission.RepReward = CF.CalculateReward(CF.MissionReputationRewardPerDifficulty[mission.Type], mission.Difficulty);
+							mission.Description = activity.registry.MissionBriefingText[mission.Type];
+							mission.GoldReward = activity.missionBoard.calculateReward(activity, activity.registry.MissionGoldRewardPerDifficulty[mission.Type], mission.Difficulty);
+							mission.RepReward = activity.missionBoard.calculateReward(activity, activity.registry.MissionReputationRewardPerDifficulty[mission.Type], mission.Difficulty);
 							table.insert(missions, mission);
 						end
 					end
@@ -627,7 +627,7 @@ function ShipPanel:Update()
 
 					if activity.firePressState[player] == activity.pressStates.FRESH then
 						-- Find planet where mission is
-						local planet = CF.LocationPlanet[missions[missionSelected].Location]
+						local planet = activity.registry.LocationPlanet[missions[missionSelected].Location]
 
 						if activity.GS["Planet"] ~= planet then
 							-- Move to planet if we're not there
@@ -641,7 +641,7 @@ function ShipPanel:Update()
 						end
 
 						if activity.GS["Location"] ~= nil then
-							local locpos = CF.LocationPos[activity.GS["Location"]] or Vector()
+							local locpos = activity.registry.LocationPos[activity.GS["Location"]] or Vector()
 
 							activity.GS["ShipX"] = math.floor(locpos.X)
 							activity.GS["ShipY"] = math.floor(locpos.Y)
@@ -655,15 +655,15 @@ function ShipPanel:Update()
 						activity.GS["Location"] = nil
 						activity.GS["Destination"] = missions[missionSelected].Location
 
-						local destpos = CF.LocationPos[activity.GS["Destination"]] or Vector()
+						local destpos = activity.registry.LocationPos[activity.GS["Destination"]] or Vector()
 
 						activity.GS["DestX"] = math.floor(destpos.X)
 						activity.GS["DestY"] = math.floor(destpos.Y)
 
-						activity.GS["Distance"] = CF.Dist(
+						activity.GS["Distance"] = SceneMan:ShortestDistance(
 							Vector(tonumber(activity.GS["ShipX"]), tonumber(activity.GS["ShipY"])),
 							Vector(tonumber(activity.GS["DestX"]), tonumber(activity.GS["DestY"]))
-						)
+						, true).Magnitude
 
 						self.mode = self.modes.LOCATION
 						self.setDestination = activity.GS["Destination"]
@@ -680,11 +680,11 @@ function ShipPanel:Update()
 							local factionName = mission.SourceFaction;
 							if factionName ~= nil then
 								if i == missionSelected then
-									CF.DrawString("> " .. mission.SourceFaction, pos + Vector(-137, lineOffset), 135, 11)
-									CF.DrawString("    VS " .. mission.TargetFaction, pos + Vector(-137, lineOffset + 11), 135, 11)
+									activity.drawing.drawString("> " .. mission.SourceFaction, pos + Vector(-137, lineOffset), 135, 11)
+									activity.drawing.drawString("    VS " .. mission.TargetFaction, pos + Vector(-137, lineOffset + 11), 135, 11)
 								else
-									CF.DrawString(mission.SourceFaction, pos + Vector(-137, lineOffset), 135, 11)
-									CF.DrawString("    VS " .. mission.TargetFaction, pos + Vector(-137, lineOffset + 11), 135, 11)
+									activity.drawing.drawString(mission.SourceFaction, pos + Vector(-137, lineOffset), 135, 11)
+									activity.drawing.drawString("    VS " .. mission.TargetFaction, pos + Vector(-137, lineOffset + 11), 135, 11)
 								end
 								lineOffset = lineOffset + 22;
 							end
@@ -694,21 +694,21 @@ function ShipPanel:Update()
 					-- Show selected mission info
 					if mission then
 						local lineOffset = topOfPage;
-						CF.DrawString("TARGET: " .. mission.TargetFaction, pos + Vector(3, lineOffset), 135, 11)
+						activity.drawing.drawString("TARGET: " .. mission.TargetFaction, pos + Vector(3, lineOffset), 135, 11)
 						lineOffset = lineOffset + 11;
-						CF.DrawString("AT: " .. mission.Location, pos + Vector(3, lineOffset), 135, 11)
+						activity.drawing.drawString("AT: " .. mission.Location, pos + Vector(3, lineOffset), 135, 11)
 						lineOffset = lineOffset + 11;
-						CF.DrawString("SECURITY: " .. CF.LocationDifficultyTexts[mission.Difficulty], pos + Vector(3, lineOffset), 135, 11)
+						activity.drawing.drawString("SECURITY: " .. activity.constants.LocationDifficultyTexts[mission.Difficulty], pos + Vector(3, lineOffset), 135, 11)
 						lineOffset = lineOffset + 11;
 
-						CF.DrawString("GOLD: " .. mission.GoldReward .. " oz", pos + Vector(3, lineOffset), 135, 11)
+						activity.drawing.drawString("GOLD: " .. mission.GoldReward .. " oz", pos + Vector(3, lineOffset), 135, 11)
 						lineOffset = lineOffset + 11;
-						CF.DrawString("REPUTATION: " .. mission.RepReward, pos + Vector(3, lineOffset), 135, 11)
+						activity.drawing.drawString("REPUTATION: " .. mission.RepReward, pos + Vector(3, lineOffset), 135, 11)
 						lineOffset = lineOffset + 11;
 
 						local text = mission.Description;
-						text = CF.SplitStringToFitWidth(text, 115, false);
-						CF.DrawString(text, pos + Vector(70, (lineOffset + 68) / 2), 115, 66, nil, nil, 1, 1)
+						text = activity.drawing.splitStringToFitWidth(text, 115, false);
+						activity.drawing.drawString(text, pos + Vector(70, (lineOffset + 68) / 2), 115, 66, nil, nil, 1, 1)
 						lineOffset = lineOffset + 11;
 					end
 					
@@ -726,7 +726,7 @@ function ShipPanel:Update()
 
 					for i = 1, tonumber(activity.GS["ActiveCPUs"]) do
 						local faction = {};
-						faction.Faction = CF.FactionNames[CF.GetPlayerFaction(activity.GS, i)];
+						faction.Faction = activity.registry.FactionNames[activity.factions.getPlayerFaction(activity, i)];
 						faction.Reputation = math.floor(tonumber(activity.GS["Participant" .. i .. "Reputation"]));
 						table.insert(factions, faction);
 					end
@@ -754,16 +754,16 @@ function ShipPanel:Update()
 
 						local text
 						text = faction.Faction;
-						CF.DrawString(text, pos + Vector(-138, lineOffset), 270, 11, nil, nil, 0);
+						activity.drawing.drawString(text, pos + Vector(-138, lineOffset), 270, 11, nil, nil, 0);
 						text = (faction.Reputation > 0 and "+" or "") .. faction.Reputation;
-						CF.DrawString(text, pos + Vector(138, lineOffset), 270, 11, nil, nil, 2);
+						activity.drawing.drawString(text, pos + Vector(138, lineOffset), 270, 11, nil, nil, 2);
 
-						if faction.Reputation < CF.ReputationHuntThreshold then
-							local diff = math.floor(math.abs(faction.Reputation / CF.ReputationPerDifficulty));
-							diff = math.max(1, math.min(CF.MaxDifficulty, diff));
+						if faction.Reputation < activity.constants.ReputationHuntThreshold then
+							local diff = math.floor(math.abs(faction.Reputation / activity.constants.ReputationPerDifficulty));
+							diff = math.max(1, math.min(activity.constants.MaxDifficulty, diff));
 
-							local text = "Sent " .. CF.AssaultDifficultyTexts[diff] .. "s!";
-							CF.DrawString(text, pos + Vector(33, lineOffset + 6), 270, 11, true, nil, 0, 1);
+							local text = "Sent " .. activity.constants.AssaultDifficultyTexts[diff] .. "s!";
+							activity.drawing.drawString(text, pos + Vector(33, lineOffset + 6), 270, 11, true, nil, 0, 1);
 						end
 
 						lineOffset = lineOffset + 11;
@@ -780,7 +780,7 @@ function ShipPanel:Update()
 							local text;
 							text = "PLAYER " .. player + 1 .. " BRAIN DETACHED, ROBOT IN USE!"
 							.. "\n" .. activity.GS["Brain" .. player .. "SkillPoints"] .. " POINTS AVAILABLE";
-							CF.DrawString(text, pos + Vector(0, 0), 270, 40, nil, nil, 1, 1);
+							activity.drawing.drawString(text, pos + Vector(0, 0), 270, 40, nil, nil, 1, 1);
 						end
 						lowBarCenterText = "L/R - Mode";
 					else
@@ -885,39 +885,39 @@ function ShipPanel:Update()
 						end
 
 						local lineOffset = topOfPage;
-						CF.DrawString("LEVEL: " .. activity.GS["Brain" .. player .. "Level"], pos + Vector(-138, lineOffset), 270, 11);
-						CF.DrawString(activity.GS["Brain" .. player .. "Exp"] .. " / 250 EXP", pos + Vector(-3, lineOffset), 270, 11, nil, nil, 2);
+						activity.drawing.drawString("LEVEL: " .. activity.GS["Brain" .. player .. "Level"], pos + Vector(-138, lineOffset), 270, 11);
+						activity.drawing.drawString(activity.GS["Brain" .. player .. "Exp"] .. " / 250 EXP", pos + Vector(-3, lineOffset), 270, 11, nil, nil, 2);
 						lineOffset = lineOffset + 16;
 
 						if price <= sklpts or tonumber(activity.GS["Time"]) % 2 == 0 then
-							CF.DrawString("POINTS: " .. sklpts, pos + Vector(-70, lineOffset), 270, 11, nil, nil, 1);
+							activity.drawing.drawString("POINTS: " .. sklpts, pos + Vector(-70, lineOffset), 270, 11, nil, nil, 1);
 						end
 						lineOffset = lineOffset + 17;
 
 						for i = 1, #skills do
 							if i == selectedSkill then
-								CF.DrawString("> " .. skills[i].Name, pos + Vector(-138, lineOffset), 130, 11);
+								activity.drawing.drawString("> " .. skills[i].Name, pos + Vector(-138, lineOffset), 130, 11);
 							else
-								CF.DrawString(skills[i].Name, pos + Vector(-138, lineOffset), 130, 11);
+								activity.drawing.drawString(skills[i].Name, pos + Vector(-138, lineOffset), 130, 11);
 							end
 							lineOffset = lineOffset + 11;
 						end
 						
 						local lineOffset = topOfPage;
-						CF.DrawString("Current level: ", pos + Vector(3, lineOffset), 270, 11);
-						CF.DrawString(current .. " / " .. maximum, pos + Vector(138, lineOffset), 270, 11, nil, nil, 2);
+						activity.drawing.drawString("Current level: ", pos + Vector(3, lineOffset), 270, 11);
+						activity.drawing.drawString(current .. " / " .. maximum, pos + Vector(138, lineOffset), 270, 11, nil, nil, 2);
 						lineOffset = lineOffset + 16;
 
 						if current < maximum then
-							CF.DrawString("Skill price: " .. skills[selectedSkill].Price .. " pts", pos + Vector(70, lineOffset), 135, 11, nil, nil, 1);
+							activity.drawing.drawString("Skill price: " .. skills[selectedSkill].Price .. " pts", pos + Vector(70, lineOffset), 135, 11, nil, nil, 1);
 						else
-							CF.DrawString("Skill already maxxed", pos + Vector(70, lineOffset), 135, 11, nil, nil, 1);
+							activity.drawing.drawString("Skill already maxxed", pos + Vector(70, lineOffset), 135, 11, nil, nil, 1);
 						end
 						lineOffset = lineOffset + 17;
 						
 						local text = skills[selectedSkill].Description;
-						text = CF.SplitStringToFitWidth(text, 115, false);
-						CF.DrawString(text, pos + Vector(70, lineOffset), 115, 110, nil, nil, 1);
+						text = activity.drawing.splitStringToFitWidth(text, 115, false);
+						activity.drawing.drawString(text, pos + Vector(70, lineOffset), 115, 110, nil, nil, 1);
 						lineOffset = lineOffset + 11;
 
 						self.selectedSkillUpgrade = selectedSkill;
@@ -940,81 +940,81 @@ function ShipPanel:Update()
 						upgrade = {};
 						upgrade.Name = "Cryo-chambers";
 						upgrade.Variable = "PlayerVesselClonesCapacity";
-						upgrade.Max = CF.VesselMaxClonesCapacity[activity.GS["PlayerVessel"]];
+						upgrade.Max = activity.registry.VesselMaxClonesCapacity[activity.GS["PlayerVessel"]];
 						upgrade.Description = "How many bodies you can store.";
-						upgrade.Price = CF.ClonePrice;
+						upgrade.Price = activity.constants.ClonePrice;
 						upgrade.Bundle = 1;
 						table.insert(upgrades, upgrade);
 
 						upgrade = {};
 						upgrade.Name = "Storage";
 						upgrade.Variable = "PlayerVesselStorageCapacity";
-						upgrade.Max = CF.VesselMaxStorageCapacity[activity.GS["PlayerVessel"]];
+						upgrade.Max = activity.registry.VesselMaxStorageCapacity[activity.GS["PlayerVessel"]];
 						upgrade.Description = "How many items you can store.";
-						upgrade.Price = CF.StoragePrice;
+						upgrade.Price = activity.constants.StoragePrice;
 						upgrade.Bundle = 5;
 						table.insert(upgrades, upgrade);
 
 						upgrade = {};
 						upgrade.Name = "Life support";
 						upgrade.Variable = "PlayerVesselLifeSupport";
-						upgrade.Max = CF.VesselMaxLifeSupport[activity.GS["PlayerVessel"]];
+						upgrade.Max = activity.registry.VesselMaxLifeSupport[activity.GS["PlayerVessel"]];
 						upgrade.Description = "How many bodies can be active on ship simultaneously.";
-						upgrade.Price = CF.LifeSupportPrice;
+						upgrade.Price = activity.constants.LifeSupportPrice;
 						upgrade.Bundle = 1;
 						table.insert(upgrades, upgrade);
 
 						upgrade = {};
 						upgrade.Name = "Communication";
 						upgrade.Variable = "PlayerVesselCommunication";
-						upgrade.Max = CF.VesselMaxCommunication[activity.GS["PlayerVessel"]];
+						upgrade.Max = activity.registry.VesselMaxCommunication[activity.GS["PlayerVessel"]];
 						upgrade.Description = "How many bodies you can control on planet surface.";
-						upgrade.Price = CF.CommunicationPrice;
+						upgrade.Price = activity.constants.CommunicationPrice;
 						upgrade.Bundle = 1;
 						table.insert(upgrades, upgrade);
 
 						upgrade = {};
 						upgrade.Name = "Engine";
 						upgrade.Variable = "PlayerVesselSpeed";
-						upgrade.Max = CF.VesselMaxSpeed[activity.GS["PlayerVessel"]];
+						upgrade.Max = activity.registry.VesselMaxSpeed[activity.GS["PlayerVessel"]];
 						upgrade.Description = "Speed of the vessel. Faster ships are harder to intercept.";
-						upgrade.Price = CF.EnginePrice;
+						upgrade.Price = activity.constants.EnginePrice;
 						upgrade.Bundle = 1;
 						table.insert(upgrades, upgrade);
 
 						upgrade = {};
 						upgrade.Name = "Turret systems";
 						upgrade.Variable = "PlayerVesselTurrets";
-						upgrade.Max = CF.VesselMaxTurrets[activity.GS["PlayerVessel"]];
+						upgrade.Max = activity.registry.VesselMaxTurrets[activity.GS["PlayerVessel"]];
 						upgrade.Description = "How many turrets can be deployed inside the ship.";
-						upgrade.Price = CF.TurretPrice;
+						upgrade.Price = activity.constants.TurretPrice;
 						upgrade.Bundle = 1;
 						table.insert(upgrades, upgrade);
 
 						upgrade = {};
 						upgrade.Name = "Turret storage";
 						upgrade.Variable = "PlayerVesselTurretStorage";
-						upgrade.Max = CF.VesselMaxTurretStorage[activity.GS["PlayerVessel"]];
+						upgrade.Max = activity.registry.VesselMaxTurretStorage[activity.GS["PlayerVessel"]];
 						upgrade.Description = "How many turrets can be stored in the ship.";
-						upgrade.Price = CF.TurretStoragePrice;
+						upgrade.Price = activity.constants.TurretStoragePrice;
 						upgrade.Bundle = 1;
 						table.insert(upgrades, upgrade);
 
 						upgrade = {};
 						upgrade.Name = "Bomb bays";
 						upgrade.Variable = "PlayerVesselBombBays";
-						upgrade.Max = CF.VesselMaxBombBays[activity.GS["PlayerVessel"]];
+						upgrade.Max = activity.registry.VesselMaxBombBays[activity.GS["PlayerVessel"]];
 						upgrade.Description = "How many bombs can be launched simultaneously.";
-						upgrade.Price = CF.BombBayPrice;
+						upgrade.Price = activity.constants.BombBayPrice;
 						upgrade.Bundle = 1;
 						table.insert(upgrades, upgrade);
 
 						upgrade = {};
 						upgrade.Name = "Bomb storage";
 						upgrade.Variable = "PlayerVesselBombStorage";
-						upgrade.Max = CF.VesselMaxBombStorage[activity.GS["PlayerVessel"]];
+						upgrade.Max = activity.registry.VesselMaxBombStorage[activity.GS["PlayerVessel"]];
 						upgrade.Description = "How many bombs can be stored in the ship.";
-						upgrade.Price = CF.BombStoragePrice;
+						upgrade.Price = activity.constants.BombStoragePrice;
 						upgrade.Bundle = 1;
 						table.insert(upgrades, upgrade);
 					end
@@ -1040,9 +1040,9 @@ function ShipPanel:Update()
 					local price = upgrades[selectedUpgrade].Price * amount;
 
 					if activity.firePressState[player] == activity.pressStates.FRESH then
-						if current < maximum and price <= CF.GetPlayerGold(activity.GS, 0) then
+						if current < maximum and price <= activity.economy.getPlayerGold(activity, 0) then
 							activity.GS[upgrades[selectedUpgrade].Variable] = current + amount;
-							CF.ChangePlayerGold(activity.GS, -price);
+							activity.economy.changePlayerGold(activity, -price);
 
 							-- Re-init turrets panels to add new turrets to ship
 							if selectedUpgrade == 6 then
@@ -1052,56 +1052,56 @@ function ShipPanel:Update()
 					end
 
 					local lineOffset = topOfPage;
-					CF.DrawString("SELECT UPGRADE: ", pos + Vector(-138, lineOffset), 270, 11);
+					activity.drawing.drawString("SELECT UPGRADE: ", pos + Vector(-138, lineOffset), 270, 11);
 					lineOffset = lineOffset + 16;
 
-					if price > CF.GetPlayerGold(activity.GS, 0) then
+					if price > activity.economy.getPlayerGold(activity, 0) then
 						if tonumber(activity.GS["Time"]) % 2 == 0 then
-							CF.DrawString("FUNDS: " .. CF.GetPlayerGold(activity.GS, 0) .. " oz", pos + Vector(-70, lineOffset), 135, 11, nil, nil, 1)
+							activity.drawing.drawString("FUNDS: " .. activity.economy.getPlayerGold(activity, 0) .. " oz", pos + Vector(-70, lineOffset), 135, 11, nil, nil, 1)
 						end
 					else
-						CF.DrawString("FUNDS: " .. CF.GetPlayerGold(activity.GS, 0) .. " oz", pos + Vector(-70, lineOffset), 135, 11, nil, nil, 1)
+						activity.drawing.drawString("FUNDS: " .. activity.economy.getPlayerGold(activity, 0) .. " oz", pos + Vector(-70, lineOffset), 135, 11, nil, nil, 1)
 					end
 					lineOffset = lineOffset + 17;
 
 					for i = 1, #upgrades do
 						if i == selectedUpgrade then
-							CF.DrawString("> " .. upgrades[i].Name, pos + Vector(-138, lineOffset), 135, 11);
+							activity.drawing.drawString("> " .. upgrades[i].Name, pos + Vector(-138, lineOffset), 135, 11);
 						else
-							CF.DrawString(upgrades[i].Name, pos + Vector(-138, lineOffset), 135, 11);
+							activity.drawing.drawString(upgrades[i].Name, pos + Vector(-138, lineOffset), 135, 11);
 						end
 						lineOffset = lineOffset + 11;
 					end
 
 					local lineOffset = topOfPage;
-					CF.DrawString("Current: ", pos + Vector(3, lineOffset), 135, 11);
-					CF.DrawString(current .. " / " .. maximum, pos + Vector(138, lineOffset), 135, 11, nil, nil, 2);
+					activity.drawing.drawString("Current: ", pos + Vector(3, lineOffset), 135, 11);
+					activity.drawing.drawString(current .. " / " .. maximum, pos + Vector(138, lineOffset), 135, 11, nil, nil, 2);
 					lineOffset = lineOffset + 16;
 
 					if current < maximum then
-						CF.DrawString("Upgrade price: " .. price .. " oz", pos + Vector(70, lineOffset), 125, 11, nil, nil, 1)
+						activity.drawing.drawString("Upgrade price: " .. price .. " oz", pos + Vector(70, lineOffset), 125, 11, nil, nil, 1)
 					else
-						CF.DrawString("Upgrade already maxxed", pos + Vector(70, lineOffset), 125, 11, nil, nil, 1)
+						activity.drawing.drawString("Upgrade already maxxed", pos + Vector(70, lineOffset), 125, 11, nil, nil, 1)
 					end
 					lineOffset = lineOffset + 17;
 
 					local text = upgrades[selectedUpgrade].Description .. (amount > 1 and " ( x" .. amount .. " )" or "");
-					text = CF.SplitStringToFitWidth(text, 115, false);
-					CF.DrawString(text, pos + Vector(70, lineOffset), 115, 88, nil, nil, 1);
+					text = activity.drawing.splitStringToFitWidth(text, 115, false);
+					activity.drawing.drawString(text, pos + Vector(70, lineOffset), 115, 88, nil, nil, 1);
 					lineOffset = lineOffset + 11;
 
 					self.selectedUpgrade = selectedUpgrade;
 
 					highBarLeftText = "UPGRADE SHIP";
-					highBarRightText = CF.VesselName[activity.GS["PlayerVessel"]];
+					highBarRightText = activity.registry.VesselName[activity.GS["PlayerVessel"]];
 					lowBarCenterText = "U/D - Select, L/R - Mode, FIRE - Upgrade";
 				end
 				-----------------------------------------------------------------------
 				if self.mode == self.modes.SHIPYARD then
 					local vessels = {};
 					local vesselSelected = self.selectedShip;
-					for i = 1, #CF.Vessel do
-						table.insert(vessels, CF.Vessel[i]);
+					for i = 1, #activity.registry.Vessel do
+						table.insert(vessels, activity.registry.Vessel[i]);
 					end
 
 					if up then
@@ -1119,8 +1119,8 @@ function ShipPanel:Update()
 					end
 
 					local id = vessels[vesselSelected];
-					local price = CF.VesselPrice[id];
-					local tradeInDeduction = CF.VesselPrice[activity.GS["PlayerVessel"]] * CF.ShipSellCoeff;
+					local price = activity.registry.VesselPrice[id];
+					local tradeInDeduction = activity.registry.VesselPrice[activity.GS["PlayerVessel"]] * activity.constants.ShipSellCoeff;
 					local installFee = 0;
 					local specLines = {};
 
@@ -1145,9 +1145,9 @@ function ShipPanel:Update()
 					};
 
 					for i = 1, #upgradePostfixes do
-						local packageUnits = CF[referencePrefix .. upgradePostfixes[i]][id];
+						local packageUnits = activity.registry[referencePrefix .. upgradePostfixes[i]][id];
 						local currentUnits = tonumber(activity.GS[playerPrefix .. upgradePostfixes[i]]);
-						local maximumUnits = CF[maximumPrefix .. upgradePostfixes[i]][id];
+						local maximumUnits = activity.registry[maximumPrefix .. upgradePostfixes[i]][id];
 						local actualUnits = packageUnits + currentUnits;
 						local extraUnits = 0;
 
@@ -1162,8 +1162,8 @@ function ShipPanel:Update()
 							purchaseUnits = 0;
 						end
 
-						tradeInDeduction = tradeInDeduction + extraUnits * CF[priceKeys[i]] * CF.ShipSellCoeff;
-						installFee = installFee + purchaseUnits * CF[priceKeys[i]] * CF.ShipDevInstallCoeff;
+						tradeInDeduction = tradeInDeduction + extraUnits * activity.constants[priceKeys[i]] * activity.constants.ShipSellCoeff;
+						installFee = installFee + purchaseUnits * activity.constants[priceKeys[i]] * activity.constants.ShipDevInstallCoeff;
 
 						table.insert(specLines, actualUnits .. " / " .. maximumUnits);
 					end
@@ -1173,19 +1173,19 @@ function ShipPanel:Update()
 					if activity.firePressState[player] == activity.pressStates.FRESH then
 						local ok = true
 
-						if CF.CountUsedClonesInArray(activity.Clones) > actcryo then
+						if activity.storage.countUsedClonesInArray(activity.Clones) > actcryo then
 							self.messageTime = tonumber(activity.GS["Time"])
 							self.messageText = "Not enough storage to transfer clones"
 							ok = false
 						end
 
-						if CF.CountUsedStorageInArray(activity.StorageItems) > actstor then
+						if activity.storage.countUsedStorageInArray(activity.StorageItems) > actstor then
 							self.messageTime = tonumber(activity.GS["Time"])
 							self.messageText = "Not enough storage to transfer items"
 							ok = false
 						end
 
-						if CF.GetPlayerGold(activity.GS, 0) < total then
+						if activity.economy.getPlayerGold(activity, 0) < total then
 							self.messageTime = tonumber(activity.GS["Time"])
 							self.messageText = "Not enough gold"
 							ok = false
@@ -1193,7 +1193,7 @@ function ShipPanel:Update()
 
 						if ok then
 							-- Pay
-							CF.ChangePlayerGold(activity.GS, -total)
+							activity.economy.changePlayerGold(activity, -total)
 
 							-- Clear turrets pos
 							local count = tonumber(activity.GS["PlayerVesselTurrets"])
@@ -1215,7 +1215,7 @@ function ShipPanel:Update()
 							activity.GS["PlayerVesselBombBays"] = actbmbb;
 							activity.GS["PlayerVesselBombStorage"] = actbmbs;
 							
-							activity.GS["Scene"] = CF.VesselScene[activity.GS["PlayerVessel"]];
+							activity.GS["Scene"] = activity.registry.VesselScene[activity.GS["PlayerVessel"]];
 							for _, panel in pairs(activity.panels) do
 								panel:Destroy();
 							end
@@ -1234,39 +1234,39 @@ function ShipPanel:Update()
 					end
 
 					local lineOffset = topOfPage;
-					CF.DrawString("SELECT SHIP:", pos + Vector(-138, lineOffset), 135, 11);
+					activity.drawing.drawString("SELECT SHIP:", pos + Vector(-138, lineOffset), 135, 11);
 					lineOffset = lineOffset + 11;
 
 					for i = 1, #vessels do
 						local id = vessels[i]
 
 						if i == vesselSelected then
-							CF.DrawString("> " .. CF.VesselName[id], pos + Vector(-138, lineOffset), 135, 11)
+							activity.drawing.drawString("> " .. activity.registry.VesselName[id], pos + Vector(-138, lineOffset), 135, 11)
 						else
-							CF.DrawString(CF.VesselName[id], pos + Vector(-138, lineOffset), 135, 11)
+							activity.drawing.drawString(activity.registry.VesselName[id], pos + Vector(-138, lineOffset), 135, 11)
 						end
 						lineOffset = lineOffset + 11;
 					end
 					
 					local lineOffset = -topOfPage;
-					CF.DrawString("BASE PRICE: ", pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0, 2)
-					CF.DrawString(tostring(price) .. " oz", pos + Vector(-3, lineOffset), 135, 11, nil, nil, 2, 2)
+					activity.drawing.drawString("BASE PRICE: ", pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0, 2)
+					activity.drawing.drawString(tostring(price) .. " oz", pos + Vector(-3, lineOffset), 135, 11, nil, nil, 2, 2)
 					lineOffset = lineOffset - 11;
 
-					CF.DrawString("YOUR PRICE: ", pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0, 2)
-					CF.DrawString(tostring(total) .. " oz", pos + Vector(-3, lineOffset), 135, 11, nil, nil, 2, 2)
+					activity.drawing.drawString("YOUR PRICE: ", pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0, 2)
+					activity.drawing.drawString(tostring(total) .. " oz", pos + Vector(-3, lineOffset), 135, 11, nil, nil, 2, 2)
 					lineOffset = lineOffset - 11;
 
-					CF.DrawString("FUNDS: ", pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0, 2)
-					CF.DrawString(CF.GetPlayerGold(activity.GS, 0) .. " oz", pos + Vector(-3, lineOffset), 135, 11, nil, nil, 2, 2)
+					activity.drawing.drawString("FUNDS: ", pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0, 2)
+					activity.drawing.drawString(activity.economy.getPlayerGold(activity, 0) .. " oz", pos + Vector(-3, lineOffset), 135, 11, nil, nil, 2, 2)
 					lineOffset = lineOffset - 11;
 					
 					local lineOffset = topOfPage;
-					CF.DrawString("SPECIFICATIONS:", pos + Vector(70, lineOffset), 135, 11, nil, nil, 1)
+					activity.drawing.drawString("SPECIFICATIONS:", pos + Vector(70, lineOffset), 135, 11, nil, nil, 1)
 					lineOffset = lineOffset + 17;
 					for i = 1, #specLines do
-						CF.DrawString(upgradeLabels[i] .. ": ", pos + Vector(9, lineOffset), 123, 11, nil, nil, 0)
-						CF.DrawString(specLines[i], pos + Vector(132, lineOffset), 123, 11, nil, nil, 2)
+						activity.drawing.drawString(upgradeLabels[i] .. ": ", pos + Vector(9, lineOffset), 123, 11, nil, nil, 0)
+						activity.drawing.drawString(specLines[i], pos + Vector(132, lineOffset), 123, 11, nil, nil, 2)
 						lineOffset = lineOffset + 11;
 					end
 
@@ -1293,7 +1293,7 @@ function ShipPanel:Update()
 						self.selectedItem = 1
 						self.lastSelectedItem = 0
 
-						if CF.IsLocationHasAttribute(activity.GS["Location"], CF.LocationAttributeTypes.SHIPYARD) then
+						if activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], activity.constants.LocationAttributeTypes.SHIPYARD) then
 							if self.mode == 8 then
 								self.mode = self.modes.SHIPYARD
 							end
@@ -1309,19 +1309,19 @@ function ShipPanel:Update()
 
 				if self.messageText then
 					if tonumber(activity.GS["Time"]) <= self.messageTime + self.messagePeriod then
-						lowBarPalette = CF.MenuDeniedIdle;
+						lowBarPalette = activity.drawing.menuDeniedIdle;
 						lowBarCenterText = self.messageText;
 					end
 				end
 
-				CF.DrawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 84, pos.X + 141, pos.Y - 70, highBarPalette);
-				CF.DrawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y + 71, pos.X + 141, pos.Y + 85, lowBarPalette);
+				activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 84, pos.X + 141, pos.Y - 70, highBarPalette);
+				activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y + 71, pos.X + 141, pos.Y + 85, lowBarPalette);
 
-				CF.DrawString(highBarLeftText, pos + Vector(-138, -77), 276, 11, nil, nil, 0, 1);
-				CF.DrawString(highBarCenterText, pos + Vector(0, -77), 276, 11, nil, nil, 1, 1);
-				CF.DrawString(highBarRightText, pos + Vector(138, -77), 276, 11, nil, nil, 2, 1);
+				activity.drawing.drawString(highBarLeftText, pos + Vector(-138, -77), 276, 11, nil, nil, 0, 1);
+				activity.drawing.drawString(highBarCenterText, pos + Vector(0, -77), 276, 11, nil, nil, 1, 1);
+				activity.drawing.drawString(highBarRightText, pos + Vector(138, -77), 276, 11, nil, nil, 2, 1);
 
-				CF.DrawString(lowBarCenterText, pos + Vector(0, 78), 276, 11, nil, nil, 1, 1);
+				activity.drawing.drawString(lowBarCenterText, pos + Vector(0, 78), 276, 11, nil, nil, 1, 1);
 			end
 		end
 	end
@@ -1354,7 +1354,7 @@ end
 --
 -----------------------------------------------------------------------
 function ShipPanel:DrawDottedLine(x1, y1, x2, y2, player, interval)
-	local i = CF.Dist(Vector(x1, y1), Vector(x2, y2))
+	local i = SceneMan:ShortestDistance(Vector(x1, y1), Vector(x2, y2), true).Magnitude
 
 	local ax = (x2 - x1) / i * interval
 	local ay = (y2 - y1) / i * interval
@@ -1376,7 +1376,7 @@ end
 --
 -----------------------------------------------------------------------
 function ShipPanel:DrawWanderingDottedLine(x1, y1, x2, y2, player, interval, w, p, scale)
-	local i = CF.Dist(Vector(x1, y1), Vector(x2, y2))
+	local i = SceneMan:ShortestDistance(Vector(x1, y1), Vector(x2, y2), true).Magnitude
 	local t = 0
 
 	local startOffsetX, startOffsetY = -math.cos(p) * scale, -math.sin(p) * scale

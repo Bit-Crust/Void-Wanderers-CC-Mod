@@ -52,11 +52,11 @@ function mission:create(activity)
 	end
 
 	-- Select set
-	local set = CF.GetRandomMissionPointsSet(activity.Pts, "Zombies")
+	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Zombies")
 
 	-- Get LZs
-	local missionVatsPos = CF.GetPointsArray(activity.Pts, "Zombies", set, "Vat")
-	missionVatsPos = CF.RandomSampleOfList(missionVatsPos, self.vatsCount)
+	local missionVatsPos = activity.missionPoints.getPointsArray(activity.Pts, "Zombies", set, "Vat")
+	missionVatsPos = activity.selection.randomSampleOfList(missionVatsPos, self.vatsCount)
 
 	self.vats = {}
 
@@ -71,13 +71,13 @@ function mission:create(activity)
 	end
 
 	-- Build random weapon lists
-	local faction = CF.GetPlayerFaction(activity.GS, self.missionContractor);
-	local techLevel = CF.GetTechLevelFromDifficulty(faction, self.difficulty);
+	local faction = activity.factions.getPlayerFaction(activity, self.missionContractor);
+	local techLevel = activity.factions.getTechLevelFromDifficulty(activity, faction, self.difficulty);
 
-	local rifles = CF.MakeListOfMostPowerfulWeapons(faction, CF.WeaponTypes.RIFLE, techLevel)
-	local snipers = CF.MakeListOfMostPowerfulWeapons(faction, CF.WeaponTypes.SNIPER, techLevel)
-	local pistols = CF.MakeListOfMostPowerfulWeapons(faction, CF.WeaponTypes.PISTOL, techLevel)
-	local grenades = CF.MakeListOfMostPowerfulWeapons(faction, CF.WeaponTypes.GRENADE, techLevel)
+	local rifles = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.RIFLE, techLevel)
+	local snipers = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.SNIPER, techLevel)
+	local pistols = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.PISTOL, techLevel)
+	local grenades = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.GRENADE, techLevel)
 	--local heavies = CF.MakeListOfMostPowerfulWeapons(faction, CF.WeaponTypes.HEAVY, techLevel)
 
 	self.weapons = {}
@@ -106,7 +106,7 @@ end
 --
 -----------------------------------------------------------------------
 function mission:update(activity)
-	if self.stage == CF.MissionStages.ACTIVE then
+	if self.stage == activity.constants.MissionStages.ACTIVE then
 		local vats = 0
 
 		-- Count vats
@@ -119,7 +119,7 @@ function mission:update(activity)
 				activity:AddObjectivePoint(
 					"DESTROY",
 					vat.Pos + Vector(0, -10),
-					CF.PlayerTeam,
+					activity.constants.PlayerTeam,
 					GameActivity.ARROWDOWN
 				)
 			else
@@ -132,7 +132,7 @@ function mission:update(activity)
 		-- Check wining conditions
 		if vats == 0 then
 			activity.missionHandler:GiveMissionRewards()
-			self.stage = CF.MissionStages.COMPLETED
+			self.stage = activity.constants.MissionStages.COMPLETED
 
 			-- Remember when we started showing mission status message
 			self.statusShowStart = tonumber(activity.GS["Time"])
@@ -156,7 +156,7 @@ function mission:update(activity)
 					local i = self.weapons[r1][r2]["Item"]
 					local f = self.weapons[r1][r2]["Faction"]
 
-					local w = CF.MakeItem(CF.ItmClasses[f][i], CF.ItmPresets[f][i], CF.ItmModules[f][i])
+					local w = activity.spawning.makeItem(activity.registry.ItmClasses[f][i], activity.registry.ItmPresets[f][i], activity.registry.ItmModules[f][i])
 					if w ~= nil then
 						actor:AddInventoryItem(w)
 					end
@@ -185,14 +185,14 @@ function mission:update(activity)
 				end
 			end
 		end
-	elseif self.stage == CF.MissionStages.COMPLETED then
+	elseif self.stage == activity.constants.MissionStages.COMPLETED then
 		self.missionStatus = "MISSION COMPLETED"
 		if not self.endMusicPlayed then
-			activity.soundHandler:StartMusic(CF.MusicTypes.VICTORY)
+			activity.soundHandler:StartMusic(activity.constants.MusicTypes.VICTORY)
 			self.endMusicPlayed = true
 		end
 
-		if tonumber(activity.GS["Time"]) < self.statusShowStart + CF.MissionResultShowInterval then
+		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
 			for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 				FrameMan:ClearScreenText(player)
 				FrameMan:SetScreenText(self.missionStatus, player, 0, 1000, true)

@@ -79,7 +79,7 @@ function encounter:update(activity)
 		local actorTable = {};
 		
 		for actor in MovableMan.Actors do
-			if CF.IsCommonUnit(actor) and actor.Team == CF.PlayerTeam then
+			if activity.units.isCommonUnit(actor) and actor.Team == activity.constants.PlayerTeam then
 				table.insert(actorTable, actor);
 			end
 		end
@@ -119,7 +119,7 @@ function encounter:update(activity)
 		if tonumber(activity.GS["Time"]) > self.droneNextShot - self.droneChargeInterval then
 			for i = self.droneShotsFired , 2 do
 				local a = self.droneTargetAngle
-				activity:AddObjectivePoint("DANGER!!!", self.droneTargetImpactZone + Vector(-math.cos(a + math.pi) * (i * 50), -math.sin(a + math.pi) * (i * 50)) , CF.PlayerTeam, GameActivity.ARROWDOWN)
+				activity:AddObjectivePoint("DANGER!!!", self.droneTargetImpactZone + Vector(-math.cos(a + math.pi) * (i * 50), -math.sin(a + math.pi) * (i * 50)) , activity.constants.PlayerTeam, GameActivity.ARROWDOWN)
 			end
 		end
 		
@@ -159,7 +159,7 @@ function encounter:update(activity)
 		-- Report conclusion
 		activity.reportData = {};
 		activity.reportData[#activity.reportData + 1] = conclusionMessage;
-		CF.SaveMissionReport(activity.GS, activity.reportData);
+		activity.missionBoard.saveMissionReport(activity, activity.reportData);
 
 		-- Finish encounter
 		self.encounterConcluded = true;

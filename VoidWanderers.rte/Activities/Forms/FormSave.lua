@@ -3,7 +3,7 @@ local SaveForm = {};
 --	
 -----------------------------------------------------------------------
 local function saveSlotOnClick(element, form, activity)
-	CF.WriteDataFile(activity.GS, "Mods/VoidWanderers.rte/CampaignData/savegame" .. element.Metadata.slotId .. ".dat");
+	activity.dataFiles.writeDataFile(activity.GS, "Mods/VoidWanderers.rte/CampaignData/savegame" .. element.Metadata.slotId .. ".dat");
 	activity.sceneToLaunch = activity.GS["Scene"];
 	activity.modeToLaunch = "Tactics";
 end
@@ -22,15 +22,15 @@ function SaveForm:Load(document, activity)
 
 	local saveSlotWidth = 180;
 	local saveSlotHeight = 70;
-	local columns = math.min(4, CF.MaxSaveGames);
-	local rows = math.floor(CF.MaxSaveGames / columns);
-	local columnsInLastRow = CF.MaxSaveGames % columns;
+	local columns = math.min(4, activity.constants.MaxSaveGames);
+	local rows = math.floor(activity.constants.MaxSaveGames / columns);
+	local columnsInLastRow = activity.constants.MaxSaveGames % columns;
 	local xtile = 1;
 	local ytile = 1;
 
-	for i = 1, CF.MaxSaveGames do
+	for i = 1, activity.constants.MaxSaveGames do
 		local text = "EMPTY";
-		local gameState = CF.ReadDataFile("Mods/VoidWanderers.rte/CampaignData/savegame" .. i .. ".dat");
+		local gameState = activity.dataFiles.readDataFile("Mods/VoidWanderers.rte/CampaignData/savegame" .. i .. ".dat");
 		
 		if gameState then
 			local isbroken = false;
@@ -41,7 +41,7 @@ function SaveForm:Load(document, activity)
 			end
 
 			-- Check that all used factions are installed
-			for j = 1, CF.MaxCPUPlayers do
+			for j = 1, activity.constants.MaxCPUPlayers do
 				if gameState["Participant" .. j .. "Active"] == "True" then
 					local f = gameState["Participant" .. j .. "Faction"];
 
@@ -49,10 +49,10 @@ function SaveForm:Load(document, activity)
 						isbroken = true;
 						break;
 					else
-						if CF.FactionNames[f] == nil then
+						if activity.registry.FactionNames[f] == nil then
 							isbroken = true;
 							reason = "NO " .. f;
-						elseif CF.FactionPlayable[f] == false then
+						elseif activity.registry.FactionPlayable[f] == false then
 							isbroken = true;
 							reason = f .. " NOT PLAYABLE";
 						end
@@ -61,27 +61,27 @@ function SaveForm:Load(document, activity)
 			end
 
 			if not isbroken then
-				text = CF.FactionNames[gameState["PlayerFaction"]];
+				text = activity.registry.FactionNames[gameState["PlayerFaction"]];
 			else
 				text = "Broken slot #" .. i .. "";
 			end
 			
 			text = text .. "\n" .. reason;
-			text = text .. "\n" .. CF.PlanetName[gameState["Planet"] or ""] or "N/A";
-			text = text .. "\n" .. CF.ConvertTimeToString(tonumber(gameState.Time) or 0);
+			text = text .. "\n" .. activity.registry.PlanetName[gameState["Planet"] or ""] or "N/A";
+			text = text .. "\n" .. activity.formatting.convertTimeToString(tonumber(gameState.Time) or 0);
 			text = text .. "\n" .. "\198 " .. (gameState["PlayerGold"] or "NaN") .. " oz";
 		end
 
 		local columnsThisRow = columns;
 
-		if i > CF.MaxSaveGames - columnsInLastRow then
+		if i > activity.constants.MaxSaveGames - columnsInLastRow then
 			columnsThisRow = columnsInLastRow;
 		end
 		
 		local offset = Vector(xtile * 178 - 89 - columnsThisRow * 89, ytile * 68 - 34 - rows * 34);
 
 		table.insert(ui, {
-			Type = CF.ElementTypes.BUTTON,
+			Type = activity.drawing.elementTypes.BUTTON,
 			Pos = document.center + offset,
 			Text = text,
 			Width = saveSlotWidth - 4,
@@ -101,7 +101,7 @@ function SaveForm:Load(document, activity)
 	end
 	
 	table.insert(ui, {
-		Type = CF.ElementTypes.LABEL,
+		Type = activity.drawing.elementTypes.LABEL,
 		Pos = document.center + Vector(0, -document.resolution.Y / 2 + 33),
 		Text = "SAVE GAME",
 		Centered = 1,
@@ -110,7 +110,7 @@ function SaveForm:Load(document, activity)
 	});
 	
 	table.insert(ui, {
-		Type = CF.ElementTypes.BUTTON,
+		Type = activity.drawing.elementTypes.BUTTON,
 		Pos = document.center + Vector(document.resolution.X / 2 - 70 - 20, -document.resolution.Y / 2 + 12 + 20),
 		Text = "Back",
 		Width = 140,

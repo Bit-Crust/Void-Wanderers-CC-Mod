@@ -1,14 +1,10 @@
 do
 	local tempvar = nil;
 
-	function CF_Read(self, keys) 
+	function readFromActivity(self, path) 
 		tempvar = nil;
-		ActivityMan:GetActivity():SendMessage("read_from_CF", {self, keys});
+		ActivityMan:GetActivity():SendMessage("read_from_activity", {self, path});
 		return tempvar;
-	end
-
-	function CF_Write(keys, value) 
-		ActivityMan:GetActivity():SendMessage("write_to_CF", {keys, value});
 	end
 
 	function GS_Read(self, key) 
@@ -21,9 +17,9 @@ do
 		ActivityMan:GetActivity():SendMessage("write_to_GS", {key, value});
 	end
 
-	function CF_Call(self, keys, arguments) 
+	function callInActivity(self, path, arguments) 
 		tempvar = nil;
-		ActivityMan:GetActivity():SendMessage("call_in_CF", {self, keys, arguments});
+		ActivityMan:GetActivity():SendMessage("call_in_activity", {self, path, arguments});
 		return unpack(tempvar);
 	end
 
@@ -35,8 +31,11 @@ do
 end
 
 function Create(self)
+	self.units = dofile("VoidWanderers.rte/Activities/Utility/Units.lua");
+	self.drawing = dofile("VoidWanderers.rte/Activities/Utility/Drawing.lua");
+	self.spawning = dofile("VoidWanderers.rte/Activities/Utility/Spawning.lua");
 	-- Set up constants and temps
-	local quantumCapacityPerLevel = CF_Read(self, {"QuantumCapacityPerLevel"});
+	local quantumCapacityPerLevel = readFromActivity(self, {"constants", "QuantumCapacityPerLevel"});
 	local reference = _G["To" .. self.ClassName](PresetMan:GetPreset(self.ClassName, self.PresetName, self.ModuleName));
 	self.PieMenu:AddPieSlice(CreatePieSlice("RPG Brain PDA", "VoidWanderers.rte"), nil);
 	
@@ -108,7 +107,7 @@ function Create(self)
 	self.maxEnergy = 100;
 
 	self.quantumCapacity = (1 + self.quantumStorageLevel) * quantumCapacityPerLevel;
-	self.quantumEfficacy = (self.splitterLevel + 1) * CF_Read(self, {"QuantumSplitterEffectiveness"});
+	self.quantumEfficacy = (self.splitterLevel + 1) * readFromActivity(self, {"constants", "QuantumSplitterEffectiveness"});
 	self.quantumStorage = 0;
 
 	if self.brainNumber ~= Activity.PLAYER_NONE then
@@ -271,7 +270,7 @@ function Create(self)
 							local onTeam = actor.Team == owner.Team;
 							local typicalActor = actor.ClassName == "AHuman" or actor.ClassName == "ACrab";
 
-							if onTeam and typicalActor and not CF_Call(owner, {"IsBrain"}, {actor}) and withinRange then
+							if onTeam and typicalActor and not owner.units.isBrain(actor) and withinRange then
 								affectedActor = actor;
 								detectionRange = dist;
 							end
@@ -484,7 +483,7 @@ function Create(self)
 				local class = owner.activeMenu[owner.selectedMenuItem].Class;
 				local module = owner.activeMenu[owner.selectedMenuItem].Module;
 
-				local newgun = CF_Call(owner, {"MakeItem"}, {class, preset, module}):Clone();
+				local newgun = owner.spawning.makeItem(class, preset, module):Clone();
 
 				if newgun ~= nil then
 					owner:AddInventoryItem(newgun);
@@ -514,11 +513,11 @@ function Create(self)
 					self[i] = nil;
 				end
 
-				local quantumItems = CF_Read(owner, {"QuantumItems"});
-				local quantumItemPresets = CF_Read(owner, {"QuantumItmPresets"});
-				local quantumItemClasses = CF_Read(owner, {"QuantumItmClasses"});
-				local quantumItemModules = CF_Read(owner, {"QuantumItmModules"});
-				local quantumItemPrices = CF_Read(owner, {"QuantumItmPrices"});
+				local quantumItems = readFromActivity(owner, {"registry", "QuantumItems"});
+				local quantumItemPresets = readFromActivity(owner, {"registry", "QuantumItmPresets"});
+				local quantumItemClasses = readFromActivity(owner, {"registry", "QuantumItmClasses"});
+				local quantumItemModules = readFromActivity(owner, {"registry", "QuantumItmModules"});
+				local quantumItemPrices = readFromActivity(owner, {"registry", "QuantumItmPrices"});
 
 				for i = 1, #quantumItems do
 					local id = quantumItems[i];
@@ -578,7 +577,7 @@ function Create(self)
 							local onTeam = actor.Team ~= owner.Team;
 							local typicalActor = actor.ClassName == "AHuman" or actor.ClassName == "ACrab";
 
-							if onTeam and typicalActor and not CF_Call(owner, {"IsBrain"}, {actor}) and withinRange then
+							if onTeam and typicalActor and not owner.units.isBrain(actor) and withinRange then
 								affectedActor = actor;
 								detectionRange = dist;
 							end
@@ -605,7 +604,7 @@ function Create(self)
 							local onTeam = actor.Team ~= owner.Team;
 							local typicalActor = actor.ClassName == "AHuman" or actor.ClassName == "ACrab";
 
-							if withinRange and onTeam and not CF_Call(owner, {"IsBrain"}, {actor}) and typicalActor then
+							if withinRange and onTeam and not owner.units.isBrain(actor) and typicalActor then
 								table.insert(telekineticTargets, actor);
 							end
 						end
@@ -1051,16 +1050,16 @@ function Update(self)
 
 		pos = camOff + Vector(16, 11);
 		text = "\242";
-		CF_Call(self, { "DrawString" }, { text, pos, 135, 11, false, 11, 0, 0, 0, player });
+		self.drawing.drawString(text, pos, 135, 11, false, 11, 0, 0, 0, player);
 		pos = camOff + Vector(27, 11);
 		text = "Matter: " .. self.quantumStorage .. "/" .. self.quantumCapacity .. " q";
-		CF_Call(self, { "DrawString" }, { text, pos, 135, 11, false, 11, 0, 0, 0, player });
+		self.drawing.drawString(text, pos, 135, 11, false, 11, 0, 0, 0, player);
 		pos = camOff + Vector(16, 22);
 		text = "\208";
-		CF_Call(self, { "DrawString" }, { text, pos, 135, 11, false, 11, 0, 0, 0, player });
+		self.drawing.drawString(text, pos, 135, 11, false, 11, 0, 0, 0, player);
 		pos = camOff + Vector(27, 22);
 		text = "Psychic: " .. math.floor(self.energy / self.maxEnergy * 100) .. "%";
-		CF_Call(self, { "DrawString" }, { text, pos, 135, 11, false, 11, 0, 0, 0, player });
+		self.drawing.drawString(text, pos, 135, 11, false, 11, 0, 0, 0, player);
 	end
 end
 
@@ -1389,9 +1388,9 @@ function ProcessPDA(self)
 		local listStart = self.selectedMenuItem - (self.selectedMenuItem - 1) % 6;
 
 		-- Draw background
-		CF_Call(self, {"DrawMenuBox"}, {self.brainNumber, pos.X - 70, pos.Y - 39, pos.X + 70, pos.Y + 39});
-		CF_Call(self, {"DrawMenuBox"}, {self.brainNumber, pos.X - 70, pos.Y - 53, pos.X + 70, pos.Y - 40});
-		CF_Call(self, {"DrawMenuBox"}, {self.brainNumber, pos.X - 70, pos.Y + 40, pos.X + 70, pos.Y + 53});
+		self.drawing.drawMenuBox(self.brainNumber, pos.X - 70, pos.Y - 39, pos.X + 70, pos.Y + 39);
+		self.drawing.drawMenuBox(self.brainNumber, pos.X - 70, pos.Y - 53, pos.X + 70, pos.Y - 40);
+		self.drawing.drawMenuBox(self.brainNumber, pos.X - 70, pos.Y + 40, pos.X + 70, pos.Y + 53);
 		local lineOffset = -36;
 
 		-- Draw skills menu
@@ -1404,14 +1403,14 @@ function ProcessPDA(self)
 			end
 
 			local text = menu.TopLeft or "";
-			CF_Call(self, {"DrawString"}, {text, pos + Vector(-67, -46), 135, 11, false, 11, 0, 1});
+			self.drawing.drawString(text, pos + Vector(-67, -46), 135, 11, false, 11, 0, 1);
 			local text = menu.TopCenter or "";
-			CF_Call(self, {"DrawString"}, {text, pos + Vector(0, -46), 135, 11, false, 11, 1, 1});
+			self.drawing.drawString(text, pos + Vector(0, -46), 135, 11, false, 11, 1, 1);
 			local text = menu.TopRight or "";
-			CF_Call(self, {"DrawString"}, {text, pos + Vector(68, -46), 135, 11, false, 11, 2, 1});
+			self.drawing.drawString(text, pos + Vector(68, -46), 135, 11, false, 11, 2, 1);
 
 			local text = menu.BottomCenter or "";
-			CF_Call(self, {"DrawString"}, {text, pos + Vector(0, 46), 135, 11, true, 11, 1, 1});
+			self.drawing.drawString(text, pos + Vector(0, 46), 135, 11, true, 11, 1, 1);
 
 			for i = listStart, listStart + 6 - 1 do
 				local menuItem = menu[i];
@@ -1419,11 +1418,11 @@ function ProcessPDA(self)
 				if menuItem then
 					local prefix = i == self.selectedMenuItem and "> " or "";
 					local text = (prefix .. menuItem.Left) or "";
-					CF_Call(self, {"DrawString"}, {text, pos + Vector(-67, lineOffset), 135, 11, false, 11, 0});
+					self.drawing.drawString(text, pos + Vector(-67, lineOffset), 135, 11, false, 11, 0);
 					local text = menuItem.Center or "";
-					CF_Call(self, {"DrawString"}, {text, pos + Vector(0, lineOffset), 135, 11, false, 11, 1});
+					self.drawing.drawString(text, pos + Vector(0, lineOffset), 135, 11, false, 11, 1);
 					local text = menuItem.Right or "";
-					CF_Call(self, {"DrawString"}, {text, pos + Vector(68, lineOffset), 135, 11, false, 11, 2});
+					self.drawing.drawString(text, pos + Vector(68, lineOffset), 135, 11, false, 11, 2);
 					lineOffset = lineOffset + 11;
 				end
 			end 
@@ -1454,7 +1453,7 @@ function ProcessActiveHealing(self)
 				local replacedLimbs = {};
 
 				-- function(item, class, module, xp, identity, player, prestige, name, limbs)
-				local referenceActor = CF_Call(self, {"MakeActor"}, {
+				local referenceActor = callInActivity(self, {"spawning", "makeActor"}, {
 					self.healTarget.ClassName,
 					self.healTarget.PresetName,
 					self.healTarget.ModuleName,

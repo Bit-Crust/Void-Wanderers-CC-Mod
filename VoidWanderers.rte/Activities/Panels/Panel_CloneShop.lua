@@ -37,7 +37,7 @@ function CloneShopPanel:Create()
 		if not panelActor then
 			panelActor = CreateActor("Clone Shop Control Panel");
 			panelActor.Pos = self.pos;
-			panelActor.Team = CF.PlayerTeam;
+			panelActor.Team = activity.constants.PlayerTeam;
 			MovableMan:AddActor(panelActor);
 		end
 
@@ -63,15 +63,15 @@ function CloneShopPanel:Create()
 	self.mode = self.modes.EVERYTHING;
 	self.selectedClone = 1;
 
-	self.tradeStar = CF.IsLocationHasAttribute(activity.GS["Location"], CF.LocationAttributeTypes.TRADESTAR);
-	self.blackMarket = CF.IsLocationHasAttribute(activity.GS["Location"], CF.LocationAttributeTypes.BLACKMARKET);
+	self.tradeStar = activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], activity.constants.LocationAttributeTypes.TRADESTAR);
+	self.blackMarket = activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], activity.constants.LocationAttributeTypes.BLACKMARKET);
 
 	if self.tradeStar then
-		self.items, self.filters = CF.GetCloneShopArray(activity.GS, true);
+		self.items, self.filters = activity.storage.getCloneShopArray(activity, true);
 	end
 
 	if self.blackMarket then
-		self.items, self.filters = CF.GetCloneBlackMarketArray(activity.GS, true);
+		self.items, self.filters = activity.storage.getCloneBlackMarketArray(activity, true);
 	end
 end
 -----------------------------------------------------------------------
@@ -116,7 +116,7 @@ function CloneShopPanel:Update()
 				down = true;
 			end
 
-			if activity.HoldTimer[player + 1]:IsPastSimMS(CF.KeyRepeatDelay) then
+			if activity.HoldTimer[player + 1]:IsPastSimMS(activity.constants.KeyRepeatDelay) then
 				activity.HoldTimer[player + 1]:Reset();
 
 				if cont:IsState(Controller.HOLD_UP) then
@@ -169,20 +169,20 @@ function CloneShopPanel:Update()
 
 			self.selectedClone = itemSelected;
 
-			local menuPalette = CF.MenuNormalIdle;
+			local menuPalette = activity.drawing.menuNormalIdle;
 				
 			local highBarLeftText = "";
 			local highBarCenterText = self.modeTexts[mode];
 			local highBarRightText = "";
-			local highBarPalette = CF.MenuNormalIdle;
+			local highBarPalette = activity.drawing.menuNormalIdle;
 
 			local lowBarCenterText = "L/R - Change filter, U/D - Select, FIRE - Buy";
-			local lowBarPalette = CF.MenuNormalIdle;
+			local lowBarPalette = activity.drawing.menuNormalIdle;
 				
 			local linesPerPage = 12;
 			local topOfPage = -68;
 
-			CF.DrawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 70, pos.X, pos.Y + 71, menuPalette);
+			activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 70, pos.X, pos.Y + 71, menuPalette);
 
 			if self.tradeStar then
 				local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_CloneShop_Description.png";
@@ -194,26 +194,26 @@ function CloneShopPanel:Update()
 
 			local index = self.filters[mode][itemSelected];
 			local clone = self.items[index];
-			local isTurret = clone and clone.Type == CF.ActorTypes.TURRET;
+			local isTurret = clone and clone.Type == activity.constants.ActorTypes.TURRET;
 			local category, usage, capacity;
 
 			if isTurret or mode == self.modes.TURRET then
 				category = "Turrets: ";
-				usage = CF.CountUsedTurretsInArray(activity.Turrets);
+				usage = activity.storage.countUsedTurretsInArray(activity.Turrets);
 				capacity = tonumber(activity.GS["PlayerVesselTurretStorage"]);
 			else
 				category = "Capacity: ";
-				usage = CF.CountUsedClonesInArray(activity.Clones);
+				usage = activity.storage.countUsedClonesInArray(activity.Clones);
 				capacity = tonumber(activity.GS["PlayerVesselClonesCapacity"]);
 			end
 
 			if activity.firePressState[player] == activity.pressStates.FRESH then
 				if clone then
-					if clone.Price <= CF.GetPlayerGold(activity.GS, 0) then
+					if clone.Price <= activity.economy.getPlayerGold(activity, 0) then
 						if usage < capacity then
 							if isTurret then
-								CF.PutTurretToStorageArray(activity.Turrets, clone.Preset, clone.Class, clone.Module);
-								CF.SetTurretsArray(activity.GS, activity.Turrets);
+								activity.storage.putTurretToStorageArray(activity.Turrets, clone.Preset, clone.Class, clone.Module);
+								activity.storage.setTurretsArray(activity, activity.Turrets);
 							else
 								local unit = {};
 								unit.Preset = clone.Preset;
@@ -222,10 +222,10 @@ function CloneShopPanel:Update()
 								unit.Items = {};
 								table.insert(activity.Clones, unit);
 
-								CF.SetClonesArray(activity.GS, activity.Clones);
+								activity.storage.setClonesArray(activity, activity.Clones);
 							end
 
-							CF.ChangePlayerGold(activity.GS, -clone.Price);
+							activity.economy.changePlayerGold(activity, -clone.Price);
 						else
 							self.messageTime = tonumber(activity.GS["Time"]);
 							self.messageText = "No space within clone storage.";
@@ -243,8 +243,8 @@ function CloneShopPanel:Update()
 			local lineOffset = topOfPage;
 
 			-- Print capacity
-			CF.DrawString(category, pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0);
-			CF.DrawString(usage .. " / " .. capacity, pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2);
+			activity.drawing.drawString(category, pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0);
+			activity.drawing.drawString(usage .. " / " .. capacity, pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2);
 			lineOffset = lineOffset + 22;
 
 			local itemsPerPage = self.itemsPerPage;
@@ -256,8 +256,8 @@ function CloneShopPanel:Update()
 				
 				if clone then
 					local prefix = i == itemSelected and "> " or "";
-					CF.DrawString(prefix .. clone.Preset, pos + Vector(-138, lineOffset), 90, 11, nil, nil, 0);
-					CF.DrawString("\198 " .. CF.FormatLargeQuantity(clone.Price) .. " oz", pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2);
+					activity.drawing.drawString(prefix .. clone.Preset, pos + Vector(-138, lineOffset), 90, 11, nil, nil, 0);
+					activity.drawing.drawString("\198 " .. activity.formatting.formatLargeQuantity(clone.Price) .. " oz", pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2);
 					lineOffset = lineOffset + 11;
 				end
 			end
@@ -267,34 +267,34 @@ function CloneShopPanel:Update()
 			if clone then
 				-- Print item name
 				local text = clone.Preset;
-				CF.DrawString(text, pos + Vector(90, lineOffset), 175, 11, false, nil, 1);
+				activity.drawing.drawString(text, pos + Vector(90, lineOffset), 175, 11, false, nil, 1);
 				lineOffset = lineOffset + 14;
 
 				-- Print manufacturer
-				local text = "Manufacturer: " .. (CF.FactionNames[clone.Faction] or "Unknown");
-				CF.DrawString(text, pos + Vector(90, lineOffset), 175, 11, true, nil, 1);
+				local text = "Manufacturer: " .. (activity.registry.FactionNames[clone.Faction] or "Unknown");
+				activity.drawing.drawString(text, pos + Vector(90, lineOffset), 175, 11, true, nil, 1);
 				lineOffset = lineOffset + 8;
 
 				-- Print description
-				local text = CF.SplitStringToFitWidth(clone.Description, 155, false);
-				CF.DrawString(text, pos + Vector(12, lineOffset), 155, 110, nil, nil, 0, 0);
+				local text = activity.drawing.splitStringToFitWidth(clone.Description, 155, false);
+				activity.drawing.drawString(text, pos + Vector(12, lineOffset), 155, 110, nil, nil, 0, 0);
 			end
 
 			if self.messageText then
 				if tonumber(activity.GS["Time"]) <= self.messageTime + self.messagePeriod then
-					lowBarPalette = CF.MenuDeniedIdle;
+					lowBarPalette = activity.drawing.menuDeniedIdle;
 					lowBarCenterText = self.messageText;
 				end
 			end
 
-			CF.DrawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 77 - 7, pos.X + 181, pos.Y - 77 + 7, highBarPalette);
-			CF.DrawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y + 78 - 7, pos.X + 181, pos.Y + 78 + 7, lowBarPalette);
+			activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 77 - 7, pos.X + 181, pos.Y - 77 + 7, highBarPalette);
+			activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y + 78 - 7, pos.X + 181, pos.Y + 78 + 7, lowBarPalette);
 
-			CF.DrawString(highBarLeftText, pos + Vector(-138, -77), 316, 11, nil, nil, 0, 1);
-			CF.DrawString(highBarCenterText, pos + Vector(20, -77), 316, 11, nil, nil, 1, 1);
-			CF.DrawString(highBarRightText, pos + Vector(178, -77), 316, 11, nil, nil, 2, 1);
+			activity.drawing.drawString(highBarLeftText, pos + Vector(-138, -77), 316, 11, nil, nil, 0, 1);
+			activity.drawing.drawString(highBarCenterText, pos + Vector(20, -77), 316, 11, nil, nil, 1, 1);
+			activity.drawing.drawString(highBarRightText, pos + Vector(178, -77), 316, 11, nil, nil, 2, 1);
 
-			CF.DrawString(lowBarCenterText, pos + Vector(20, 78), 316, 11, nil, nil, 1, 1);
+			activity.drawing.drawString(lowBarCenterText, pos + Vector(20, 78), 316, 11, nil, nil, 1, 1);
 		end
 	end
 	

@@ -10,16 +10,16 @@ function mission:create(activity)
 	self.advanceMissions = false;
 
 	-- Spawn random wandering enemies
-	local set = CF.GetRandomMissionPointsSet(activity.Pts, "Deploy")
+	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Deploy")
 	local difficulty = self.difficulty;
 
-	local enm = CF.GetPointsArray(activity.Pts, "Deploy", set, "AmbientEnemy")
-	local enmpos = CF.RandomSampleOfList(enm, math.ceil(#enm / (8 - difficulty)))
+	local enm = activity.missionPoints.getPointsArray(activity.Pts, "Deploy", set, "AmbientEnemy")
+	local enmpos = activity.selection.randomSampleOfList(enm, math.ceil(#enm / (8 - difficulty)))
 
-	self.landingZones = CF.GetPointsArray(activity.Pts, "Deploy", set, "EnemyLZ")
+	self.landingZones = activity.missionPoints.getPointsArray(activity.Pts, "Deploy", set, "EnemyLZ")
 
 	-- Select faction
-	self.selectedFaction = CF.GetPlayerFaction(activity.GS, math.random(tonumber(activity.GS["ActiveCPUs"])));
+	self.selectedFaction = activity.factions.getPlayerFaction(activity, math.random(tonumber(activity.GS["ActiveCPUs"])));
 	local faction = self.selectedFaction;
 
 	difficulty = self.difficulty;
@@ -50,7 +50,7 @@ function mission:create(activity)
 
 	local rifles, snipers, pistols, grenades
 	if PresetMan:GetModuleID("4Z.rte") ~= -1 then
-		if difficulty < CF.MaxDifficulty * 0.5 then
+		if difficulty < activity.constants.MaxDifficulty * 0.5 then
 			self.zombiePresetNames = { "4Zombie", "4Zombie", "4Zombie", "4Zombie Spitter", "4Zombie Bloater" }
 		else
 			self.zombiePresetNames = { "4Zombie", "4Zombie Spitter", "4Zombie Bloater", "4Zombie Mantis" }
@@ -59,11 +59,11 @@ function mission:create(activity)
 		self.zombiePresetNames = { "Culled Clone", "Thin Culled Clone", "Fat Culled Clone" }
 		-- Build random weapon lists
 		
-		local techLevel = CF.GetTechLevelFromDifficulty(faction, difficulty);
-		rifles = CF.MakeListOfMostPowerfulWeapons(faction, CF.WeaponTypes.RIFLE, techLevel)
-		snipers = CF.MakeListOfMostPowerfulWeapons(faction, CF.WeaponTypes.SNIPER, techLevel)
-		pistols = CF.MakeListOfMostPowerfulWeapons(faction, CF.WeaponTypes.PISTOL, techLevel)
-		grenades = CF.MakeListOfMostPowerfulWeapons(faction, CF.WeaponTypes.GRENADE, techLevel)
+		local techLevel = activity.factions.getTechLevelFromDifficulty(activity, faction, difficulty);
+		rifles = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.RIFLE, techLevel)
+		snipers = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.SNIPER, techLevel)
+		pistols = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.PISTOL, techLevel)
+		grenades = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.GRENADE, techLevel)
 	end
 
 	local weaponPresets = {};
@@ -94,7 +94,7 @@ function mission:create(activity)
 			zombie.Team = Activity.NOTEAM;
 			zombie.HUDVisible = false;
 			zombie.AIMode = Actor.AIMODE_GOTO;
-			CF.BuffActor(zombie, math.random(math.min(difficulty, #CF.Ranks)), 0);
+			activity.units.buffActor(zombie, math.random(math.min(difficulty, #activity.units.ranks)), 0);
 			local target = activity.vesselData["ship"]:GetRandomPoint();
 			zombie:AddAISceneWaypoint(target);
 
@@ -103,7 +103,7 @@ function mission:create(activity)
 				local r2 = math.random(#self.weaponPresetNames[r1])
 				local i = self.weaponPresetNames[r1][r2]["Item"]
 				local f = self.weaponPresetNames[r1][r2]["Faction"]
-				local w = CF.MakeItem(CF.ItmClasses[f][i], CF.ItmPresets[f][i], CF.ItmModules[f][i])
+				local w = activity.spawning.makeItem(activity.registry.ItmClasses[f][i], activity.registry.ItmPresets[f][i], activity.registry.ItmModules[f][i])
 
 				if w ~= nil then
 					zombie:AddInventoryItem(w)
@@ -111,13 +111,13 @@ function mission:create(activity)
 			end
 
 			if not self.artifactSpawned and math.random() < difficulty / 200 then
-				zombie:AddInventoryItem(CF.CreateBlackPrint())
+				zombie:AddInventoryItem(activity.spawning.createBlackPrint(activity))
 				self.artifactSpawned = true
 				self.essentialZombie = MOHandle(zombie);
 			end
 
 			MovableMan:AddActor(zombie)
-			CF.HuntForActors(zombie, Activity.TEAM_1)
+			activity.units.huntForActors(zombie, Activity.TEAM_1)
 		end
 	end
 
@@ -143,7 +143,7 @@ function mission:update(activity)
 				zombie.Team = Activity.NOTEAM;
 				zombie.HUDVisible = false;
 				zombie.AIMode = Actor.AIMODE_GOTO;
-				CF.BuffActor(zombie, math.random(math.min(self.difficulty, #CF.Ranks)), 0);
+				activity.units.buffActor(zombie, math.random(math.min(self.difficulty, #activity.units.ranks)), 0);
 				local target = activity.vesselData["ship"]:GetRandomPoint();
 				zombie:AddAISceneWaypoint(target);
 
@@ -156,7 +156,7 @@ function mission:update(activity)
 						local weaponIndex = math.random(#weaponCategory);
 						local index = weaponCategory[weaponIndex]["Item"];
 						local faction = weaponCategory[weaponIndex]["Faction"];
-						local weapon = CF.MakeItem(CF.ItmClasses[faction][index], CF.ItmPresets[faction][index], CF.ItmModules[faction][index]);
+						local weapon = activity.spawning.makeItem(activity.registry.ItmClasses[faction][index], activity.registry.ItmPresets[faction][index], activity.registry.ItmModules[faction][index]);
 
 						if weapon then
 							zombie:AddInventoryItem(weapon);
@@ -165,13 +165,13 @@ function mission:update(activity)
 				end
 
 				if not self.artifactSpawned and math.random() < self.difficulty / 200 then
-					zombie:AddInventoryItem(CF.CreateBlackPrint());
+					zombie:AddInventoryItem(activity.spawning.createBlackPrint(activity));
 					self.artifactSpawned = true;
 					self.essentialZombie = MOHandle(zombie);
 				end
 
 				MovableMan:AddActor(zombie);
-				CF.HuntForActors(zombie, Activity.TEAM_1);
+				activity.units.huntForActors(zombie, Activity.TEAM_1);
 				self.zombieCount = zombiesLeft - 1;
 			end
 		end

@@ -53,7 +53,7 @@ function ClonesPanel:Create()
 		if not panelActor then
 			panelActor = CreateActor("Clones Control Panel");
 			panelActor.Pos = self.pos;
-			panelActor.Team = CF.PlayerTeam;
+			panelActor.Team = activity.constants.PlayerTeam;
 			MovableMan:AddActor(panelActor);
 		end
 
@@ -98,7 +98,7 @@ function ClonesPanel:Create()
 	texts[self.modes.STORAGE] = "L/R/U/D - Select, FIRE - Withdraw";
 	self.modeHelpTexts = texts;
 
-	activity.Clones = CF.GetClonesArray(activity.GS)
+	activity.Clones = activity.storage.getClonesArray(activity)
 end
 -----------------------------------------------------------------------
 --
@@ -167,7 +167,7 @@ function ClonesPanel:Update()
 				next = true;
 			end
 
-			if activity.HoldTimer[player + 1]:IsPastSimMS(CF.KeyRepeatDelay) then
+			if activity.HoldTimer[player + 1]:IsPastSimMS(activity.constants.KeyRepeatDelay) then
 				activity.HoldTimer[player + 1]:Reset();
 
 				if cont:IsState(Controller.HOLD_UP) then
@@ -209,15 +209,15 @@ function ClonesPanel:Update()
 			end
 
 			-- Set up default panel displays and UI info
-			local menuPalette = CF.MenuNormalIdle;
+			local menuPalette = activity.drawing.menuNormalIdle;
 				
 			local highBarLeftText = self.modeTexts[mode];
 			local highBarCenterText = "";
 			local highBarRightText = "";
-			local highBarPalette = CF.MenuNormalIdle;
+			local highBarPalette = activity.drawing.menuNormalIdle;
 
 			local lowBarCenterText = self.modeHelpTexts[mode];
-			local lowBarPalette = CF.MenuNormalIdle;
+			local lowBarPalette = activity.drawing.menuNormalIdle;
 				
 			local linesPerPage = 12;
 			local topOfPage = -68;
@@ -227,19 +227,19 @@ function ClonesPanel:Update()
 			local isBrowsingInventory = mode == self.modes.INVENTORY;
 			local isBrowsingStorage = mode == self.modes.STORAGE;
 
-			local isBlackMarket = CF.IsLocationHasAttribute(activity.GS["Location"], CF.LocationAttributeTypes.BLACKMARKET);
-			local isTradeStar = CF.IsLocationHasAttribute(activity.GS["Location"], CF.LocationAttributeTypes.TRADESTAR);
+			local isBlackMarket = activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], activity.constants.LocationAttributeTypes.BLACKMARKET);
+			local isTradeStar = activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], activity.constants.LocationAttributeTypes.TRADESTAR);
 			local isSelling = isTradeStar or isBlackMarket;
 
 			-- Sell mode ui effects
 			if isDiscarding then
-				menuPalette = CF.MenuDeniedIdle;
-				highBarPalette = CF.MenuDeniedIdle;
-				lowBarPalette = CF.MenuDeniedIdle;
+				menuPalette = activity.drawing.menuDeniedIdle;
+				highBarPalette = activity.drawing.menuDeniedIdle;
+				lowBarPalette = activity.drawing.menuDeniedIdle;
 			end
 
-			CF.DrawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 70, pos.X + 0, pos.Y + 70, menuPalette);
-			CF.DrawMenuBox(Activity.PLAYER_NONE, pos.X + 1, pos.Y - 70, pos.X + 140, pos.Y + 70, menuPalette);
+			activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 70, pos.X + 0, pos.Y + 70, menuPalette);
+			activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X + 1, pos.Y - 70, pos.X + 140, pos.Y + 70, menuPalette);
 
 			if isDiscarding then
 				local itemsPerPage = self.linesPerPage;
@@ -264,23 +264,23 @@ function ClonesPanel:Update()
 				local cloneValues = {};
 				local cloneInventoryValues = {};
 				local cloneIndividualValues = {};
-				local sellCoeff = isBlackMarket and math.sqrt(CF.SellPriceCoeff) or CF.SellPriceCoeff;
+				local sellCoeff = isBlackMarket and math.sqrt(activity.constants.SellPriceCoeff) or activity.constants.SellPriceCoeff;
 
 				if isSelling then
 					for i = 1, #activity.Clones do
 						local clone = activity.Clones[i];
-						local faction, index = CF.FindActorInFactions(clone.Preset, clone.Class or "AHuman");
-						local factionValues = CF.ActPrices[faction] or {};
-						local value = factionValues[index] or CF.UnknownActorPrice;
+						local faction, index = activity.factions.findActorInFactions(activity, clone.Preset, clone.Class or "AHuman");
+						local factionValues = activity.registry.ActPrices[faction] or {};
+						local value = factionValues[index] or activity.constants.UnknownActorPrice;
 						value = value * (1 + (clone.Prestige or 0) + (clone.XP or 0) / 1000);
 						table.insert(cloneIndividualValues, math.floor(value * sellCoeff));
 						local itemValues = {};
 
 						for i = 1, #clone.Items do
 							local item = clone.Items[i];
-							local faction, index = CF.FindItemInFactions(item.Preset, item.Class or "HDFirearm");
-							local factionValues = CF.ItmPrices[faction] or {};
-							local price = factionValues[index] or CF.UnknownItemPrice;
+							local faction, index = activity.factions.findItemInFactions(activity, item.Preset, item.Class or "HDFirearm");
+							local factionValues = activity.registry.ItmPrices[faction] or {};
+							local price = factionValues[index] or activity.constants.UnknownItemPrice;
 							value = value + price;
 							table.insert(itemValues, math.floor(price * sellCoeff));
 						end
@@ -293,7 +293,7 @@ function ClonesPanel:Update()
 				if activity.firePressState[player] == activity.pressStates.FRESH then
 					if cloneSelected ~= 0 then
 						if isSelling then
-							CF.ChangePlayerGold(activity.GS, cloneValues[cloneSelected]);
+							activity.economy.changePlayerGold(activity, cloneValues[cloneSelected]);
 						end
 
 						table.remove(activity.Clones, cloneSelected);
@@ -301,7 +301,7 @@ function ClonesPanel:Update()
 						table.remove(cloneInventoryValues, cloneSelected);
 
 						-- Update game state data
-						CF.SetClonesArray(activity.GS, activity.Clones);
+						activity.storage.setClonesArray(activity, activity.Clones);
 
 						if cloneSelected > #activity.Clones then
 							cloneSelected = #activity.Clones;
@@ -310,15 +310,15 @@ function ClonesPanel:Update()
 				end
 
 				-- Print clone storage capacity
-				highBarRightText = "Life support usage: " .. CF.CountActors(CF.PlayerTeam) .. "/" .. activity.GS["PlayerVesselLifeSupport"];
+				highBarRightText = "Life support usage: " .. activity.units.countActors(activity.constants.PlayerTeam) .. "/" .. activity.GS["PlayerVesselLifeSupport"];
 
 				local clone = activity.Clones[cloneSelected];
 
 				local lineOffset = topOfPage;
 				local text = "Capacity: ";
-				CF.DrawString(text, pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0);
-				local text = CF.CountUsedClonesInArray(activity.Clones) .. "/" .. activity.GS["PlayerVesselClonesCapacity"];
-				CF.DrawString(text, pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2);
+				activity.drawing.drawString(text, pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0);
+				local text = activity.storage.countUsedClonesInArray(activity.Clones) .. "/" .. activity.GS["PlayerVesselClonesCapacity"];
+				activity.drawing.drawString(text, pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2);
 				lineOffset = lineOffset + 22;
 
 				-- Draw clones list
@@ -330,11 +330,11 @@ function ClonesPanel:Update()
 					if clone then
 						local name = activity.Clones[i].Name ~= "" and activity.Clones[i].Name or activity.Clones[i].Preset;
 						local prefix = i == cloneSelected and "> " or "";
-						CF.DrawString(prefix .. name, pos + Vector(-138, lineOffset), 135, 11);
+						activity.drawing.drawString(prefix .. name, pos + Vector(-138, lineOffset), 135, 11);
 						
 						if isSelling then
 							local prefix = "\198 " .. tostring(cloneValues[i]) .. " oz";
-							CF.DrawString(prefix, pos + Vector(-2, lineOffset), 135, 11, false, nil, 2);
+							activity.drawing.drawString(prefix, pos + Vector(-2, lineOffset), 135, 11, false, nil, 2);
 						end
 
 						lineOffset = lineOffset + 11;
@@ -373,10 +373,10 @@ function ClonesPanel:Update()
 					local rank = 0;
 
 					if xp > 0 then
-						local showRank = #CF.Ranks;
+						local showRank = #activity.units.ranks;
 
-						for rank = 1, #CF.Ranks do
-							if xp < CF.Ranks[rank] then
+						for rank = 1, #activity.units.ranks do
+							if xp < activity.units.ranks[rank] then
 								showRank = rank - 1;
 								break;
 							end
@@ -386,27 +386,27 @@ function ClonesPanel:Update()
 					end
 
 					if rank ~= 0 or prestige ~= 0 then
-						CF.DrawRankIcon(Activity.PLAYER_NONE, pos + Vector(9, lineOffset + 9), rank, prestige);
+						activity.drawing.drawRankIcon(Activity.PLAYER_NONE, pos + Vector(9, lineOffset + 9), rank, prestige);
 					end
 
 					local text;
 					text = name;
-					CF.DrawString(text, pos + Vector(94, lineOffset), 135, 11, nil, nil, 1);
+					activity.drawing.drawString(text, pos + Vector(94, lineOffset), 135, 11, nil, nil, 1);
 					lineOffset = lineOffset + 16;
 					text = "Inventory: ";
-					CF.DrawString(text, pos + Vector(50, lineOffset), 135, 11, nil, nil, 0);
-					text = #clone.Items .. "/" .. CF.MaxStoredActorInventory;
-					CF.DrawString(text, pos + Vector(138, lineOffset), 135, 11, nil, nil, 2);
+					activity.drawing.drawString(text, pos + Vector(50, lineOffset), 135, 11, nil, nil, 0);
+					text = #clone.Items .. "/" .. activity.constants.MaxStoredActorInventory;
+					activity.drawing.drawString(text, pos + Vector(138, lineOffset), 135, 11, nil, nil, 2);
 					lineOffset = lineOffset + 11;
 					text = "Rank: ";
-					CF.DrawString(text, pos + Vector(50, lineOffset), 135, 11, nil, nil, 0);
+					activity.drawing.drawString(text, pos + Vector(50, lineOffset), 135, 11, nil, nil, 0);
 					text = tostring(rank);
-					CF.DrawString(text, pos + Vector(138, lineOffset), 135, 11, nil, nil, 2);
+					activity.drawing.drawString(text, pos + Vector(138, lineOffset), 135, 11, nil, nil, 2);
 					lineOffset = lineOffset + 11;
 					text = "Prestige: ";
-					CF.DrawString(text, pos + Vector(50, lineOffset), 135, 11, nil, nil, 0);
+					activity.drawing.drawString(text, pos + Vector(50, lineOffset), 135, 11, nil, nil, 0);
 					text = tostring(prestige);
-					CF.DrawString(text, pos + Vector(138, lineOffset), 135, 11, nil, nil, 2);
+					activity.drawing.drawString(text, pos + Vector(138, lineOffset), 135, 11, nil, nil, 2);
 					lineOffset = lineOffset + 16;
 
 					local bodyCenter = pos + Vector(26, -40);
@@ -446,22 +446,22 @@ function ClonesPanel:Update()
 							local item = clone.Items[i];
 
 							if item then
-								CF.DrawString(item.Preset, pos + Vector(4, lineOffset), 135, 11, true, nil, 0);
+								activity.drawing.drawString(item.Preset, pos + Vector(4, lineOffset), 135, 11, true, nil, 0);
 							
 								if isSelling then
-									CF.DrawString("\213 " .. listings[i] .. " oz", pos + Vector(138, lineOffset), 135, 11, true, nil, 2);
+									activity.drawing.drawString("\213 " .. listings[i] .. " oz", pos + Vector(138, lineOffset), 135, 11, true, nil, 2);
 								end
 
 								lineOffset = lineOffset + 8;
 							end
 						end
 					else
-						CF.DrawString("-- NO ITEMS --", pos + Vector(70, (lineOffset - topOfPage) / 2), 135, 11, true, nil, 1, 1);
+						activity.drawing.drawString("-- NO ITEMS --", pos + Vector(70, (lineOffset - topOfPage) / 2), 135, 11, true, nil, 1, 1);
 					end
 
 					self.inventorySelectedItem = itemSelected;
 				else
-					CF.DrawString("-- NO CLONES --", pos + Vector(70, 0), 135, 11, nil, nil, 1, 1);
+					activity.drawing.drawString("-- NO CLONES --", pos + Vector(70, 0), 135, 11, nil, nil, 1, 1);
 				end
 
 				self.selectedClone = cloneSelected;
@@ -487,16 +487,16 @@ function ClonesPanel:Update()
 
 				if activity.firePressState[player] == activity.pressStates.FRESH then
 					if #activity.Clones ~= 0 then
-						if CF.CountActors(CF.PlayerTeam) < tonumber(activity.GS["PlayerVesselLifeSupport"]) then
+						if activity.units.countActors(activity.constants.PlayerTeam) < tonumber(activity.GS["PlayerVesselLifeSupport"]) then
 							local clone = activity.Clones[cloneSelected];
 
 							local limbData = {};
 
-							for _, limbName in ipairs(CF.LimbIDs[clone.Class]) do
+							for _, limbName in ipairs(activity.units.limbIDs[clone.Class]) do
 								limbData[limbName] = clone[limbName];
 							end
 
-							local actor = CF.MakeActor(
+							local actor = activity.spawning.makeActor(activity,
 								clone.Class,
 								clone.Preset,
 								clone.Module,
@@ -509,15 +509,15 @@ function ClonesPanel:Update()
 							);
 
 							if actor ~= nil then
-								actor.Team = CF.PlayerTeam;
+								actor.Team = activity.constants.PlayerTeam;
 								actor.AIMode = Actor.AIMODE_SENTRY;
 
 								for i = 1, #clone.Items do
 									local item = clone.Items[i];
-									local item = CF.MakeItem(item.Class, item.Preset, item.Module);
+									local item = activity.spawning.makeItem(item.Class, item.Preset, item.Module);
 
 									if item ~= nil then
-										if item:HasScript(CF.ModuleName .. "/Devices/Prosthetics/Limb.lua") and CF.AttemptReplaceLimb(actor, item) then
+										if item:HasScript(activity.constants.ModuleName .. "/Devices/Prosthetics/Limb.lua") and activity.units.attemptReplaceLimb(actor, item) then
 											DeleteEntity(item);
 										else
 											actor:AddInventoryItem(item);
@@ -538,7 +538,7 @@ function ClonesPanel:Update()
 								MovableMan:AddActor(actor);
 								activity.missionHandler:AddPreEquippedItemsToRemovalQueue(actor);
 								table.remove(activity.Clones, cloneSelected);
-								CF.SetClonesArray(activity.GS, activity.Clones);
+								activity.storage.setClonesArray(activity, activity.Clones);
 
 								if cloneSelected < 1 then
 									cloneSelected = #activity.Clones;
@@ -562,7 +562,7 @@ function ClonesPanel:Update()
 				end
 
 				-- Change panel text to show life support capacity
-				highBarRightText = "Life support usage: " .. CF.CountActors(CF.PlayerTeam) .. "/" .. activity.GS["PlayerVesselLifeSupport"];
+				highBarRightText = "Life support usage: " .. activity.units.countActors(activity.constants.PlayerTeam) .. "/" .. activity.GS["PlayerVesselLifeSupport"];
 
 				local clone = activity.Clones[cloneSelected];
 
@@ -571,9 +571,9 @@ function ClonesPanel:Update()
 				
 				local lineOffset = topOfPage;
 				local text = "Capacity: ";
-				CF.DrawString(text, pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0);
-				local text = CF.CountUsedClonesInArray(activity.Clones) .. "/" .. activity.GS["PlayerVesselClonesCapacity"];
-				CF.DrawString(text, pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2);
+				activity.drawing.drawString(text, pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0);
+				local text = activity.storage.countUsedClonesInArray(activity.Clones) .. "/" .. activity.GS["PlayerVesselClonesCapacity"];
+				activity.drawing.drawString(text, pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2);
 				lineOffset = lineOffset + 22;
 
 				-- Draw clones list
@@ -583,7 +583,7 @@ function ClonesPanel:Update()
 					if clone then
 						local name = activity.Clones[i].Name ~= "" and activity.Clones[i].Name or activity.Clones[i].Preset;
 						local prefix = i == cloneSelected and "> " or "";
-						CF.DrawString(prefix .. name, pos + Vector(-138, lineOffset), 135, 11);
+						activity.drawing.drawString(prefix .. name, pos + Vector(-138, lineOffset), 135, 11);
 						lineOffset = lineOffset + 11;
 					end
 				end
@@ -620,10 +620,10 @@ function ClonesPanel:Update()
 					local rank = 0;
 
 					if xp > 0 then
-						local showRank = #CF.Ranks;
+						local showRank = #activity.units.ranks;
 
-						for rank = 1, #CF.Ranks do
-							if xp < CF.Ranks[rank] then
+						for rank = 1, #activity.units.ranks do
+							if xp < activity.units.ranks[rank] then
 								showRank = rank - 1;
 								break;
 							end
@@ -633,27 +633,27 @@ function ClonesPanel:Update()
 					end
 
 					if rank ~= 0 or prestige ~= 0 then
-						CF.DrawRankIcon(Activity.PLAYER_NONE, pos + Vector(9, lineOffset + 9), rank, prestige);
+						activity.drawing.drawRankIcon(Activity.PLAYER_NONE, pos + Vector(9, lineOffset + 9), rank, prestige);
 					end
 
 					local text;
 					text = name;
-					CF.DrawString(text, pos + Vector(94, lineOffset), 135, 11, nil, nil, 1);
+					activity.drawing.drawString(text, pos + Vector(94, lineOffset), 135, 11, nil, nil, 1);
 					lineOffset = lineOffset + 16;
 					text = "Inventory: ";
-					CF.DrawString(text, pos + Vector(50, lineOffset), 135, 11, nil, nil, 0);
-					text = #clone.Items .. "/" .. CF.MaxStoredActorInventory;
-					CF.DrawString(text, pos + Vector(138, lineOffset), 135, 11, nil, nil, 2);
+					activity.drawing.drawString(text, pos + Vector(50, lineOffset), 135, 11, nil, nil, 0);
+					text = #clone.Items .. "/" .. activity.constants.MaxStoredActorInventory;
+					activity.drawing.drawString(text, pos + Vector(138, lineOffset), 135, 11, nil, nil, 2);
 					lineOffset = lineOffset + 11;
 					text = "Rank: ";
-					CF.DrawString(text, pos + Vector(50, lineOffset), 135, 11, nil, nil, 0);
+					activity.drawing.drawString(text, pos + Vector(50, lineOffset), 135, 11, nil, nil, 0);
 					text = tostring(rank);
-					CF.DrawString(text, pos + Vector(138, lineOffset), 135, 11, nil, nil, 2);
+					activity.drawing.drawString(text, pos + Vector(138, lineOffset), 135, 11, nil, nil, 2);
 					lineOffset = lineOffset + 11;
 					text = "Prestige: ";
-					CF.DrawString(text, pos + Vector(50, lineOffset), 135, 11, nil, nil, 0);
+					activity.drawing.drawString(text, pos + Vector(50, lineOffset), 135, 11, nil, nil, 0);
 					text = tostring(prestige);
-					CF.DrawString(text, pos + Vector(138, lineOffset), 135, 11, nil, nil, 2);
+					activity.drawing.drawString(text, pos + Vector(138, lineOffset), 135, 11, nil, nil, 2);
 					lineOffset = lineOffset + 16;
 
 					local bodyCenter = pos + Vector(26, -40);
@@ -692,17 +692,17 @@ function ClonesPanel:Update()
 							local item = clone.Items[i];
 
 							if item then
-								CF.DrawString(clone.Items[i].Preset, pos + Vector(4, lineOffset), 135, 11, true, nil, 0);
+								activity.drawing.drawString(clone.Items[i].Preset, pos + Vector(4, lineOffset), 135, 11, true, nil, 0);
 								lineOffset = lineOffset + 8;
 							end
 						end
 					else
-						CF.DrawString("-- NO ITEMS --", pos + Vector(70, (lineOffset - topOfPage) / 2), 135, 11, true, nil, 1, 1);
+						activity.drawing.drawString("-- NO ITEMS --", pos + Vector(70, (lineOffset - topOfPage) / 2), 135, 11, true, nil, 1, 1);
 					end
 
 					self.inventorySelectedItem = itemSelected;
 				else
-					CF.DrawString("-- NO CLONES --", pos + Vector(70, 0), 135, 11, nil, nil, 1, 1);
+					activity.drawing.drawString("-- NO CLONES --", pos + Vector(70, 0), 135, 11, nil, nil, 1, 1);
 				end
 
 				self.selectedClone = cloneSelected;
@@ -729,16 +729,16 @@ function ClonesPanel:Update()
 				local item = clone.Items[itemSelected];
 				
 				if activity.firePressState[player] == activity.pressStates.FRESH then
-					local storageFull = CF.CountUsedStorageInArray(activity.StorageItems) >= tonumber(activity.GS.PlayerVesselStorageCapacity);
+					local storageFull = activity.storage.countUsedStorageInArray(activity.StorageItems) >= tonumber(activity.GS.PlayerVesselStorageCapacity);
 
 					if not storageFull then
 						if #clone.Items > 0 then
-							CF.PutItemToStorageArray(activity.StorageItems, item.Preset, item.Class, item.Module);
-							CF.SetStorageArray(activity.GS, activity.StorageItems);
+							activity.storage.putItemToStorageArray(activity.StorageItems, item.Preset, item.Class, item.Module);
+							activity.storage.setStorageArray(activity, activity.StorageItems);
 
-							activity.StorageItems, activity.StorageFilters = CF.GetStorageArray(activity.GS, true);
+							activity.StorageItems, activity.StorageFilters = activity.storage.getStorageArray(activity, true);
 							table.remove(clone.Items, itemSelected);
-							CF.SetClonesArray(activity.GS, activity.Clones);
+							activity.storage.setClonesArray(activity, activity.Clones);
 
 							itemSelected = math.min(#clone.Items, itemSelected);
 						else
@@ -754,8 +754,8 @@ function ClonesPanel:Update()
 				local lineOffset = topOfPage;
 
 				local name = clone.Name ~= "" and clone.Name or clone.Preset;
-				local text = name .. ": " .. #clone.Items .. "/" .. CF.MaxStoredActorInventory;
-				CF.DrawString(text, pos + Vector(-138, lineOffset), 135, 11);
+				local text = name .. ": " .. #clone.Items .. "/" .. activity.constants.MaxStoredActorInventory;
+				activity.drawing.drawString(text, pos + Vector(-138, lineOffset), 135, 11);
 				lineOffset = lineOffset + 22;
 
 				local itemsPerPage = self.linesPerPage;
@@ -767,15 +767,15 @@ function ClonesPanel:Update()
 					if item then
 						local prefix = self.inventorySelectedItem == i and "> " or "";
 						local text = prefix .. item.Preset;
-						CF.DrawString(text, pos + Vector(-138, lineOffset), 135, 11);
+						activity.drawing.drawString(text, pos + Vector(-138, lineOffset), 135, 11);
 						lineOffset = lineOffset + 11;
 					end
 				end
 
 				local lineOffset = topOfPage;
 
-				local text = "Storage: " .. CF.CountUsedStorageInArray(activity.StorageItems) .. "/" .. tonumber(activity.GS.PlayerVesselStorageCapacity);
-				CF.DrawString(text, pos + Vector(4, lineOffset), 135, 11);
+				local text = "Storage: " .. activity.storage.countUsedStorageInArray(activity.StorageItems) .. "/" .. tonumber(activity.GS.PlayerVesselStorageCapacity);
+				activity.drawing.drawString(text, pos + Vector(4, lineOffset), 135, 11);
 				lineOffset = lineOffset + 22;
 				
 				local itemsPerPage = self.linesPerPage;
@@ -785,8 +785,8 @@ function ClonesPanel:Update()
 					local item = activity.StorageItems[i];
 
 					if item then
-						CF.DrawString(item.Preset, pos + Vector(4, lineOffset), 135, 11, nil, nil, 0)
-						CF.DrawString(tostring(item.Count), pos + Vector(138, lineOffset), 135, 11, nil, nil, 2);
+						activity.drawing.drawString(item.Preset, pos + Vector(4, lineOffset), 135, 11, nil, nil, 0)
+						activity.drawing.drawString(tostring(item.Count), pos + Vector(138, lineOffset), 135, 11, nil, nil, 2);
 						lineOffset = lineOffset + 11;
 					end
 				end
@@ -813,7 +813,7 @@ function ClonesPanel:Update()
 				end
 
 				if activity.firePressState[player] == activity.pressStates.FRESH then
-					local fullInventory = #clone.Items >= CF.MaxStoredActorInventory;
+					local fullInventory = #clone.Items >= activity.constants.MaxStoredActorInventory;
 
 					if #activity.StorageItems > 0 then
 						if not fullInventory then
@@ -826,11 +826,11 @@ function ClonesPanel:Update()
 							newItem.Module = item.Module;
 							table.insert(clone.Items, newItem);
 
-							CF.SetClonesArray(activity.GS, activity.Clones);
-							CF.SetStorageArray(activity.GS, activity.StorageItems);
+							activity.storage.setClonesArray(activity, activity.Clones);
+							activity.storage.setStorageArray(activity, activity.StorageItems);
 
 							if item.Count == 0 then
-								activity.StorageItems, activity.StorageFilters = CF.GetStorageArray(activity.GS, true);
+								activity.StorageItems, activity.StorageFilters = activity.storage.getStorageArray(activity, true);
 							end
 
 							itemSelected = math.min(#activity.StorageItems, itemSelected);
@@ -848,8 +848,8 @@ function ClonesPanel:Update()
 
 				local name = clone.Name ~= "" and clone.Name or clone.Preset;
 
-				local text = name .. ": " .. #clone.Items .. "/" .. CF.MaxStoredActorInventory;
-				CF.DrawString(text, pos + Vector(-138, lineOffset), 135, 11);
+				local text = name .. ": " .. #clone.Items .. "/" .. activity.constants.MaxStoredActorInventory;
+				activity.drawing.drawString(text, pos + Vector(-138, lineOffset), 135, 11);
 				lineOffset = lineOffset + 22;
 
 				local itemsPerPage = self.linesPerPage;
@@ -861,15 +861,15 @@ function ClonesPanel:Update()
 					if item then
 						local prefix = "";
 						local text = prefix .. item.Preset;
-						CF.DrawString(text, pos + Vector(-138, lineOffset), 135, 11);
+						activity.drawing.drawString(text, pos + Vector(-138, lineOffset), 135, 11);
 						lineOffset = lineOffset + 11;
 					end
 				end
 
 				local lineOffset = topOfPage;
 
-				local text = "Storage: " .. CF.CountUsedStorageInArray(activity.StorageItems) .. "/" .. tonumber(activity.GS.PlayerVesselStorageCapacity);
-				CF.DrawString(text, pos + Vector(4, lineOffset), 135, 11);
+				local text = "Storage: " .. activity.storage.countUsedStorageInArray(activity.StorageItems) .. "/" .. tonumber(activity.GS.PlayerVesselStorageCapacity);
+				activity.drawing.drawString(text, pos + Vector(4, lineOffset), 135, 11);
 				lineOffset = lineOffset + 22;
 				
 				local itemsPerPage = self.linesPerPage;
@@ -882,8 +882,8 @@ function ClonesPanel:Update()
 					if item then
 						local prefix = self.storageSelectedItem == i and "> " or "";
 						local text = prefix .. item.Preset;
-						CF.DrawString(text, pos + Vector(4, lineOffset), 135, 11, nil, nil, 0)
-						CF.DrawString(tostring(item.Count), pos + Vector(138, lineOffset), 135, 11, nil, nil, 2);
+						activity.drawing.drawString(text, pos + Vector(4, lineOffset), 135, 11, nil, nil, 0)
+						activity.drawing.drawString(tostring(item.Count), pos + Vector(138, lineOffset), 135, 11, nil, nil, 2);
 						lineOffset = lineOffset + 11;
 					end
 				end
@@ -893,19 +893,19 @@ function ClonesPanel:Update()
 
 			if self.messageText then
 				if tonumber(activity.GS["Time"]) <= self.messageTime + self.messagePeriod then
-					lowBarPalette = CF.MenuDeniedIdle;
+					lowBarPalette = activity.drawing.menuDeniedIdle;
 					lowBarCenterText = self.messageText;
 				end
 			end
 			
-			CF.DrawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 84, pos.X + 140, pos.Y - 71, highBarPalette);
-			CF.DrawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y + 71, pos.X + 140, pos.Y + 84, lowBarPalette);
+			activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 84, pos.X + 140, pos.Y - 71, highBarPalette);
+			activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y + 71, pos.X + 140, pos.Y + 84, lowBarPalette);
 
-			CF.DrawString(highBarLeftText, pos + Vector(-138, -77), 276, 11, nil, nil, 0, 1);
-			CF.DrawString(highBarCenterText, pos + Vector(0, -77), 276, 11, nil, nil, 1, 1);
-			CF.DrawString(highBarRightText, pos + Vector(138, -77), 276, 11, nil, nil, 2, 1);
+			activity.drawing.drawString(highBarLeftText, pos + Vector(-138, -77), 276, 11, nil, nil, 0, 1);
+			activity.drawing.drawString(highBarCenterText, pos + Vector(0, -77), 276, 11, nil, nil, 1, 1);
+			activity.drawing.drawString(highBarRightText, pos + Vector(138, -77), 276, 11, nil, nil, 2, 1);
 
-			CF.DrawString(lowBarCenterText, pos + Vector(0, 78), 276, 11, nil, nil, 1, 1);
+			activity.drawing.drawString(lowBarCenterText, pos + Vector(0, 78), 276, 11, nil, nil, 1, 1);
 
 			self.mode = mode;
 		end
@@ -917,8 +917,8 @@ function ClonesPanel:Update()
 		local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Clones.png";
 		PrimitiveMan.DrawPrimitives(PrimitiveMan, DrawBlendMode.NoBlend, 080, 080, 080, 080, { BitmapPrimitive(player, pos, path, 0, false, false) });
 
-		local text = "Capacity: " .. CF.CountUsedClonesInArray(activity.Clones) .. "/" .. activity.GS["PlayerVesselClonesCapacity"];
-		CF.DrawString(text, pos + Vector(0, -40), 100, 11, nil, nil, 1);
+		local text = "Capacity: " .. activity.storage.countUsedClonesInArray(activity.Clones) .. "/" .. activity.GS["PlayerVesselClonesCapacity"];
+		activity.drawing.drawString(text, pos + Vector(0, -40), 100, 11, nil, nil, 1);
 	end
 
 	-- Process clones input
@@ -928,7 +928,7 @@ function ClonesPanel:Update()
 		and activity.GS["Mode"] == "Vessel"
 		and not activity.RandomEncounterAttackLaunched
 	then
-		local count = CF.CountUsedClonesInArray(activity.Clones)
+		local count = activity.storage.countUsedClonesInArray(activity.Clones)
 		local toResetTimer = true
 		
 		if count < tonumber(activity.GS["PlayerVesselClonesCapacity"]) then
@@ -936,7 +936,7 @@ function ClonesPanel:Update()
 
 			-- Search for body and put it in storage
 			for actor in MovableMan:GetMOsInRadius(self.inputPos, self.inputRange, Activity.NOTEAM, true) do
-				if IsActor(actor) and actor.Team == CF.PlayerTeam then
+				if IsActor(actor) and actor.Team == activity.constants.PlayerTeam then
 					actor = ToActor(actor);
 					local controller = actor:GetController();
 					local moving = controller:IsState(Controller.MOVE_LEFT)
@@ -963,7 +963,7 @@ function ClonesPanel:Update()
 						moving = false;
 					end
 
-					if not moving and actor.PresetName ~= "Clones Control Panel" and not CF.IsBrain(actor) then
+					if not moving and actor.PresetName ~= "Clones Control Panel" and not activity.units.isBrain(actor) then
 						toResetTimer = false
 
 						if actorDead then
@@ -974,7 +974,7 @@ function ClonesPanel:Update()
 							-- Put clone to storage
 							if
 								tonumber(activity.GS["Time"]) >= self.lastDetectedBodyTime + self.inputDelay
-								and CF.CountUsedClonesInArray(activity.Clones)
+								and activity.storage.countUsedClonesInArray(activity.Clones)
 									< tonumber(activity.GS["PlayerVesselClonesCapacity"])
 							then
 								local c = #activity.Clones + 1;
@@ -989,18 +989,18 @@ function ClonesPanel:Update()
 								clone.Prestige = actor:GetNumberValue("VW_Prestige");
 								clone.Name = actor:GetStringValue("VW_Name");
 
-								for _, limbName in ipairs(CF.LimbIDs[clone.Class]) do
-									clone[limbName] = CF.GetLimbData(actor, limbName);
+								for _, limbName in ipairs(activity.units.limbIDs[clone.Class]) do
+									clone[limbName] = activity.units.getLimbData(actor, limbName);
 								end
 
 								-- Store inventory
-								local inv, cls, mdl = CF.GetInventory(actor)
+								local inv, cls, mdl = activity.units.getInventory(activity, actor)
 
 								clone.Items = {}
 
 								for i = 1, #inv do
 									-- First store items in clone storage
-									if i <= CF.MaxStoredActorInventory then
+									if i <= activity.constants.MaxStoredActorInventory then
 										clone.Items[i] = {}
 										clone.Items[i].Preset = inv[i]
 										clone.Items[i].Class = cls[i]
@@ -1009,19 +1009,19 @@ function ClonesPanel:Update()
 										-- Try to store other items in items storage
 										-- If we have free space add items to storage, spawn nearby otherwise
 										if
-											CF.CountUsedStorageInArray(activity.StorageItems)
+											activity.storage.countUsedStorageInArray(activity.StorageItems)
 											< tonumber(activity.GS["PlayerVesselStorageCapacity"])
 										then
 											-- Put item to storage array
-											CF.PutItemToStorageArray(activity.StorageItems, inv[i], cls[i], mdl[i])
+											activity.storage.putItemToStorageArray(activity.StorageItems, inv[i], cls[i], mdl[i])
 
 											-- Store everything
-											CF.SetStorageArray(activity.GS, activity.StorageItems)
+											activity.storage.setStorageArray(activity, activity.StorageItems)
 
 											-- Refresh storage items array and filters
-											activity.StorageItems, activity.StorageFilters = CF.GetStorageArray(activity.GS, true)
+											activity.StorageItems, activity.StorageFilters = activity.storage.getStorageArray(activity, true)
 										else
-											local itm = CF.MakeItem(cls[i], inv[i], mdl[i])
+											local itm = activity.spawning.makeItem(cls[i], inv[i], mdl[i])
 											if itm ~= nil then
 												itm.Pos = self.inputPos
 												MovableMan:AddItem(itm)
@@ -1033,20 +1033,20 @@ function ClonesPanel:Update()
 								table.insert(activity.Clones, clone);
 
 								if actor:IsPlayerControlled() then
-									activity:SwitchToActor(panelActor, controller.Player, CF.PlayerTeam);
+									activity:SwitchToActor(panelActor, controller.Player, activity.constants.PlayerTeam);
 								end
 
 								if actor.GoldCarried > 0 then
-									CF.ChangePlayerGold(activity.GS, actor.GoldCarried);
+									activity.economy.changePlayerGold(activity, actor.GoldCarried);
 								end
 
 								actor.ToDelete = true;
 
 								-- Store everything
-								CF.SetClonesArray(activity.GS, activity.Clones);
+								activity.storage.setClonesArray(activity, activity.Clones);
 
 								-- Refresh storage items array and filters
-								activity.Clones = CF.GetClonesArray(activity.GS);
+								activity.Clones = activity.storage.getClonesArray(activity);
 
 								self.lastDetectedBodyTime = nil;
 							end
@@ -1062,7 +1062,7 @@ function ClonesPanel:Update()
 			if showIdle then
 				if foundActor and self.lastDetectedBodyTime ~= nil then
 					local text = "Store in " .. self.lastDetectedBodyTime + self.inputDelay - tonumber(activity.GS["Time"]);
-					activity:AddObjectivePoint(text, foundActor.EyePos + Vector(0, -10), CF.PlayerTeam, GameActivity.ARROWDOWN);
+					activity:AddObjectivePoint(text, foundActor.EyePos + Vector(0, -10), activity.constants.PlayerTeam, GameActivity.ARROWDOWN);
 				end
 			end
 		else

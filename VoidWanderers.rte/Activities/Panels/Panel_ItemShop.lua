@@ -35,7 +35,7 @@ function ItemShopPanel:Create()
 		if not panelActor then
 			panelActor = CreateActor("Item Shop Control Panel");
 			panelActor.Pos = self.pos;
-			panelActor.Team = CF.PlayerTeam;
+			panelActor.Team = activity.constants.PlayerTeam;
 			MovableMan:AddActor(panelActor);
 		end
 
@@ -79,15 +79,15 @@ function ItemShopPanel:Create()
 	self.mode = self.modes.EVERYTHING;
 	self.selectedItem = 1;
 
-	self.tradeStar = CF.IsLocationHasAttribute(activity.GS["Location"], CF.LocationAttributeTypes.TRADESTAR);
-	self.blackMarket = CF.IsLocationHasAttribute(activity.GS["Location"], CF.LocationAttributeTypes.BLACKMARKET);
+	self.tradeStar = activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], activity.constants.LocationAttributeTypes.TRADESTAR);
+	self.blackMarket = activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], activity.constants.LocationAttributeTypes.BLACKMARKET);
 
 	if self.tradeStar then
-		self.items, self.filters = CF.GetItemShopArray(activity.GS, true);
+		self.items, self.filters = activity.storage.getItemShopArray(activity, true);
 	end
 
 	if self.blackMarket then
-		self.items, self.filters = CF.GetItemBlackMarketArray(activity.GS, true);
+		self.items, self.filters = activity.storage.getItemBlackMarketArray(activity, true);
 	end
 end
 -----------------------------------------------------------------------
@@ -132,7 +132,7 @@ function ItemShopPanel:Update()
 				down = true;
 			end
 
-			if activity.HoldTimer[player + 1]:IsPastSimMS(CF.KeyRepeatDelay) then
+			if activity.HoldTimer[player + 1]:IsPastSimMS(activity.constants.KeyRepeatDelay) then
 				activity.HoldTimer[player + 1]:Reset();
 
 				if cont:IsState(Controller.HOLD_UP) then
@@ -183,20 +183,20 @@ function ItemShopPanel:Update()
 				itemSelected = 1;
 			end
 
-			local menuPalette = CF.MenuNormalIdle;
+			local menuPalette = activity.drawing.menuNormalIdle;
 				
 			local highBarLeftText = "";
 			local highBarCenterText = self.modeTexts[mode];
 			local highBarRightText = "";
-			local highBarPalette = CF.MenuNormalIdle;
+			local highBarPalette = activity.drawing.menuNormalIdle;
 
 			local lowBarCenterText = "L/R - Change filter, U/D - Select, FIRE - Buy";
-			local lowBarPalette = CF.MenuNormalIdle;
+			local lowBarPalette = activity.drawing.menuNormalIdle;
 				
 			local linesPerPage = 12;
 			local topOfPage = -68;
 
-			CF.DrawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 70, pos.X, pos.Y + 70, menuPalette);
+			activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 70, pos.X, pos.Y + 70, menuPalette);
 
 			if self.tradeStar then
 				local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_ItemShop_Description.png";
@@ -208,16 +208,16 @@ function ItemShopPanel:Update()
 
 			local index = self.filters[mode][itemSelected];
 			local item = self.items[index];
-			local isBomb = item and item.Type == CF.WeaponTypes.BOMB;
+			local isBomb = item and item.Type == activity.constants.WeaponTypes.BOMB;
 			local category, usage, capacity;
 
 			if isBomb or mode == self.modes.BOMB then
 				category = "Bombs storage: ";
-				usage = CF.CountUsedBombsInArray(activity.Bombs);
+				usage = activity.storage.countUsedBombsInArray(activity.Bombs);
 				capacity = tonumber(activity.GS["PlayerVesselBombStorage"]);
 			else
 				category = "Items storage: ";
-				usage = CF.CountUsedStorageInArray(activity.StorageItems);
+				usage = activity.storage.countUsedStorageInArray(activity.StorageItems);
 				capacity = tonumber(activity.GS["PlayerVesselStorageCapacity"]);
 			end
 
@@ -226,18 +226,18 @@ function ItemShopPanel:Update()
 				local item = self.items[index];
 
 				if item then
-					if item.Price <= CF.GetPlayerGold(activity.GS, 0) then
+					if item.Price <= activity.economy.getPlayerGold(activity, 0) then
 						if usage < capacity then
-							if item.Type == CF.WeaponTypes.BOMB then
-								CF.PutBombToStorageArray(activity.Bombs, item.Preset, item.Class, item.Module);
-								CF.SetBombsArray(activity.GS, activity.Bombs);
+							if item.Type == activity.constants.WeaponTypes.BOMB then
+								activity.storage.putBombToStorageArray(activity.Bombs, item.Preset, item.Class, item.Module);
+								activity.storage.setBombsArray(activity, activity.Bombs);
 							else
-								CF.PutItemToStorageArray(activity.StorageItems, item.Preset, item.Class, item.Module);
-								CF.SetStorageArray(activity.GS, activity.StorageItems);
-								activity.StorageItems, activity.StorageFilters = CF.GetStorageArray(activity.GS, true);
+								activity.storage.putItemToStorageArray(activity.StorageItems, item.Preset, item.Class, item.Module);
+								activity.storage.setStorageArray(activity, activity.StorageItems);
+								activity.StorageItems, activity.StorageFilters = activity.storage.getStorageArray(activity, true);
 							end
 
-							CF.ChangePlayerGold(activity.GS, -item.Price);
+							activity.economy.changePlayerGold(activity, -item.Price);
 						else
 							self.messageTime = tonumber(activity.GS["Time"]);
 							self.messageText = "No space within item storage.";
@@ -255,8 +255,8 @@ function ItemShopPanel:Update()
 			local lineOffset = topOfPage;
 
 			-- Print capacity
-			CF.DrawString(category, pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0);
-			CF.DrawString(usage .. " / " .. capacity, pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2);
+			activity.drawing.drawString(category, pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0);
+			activity.drawing.drawString(usage .. " / " .. capacity, pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2);
 			lineOffset = lineOffset + 22;
 			
 			local itemsPerPage = self.itemsPerPage;
@@ -268,8 +268,8 @@ function ItemShopPanel:Update()
 				
 				if item then
 					local prefix = i == itemSelected and "> " or "";
-					CF.DrawString(prefix .. item.Preset, pos + Vector(-138, lineOffset), 90, 11, nil, nil, 0);
-					CF.DrawString("\198 " .. CF.FormatLargeQuantity(item.Price) .. " oz", pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2);
+					activity.drawing.drawString(prefix .. item.Preset, pos + Vector(-138, lineOffset), 90, 11, nil, nil, 0);
+					activity.drawing.drawString("\198 " .. activity.formatting.formatLargeQuantity(item.Price) .. " oz", pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2);
 					lineOffset = lineOffset + 11;
 				end
 			end
@@ -282,18 +282,18 @@ function ItemShopPanel:Update()
 				end
 
 				local displayPreset = ToMOSprite(preset);
-				local sellCoeff = blackMarket and math.sqrt(CF.SellPriceCoeff) or CF.SellPriceCoeff;
+				local sellCoeff = blackMarket and math.sqrt(activity.constants.SellPriceCoeff) or activity.constants.SellPriceCoeff;
 				local description, manufacturer, price;
-				local f, i = CF.FindItemInFactions(item.Preset, item.Class or "HDFirearm");
+				local f, i = activity.factions.findItemInFactions(activity, item.Preset, item.Class or "HDFirearm");
 
 				if f and i then
-					description = CF.ItmDescriptions[f][i];
-					manufacturer = CF.FactionNames[f];
-					price = math.floor(CF.ItmPrices[f][i] * sellCoeff);
+					description = activity.registry.ItmDescriptions[f][i];
+					manufacturer = activity.registry.FactionNames[f];
+					price = math.floor(activity.registry.ItmPrices[f][i] * sellCoeff);
 				else
 					description = displayPreset.Description;
 					manufacturer = "Unknown";
-					price = math.floor(CF.UnknownItemPrice * sellCoeff);
+					price = math.floor(activity.constants.UnknownItemPrice * sellCoeff);
 				end
 
 				local lineOffset = topOfPage;
@@ -301,13 +301,13 @@ function ItemShopPanel:Update()
 				if displayPreset then
 					lineOffset = lineOffset + 22;
 					local drawPos = pos + Vector(90, lineOffset);
-					local palette = discarding and CF.MenuDeniedMouseOver or CF.MenuSelectIdle;
-					CF.DrawMenuBox(Activity.PLAYER_NONE, drawPos.X - 87, drawPos.Y - 22, drawPos.X + 88, drawPos.Y + 23, palette);
+					local palette = discarding and activity.drawing.menuDeniedMouseOver or activity.drawing.menuSelectIdle;
+					activity.drawing.drawMenuBox(Activity.PLAYER_NONE, drawPos.X - 87, drawPos.Y - 22, drawPos.X + 88, drawPos.Y + 23, palette);
 					PrimitiveMan:DrawBitmapPrimitive(drawPos, displayPreset, 0, 0);
 
 					if manufacturer ~= nil then
 						local text = "Manufacturer: " .. manufacturer;
-						CF.DrawString(text, pos + Vector(6, topOfPage + 1), 175, 11, true, nil);
+						activity.drawing.drawString(text, pos + Vector(6, topOfPage + 1), 175, 11, true, nil);
 					end
 
 					lineOffset = lineOffset + 22;
@@ -317,7 +317,7 @@ function ItemShopPanel:Update()
 					if selling then
 						if price ~= nil then
 							local text = "Market Value: " .. price .. " oz";
-							CF.DrawString(text, pos + Vector(92, lineOffset + 3), 175, 11, true, nil, 1);
+							activity.drawing.drawString(text, pos + Vector(92, lineOffset + 3), 175, 11, true, nil, 1);
 							lineOffset = lineOffset + 11;
 						end
 					end
@@ -325,25 +325,25 @@ function ItemShopPanel:Update()
 
 				-- Print description
 				local text = description or "--Description Unavailable--";
-				text = CF.SplitStringToFitWidth(text, 165, false)
-				CF.DrawString(text, pos + Vector(92, (lineOffset - topOfPage) / 2), 175, 88, nil, nil, 1, 1);
+				text = activity.drawing.splitStringToFitWidth(text, 165, false)
+				activity.drawing.drawString(text, pos + Vector(92, (lineOffset - topOfPage) / 2), 175, 88, nil, nil, 1, 1);
 			end
 
 			if self.messageText then
 				if tonumber(activity.GS["Time"]) <= self.messageTime + self.messagePeriod then
-					lowBarPalette = CF.MenuDeniedIdle;
+					lowBarPalette = activity.drawing.menuDeniedIdle;
 					lowBarCenterText = self.messageText;
 				end
 			end
 
-			CF.DrawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 77 - 7, pos.X + 180, pos.Y - 77 + 6, highBarPalette);
-			CF.DrawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y + 78 - 7, pos.X + 180, pos.Y + 78 + 6, lowBarPalette);
+			activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 77 - 7, pos.X + 180, pos.Y - 77 + 6, highBarPalette);
+			activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y + 78 - 7, pos.X + 180, pos.Y + 78 + 6, lowBarPalette);
 
-			CF.DrawString(highBarLeftText, pos + Vector(-138, -77), 316, 11, nil, nil, 0, 1);
-			CF.DrawString(highBarCenterText, pos + Vector(20, -77), 316, 11, nil, nil, 1, 1);
-			CF.DrawString(highBarRightText, pos + Vector(178, -77), 316, 11, nil, nil, 2, 1);
+			activity.drawing.drawString(highBarLeftText, pos + Vector(-138, -77), 316, 11, nil, nil, 0, 1);
+			activity.drawing.drawString(highBarCenterText, pos + Vector(20, -77), 316, 11, nil, nil, 1, 1);
+			activity.drawing.drawString(highBarRightText, pos + Vector(178, -77), 316, 11, nil, nil, 2, 1);
 
-			CF.DrawString(lowBarCenterText, pos + Vector(20, 78), 316, 11, nil, nil, 1, 1);
+			activity.drawing.drawString(lowBarCenterText, pos + Vector(20, 78), 316, 11, nil, nil, 1, 1);
 
 			self.selectedItem = itemSelected;
 		end

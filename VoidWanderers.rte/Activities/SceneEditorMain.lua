@@ -34,7 +34,8 @@ function VoidWanderers:StartSceneProcess()
 
 	self.GS = {}
 
-	CF.InitFactions(self)
+	self.legacyCF.install(self)
+	dofile("VoidWanderers.rte/Activities/Utility/Registry.lua").load(self)
 
 	self:loadCurrentGameState()
 
@@ -70,7 +71,7 @@ function VoidWanderers:StartSceneProcess()
 
 	self.MessageTimer = Timer()
 	self.MessageTimer:Reset()
-	self.MessageInterval = CF.MessageInterval
+	self.MessageInterval = self.registry.MessageInterval
 	self.MessagePos = self.mid + Vector(-75, self.res.Y / 2 - 48)
 
 	self.Messages = {}
@@ -81,8 +82,8 @@ function VoidWanderers:StartSceneProcess()
 	-- How many times to redraw button glows to make it less transparent
 	self.BUTTON_REDRAW_COUNT = 1
 
-	CF.ElementTypes = { BUTTON = 0, LABEL = 1, PLANET = 2 }
-	CF.ElementStates = { IDLE = 0, MOUSE_OVER = 1, PRESSED = 2 }
+	self.drawing.elementTypes = { BUTTON = 0, LABEL = 1, PLANET = 2 }
+	self.drawing.elementStates = { IDLE = 0, MOUSE_OVER = 1, PRESSED = 2 }
 
 	self.ui = {}
 
@@ -309,7 +310,7 @@ function VoidWanderers:CreateActors()
 
 	G_CursorActor = CreateActor("VW_Cursor")
 	if G_CursorActor then
-		G_CursorActor.Team = CF.PlayerTeam
+		G_CursorActor.Team = self.constants.PlayerTeam
 		local curactor = self:GetControlledActor(Activity.PLAYER_1)
 
 		if act and MovableMan:IsActor(curactor) then
@@ -337,15 +338,15 @@ end
 --
 -----------------------------------------------------------------------
 function VoidWanderers:loadCurrentGameState()
-	if CF.IsFileExists("Mods/VoidWanderers.rte/CampaignData/" .. self.stateConfigFileName) then
-		self.GS = CF.ReadDataFile("Mods/VoidWanderers.rte/CampaignData/" .. self.stateConfigFileName)
+	if self.dataFiles.isFileExists("Mods/VoidWanderers.rte/CampaignData/" .. self.stateConfigFileName) then
+		self.GS = self.dataFiles.readDataFile("Mods/VoidWanderers.rte/CampaignData/" .. self.stateConfigFileName)
 	end
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
 function VoidWanderers:saveCurrentGameState()
-	CF.WriteDataFile(self.GS, "Mods/VoidWanderers.rte/CampaignData/" .. self.stateConfigFileName)
+	self.dataFiles.writeDataFile(self.GS, "Mods/VoidWanderers.rte/CampaignData/" .. self.stateConfigFileName)
 end
 -----------------------------------------------------------------------
 --
@@ -376,14 +377,14 @@ function VoidWanderers:DrawLabel(el, state)
 		end
 
 		if centered then
-			CF.DrawString(
+			self.drawing.drawString(
 				el["Text"],
-				Vector(el.Pos.X - (CF.GetStringPixelWidth(el["Text"]) / 2) + 2, el.Pos.Y),
+				Vector(el.Pos.X - (self.drawing.getStringPixelWidth(el["Text"]) / 2) + 2, el.Pos.Y),
 				el["Width"] - 8,
 				el["Height"]
 			)
 		else
-			CF.DrawString(el["Text"], el.Pos, el["Width"], el["Height"])
+			self.drawing.drawString(el["Text"], el.Pos, el["Width"], el["Height"])
 		end
 	end
 end
@@ -405,9 +406,9 @@ function VoidWanderers:DrawButton(el, state)
 		MovableMan:AddParticle(pix)
 
 		if el["Text"] then
-			CF.DrawString(
+			self.drawing.drawString(
 				el["Text"],
-				Vector(el.Pos.X - (CF.GetStringPixelWidth(el["Text"]) / 2) + 2, el.Pos.Y),
+				Vector(el.Pos.X - (self.drawing.getStringPixelWidth(el["Text"]) / 2) + 2, el.Pos.Y),
 				el["Width"] - 8,
 				el["Height"]
 			)
@@ -449,22 +450,22 @@ end
 function VoidWanderers:redrawKnownFormElements()
 	for i = 1, #self.ui do
 		-- Redraw button
-		if self.ui[i]["Type"] == CF.ElementTypes.BUTTON then
-			local state = CF.ElementStates.IDLE
+		if self.ui[i]["Type"] == self.drawing.elementTypes.BUTTON then
+			local state = self.drawing.elementStates.IDLE
 
 			if i == self.hoverOverIndex then
-				state = CF.ElementStates.MOUSE_OVER
+				state = self.drawing.elementStates.MOUSE_OVER
 			end
 
 			if i == self.pressHoldIndex then
-				state = CF.ElementStates.PRESSED
+				state = self.drawing.elementStates.PRESSED
 			end
 
-			CF.DrawButton(self.ui[i], state, true)
+			self.drawing.drawButton(self.ui[i], state, true)
 		end
 
-		if self.ui[i]["Type"] == CF.ElementTypes.LABEL then
-			CF.DrawLabel(self.ui[i], nil)
+		if self.ui[i]["Type"] == self.drawing.elementTypes.LABEL then
+			self.drawing.drawLabel(self.ui[i], nil)
 		end
 	end
 end
@@ -473,7 +474,7 @@ end
 -----------------------------------------------------------------------
 function VoidWanderers:getHoveredButton()
 	for i = 1, #self.ui do
-		if self.ui[i]["Type"] == CF.ElementTypes.BUTTON then
+		if self.ui[i]["Type"] == self.drawing.elementTypes.BUTTON then
 			if self:isWithinButton(self.ui[i], self.mouse) then
 				return i
 			end

@@ -40,7 +40,7 @@ table.insert(CF.PirateBands, {
 CF.RandomEncounterScripts[id] = "VoidWanderers.rte/Activities/Encounters/Pirates.lua";
 CF.RandomEncounterEligibilityTests[id] = function(self)
 	local validPlanet = self.GS["Planet"] ~= "TradeStar";
-	return validPlanet and #CF.PirateBands > 0;
+	return validPlanet and #self.registry.PirateBands > 0;
 end
 --]]
 -----------------------------------------------------------------------
@@ -50,10 +50,10 @@ local id = "ABANDONED_VESSEL_GENERIC";
 CF.RandomEncounters[#CF.RandomEncounters + 1] = id;
 CF.RandomEncounterScripts[id] = "VoidWanderers.rte/Activities/Encounters/AbandonedVessel.lua";
 CF.RandomEncounterEligibilityTests[id] = function(self)
-	for i = 1, #CF.Location do
-		local id = CF.Location[i];
+	for i = 1, #self.registry.Location do
+		local id = self.registry.Location[i];
 
-		if CF.IsLocationHasAttribute(id, CF.LocationAttributeTypes.ABANDONEDVESSEL) then
+		if self.locations.isLocationHasAttribute(self, id, self.constants.LocationAttributeTypes.ABANDONEDVESSEL) then
 			return true;
 		end
 	end
@@ -110,7 +110,7 @@ CF.RandomEncounterEligibilityTests[id] = function(self)
 	for i = 1, tonumber(self.GS["ActiveCPUs"]) do
 		local rep = tonumber(self.GS["Participant" .. i .. "Reputation"]);
 
-		if rep <= CF.ReputationHuntThreshold then
+		if rep <= self.constants.ReputationHuntThreshold then
 			return true;
 		end
 	end

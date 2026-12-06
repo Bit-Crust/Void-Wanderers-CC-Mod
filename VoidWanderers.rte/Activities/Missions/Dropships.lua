@@ -52,7 +52,7 @@ function mission:create(activity)
 
 	for actor in MovableMan.AddedActors do
 		if actor.ClassName == "ADoor" then
-			actor.Team = CF.CPUTeam;
+			actor.Team = activity.constants.CPUTeam;
 		end
 	end
 
@@ -60,37 +60,37 @@ function mission:create(activity)
 	self.nextGoldWarning = self.enemyBudget + (self.targetGold - self.enemyBudget) * 0.20;
 	self.lastFailWarning = 0;
 
-	activity:SetTeamFunds(self.enemyBudget, CF.CPUTeam);
+	activity:SetTeamFunds(self.enemyBudget, activity.constants.CPUTeam);
 
 	-- Use random sets
-	local minerSet = CF.GetRandomMissionPointsSet(activity.Pts, "Mine");
-	local enemySet = CF.GetRandomMissionPointsSet(activity.Pts, "Enemy");
+	local minerSet = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Mine");
+	local enemySet = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Enemy");
 
 	-- Get LZs
-	self.minerLandingZones = CF.GetPointsArray(activity.Pts, "Mine", minerSet, "MinerLZ");
+	self.minerLandingZones = activity.missionPoints.getPointsArray(activity.Pts, "Mine", minerSet, "MinerLZ");
 
 	local count = nil;
 
 	-- Get miner locations
-	local miners = CF.GetPointsArray(activity.Pts, "Mine", minerSet, "Miners");
+	local miners = activity.missionPoints.getPointsArray(activity.Pts, "Mine", minerSet, "Miners");
 	count = math.max(1, math.ceil(#miners * self.spawnRate * 2));
-	miners = CF.RandomSampleOfList(miners, count);
+	miners = activity.selection.randomSampleOfList(miners, count);
 
 	-- Get security locations
-	local security = CF.GetPointsArray(activity.Pts, "Mine", minerSet, "MinerSentries");
+	local security = activity.missionPoints.getPointsArray(activity.Pts, "Mine", minerSet, "MinerSentries");
 	count = math.max(1, math.ceil(#security * self.spawnRate));
-	security = CF.RandomSampleOfList(security, count);
+	security = activity.selection.randomSampleOfList(security, count);
 
 	-- Get sniper locations
-	local snipers = CF.GetPointsArray(activity.Pts, "Enemy", enemySet, "Sniper");
+	local snipers = activity.missionPoints.getPointsArray(activity.Pts, "Enemy", enemySet, "Sniper");
 	count = math.max(1, math.ceil(#snipers * self.spawnRate / 2));
-	snipers = CF.RandomSampleOfList(snipers, count);
+	snipers = activity.selection.randomSampleOfList(snipers, count);
 
 	-- Spawn miners
 	for i = 1, #miners do
 		activity.missionHandler:SpawnViaTable{
-			Preset = CF.PresetTypes.ENGINEER,
-			Team = CF.CPUTeam,
+			Preset = activity.constants.PresetTypes.ENGINEER,
+			Team = activity.constants.CPUTeam,
 			Player = self.missionTarget,
 			AIMode = Actor.AIMODE_GOLDDIG,
 			Pos = miners[i],
@@ -100,8 +100,8 @@ function mission:create(activity)
 	-- Spawn security
 	for i = 1, #security do
 		activity.missionHandler:SpawnViaTable{
-			Preset = math.random(CF.PresetTypes.HEAVY2),
-			Team = CF.CPUTeam,
+			Preset = math.random(activity.constants.PresetTypes.HEAVY2),
+			Team = activity.constants.CPUTeam,
 			Player = self.missionTarget,
 			AIMode = Actor.AIMODE_SENTRY,
 			Pos = security[i],
@@ -111,8 +111,8 @@ function mission:create(activity)
 	-- Spawn snipers
 	for i = 1, #snipers do
 		activity.missionHandler:SpawnViaTable{
-			Preset = CF.PresetTypes.SNIPER,
-			Team = CF.CPUTeam,
+			Preset = activity.constants.PresetTypes.SNIPER,
+			Team = activity.constants.CPUTeam,
 			Player = self.missionTarget,
 			AIMode = Actor.AIMODE_SENTRY,
 			Pos = snipers[i],
@@ -123,10 +123,10 @@ end
 --
 -----------------------------------------------------------------------
 function mission:update(activity)
-	if self.stage == CF.MissionStages.ACTIVE then
+	if self.stage == activity.constants.MissionStages.ACTIVE then
 		local minerCount = 0;
 		local shipCount = 0;
-		local enemyFunds = activity:GetTeamFunds(CF.CPUTeam);
+		local enemyFunds = activity:GetTeamFunds(activity.constants.CPUTeam);
 
 		if enemyFunds > 0 then
 			-- Show gold warnings from time to time
@@ -152,13 +152,13 @@ function mission:update(activity)
 
 			-- Mission failed
 			if enemyFunds >= self.targetGold then
-				self.stage = CF.MissionStages.FAILED;
+				self.stage = activity.constants.MissionStages.FAILED;
 				self.statusShowStart = tonumber(activity.GS["Time"]);
 			end
 		end
 
 		for actor in MovableMan.Actors do
-			if actor.Team == CF.CPUTeam then
+			if actor.Team == activity.constants.CPUTeam then
 				if actor:HasObjectInGroup("Tools - Diggers") then
 					minerCount = minerCount + 1;
 
@@ -166,14 +166,14 @@ function mission:update(activity)
 						actor.AIMode = Actor.AIMODE_GOLDDIG;
 					end
 
-					if not SceneMan:IsUnseen(actor.Pos.X, actor.Pos.Y, CF.PlayerTeam) then
-						activity:AddObjectivePoint("KILL", actor.AboveHUDPos, CF.PlayerTeam, GameActivity.ARROWDOWN);
+					if not SceneMan:IsUnseen(actor.Pos.X, actor.Pos.Y, activity.constants.PlayerTeam) then
+						activity:AddObjectivePoint("KILL", actor.AboveHUDPos, activity.constants.PlayerTeam, GameActivity.ARROWDOWN);
 					end
 				end
 
 				if actor.ClassName == "ACDropShip" or actor.ClassName == "ACRocket" then
-					if not SceneMan:IsUnseen(actor.Pos.X, actor.Pos.Y, CF.PlayerTeam) then
-						activity:AddObjectivePoint("TAKE DOWN\nDROP SHIP", actor.AboveHUDPos, CF.PlayerTeam, GameActivity.ARROWDOWN);
+					if not SceneMan:IsUnseen(actor.Pos.X, actor.Pos.Y, activity.constants.PlayerTeam) then
+						activity:AddObjectivePoint("TAKE DOWN\nDROP SHIP", actor.AboveHUDPos, activity.constants.PlayerTeam, GameActivity.ARROWDOWN);
 					end
 
 					shipCount = shipCount + 1;
@@ -189,7 +189,7 @@ function mission:update(activity)
 
 		if (self.enemyDropShips == 0 or enemyFunds < 0) and minerCount + shipCount == 0 then
 			activity.missionHandler:GiveMissionRewards();
-			self.stage = CF.MissionStages.COMPLETED;
+			self.stage = activity.constants.MissionStages.COMPLETED;
 			self.statusShowStart = tonumber(activity.GS["Time"]);
 		end
 
@@ -204,17 +204,17 @@ function mission:update(activity)
 			self.enemyDropShips = self.enemyDropShips - 1;
 
 			local presets = {};
-			presets[1] = CF.PresetTypes.ENGINEER;
-			presets[2] = math.random(CF.PresetTypes.SHOTGUN);
-			presets[3] = math.random(CF.PresetTypes.HEAVY2);
+			presets[1] = activity.constants.PresetTypes.ENGINEER;
+			presets[2] = math.random(activity.constants.PresetTypes.SHOTGUN);
+			presets[3] = math.random(activity.constants.PresetTypes.HEAVY2);
 
 			local modes = {};
 			modes[1] = Actor.AIMODE_GOLDDIG;
 			modes[2] = Actor.AIMODE_SENTRY;
 			modes[3] = Actor.AIMODE_PATROL;
 
-			local f = CF.GetPlayerFaction(activity.GS, self.missionTarget);
-			local ship = CF.MakeActor(CF.CraftClasses[f], CF.CraftPresets[f], CF.CraftModules[f]);
+			local f = activity.factions.getPlayerFaction(activity, self.missionTarget);
+			local ship = activity.spawning.makeActor(activity, activity.registry.CraftClasses[f], activity.registry.CraftPresets[f], activity.registry.CraftModules[f]);
 
 			if ship then
 				local unitCount = enemyFunds
@@ -224,45 +224,45 @@ function mission:update(activity)
 
 				for i = 1, unitCount do
 					local pre = math.random(#presets);
-					local actor = CF.MakeUnitWithPreset(activity.GS, self.missionTarget, presets[pre]);
+					local actor = activity.spawning.makeUnitWithPreset(activity, self.missionTarget, presets[pre]);
 
 					if actor then
-						actor.Team = CF.CPUTeam;
+						actor.Team = activity.constants.CPUTeam;
 						actor.AIMode = modes[pre];
 						ship:AddInventoryItem(actor);
 					end
 				end
 
-				ship.Team = CF.CPUTeam;
+				ship.Team = activity.constants.CPUTeam;
 				ship.Pos = Vector(self.minerLandingZones[math.random(#self.minerLandingZones)].X, -10);
 				ship.AIMode = Actor.AIMODE_DELIVER;
-				activity:SetTeamFunds(enemyFunds - ship:GetTotalValue(0, 1), CF.CPUTeam);
+				activity:SetTeamFunds(enemyFunds - ship:GetTotalValue(0, 1), activity.constants.CPUTeam);
 				MovableMan:AddActor(ship);
 			end
 		end
-	elseif self.stage == CF.MissionStages.COMPLETED then
+	elseif self.stage == activity.constants.MissionStages.COMPLETED then
 		self.missionStatus = "MISSION COMPLETED";
 		
 		if not self.endMusicPlayed then
-			activity.soundHandler:StartMusic(CF.MusicTypes.VICTORY);
+			activity.soundHandler:StartMusic(activity.constants.MusicTypes.VICTORY);
 			self.endMusicPlayed = true;
 		end
 
-		if tonumber(activity.GS["Time"]) < self.statusShowStart + CF.MissionResultShowInterval then
+		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
 			for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 				FrameMan:ClearScreenText(player);
 				FrameMan:SetScreenText(self.missionStatus, player, 0, 1000, true);
 			end
 		end
-	elseif self.stage == CF.MissionStages.FAILED then
+	elseif self.stage == activity.constants.MissionStages.FAILED then
 		self.missionStatus = "MISSION FAILED";
 
 		if not self.endMusicPlayed then
-			activity.soundHandler:StartMusic(CF.MusicTypes.DEFEAT);
+			activity.soundHandler:StartMusic(activity.constants.MusicTypes.DEFEAT);
 			self.endMusicPlayed = true;
 		end
 
-		if tonumber(activity.GS["Time"]) < self.statusShowStart + CF.MissionResultShowInterval then
+		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
 			for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 				FrameMan:ClearScreenText(player);
 				FrameMan:SetScreenText(self.missionStatus, player, 0, 1000, true);

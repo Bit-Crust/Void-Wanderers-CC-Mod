@@ -1,6 +1,5 @@
-require("Scripts/Lib_Generic")
-
 function Create(self)
+	self.units = dofile("VoidWanderers.rte/Activities/Utility/Units.lua")
 	self.attachSound = CreateSoundContainer(self:StringValueExists("AttachSound") and self:GetStringValue("AttachSound") or "Robot Stride")
 	self.errorSound = CreateSoundContainer("Error")
 end
@@ -25,7 +24,7 @@ function Update(self)
 			if
 				actor
 				and IsAHuman(actor:GetRootParent())
-				and CF.AttemptReplaceLimb(ToAHuman(actor:GetRootParent()), self)
+				and self.units.attemptReplaceLimb(ToAHuman(actor:GetRootParent()), self)
 			then
 				ToAHuman(actor:GetRootParent()):FlashWhite(50)
 				self.attachSound:Play(self.Pos)

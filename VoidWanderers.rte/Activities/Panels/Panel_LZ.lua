@@ -13,8 +13,8 @@ function LZPanel:Create()
 	local brainsAbsent = activity.GS["BrainsOnMission"] == "False";
 
 	-- Find suitable LZs
-	local lzs = CF.GetPointsArray(activity.Pts, "Deploy", activity.MissionDeploySet, "PlayerLZ");
-	self.positions = CF.RandomSampleOfList(lzs, Activity.MAXPLAYERCOUNT);
+	local lzs = activity.missionPoints.getPointsArray(activity.Pts, "Deploy", activity.MissionDeploySet, "PlayerLZ");
+	self.positions = activity.selection.randomSampleOfList(lzs, Activity.MAXPLAYERCOUNT);
 
 	self.actors = {};
 	self.pressTimes = {};
@@ -49,14 +49,14 @@ function LZPanel:Create()
 
 				if panelActor ~= nil then
 					panelActor.Pos = self.positions[player + 1];
-					panelActor.Team = CF.PlayerTeam;
+					panelActor.Team = activity.constants.PlayerTeam;
 					MovableMan:AddActor(panelActor);
 					panelActor:SetNumberValue("VW_PanelNumber", player + 1);
 					self.actors[player + 1] = MOHandle(panelActor);
 
 					if brainsAbsent then
 						activity:SetPlayerBrain(panelActor, player);
-						activity:SwitchToActor(panelActor, player, CF.PlayerTeam);
+						activity:SwitchToActor(panelActor, player, activity.constants.PlayerTeam);
 					end
 				end
 			end
@@ -157,7 +157,7 @@ function LZPanel:Update()
 				if self.selectedModes[selectedpanel] == self.modes.BOMB then
 					if
 						bombs.inBombMode
-						or CF.IsLocationHasAttribute(activity.GS["Location"], CF.LocationAttributeTypes.NOBOMBS)
+						or activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], activity.constants.LocationAttributeTypes.NOBOMBS)
 					then
 						self.selectedModes[selectedpanel] = self.selectedModes[selectedpanel]
 							- 1
@@ -172,7 +172,7 @@ function LZPanel:Update()
 				if self.selectedModes[selectedpanel] == self.modes.BOMB then
 					if
 						bombs.inBombMode
-						or CF.IsLocationHasAttribute(activity.GS["Location"], CF.LocationAttributeTypes.NOBOMBS)
+						or activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], activity.constants.LocationAttributeTypes.NOBOMBS)
 					then
 						self.selectedModes[selectedpanel] = self.selectedModes[selectedpanel]
 							+ 1
@@ -196,14 +196,14 @@ function LZPanel:Update()
 						(actor.ClassName == "AHuman" or actor.ClassName == "ACrab")
 						and actor.Team ~= Activity.NOTEAM
 					then
-						if actor.Team ~= CF.PlayerTeam then
+						if actor.Team ~= activity.constants.PlayerTeam then
 							enemyPos[#enemyPos + 1] = actor.Pos
-						elseif not CF.IsAlly(actor) and actor.PresetName ~= "LZ Control Panel" then
+						elseif not activity.units.isAlly(actor) and actor.PresetName ~= "LZ Control Panel" then
 							if self:IsInProximity(actor.Pos) then
 								safeUnits[#safeUnits + 1] = actor
 							else
 								unsafeUnits[#unsafeUnits + 1] = actor
-								if CF.IsBrain(actor) then
+								if activity.units.isBrain(actor) then
 									brainUnsafe = brainUnsafe + 1
 								end
 							end
@@ -214,9 +214,9 @@ function LZPanel:Update()
 				for actor in MovableMan:GetMOsInBox(self.box, Activity.NOTEAM, true) do
 					if
 						(actor.ClassName == "AHuman" or actor.ClassName == "ACrab")
-						and actor.Team == CF.PlayerTeam
+						and actor.Team == activity.constants.PlayerTeam
 						and ToActor(actor):IsDead()
-						and not CF.IsAlly(ToActor(actor))
+						and not activity.units.isAlly(ToActor(actor))
 						and self:IsInProximity(actor.Pos)
 					then
 						safeUnits[#safeUnits + 1] = ToActor(actor)
@@ -255,9 +255,9 @@ function LZPanel:Update()
 				end
 
 				if isSafe then
-					CF.DrawMenuBox(Activity.PLAYER_NONE, pos.X - 80, pos.Y - 24, pos.X + 80, pos.Y + 24, CF.MenuNormalIdle);
+					activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 80, pos.Y - 24, pos.X + 80, pos.Y + 24, activity.drawing.menuNormalIdle);
 					local storageCapacity = tonumber(activity.GS["PlayerVesselStorageCapacity"])
-						- CF.CountUsedStorageInArray(CF.GetStorageArray(activity.GS, false))
+						- activity.storage.countUsedStorageInArray(activity.storage.getStorageArray(activity, false))
 
 					for returningUnits = 1, #items do
 						if returningUnits <= storageCapacity then
@@ -283,14 +283,14 @@ function LZPanel:Update()
 						end
 					end
 				else
-					CF.DrawMenuBox(Activity.PLAYER_NONE, pos.X - 80, pos.Y - 24, pos.X + 80, pos.Y + 24, CF.MenuDeniedIdle);
+					activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 80, pos.Y - 24, pos.X + 80, pos.Y + 24, activity.drawing.menuDeniedIdle);
 					if tonumber(activity.GS["Time"]) % 2 == 0 then
 						for returningUnits = 1, #enemyPos do
-							activity:AddObjectivePoint("HOSTILE", enemyPos[returningUnits] + Vector(0, -30), CF.PlayerTeam, GameActivity.ARROWDOWN)
+							activity:AddObjectivePoint("HOSTILE", enemyPos[returningUnits] + Vector(0, -30), activity.constants.PlayerTeam, GameActivity.ARROWDOWN)
 						end
 					else
 						for returningUnits = 1, #unsafeUnits do
-							activity:AddObjectivePoint("ABANDONED", unsafeUnits[returningUnits].Pos + Vector(0, -40), CF.PlayerTeam, GameActivity.ARROWDOWN)
+							activity:AddObjectivePoint("ABANDONED", unsafeUnits[returningUnits].Pos + Vector(0, -40), activity.constants.PlayerTeam, GameActivity.ARROWDOWN)
 						end
 					end
 				end
@@ -303,17 +303,17 @@ function LZPanel:Update()
 							self.pressTimes[player + 1] = tonumber(activity.GS["Time"])
 						end
 
-						text = text .. "RETURN IN T-" .. tostring(self.pressTimes[player + 1] + CF.TeamReturnDelay - tonumber(activity.GS["Time"]));
+						text = text .. "RETURN IN T-" .. tostring(self.pressTimes[player + 1] + activity.constants.TeamReturnDelay - tonumber(activity.GS["Time"]));
 
-						if self.pressTimes[player + 1] + CF.TeamReturnDelay <= tonumber(activity.GS["Time"]) then
+						if self.pressTimes[player + 1] + activity.constants.TeamReturnDelay <= tonumber(activity.GS["Time"]) then
 							local actors = {};
 
 							for actor in MovableMan.Actors do
 								if
-									actor.Team == CF.PlayerTeam
+									actor.Team == activity.constants.PlayerTeam
 									and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab")
 									and actor.PresetName ~= "LZ Control Panel"
-									and not CF.IsAlly(actor)
+									and not activity.units.isAlly(actor)
 									and (isSafe or self:IsInProximity(actor.Pos))
 								then
 									table.insert(actors, actor);
@@ -322,10 +322,10 @@ function LZPanel:Update()
 
 							for actor in MovableMan:GetMOsInBox(self.box, Activity.NOTEAM, true) do
 								if
-									(actor.Team == CF.PlayerTeam and (not actor:NumberValueExists("VW_CarryingTeam") or actor:GetNumberValue("VW_CarryingTeam") == CF.PlayerTeam))
+									(actor.Team == activity.constants.PlayerTeam and (not actor:NumberValueExists("VW_CarryingTeam") or actor:GetNumberValue("VW_CarryingTeam") == activity.constants.PlayerTeam))
 									and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab")
 									and ToActor(actor):IsDead()
-									and not CF.IsAlly(ToActor(actor))
+									and not activity.units.isAlly(ToActor(actor))
 									and self:IsInProximity(actor.Pos)
 								then
 									table.insert(actors, ToActor(actor));
@@ -342,7 +342,7 @@ function LZPanel:Update()
 							end
 
 							if isSafe then
-								local storage = CF.GetStorageArray(activity.GS, false);
+								local storage = activity.storage.getStorageArray(activity, false);
 								local items = {};
 
 								for item in MovableMan.Items do
@@ -356,14 +356,14 @@ function LZPanel:Update()
 								end
 
 								for _, item in pairs(items) do
-									if CF.CountUsedStorageInArray(storage) < tonumber(activity.GS["PlayerVesselStorageCapacity"]) then
-										CF.PutItemToStorageArray(storage, item.PresetName, item.ClassName, item.ModuleName);
+									if activity.storage.countUsedStorageInArray(storage) < tonumber(activity.GS["PlayerVesselStorageCapacity"]) then
+										activity.storage.putItemToStorageArray(storage, item.PresetName, item.ClassName, item.ModuleName);
 									else
 										break;
 									end
 								end
 
-								CF.SetStorageArray(activity.GS, storage);
+								activity.storage.setStorageArray(activity, storage);
 
 								if #items > 0 then
 									activity.reportData[#activity.reportData + 1] = tostring(#items) .. " item" .. (#items > 1 and "s" or "") .. " collected";
@@ -372,12 +372,12 @@ function LZPanel:Update()
 
 							if totalGoldCarried > 0 then
 								activity.reportData[#activity.reportData + 1] = totalGoldCarried .. " oz of gold collected.";
-								CF.ChangePlayerGold(activity.GS, totalGoldCarried);
+								activity.economy.changePlayerGold(activity, totalGoldCarried);
 							end
 
 							-- Dump mission report to config to be saved
-							CF.SaveMissionReport(activity.GS, activity.reportData);
-							local scene = CF.VesselScene[activity.GS["PlayerVessel"]];
+							activity.missionBoard.saveMissionReport(activity, activity.reportData);
+							local scene = activity.registry.VesselScene[activity.GS["PlayerVessel"]];
 
 							-- Set new operating mode
 							activity.GS["Mode"] = "Vessel";
@@ -389,12 +389,12 @@ function LZPanel:Update()
 							activity.onboardToSerialize = nil;
 
 							
-							if activity.mission.stage and activity.mission.stage ~= CF.MissionStages.COMPLETED then
+							if activity.mission.stage and activity.mission.stage ~= activity.constants.MissionStages.COMPLETED then
 								activity.missionHandler:GiveMissionPenalties();
 							end
 
 							if activity.mission.advanceMissions then
-								CF.GenerateRandomMissions(activity.GS);
+								activity.missionBoard.generateRandomMissions(activity);
 							end
 
 							if (tonumber(activity.GS["MissionDeployedTroops"]) or 0) > #actors then
@@ -460,13 +460,13 @@ function LZPanel:Update()
 					text = text .. activity.mission.missionStatus;
 				end
 				
-				CF.DrawString(text, pos, 155, 44, nil, nil, 1, 1);
+				activity.drawing.drawString(text, pos, 155, 44, nil, nil, 1, 1);
 			elseif self.selectedModes[selectedpanel] == self.modes.BOMB then
-				CF.DrawMenuBox(Activity.PLAYER_NONE, pos.X - 80, pos.Y - 24, pos.X + 80, pos.Y + 24, CF.MenuNormalIdle);
+				activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 80, pos.Y - 24, pos.X + 80, pos.Y + 24, activity.drawing.menuNormalIdle);
 
 				local selectedItem = self.selectedItem;
 
-				local bombs = CF.GetBombsArray(activity.GS);
+				local bombs = activity.storage.getBombsArray(activity);
 				local bomb = {};
 				bomb.Class = "";
 				bomb.Preset = "Request orbital strike";
@@ -525,11 +525,11 @@ function LZPanel:Update()
 									bombsActor.Pos = bombs.lastKnownPosition;
 								end
 
-								activity:SwitchToActor(bombsActor, player, CF.PlayerTeam);
+								activity:SwitchToActor(bombsActor, player, activity.constants.PlayerTeam);
 								return;
 							end
 						else
-							if selectedBomb.Count > 0 and #bombs.payload < tonumber(activity.GS["PlayerVesselBombBays"]) * CF.BombsPerBay then
+							if selectedBomb.Count > 0 and #bombs.payload < tonumber(activity.GS["PlayerVesselBombBays"]) * activity.constants.BombsPerBay then
 								bombs[selectedItem].Count = bombs[selectedItem].Count - 1
 
 								local payload = {};
@@ -544,9 +544,9 @@ function LZPanel:Update()
 
 				local itemsPerPage = self.itemsPerPage;
 				local listStart = selectedItem - (selectedItem - 1) % itemsPerPage;
-				local text = "PAYLOAD: " .. #bombs.payload .. " / " .. activity.GS["PlayerVesselBombBays"] * CF.BombsPerBay;
+				local text = "PAYLOAD: " .. #bombs.payload .. " / " .. activity.GS["PlayerVesselBombBays"] * activity.constants.BombsPerBay;
 				local lineOffset = -25;
-				CF.DrawString(text, pos + Vector(0, lineOffset), 155, 44, nil, nil, 1, 0);
+				activity.drawing.drawString(text, pos + Vector(0, lineOffset), 155, 44, nil, nil, 1, 0);
 				lineOffset = lineOffset + 11;
 
 				for returningUnits = listStart, listStart + itemsPerPage - 1 do
@@ -554,16 +554,16 @@ function LZPanel:Update()
 
 					if bomb then
 						text = (returningUnits == selectedItem and "> " or "") .. bomb.Preset;
-						CF.DrawString(text, pos + Vector(-70, lineOffset), 155, 11, nil, nil, 0);
+						activity.drawing.drawString(text, pos + Vector(-70, lineOffset), 155, 11, nil, nil, 0);
 						text = (returningUnits == #bombs and "" or tostring(bomb.Count));
-						CF.DrawString(text, pos + Vector(70, lineOffset), 155, 11, nil, nil, 2);
+						activity.drawing.drawString(text, pos + Vector(70, lineOffset), 155, 11, nil, nil, 2);
 						lineOffset = lineOffset + 11;
 					end
 				end
 
 				self.selectedItem = selectedItem;
 				table.remove(bombs, #bombs);
-				CF.SetBombsArray(activity.GS, bombs);
+				activity.storage.setBombsArray(activity, bombs);
 			end
 
 			PrimitiveMan:DrawTriangleFillPrimitive(Activity.PLAYER_NONE, pos + Vector(-77, 0), pos + Vector(-73, 4), pos + Vector(-73, -4), 118);
@@ -582,7 +582,7 @@ function LZPanel:Update()
 		self.selectedItem = 1;
 
 		if #bombs.payload > 0 then
-			local bombs = CF.GetBombsArray(activity.GS);
+			local bombs = activity.storage.getBombsArray(activity);
 
 			for returningUnits, payload in ipairs(bombs.payload) do
 				local found = false;
@@ -602,7 +602,7 @@ function LZPanel:Update()
 			end
 
 			bombs.payload = {};
-			CF.SetBombsArray(activity.GS, bombs);
+			activity.storage.setBombsArray(activity, bombs);
 		end
 	end
 end

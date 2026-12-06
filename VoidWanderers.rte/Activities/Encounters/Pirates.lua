@@ -19,7 +19,7 @@ function encounter:create(activity)
 	activity.vesselData["bridgeEnabled"] = true;
 
 	-- Select random pirate party
-	local bandEncountered = CF.PirateBands[math.random(#CF.PirateBands)];
+	local bandEncountered = activity.registry.PirateBands[math.random(#activity.registry.PirateBands)];
 	local feeKey = "RandomEncounter_" .. self.encounterName .. "_" .. bandEncountered.Org .. "_" .. "Fee";
 	self.bandEncountered = bandEncountered;
 	self.feeKey = feeKey;
@@ -30,8 +30,8 @@ function encounter:create(activity)
 		local gold = math.random(bandEncountered.FeeInc);
 		activity.reportData = {};
 		activity.reportData[#activity.reportData + 1] = "Dead pirate vessel floats nearby. It seems to have been raided countless times, but you managed to scavenge " .. gold .. "oz of gold from it.";
-		CF.SaveMissionReport(activity.GS, activity.reportData);
-		CF.ChangePlayerGold(activity.GS, gold);
+		activity.missionBoard.saveMissionReport(activity, activity.reportData);
+		activity.economy.changePlayerGold(activity, gold);
 		
 		-- Finish encounter
 		self.encounterConcluded = true;
@@ -64,7 +64,7 @@ function encounter:create(activity)
 
 		activity.vesselHandler:SendTransmission(message, {"I'm at your mercy, take whatever you want.", "Kid, don't threaten me. There are worse things than death and I can do all of them."});
 		activity.vesselHandler:GiveFocusToBridge();
-		activity.soundHandler:StartMusic(CF.MusicTypes.SHIP_INTENSE);
+		activity.soundHandler:StartMusic(activity.constants.MusicTypes.SHIP_INTENSE);
 
 		activity.GS[feeKey] = fee + bandEncountered.FeeInc;
 	end
@@ -88,13 +88,13 @@ function encounter:update(activity)
 		local launchAttack = false;
 
 		if variant == 1 then
-			local gold = CF.GetPlayerGold(activity.GS);
+			local gold = activity.economy.getPlayerGold(activity);
 
 			if gold < math.random(self.askingFee) then
 				local message = "";
 
 				if gold >= self.askingFee * 0.5 then
-					CF.SetPlayerGold(activity.GS, 0);
+					activity.economy.setPlayerGold(activity, 0);
 					message = "Thank you for your payment. My troops will come by to collect the rest. " .. bandEncountered.Captain .. " out.";
 				else
 					message = bandEncountered.MsgBroke or "In that case, we take your ship. " .. bandEncountered.Captain .. " out.";
@@ -104,7 +104,7 @@ function encounter:update(activity)
 				activity.vesselHandler:GiveFocusToBridge();
 				launchAttack = true;
 			else
-				gold = CF.GetPlayerGold(activity.GS) - self.askingFee;
+				gold = activity.economy.getPlayerGold(activity) - self.askingFee;
 
 				if gold < 0 then
 					gold = 0;
@@ -113,7 +113,7 @@ function encounter:update(activity)
 					conclusionMessage = bandEncountered.MsgBribe or bandEncountered.Org .. " is always at your service. " .. bandEncountered.Captain .. " out.";
 				end
 				
-				CF.SetPlayerGold(activity.GS, gold);
+				activity.economy.setPlayerGold(activity, gold);
 				concludeEncounter = true;
 			end
 		end
@@ -159,7 +159,7 @@ function encounter:update(activity)
 			local cnt = math.random(math.ceil(bandEncountered.Burst * 0.5), bandEncountered.Burst);
 
 			for i = 1, cnt do
-				if MovableMan:GetMOIDCount() < CF.MOIDLimit and self.unitsWithheld > 0 then
+				if MovableMan:GetMOIDCount() < activity.constants.MOIDLimit and self.unitsWithheld > 0 then
 					self.unitsWithheld = self.unitsWithheld - 1;
 
 					local actorIndex = math.random(#bandEncountered.Act);
@@ -266,7 +266,7 @@ function encounter:update(activity)
 		end
 
 		if self.unitsWithheld > 0 and tonumber(activity.GS["Time"]) > self.attackNextSpawnTime - self.attackWarningPeriod then
-			activity:AddObjectivePoint("INTRUDER\nALERT", self.attackNextSpawnPos, CF.PlayerTeam, GameActivity.ARROWDOWN);
+			activity:AddObjectivePoint("INTRUDER\nALERT", self.attackNextSpawnPos, activity.constants.PlayerTeam, GameActivity.ARROWDOWN);
 
 			if activity.TeleportEffectTimer:IsPastSimMS(50) then
 				local p = CreateMOSParticle("Tiny Blue Glow", activity.ModuleName);
@@ -281,7 +281,7 @@ function encounter:update(activity)
 		-- Report conclusion
 		activity.reportData = {};
 		activity.reportData[#activity.reportData + 1] = conclusionMessage;
-		CF.SaveMissionReport(activity.GS, activity.reportData);
+		activity.missionBoard.saveMissionReport(activity, activity.reportData);
 
 		-- Finish encounter
 		self.encounterConcluded = true;

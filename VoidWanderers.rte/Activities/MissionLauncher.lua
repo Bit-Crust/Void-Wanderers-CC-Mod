@@ -3,7 +3,7 @@
 -- Checks whether the mission can be started from a given scene.
 -----------------------------------------------------------------------
 function VoidWanderers:IsCompatibleScene(scene)
-	return (scene.ClassName == "Scene" and scene.PresetName == "Void Wanderers" and scene.ModuleName == "VoidWanderers.rte");
+	return (scene.PresetName == "Void Wanderers" and scene.ModuleName == "VoidWanderers.rte");
 end
 -----------------------------------------------------------------------
 -- This starts the whole deal.
@@ -13,40 +13,6 @@ function VoidWanderers:StartActivity(isNewGame)
 	
 	self.BuyMenuEnabled = false;
 
-	-- TODO: Remove by pre 7, make em figure it out themselves
-	-- Localize substring function so it isn't taken from the global table
-	local sub = string.sub;
-	
-	-- Intercept indexes of CF_ anything and route them to the table instead
-	setmetatable(_G, {
-		__index = function(table, key)
-			if sub(key, 1, 3) == "CF_" and CF then
-				key = sub(key, 4, -1);
-				
-				if key == "FactionTypes" then
-					key = "FactionNatureTypes";
-				elseif key == "Brains" then
-					key = "BrainPresets";
-				elseif key == "Crafts" then
-					key = "CraftPresets";
-				end
-
-				return rawget(CF, key);
-			end
-
-			return rawget(table, key);
-		end,
-		__newindex = function(table, key, value)
-			if sub(key, 1, 3) == "CF_" and CF then
-				rawset(CF, sub(key, 4, -1), value);
-				return;
-			end
-
-			rawset(table, key, value);
-			return;
-		end,
-	});
-	
 	-- Save Load Handler
 	self.saveLoadHandler = dofile("VoidWanderers.rte/Activities/Utility/SaveLoadHandler.lua");
 	self.saveLoadHandler:Initialize(false);
@@ -59,25 +25,26 @@ function VoidWanderers:StartActivity(isNewGame)
 		STALE = 2,
 	};
 
-	-- Check delta time and fix it to avoid problems with fonts
-	-- this maddens me
-	if TimerMan.DeltaTimeMS >= 25 then
-		print("Incorrect delta time, fixed");
-		TimerMan.DeltaTimeSecs = 0.0166667;
-	end
-
 	self.basePath = self.ModuleName .. "/Activities/";
-	self.libPath = self.ModuleName .. "/Scripts/";
 	self.formPath = self.basePath .. "/Forms/";
-	
-	-- The config libraries are loaded every time to overwrite old versions of functions
-	dofile(self.libPath .. "Lib_Generic.lua");
-	dofile(self.libPath .. "Lib_Config.lua");
-	dofile(self.libPath .. "Lib_Spawn.lua");
-	dofile(self.libPath .. "Lib_Storage.lua");
 
-	-- Now that all the libraries are loaded, it should be safe, this function basically boots the game
-	CF.InitFactions(self);
+	self.constants = dofile("VoidWanderers.rte/Activities/Utility/Constants.lua");
+	self.drawing = dofile("VoidWanderers.rte/Activities/Utility/Drawing.lua");
+	self.formatting = dofile("VoidWanderers.rte/Activities/Utility/Formatting.lua");
+	self.selection = dofile("VoidWanderers.rte/Activities/Utility/Selection.lua");
+	self.dataFiles = dofile("VoidWanderers.rte/Activities/Utility/DataFiles.lua");
+	self.units = dofile("VoidWanderers.rte/Activities/Utility/Units.lua");
+	self.factions = dofile("VoidWanderers.rte/Activities/Utility/Factions.lua");
+	self.spawning = dofile("VoidWanderers.rte/Activities/Utility/Spawning.lua");
+	self.economy = dofile("VoidWanderers.rte/Activities/Utility/Economy.lua");
+	self.storage = dofile("VoidWanderers.rte/Activities/Utility/Storage.lua");
+	self.locations = dofile("VoidWanderers.rte/Activities/Utility/Locations.lua");
+	self.missionBoard = dofile("VoidWanderers.rte/Activities/Utility/MissionBoard.lua");
+	self.missionPoints = dofile("VoidWanderers.rte/Activities/Utility/MissionPoints.lua");
+
+	self.legacyCF = dofile("VoidWanderers.rte/Activities/Utility/LegacyCF.lua");
+	self.legacyCF.install(self);
+	dofile("VoidWanderers.rte/Activities/Utility/Registry.lua").load(self);
 	
 	-- If this is a new game, IE restart or initial start, then open the correct form and scene
 	-- Otherwise, the engine has already restored the saved scene and its MOs, so only the tactics script resumes
@@ -103,6 +70,7 @@ end
 -----------------------------------------------------------------------
 function VoidWanderers:EndActivity()
 	print("END! -- VoidWanderers:EndActivity()!");
+	self.legacyCF.uninstall(self);
 end
 -----------------------------------------------------------------------
 -- Update Activity
@@ -125,12 +93,12 @@ function VoidWanderers:UpdateActivity()
 	local deploymentToSerialize = self.deploymentToSerialize;
 	
 	if deploymentToSerialize then
-		CF.ClearDeployed(self.GS);
+		self.storage.clearDeployed(self);
 		self.deployedActors = {};
 		local returningUnits = 0;
 
 		for _, actor in ipairs(deploymentToSerialize) do
-			if actor and actor.Team == CF.PlayerTeam and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
+			if actor and actor.Team == self.constants.PlayerTeam and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
 				returningUnits = returningUnits + 1;
 				self.GS["Deployed" .. returningUnits .. "Preset"] = actor.PresetName;
 				self.GS["Deployed" .. returningUnits .. "Class"] = actor.ClassName;
@@ -141,11 +109,11 @@ function VoidWanderers:UpdateActivity()
 				self.GS["Deployed" .. returningUnits .. "Prestige"] = actor:GetNumberValue("VW_Prestige");
 				self.GS["Deployed" .. returningUnits .. "Name"] = actor:GetStringValue("VW_Name");
 				
-				for _, limbName in ipairs(CF.LimbIDs[actor.ClassName]) do
-					self.GS["Deployed" .. returningUnits .. limbName] = CF.GetLimbData(actor, limbName);
+				for _, limbName in ipairs(self.units.limbIDs[actor.ClassName]) do
+					self.GS["Deployed" .. returningUnits .. limbName] = self.units.getLimbData(actor, limbName);
 				end
 
-				local pre, cls, mdl = CF.GetInventory(actor);
+				local pre, cls, mdl = self.units.getInventory(self, actor);
 				self.GS["Deployed" .. returningUnits .. "Item#"] = #pre;
 
 				for j = 1, #pre do
@@ -165,11 +133,11 @@ function VoidWanderers:UpdateActivity()
 	local onboardToSerialize = self.onboardToSerialize;
 
 	if onboardToSerialize then
-		CF.ClearOnboard(self.GS);
+		self.storage.clearOnboard(self);
 		local returningUnits = 0;
 
 		for _, actor in ipairs(onboardToSerialize) do
-			if actor.Team == CF.PlayerTeam and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
+			if actor.Team == self.constants.PlayerTeam and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
 				returningUnits = returningUnits + 1;
 				self.GS["Onboard" .. returningUnits .. "Preset"] = actor.PresetName;
 				self.GS["Onboard" .. returningUnits .. "Class"] = actor.ClassName;
@@ -182,11 +150,11 @@ function VoidWanderers:UpdateActivity()
 				self.GS["Onboard" .. returningUnits .. "X"] = actor.Pos.X;
 				self.GS["Onboard" .. returningUnits .. "Y"] = actor.Pos.Y;
 				
-				for _, limbName in ipairs(CF.LimbIDs[actor.ClassName]) do
-					self.GS["Onboard" .. returningUnits .. limbName] = CF.GetLimbData(actor, limbName);
+				for _, limbName in ipairs(self.units.limbIDs[actor.ClassName]) do
+					self.GS["Onboard" .. returningUnits .. limbName] = self.units.getLimbData(actor, limbName);
 				end
 
-				local pre, cls, mdl = CF.GetInventory(actor);
+				local pre, cls, mdl = self.units.getInventory(self, actor);
 				self.GS["Onboard" .. returningUnits .. "Item#"] = #pre;
 
 				for j = 1, #pre do
@@ -268,74 +236,25 @@ function VoidWanderers:OnSave()
 	self.saveLoadHandler:SaveTableAsString("controlledActors", controlledActors);
 end
 -----------------------------------------------------------------------
--- Message handling. The CF and GS bridges serve any script; the rest is the mode's.
+-- Message handling. The activity and GS bridges serve scripts in other Lua states; the rest is the mode's.
 -----------------------------------------------------------------------
 function VoidWanderers:OnMessage(message, context)
-	if message == "read_from_CF" then
-		local temp = CF;
-		local flag = false;
-		
-		-- Run down the path, flag for failure and break if something before the last step is nil or we run into a function
-		for i = 1, #context[2] do
-			temp = temp[context[2][i]];
+	if message == "read_from_activity" then
+		local value = self;
 
-			if (not temp and i ~= #context[2]) then
-				flag = -1;
-				break;
-			elseif type(temp) == "function" then
-				flag = -2;
+		for _, key in ipairs(context[2]) do
+			value = value[key];
+
+			if value == nil then
 				break;
 			end
 		end
 
-		if flag then
-			local message = "Default CF read error, this shouldn't be possible to encounter.";
-
-			if flag == -1 then
-				message = "Malformed path on CF read.";
-			end
-
-			if flag == -2 then
-				message = "Trying to read function value on CF read, try call_in_CF instead.";
-			end
-
-			error(message);
-			return;
-		end
-		
-		ToMOSRotating(context[1]):SendMessage("return_from_activity", temp);
-	elseif message == "write_to_CF" then
-		local temp = CF;
-		local flag = false;
-		
-		for i = 1, #context[1] - 1 do
-			temp = temp[context[1][i]];
-
-			if (not temp) then
-				flag = -1
-				break
-			elseif type(temp) == "function" then
-				flag = -2
-				break
-			end
+		if type(value) == "function" then
+			error("Read a function across states; send call_in_activity instead.");
 		end
 
-		if flag then
-			local message = "Default CF write error, this shouldn't be possible to encounter.";
-
-			if flag == -1 then
-				message = "Malformed path on CF write.";
-			end
-
-			if flag == -2 then
-				message = "Trying to overwrite function with value on CF write.";
-			end
-
-			error(message);
-			return;
-		end
-		
-		temp[context[1][#context[1]]] = context[2];
+		ToMOSRotating(context[1]):SendMessage("return_from_activity", value);
 	elseif message == "read_from_GS" then
 		ToMOSRotating(context[1]):SendMessage("return_from_activity", self.GS[context[2]]);
 	elseif message == "write_to_GS" then
@@ -367,39 +286,19 @@ function VoidWanderers:OnMessage(message, context)
 		end
 		
 		self.GS[context[1]] = context[2];
-	elseif message == "call_in_CF" then
-		local temp = CF;
-		local flag = false;
-		
-		for i = 1, #context[2] do
-			temp = temp[context[2][i]];
+	elseif message == "call_in_activity" then
+		local callee = self;
 
-			if (not temp) then
-				flag = -1;
-				break;
-			elseif type(temp) ~= "function" then
-				flag = -2;
-				break;
-			end
+		for _, key in ipairs(context[2]) do
+			callee = callee and callee[key];
 		end
 
-		if flag then
-			local message = "Default CF call error, this shouldn't be possible to encounter.";
-
-			if flag == -1 then
-				message = "Malformed path on CF remote call.";
-			end
-
-			if flag == -2 then
-				message = "Trying to execute non-function value on CF remote call.";
-			end
-
-			error(message);
-			return;
+		if type(callee) ~= "function" then
+			error("No function at " .. table.concat(context[2], ".") .. " to call across states.");
 		end
-		
+
 		local target = context[1];
-		local result = { temp(unpack(context[3])) };
+		local result = { callee(self, unpack(context[3])) };
 
 		if target and target.ClassName and IsMovableObject(target) then
 			ToMovableObject(target):SendMessage("return_from_activity", result);
@@ -498,25 +397,29 @@ function VoidWanderers:loadSaveData()
 	local gsRead = self.saveLoadHandler:ReadSavedStringAsTable("gameState")
 
 	if next(gsRead) ~= nil then
-		CF.UpdateGameState(gsRead);
+		self.GS = gsRead;
+		self:updateGameState();
 		return gsRead;
 	end
 end
 -----------------------------------------------------------------------
---
+-- Bring a game state from an older version up to date
 -----------------------------------------------------------------------
-function VoidWanderers:makeFreshGameState(playerFaction, cpus)
-	local gameState = {};
+function VoidWanderers:updateGameState()
+	local gameState = self.GS;
+	local registry = self.registry;
 
-	gameState["Time"] = tostring(0);
-	gameState["Difficulty"] = self.Difficulty;
-	gameState["FogOfWar"] = self:GetFogOfWarEnabled() and "True" or "False";
-	gameState["AISkillPlayer"] = tostring(self:GetTeamAISkill(Activity.TEAM_1));
-	gameState["AISkillCPU"] = tostring(self:GetTeamAISkill(Activity.TEAM_2));
-	gameState["PlayerGold"] = tostring(math.floor(self:GetStartingGold()));
-	gameState["PlayerFaction"] = playerFaction;
-	gameState["Planet"] = tostring(CF.Planet[1]);
-	gameState["Location"] = tostring(CF.Location[1]);
+	if registry.PlanetName[gameState["Planet"]] == nil then
+		gameState["Planet"] = registry.Planet[1];
+		gameState["Location"] = nil;
+	end
+
+	for i = 1, self.constants.MaxMissions do
+		if registry.LocationName[gameState["Mission" .. i .. "Location"]] == nil then
+			self.missionBoard.generateRandomMissions(self);
+			break;
+		end
+	end
 
 	local brainDataIndices = {
 		"SkillPoints", "Level", "Toughness",
@@ -533,26 +436,80 @@ function VoidWanderers:makeFreshGameState(playerFaction, cpus)
 		end
 	end
 
-	CF.UnlockRandomQuantumItems(gameState, 1);
+	if #self.economy.getAvailableQuantumItems(self) == 0 then
+		self.economy.unlockRandomQuantumItems(self);
+	end
 
-	local locpos = CF.LocationPos[gameState["Location"]];
+	for i = 1, self.constants.MaxMissionReportLines do
+		local report = gameState["MissionReport" .. i];
+
+		if not report then
+			break;
+		end
+
+		if string.find(report, "Completion streak") then
+			gameState["MissionReport" .. i] = "Completion streak: 0";
+			break;
+		end
+	end
+
+	gameState["PlayerVesselTurrets"] = gameState["PlayerVesselTurrets"] or registry.VesselStartTurrets[gameState["PlayerVessel"]];
+	gameState["PlayerVesselTurretStorage"] = gameState["PlayerVesselTurretStorage"] or registry.VesselStartTurretStorage[gameState["PlayerVessel"]];
+	gameState["PlayerVesselBombBays"] = gameState["PlayerVesselBombBays"] or registry.VesselStartBombBays[gameState["PlayerVessel"]];
+	gameState["PlayerVesselBombStorage"] = gameState["PlayerVesselBombStorage"] or registry.VesselStartBombStorage[gameState["PlayerVessel"]];
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function VoidWanderers:makeFreshGameState(playerFaction, cpus)
+	local gameState = {};
+	self.GS = gameState;
+
+	gameState["Time"] = tostring(0);
+	gameState["Difficulty"] = self.Difficulty;
+	gameState["FogOfWar"] = self:GetFogOfWarEnabled() and "True" or "False";
+	gameState["AISkillPlayer"] = tostring(self:GetTeamAISkill(Activity.TEAM_1));
+	gameState["AISkillCPU"] = tostring(self:GetTeamAISkill(Activity.TEAM_2));
+	gameState["PlayerGold"] = tostring(math.floor(self:GetStartingGold()));
+	gameState["PlayerFaction"] = playerFaction;
+	gameState["Planet"] = tostring(self.registry.Planet[1]);
+	gameState["Location"] = tostring(self.registry.Location[1]);
+
+	local brainDataIndices = {
+		"SkillPoints", "Level", "Toughness",
+		"Field", "Telekinesis", "Scanner",
+		"Heal", "SelfHeal", "Fix",
+		"Splitter", "QuantumStorage", "QuantumCapacity",
+		"Exp",
+	};
+
+	for player = Activity.PLAYER_NONE + 1, Activity.MAXPLAYERCOUNT - 1 do
+		for index, brainDataName in ipairs(brainDataIndices) do
+			local dataName = "Brain" .. player .. brainDataName;
+			gameState[dataName] = gameState[dataName] or 0;
+		end
+	end
+
+	self.economy.unlockRandomQuantumItems(self, 1);
+
+	local locpos = self.registry.LocationPos[gameState["Location"]];
 	gameState["ShipX"] = tostring(locpos.X);
 	gameState["ShipY"] = tostring(locpos.Y);
 
 	-- Set vessel attributes
 	local vessel = self.Difficulty == GameActivity.MAXDIFFICULTY and "Mule" or "Lynx";
-	gameState["PlayerVesselStorageCapacity"] = tostring(CF.VesselStartStorageCapacity[vessel]);
-	gameState["PlayerVesselClonesCapacity"] = tostring(CF.VesselStartClonesCapacity[vessel]);
-	gameState["PlayerVesselLifeSupport"] = tostring(CF.VesselStartLifeSupport[vessel]);
-	gameState["PlayerVesselCommunication"] = tostring(CF.VesselStartCommunication[vessel]);
-	gameState["PlayerVesselSpeed"] = tostring(CF.VesselStartSpeed[vessel]);
-	gameState["PlayerVesselTurrets"] = tostring(CF.VesselStartTurrets[vessel]);
-	gameState["PlayerVesselTurretStorage"] = tostring(CF.VesselStartTurretStorage[vessel]);
-	gameState["PlayerVesselBombBays"] = tostring(CF.VesselStartBombBays[vessel]);
-	gameState["PlayerVesselBombStorage"] = tostring(CF.VesselStartBombStorage[vessel]);
+	gameState["PlayerVesselStorageCapacity"] = tostring(self.registry.VesselStartStorageCapacity[vessel]);
+	gameState["PlayerVesselClonesCapacity"] = tostring(self.registry.VesselStartClonesCapacity[vessel]);
+	gameState["PlayerVesselLifeSupport"] = tostring(self.registry.VesselStartLifeSupport[vessel]);
+	gameState["PlayerVesselCommunication"] = tostring(self.registry.VesselStartCommunication[vessel]);
+	gameState["PlayerVesselSpeed"] = tostring(self.registry.VesselStartSpeed[vessel]);
+	gameState["PlayerVesselTurrets"] = tostring(self.registry.VesselStartTurrets[vessel]);
+	gameState["PlayerVesselTurretStorage"] = tostring(self.registry.VesselStartTurretStorage[vessel]);
+	gameState["PlayerVesselBombBays"] = tostring(self.registry.VesselStartBombBays[vessel]);
+	gameState["PlayerVesselBombStorage"] = tostring(self.registry.VesselStartBombStorage[vessel]);
 	gameState["PlayerVessel"] = vessel;
 
-	gameState["Scene"] = CF.VesselScene[gameState["PlayerVessel"]];
+	gameState["Scene"] = self.registry.VesselScene[gameState["PlayerVessel"]];
 	gameState["Mode"] = "Vessel";
 
 	-- Difficulty related variables
@@ -572,7 +529,7 @@ function VoidWanderers:makeFreshGameState(playerFaction, cpus)
 
 	local activecpus = 0;
 
-	for i = 1, CF.MaxCPUPlayers do
+	for i = 1, self.constants.MaxCPUPlayers do
 		local cpu = cpus[i];
 		
 		if cpu then
@@ -585,12 +542,12 @@ function VoidWanderers:makeFreshGameState(playerFaction, cpus)
 			else
 				local computedReputation = 0;
 
-				if CF.FactionNatures[playerFaction] ~= CF.FactionNatures[cpu] then
-					computedReputation = computedReputation + CF.ReputationHuntThreshold * (self.Difficulty / 100);
+				if self.registry.FactionNatures[playerFaction] ~= self.registry.FactionNatures[cpu] then
+					computedReputation = computedReputation + self.constants.ReputationHuntThreshold * (self.Difficulty / 100);
 				end
 
-				if CF.FactionIngroupPreference[cpu] then
-					computedReputation = computedReputation + CF.ReputationHuntThreshold * (self.Difficulty / 100) * 2;
+				if self.registry.FactionIngroupPreference[cpu] then
+					computedReputation = computedReputation + self.constants.ReputationHuntThreshold * (self.Difficulty / 100) * 2;
 				end
 
 				gameState["Participant" .. i .. "Reputation"] = math.floor(computedReputation * (0.9 + 0.2 * math.random()));
@@ -602,32 +559,32 @@ function VoidWanderers:makeFreshGameState(playerFaction, cpus)
 
 	gameState["ActiveCPUs"] = activecpus;
 
-	CF.GenerateRandomMissions(gameState);
+	self.missionBoard.generateRandomMissions(self);
 
 	local repBudget = 800;
-	local playerFaction = CF.GetPlayerFaction(gameState, 1);
+	local playerFaction = self.factions.getPlayerFaction(self, 1);
 
-	local pistols = CF.MakeListOfMostPowerfulWeapons(playerFaction, CF.WeaponTypes.PISTOL, repBudget);
-	local rifles = CF.MakeListOfMostPowerfulWeapons(playerFaction, CF.WeaponTypes.RIFLE, repBudget * 2);
-	local shotguns = CF.MakeListOfMostPowerfulWeapons(playerFaction, CF.WeaponTypes.SHOTGUN, repBudget * 2);
-	local snipers = CF.MakeListOfMostPowerfulWeapons(playerFaction, CF.WeaponTypes.SNIPER, repBudget * 2);
-	local shields = CF.MakeListOfMostPowerfulWeapons(playerFaction, CF.WeaponTypes.SHIELD, repBudget);
-	local diggers = CF.MakeListOfMostPowerfulWeapons(playerFaction, CF.WeaponTypes.DIGGER, repBudget * 0);
-	local grenades = CF.MakeListOfMostPowerfulWeapons(playerFaction, CF.WeaponTypes.GRENADE, repBudget);
+	local pistols = self.factions.makeListOfMostPowerfulWeapons(self, playerFaction, self.constants.WeaponTypes.PISTOL, repBudget);
+	local rifles = self.factions.makeListOfMostPowerfulWeapons(self, playerFaction, self.constants.WeaponTypes.RIFLE, repBudget * 2);
+	local shotguns = self.factions.makeListOfMostPowerfulWeapons(self, playerFaction, self.constants.WeaponTypes.SHOTGUN, repBudget * 2);
+	local snipers = self.factions.makeListOfMostPowerfulWeapons(self, playerFaction, self.constants.WeaponTypes.SNIPER, repBudget * 2);
+	local shields = self.factions.makeListOfMostPowerfulWeapons(self, playerFaction, self.constants.WeaponTypes.SHIELD, repBudget);
+	local diggers = self.factions.makeListOfMostPowerfulWeapons(self, playerFaction, self.constants.WeaponTypes.DIGGER, repBudget * 0);
+	local grenades = self.factions.makeListOfMostPowerfulWeapons(self, playerFaction, self.constants.WeaponTypes.GRENADE, repBudget);
 
-	local actors = CF.MakeListOfMostPowerfulActorsOfClass(playerFaction, CF.ActorTypes.ANY, "AHuman", repBudget * 2);
+	local actors = self.factions.makeListOfMostPowerfulActorsOfClass(self, playerFaction, self.constants.ActorTypes.ANY, "AHuman", repBudget * 2);
 
 	if not actors then
 		-- Pricy humans, alright.
-		actors = CF.MakeListOfMostPowerfulActorsOfClass(playerFaction, CF.ActorTypes.ANY, "AHuman", math.huge);
+		actors = self.factions.makeListOfMostPowerfulActorsOfClass(self, playerFaction, self.constants.ActorTypes.ANY, "AHuman", math.huge);
 
 		if not actors then
 			-- No humans? That's cool...
-			actors = CF.MakeListOfMostPowerfulActorsOfClass(playerFaction, CF.ActorTypes.ANY, "ACrab", math.huge);
+			actors = self.factions.makeListOfMostPowerfulActorsOfClass(self, playerFaction, self.constants.ActorTypes.ANY, "ACrab", math.huge);
 
 			if not actors then
 				-- No limbed actors??? That's hip!
-				actors = CF.MakeListOfMostPowerfulActorsOfClass(playerFaction, CF.ActorTypes.ANY, "Any", math.huge);
+				actors = self.factions.makeListOfMostPowerfulActorsOfClass(self, playerFaction, self.constants.ActorTypes.ANY, "Any", math.huge);
 			end
 		end
 	end
@@ -647,9 +604,9 @@ function VoidWanderers:makeFreshGameState(playerFaction, cpus)
 
 	for i = 1, cloneCapacity do
 		local chosenActor = actors[math.random(#actors)];
-		gameState[actorPrefix .. i .. "Preset"] = CF.ActPresets[playerFaction][chosenActor["Actor"]];
-		gameState[actorPrefix .. i .. "Class"] = CF.ActClasses[playerFaction][chosenActor["Actor"]];
-		gameState[actorPrefix .. i .. "Module"] = CF.ActModules[playerFaction][chosenActor["Actor"]];
+		gameState[actorPrefix .. i .. "Preset"] = self.registry.ActPresets[playerFaction][chosenActor["Actor"]];
+		gameState[actorPrefix .. i .. "Class"] = self.registry.ActClasses[playerFaction][chosenActor["Actor"]];
+		gameState[actorPrefix .. i .. "Module"] = self.registry.ActModules[playerFaction][chosenActor["Actor"]];
 		gameState[actorPrefix .. i .. "Identity"] = i - 1;
 
 		local item = nil;
@@ -661,14 +618,14 @@ function VoidWanderers:makeFreshGameState(playerFaction, cpus)
 		if list then
 			if count <= 1 then
 				item = list[math.random(#list)];
-				gameState[actorPrefix .. i .. "Item" .. slt .. "Preset"] = CF.ItmPresets[playerFaction][item["Item"]];
-				gameState[actorPrefix .. i .. "Item" .. slt .. "Class"] = CF.ItmClasses[playerFaction][item["Item"]];
-				gameState[actorPrefix .. i .. "Item" .. slt .. "Module"] = CF.ItmModules[playerFaction][item["Item"]];
+				gameState[actorPrefix .. i .. "Item" .. slt .. "Preset"] = self.registry.ItmPresets[playerFaction][item["Item"]];
+				gameState[actorPrefix .. i .. "Item" .. slt .. "Class"] = self.registry.ItmClasses[playerFaction][item["Item"]];
+				gameState[actorPrefix .. i .. "Item" .. slt .. "Module"] = self.registry.ItmModules[playerFaction][item["Item"]];
 				slt = slt + 1;
 			else
-				gameState[actorPrefix .. i .. "Item" .. slt .. "Preset"] = CF.ItmPresets[playerFaction][item["Item"]];
-				gameState[actorPrefix .. i .. "Item" .. slt .. "Class"] = CF.ItmClasses[playerFaction][item["Item"]];
-				gameState[actorPrefix .. i .. "Item" .. slt .. "Module"] = CF.ItmModules[playerFaction][item["Item"]];
+				gameState[actorPrefix .. i .. "Item" .. slt .. "Preset"] = self.registry.ItmPresets[playerFaction][item["Item"]];
+				gameState[actorPrefix .. i .. "Item" .. slt .. "Class"] = self.registry.ItmClasses[playerFaction][item["Item"]];
+				gameState[actorPrefix .. i .. "Item" .. slt .. "Module"] = self.registry.ItmModules[playerFaction][item["Item"]];
 				count = count - 1;
 				goto insert;
 			end
@@ -743,20 +700,20 @@ function VoidWanderers:makeFreshGameState(playerFaction, cpus)
 	end
 
 	-- Give the starting brains some small arms
-	if CF.BrainClasses[playerFaction] ~= "ACrab" then
+	if self.registry.BrainClasses[playerFaction] ~= "ACrab" then
 		for i = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-			local list = { CF.WeaponTypes.PISTOL, CF.WeaponTypes.PISTOL, CF.WeaponTypes.TOOL };
+			local list = { self.constants.WeaponTypes.PISTOL, self.constants.WeaponTypes.PISTOL, self.constants.WeaponTypes.TOOL };
 
 			for j = 1, #list do
-				local weapons = CF.MakeListOfMostPowerfulWeapons(playerFaction, list[j], math.huge);
+				local weapons = self.factions.makeListOfMostPowerfulWeapons(self, playerFaction, list[j], math.huge);
 
 				if weapons ~= nil then
 					local factionIndex = weapons[#weapons].Faction;
 					local itemIndex = weapons[#weapons].Item;
 					
-					gameState["Brain" .. i .. "Item" .. j .. "Preset"] = CF.ItmPresets[playerFaction][itemIndex];
-					gameState["Brain" .. i .. "Item" .. j .. "Class"] = CF.ItmClasses[playerFaction][itemIndex];
-					gameState["Brain" .. i .. "Item" .. j .. "Module"] = CF.ItmModules[playerFaction][itemIndex];
+					gameState["Brain" .. i .. "Item" .. j .. "Preset"] = self.registry.ItmPresets[playerFaction][itemIndex];
+					gameState["Brain" .. i .. "Item" .. j .. "Class"] = self.registry.ItmClasses[playerFaction][itemIndex];
+					gameState["Brain" .. i .. "Item" .. j .. "Module"] = self.registry.ItmModules[playerFaction][itemIndex];
 				end
 			end
 		end

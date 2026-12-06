@@ -44,7 +44,7 @@ function TurretsPanel:Create()
 		self.initialized[i] = false
 	end
 
-	activity.Turrets = CF.GetTurretsArray(activity.GS)
+	activity.Turrets = activity.storage.getTurretsArray(activity)
 	self.linesPerPage = 4
 end
 -----------------------------------------------------------------------
@@ -131,7 +131,7 @@ function TurretsPanel:Update()
 							down = true
 						end
 
-						if activity.HoldTimer[player + 1]:IsPastSimMS(CF.KeyRepeatDelay) then
+						if activity.HoldTimer[player + 1]:IsPastSimMS(activity.constants.KeyRepeatDelay) then
 							activity.HoldTimer[player + 1]:Reset()
 
 							if cont:IsState(Controller.HOLD_UP) then
@@ -172,7 +172,7 @@ function TurretsPanel:Update()
 										and activity.GS["DeployedTurret" .. turr .. "Class"] ~= nil
 									then
 										if
-											CF.CountUsedTurretsInArray(activity.Turrets)
+											activity.storage.countUsedTurretsInArray(activity.Turrets)
 											< tonumber(activity.GS["PlayerVesselTurretStorage"])
 										then
 											if activity.Turrets[#activity.Turrets]["Preset"] == "Remove turret" then
@@ -181,7 +181,7 @@ function TurretsPanel:Update()
 
 											self.selectedTurret = #activity.Turrets
 
-											CF.PutTurretToStorageArray(
+											activity.storage.putTurretToStorageArray(
 												activity.Turrets,
 												activity.GS["DeployedTurret" .. turr .. "Preset"],
 												activity.GS["DeployedTurret" .. turr .. "Class"],
@@ -191,7 +191,7 @@ function TurretsPanel:Update()
 											activity.GS["DeployedTurret" .. turr .. "Preset"] = nil
 											activity.GS["DeployedTurret" .. turr .. "Class"] = nil
 											activity.GS["DeployedTurret" .. turr .. "Module"] = nil
-											CF.SetTurretsArray(activity.GS, activity.Turrets)
+											activity.storage.setTurretsArray(activity, activity.Turrets)
 										end
 									end
 								else
@@ -200,7 +200,7 @@ function TurretsPanel:Update()
 											activity.GS["DeployedTurret" .. turr .. "Preset"] ~= nil
 											and activity.GS["DeployedTurret" .. turr .. "Class"] ~= nil
 										then
-											CF.PutTurretToStorageArray(
+											activity.storage.putTurretToStorageArray(
 												activity.Turrets,
 												activity.GS["DeployedTurret" .. turr .. "Preset"],
 												activity.GS["DeployedTurret" .. turr .. "Class"],
@@ -217,7 +217,7 @@ function TurretsPanel:Update()
 										activity.Turrets[self.selectedTurret]["Count"] = activity.Turrets[self.selectedTurret]["Count"]
 											- 1
 
-										CF.SetTurretsArray(activity.GS, activity.Turrets)
+										activity.storage.setTurretsArray(activity, activity.Turrets)
 									end
 								end
 							end
@@ -230,14 +230,14 @@ function TurretsPanel:Update()
 
 						if tonumber(activity.GS["Time"]) % 2 == 0 then
 							if pre ~= nil then
-								CF.DrawString("Active: " .. pre, pos + Vector(-60, -24), 136, 10)
+								activity.drawing.drawString("Active: " .. pre, pos + Vector(-60, -24), 136, 10)
 							else
-								CF.DrawString("Active: NONE", pos + Vector(-60, -24), 136, 10)
+								activity.drawing.drawString("Active: NONE", pos + Vector(-60, -24), 136, 10)
 							end
 						else
-							CF.DrawString(
+							activity.drawing.drawString(
 								"Storage: "
-									.. CF.CountUsedTurretsInArray(activity.Turrets)
+									.. activity.storage.countUsedTurretsInArray(activity.Turrets)
 									.. " / "
 									.. activity.GS["PlayerVesselTurretStorage"],
 								pos + Vector(-60, -24),
@@ -252,14 +252,14 @@ function TurretsPanel:Update()
 								local loc = i - self.cloneListStart
 
 								if i == self.selectedTurret then
-									CF.DrawString(
+									activity.drawing.drawString(
 										"> " .. activity.Turrets[i]["Preset"],
 										pos + Vector(-60, -8) + Vector(0, loc * 12),
 										120,
 										10
 									)
 								else
-									CF.DrawString(
+									activity.drawing.drawString(
 										activity.Turrets[i]["Preset"],
 										pos + Vector(-60, -8) + Vector(0, loc * 12),
 										120,
@@ -267,7 +267,7 @@ function TurretsPanel:Update()
 									)
 								end
 								if activity.Turrets[i]["Preset"] ~= "Remove turret" then
-									CF.DrawString(
+									activity.drawing.drawString(
 										tostring(activity.Turrets[i]["Count"]),
 										pos + Vector(56, -8) + Vector(0, loc * 12),
 										120,
@@ -371,8 +371,8 @@ function TurretsPanel:Update()
 								activity.GS["DeployedTurret" .. turr .. "Preset"] ~= nil
 								and activity.GS["DeployedTurret" .. turr .. "Class"] ~= nil
 							then
-								local l = CF.GetStringPixelWidth(activity.GS["DeployedTurret" .. turr .. "Preset"])
-								CF.DrawString(
+								local l = activity.drawing.getStringPixelWidth(activity.GS["DeployedTurret" .. turr .. "Preset"])
+								activity.drawing.drawString(
 									activity.GS["DeployedTurret" .. turr .. "Preset"],
 									self.positions[turr] + Vector(-l / 2, -28),
 									120,
@@ -418,12 +418,12 @@ function TurretsPanel:DeployTurrets()
 		local module = activity.GS["DeployedTurret" .. turr .. "Module"]
 
 		if preset ~= nil and class ~= nil then
-			local actor = CF.MakeActor(class, preset, module)
+			local actor = activity.spawning.makeActor(activity, class, preset, module)
 			if actor then
-				actor.Team = CF.PlayerTeam
+				actor.Team = activity.constants.PlayerTeam
 				actor.Pos = self.positions[turr]
 				actor.AIMode = Actor.AIMODE_SENTRY
-				CF.SetAlly(actor, true)
+				activity.units.setAlly(actor, true)
 
 				local leftSpace = SceneMan:CastObstacleRay(
 					actor.Pos,

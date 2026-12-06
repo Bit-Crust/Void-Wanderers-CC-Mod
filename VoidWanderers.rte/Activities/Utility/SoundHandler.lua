@@ -24,13 +24,13 @@ function SoundHandler:MakeAlertSound(volume)
 		end
 
 		if activity.GS["Mode"] == "Mission" then
-			local brain = MovableMan:GetFirstBrainActor(CF.CPUTeam)
+			local brain = MovableMan:GetFirstBrainActor(activity.constants.CPUTeam)
 			if brain then
 				pos = brain.Pos
 			end
 		end
 
-		local alarm = CreateAEmitter("Alarm Effect", CF.ModuleName)
+		local alarm = CreateAEmitter("Alarm Effect", activity.constants.ModuleName)
 		alarm.Pos = pos
 		alarm.BurstSound.Volume = volume
 		MovableMan:AddParticle(alarm)
@@ -41,7 +41,7 @@ end
 -----------------------------------------------------------------------
 function SoundHandler:StartMusic(musicType)
 	MusicMan:ResetMusicState();
-	MusicMan:PlayDynamicSong(CF.Music[musicType], "Default", true, false, false);
+	MusicMan:PlayDynamicSong(self.activity.registry.Music[musicType], "Default", true, false, false);
 	self.activity.GS["CurrentMusicType"] = musicType;
 end
 -----------------------------------------------------------------------

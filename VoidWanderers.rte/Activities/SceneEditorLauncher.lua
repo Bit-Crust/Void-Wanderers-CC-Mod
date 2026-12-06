@@ -11,13 +11,22 @@ function VoidWanderers:StartActivity()
 	self.IsInitialized = false;
 
 	stateConfigFileName = "current.dat";
-	libPath = self.ModuleName .. "/Scripts/";
 	basePath = self.ModuleName .. "/Activities/";
 
-	dofile(libPath .. "Lib_Generic.lua");
-	dofile(libPath .. "Lib_Config.lua");
-	dofile(libPath .. "Lib_Spawn.lua");
-	dofile(libPath .. "Lib_Storage.lua");
+	self.constants = dofile("VoidWanderers.rte/Activities/Utility/Constants.lua");
+	self.drawing = dofile("VoidWanderers.rte/Activities/Utility/Drawing.lua");
+	self.formatting = dofile("VoidWanderers.rte/Activities/Utility/Formatting.lua");
+	self.selection = dofile("VoidWanderers.rte/Activities/Utility/Selection.lua");
+	self.dataFiles = dofile("VoidWanderers.rte/Activities/Utility/DataFiles.lua");
+	self.units = dofile("VoidWanderers.rte/Activities/Utility/Units.lua");
+	self.factions = dofile("VoidWanderers.rte/Activities/Utility/Factions.lua");
+	self.spawning = dofile("VoidWanderers.rte/Activities/Utility/Spawning.lua");
+	self.economy = dofile("VoidWanderers.rte/Activities/Utility/Economy.lua");
+	self.storage = dofile("VoidWanderers.rte/Activities/Utility/Storage.lua");
+	self.locations = dofile("VoidWanderers.rte/Activities/Utility/Locations.lua");
+	self.missionBoard = dofile("VoidWanderers.rte/Activities/Utility/MissionBoard.lua");
+	self.missionPoints = dofile("VoidWanderers.rte/Activities/Utility/MissionPoints.lua");
+	self.legacyCF = dofile("VoidWanderers.rte/Activities/Utility/LegacyCF.lua");
 
 	FORM_TO_LOAD = basePath .. "Forms/FormSceneSelect.lua";
 
@@ -35,6 +44,7 @@ end
 -----------------------------------------------------------------------
 function VoidWanderers:EndActivity()
 	print("END! -- VoidWanderersSceneEditor:EndActivity()!");
+	self.legacyCF.uninstall(self);
 end
 -----------------------------------------------------------------------
 -- Update Activity

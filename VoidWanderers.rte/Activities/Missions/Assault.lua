@@ -48,27 +48,27 @@ function mission:create(activity)
 	
 	for actor in MovableMan.AddedActors do
 		if actor.ClassName == "ADoor" then
-			actor.Team = CF.CPUTeam;
+			actor.Team = activity.constants.CPUTeam;
 		end
 	end
 
 	-- Use generic enemy set
 	local target = self.missionTarget;
-	local set = CF.GetRandomMissionPointsSet(activity.Pts, "Enemy");
+	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Enemy");
 
 	-- Get enemies placed
-	activity.missionHandler:DeployGenericMissionEnemies(set, "Enemy", target, CF.CPUTeam, self.spawnRate);
+	activity.missionHandler:DeployGenericMissionEnemies(set, "Enemy", target, activity.constants.CPUTeam, self.spawnRate);
 
 	-- Get LZs
-	self.landingZones = CF.GetPointsArray(activity.Pts, "Enemy", set, "LZ");
+	self.landingZones = activity.missionPoints.getPointsArray(activity.Pts, "Enemy", set, "LZ");
 
 	-- Get base
 	self.baseSet = set;
 	self.missionBase = activity.missionHandler:ObtainBaseBoxes("Enemy", self.baseSet);
 
 	-- Deploy mines
-	local rate = math.min(-tonumber(activity.GS["Participant" .. target .. "Reputation"]) / (CF.MaxDifficulty * CF.ReputationPerDifficulty), 1) - 0.75;
-	activity.missionHandler:DeployInfantryMines(CF.CPUTeam, rate);
+	local rate = math.min(-tonumber(activity.GS["Participant" .. target .. "Reputation"]) / (activity.constants.MaxDifficulty * activity.constants.ReputationPerDifficulty), 1) - 0.75;
+	activity.missionHandler:DeployInfantryMines(activity.constants.CPUTeam, rate);
 	
 	self.craft = nil;
 	self.craftCheckTime = tonumber(activity.GS["Time"]);
@@ -82,11 +82,11 @@ end
 --
 -----------------------------------------------------------------------
 function mission:update(activity)
-	if self.stage == CF.MissionStages.ACTIVE then
+	if self.stage == activity.constants.MissionStages.ACTIVE then
 		local count = 0;
 		
 		for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
-			if actor.Team == CF.CPUTeam and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
+			if actor.Team == activity.constants.CPUTeam and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
 				local inside = false;
 				count = count + 1;
 
@@ -105,7 +105,7 @@ function mission:update(activity)
 					end
 				elseif self.counterAttackTriggered then
 					if count % 3 == 0 then
-						CF.HuntForActors(actor, CF.PlayerTeam);
+						activity.units.huntForActors(actor, activity.constants.PlayerTeam);
 					end
 				end
 			end
@@ -116,7 +116,7 @@ function mission:update(activity)
 		-- Start checking for victory only when all units were spawned
 		if count == 0 then
 			activity.missionHandler:GiveMissionRewards();
-			self.stage = CF.MissionStages.COMPLETED;
+			self.stage = activity.constants.MissionStages.COMPLETED;
 
 			-- Remember when we started showing misison status message
 			self.statusShowStart = tonumber(activity.GS["Time"]);
@@ -127,29 +127,29 @@ function mission:update(activity)
 		if self.reinforcementsTriggered and tonumber(activity.GS["Time"]) >= self.reinforcementsLast + self.interval then
 			if #self.landingZones > 0 and self.reinforcements > 0 then
 				local count = math.random(2);
-				local faction = CF.GetPlayerFaction(activity.GS, self.missionTarget);
-				local ship = CF.MakeActor(CF.CraftClasses[faction], CF.CraftPresets[faction], CF.CraftModules[faction]);
+				local faction = activity.factions.getPlayerFaction(activity, self.missionTarget);
+				local ship = activity.spawning.makeActor(activity, activity.registry.CraftClasses[faction], activity.registry.CraftPresets[faction], activity.registry.CraftModules[faction]);
 
 				if ship then
 					for i = 1, count do
-						local actor = CF.MakeUnit(activity.GS, self.missionTarget);
+						local actor = activity.spawning.makeUnit(activity, self.missionTarget);
 
 						if actor then
-							actor.Team = CF.CPUTeam;
+							actor.Team = activity.constants.CPUTeam;
 							actor.AIMode = math.random() < 0.5 and Actor.AIMODE_PATROL or Actor.AIMODE_BRAINHUNT;
 							ship:AddInventoryItem(actor);
 						end
 					end
 
 					if ship.Inventory() then
-						ship.Team = CF.CPUTeam;
+						ship.Team = activity.constants.CPUTeam;
 						ship.Pos = Vector(self.landingZones[math.random(#self.landingZones)].X, -20);
 						ship.Vel = Vector(0, 3);
 						ship.AIMode = Actor.AIMODE_DELIVER;
 						MovableMan:AddActor(ship);
 
 						if self.reinforcementsLast == self.reinforcementsFirst then
-							activity.soundHandler:StartMusic(CF.MusicTypes.MISSION_INTENSE);
+							activity.soundHandler:StartMusic(activity.constants.MusicTypes.MISSION_INTENSE);
 						end
 
 						self.reinforcements = self.reinforcements - 1;
@@ -169,15 +169,15 @@ function mission:update(activity)
 		then
 			self.reinforcementsTriggered = true
 		end
-	elseif self.stage == CF.MissionStages.COMPLETED then
+	elseif self.stage == activity.constants.MissionStages.COMPLETED then
 		self.missionStatus = "MISSION COMPLETED";
 
 		if not self.endMusicPlayed then
-			activity.soundHandler:StartMusic(CF.MusicTypes.VICTORY);
+			activity.soundHandler:StartMusic(activity.constants.MusicTypes.VICTORY);
 			self.endMusicPlayed = true;
 		end
 
-		if tonumber(activity.GS["Time"]) < self.statusShowStart + CF.MissionResultShowInterval then
+		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
 			for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 				FrameMan:ClearScreenText(player);
 				FrameMan:SetScreenText(self.missionStatus, player, 0, 1000, true);

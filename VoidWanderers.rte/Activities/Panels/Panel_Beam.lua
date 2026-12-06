@@ -33,7 +33,7 @@ function BeamPanel:Create()
 		if not panelActor then
 			panelActor = CreateActor("Beam Control Panel");
 			panelActor.Pos = self.pos;
-			panelActor.Team = CF.PlayerTeam;
+			panelActor.Team = activity.constants.PlayerTeam;
 			MovableMan:AddActor(panelActor);
 		end
 
@@ -102,7 +102,7 @@ function BeamPanel:Update()
 
 						count = count + 1;
 
-						if CF.IsBrain(actor) then
+						if activity.units.isBrain(actor) then
 							brainCount = brainCount + 1;
 						end
 					end
@@ -136,15 +136,15 @@ function BeamPanel:Update()
 					beamText = "All brains must be on the landing deck";
 					canbeam = false;
 				else
-					local locname = CF.LocationName[locationID];
+					local locname = activity.registry.LocationName[locationID];
 					if locname ~= nil then
 						if
-							CF.LocationPlayable[locationID] == nil
-							or CF.LocationPlayable[locationID] == true
+							activity.registry.LocationPlayable[locationID] == nil
+							or activity.registry.LocationPlayable[locationID] == true
 						then
 							if count <= limit or anybraindetached then
 								if count > 0 then
-									beamText = "Deploy away team on\n" .. CF.LocationName[locationID];
+									beamText = "Deploy away team on\n" .. activity.registry.LocationName[locationID];
 									canbeam = true;
 								else
 									beamText = "No units on the landing deck";
@@ -155,7 +155,7 @@ function BeamPanel:Update()
 								canbeam = false;
 							end
 						else
-							beamText = "Can't deploy to\n" .. CF.LocationName[locationID];
+							beamText = "Can't deploy to\n" .. activity.registry.LocationName[locationID];
 							canbeam = false;
 						end
 					else
@@ -170,21 +170,21 @@ function BeamPanel:Update()
 					local storageCapacity = tonumber(activity.GS["PlayerVesselStorageCapacity"]);
 					for item in MovableMan.Items do
 						if IsHeldDevice(item) and not ToHeldDevice(item).UnPickupable then
-							local count = CF.CountUsedStorageInArray(activity.StorageItems);
+							local count = activity.storage.countUsedStorageInArray(activity.StorageItems);
 
 							if count < storageCapacity then
-								CF.PutItemToStorageArray(activity.StorageItems, item.PresetName, item.ClassName, item.ModuleName);
+								activity.storage.putItemToStorageArray(activity.StorageItems, item.PresetName, item.ClassName, item.ModuleName);
 							else
 								break;
 							end
 						end
 					end
 
-					CF.SetStorageArray(activity.GS, activity.StorageItems);
+					activity.storage.setStorageArray(activity, activity.StorageItems);
 
 					-- Clean previously saved actors and inventories in config
-					CF.ClearDeployed(activity.GS);
-					CF.ClearOnboard(activity.GS);
+					activity.storage.clearDeployed(activity);
+					activity.storage.clearOnboard(activity);
 
 					local deployed = {};
 					local onboard = {};
@@ -209,7 +209,7 @@ function BeamPanel:Update()
 
 					activity.deploymentToSerialize = deployed;
 					activity.onboardToSerialize = onboard;
-					local locationScenes = CF.LocationScenes[locationID];
+					local locationScenes = activity.registry.LocationScenes[locationID];
 					local scene = locationScenes[math.random(#locationScenes)];
 
 					-- Set new operating mode
@@ -226,15 +226,15 @@ function BeamPanel:Update()
 
 				-- Draw background
 				local player = Activity.PLAYER_NONE;
-				CF.DrawMenuBox(player, pos.X - 70, pos.Y - 24, pos.X + 70, pos.Y + 24, canbeam and CF.MenuNormalIdle or CF.MenuDeniedIdle);
+				activity.drawing.drawMenuBox(player, pos.X - 70, pos.Y - 24, pos.X + 70, pos.Y + 24, canbeam and activity.drawing.menuNormalIdle or activity.drawing.menuDeniedIdle);
 
 				local text = "DEPLOY";
 				if not anybraindetached then
 					text = "DEPLOY [ " .. tostring(count) .. "/" .. activity.GS["PlayerVesselCommunication"] .. " ]";
 				end
-				CF.DrawString(text, pos + Vector(0, -20), 130, 36, nil, nil, 1, nil, nil, player);
+				activity.drawing.drawString(text, pos + Vector(0, -20), 130, 36, nil, nil, 1, nil, nil, player);
 
-				CF.DrawString(beamText, pos + Vector(0, 6), 124, 36, nil, nil, 1, 1, nil, player)
+				activity.drawing.drawString(beamText, pos + Vector(0, 6), 124, 36, nil, nil, 1, 1, nil, player)
 			end
 		end
 	end

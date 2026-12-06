@@ -211,8 +211,8 @@ function ambience:update(activity)
 		local ok = true;
 
 		for actor in MovableMan.Actors do
-			if actor.Team == CF.PlayerTeam then
-				if CF.Dist(pos, actor.Pos) < self.explosionSafeDistance then
+			if actor.Team == activity.constants.PlayerTeam then
+				if SceneMan:ShortestDistance(pos, actor.Pos, true).Magnitude < self.explosionSafeDistance then
 					ok = false;
 					break;
 				end
@@ -220,8 +220,8 @@ function ambience:update(activity)
 		end
 
 		for particle in MovableMan.Particles do
-			if IsActor(particle) and particle.Team == CF.PlayerTeam then
-				if CF.Dist(pos, particle.Pos) < self.explosionSafeDistance then
+			if IsActor(particle) and particle.Team == activity.constants.PlayerTeam then
+				if SceneMan:ShortestDistance(pos, particle.Pos, true).Magnitude < self.explosionSafeDistance then
 					ok = false;
 					break;
 				end

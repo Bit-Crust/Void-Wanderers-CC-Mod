@@ -32,30 +32,30 @@ function mission:create(activity)
 	end
 
 	local squad = {
-		CF.PresetTypes.INFANTRY1,
-		CF.PresetTypes.INFANTRY2,
-		CF.PresetTypes.SNIPER,
-		CF.PresetTypes.SNIPER,
-		CF.PresetTypes.HEAVY1,
-		CF.PresetTypes.HEAVY2,
-		CF.PresetTypes.SHOTGUN,
-		CF.PresetTypes.SHOTGUN,
+		activity.constants.PresetTypes.INFANTRY1,
+		activity.constants.PresetTypes.INFANTRY2,
+		activity.constants.PresetTypes.SNIPER,
+		activity.constants.PresetTypes.SNIPER,
+		activity.constants.PresetTypes.HEAVY1,
+		activity.constants.PresetTypes.HEAVY2,
+		activity.constants.PresetTypes.SHOTGUN,
+		activity.constants.PresetTypes.SHOTGUN,
 	};
 
 	-- Use generic enemy set
-	local set = CF.GetRandomMissionPointsSet(activity.Pts, "Squad")
-	local troops = CF.GetPointsArray(activity.Pts, "Squad", set, "Trooper")
-	local brainPoints = CF.GetPointsArray(activity.Pts, "Squad", set, "Commander")
+	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Squad")
+	local troops = activity.missionPoints.getPointsArray(activity.Pts, "Squad", set, "Trooper")
+	local brainPoints = activity.missionPoints.getPointsArray(activity.Pts, "Squad", set, "Commander")
 
 	-- Spawn commander
-	local faction = CF.GetPlayerFaction(activity.GS, self.missionTarget);
-	local brain = CF.MakeRPGBrain(faction, true, math.floor((diff + math.random()) * 21));
+	local faction = activity.factions.getPlayerFaction(activity, self.missionTarget);
+	local brain = activity.spawning.makeRPGBrain(activity, faction, true, math.floor((diff + math.random()) * 21));
 
 	if brain then
-		brain.Team = CF.CPUTeam;
+		brain.Team = activity.constants.CPUTeam;
 		brain.Pos = brainPoints[math.random(#brainPoints)];
 		MovableMan:AddActor(brain)
-		brain:AddInventoryItem(CF.CreateBluePrint(activity.GS, self.missionContractor));
+		brain:AddInventoryItem(activity.spawning.createBluePrint(activity, self.missionContractor));
 		self.brain = MOHandle(brain);
 	end
 
@@ -67,7 +67,7 @@ function mission:create(activity)
 	for i = 1, diff + 2 do
 		local actor = activity.missionHandler:SpawnViaTable{
 			Preset = squad[math.random(#squad)],
-			Team = CF.CPUTeam,
+			Team = activity.constants.CPUTeam,
 			Player = self.missionTarget,
 			AIMode = Actor.AIMODE_GOTO,
 			Pos = troops[(i - 1) % #troops + 1]
@@ -81,24 +81,24 @@ end
 --
 -----------------------------------------------------------------------
 function mission:update(activity)
-	if self.stage == CF.MissionStages.ACTIVE then
+	if self.stage == activity.constants.MissionStages.ACTIVE then
 		local count = 0
 		local brain = self.brain and self.brain:actor();
 
 		local enemydist = 100000
 
 		for actor in MovableMan.Actors do
-			if actor.Team == CF.CPUTeam and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
+			if actor.Team == activity.constants.CPUTeam and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
 				count = count + 1
 
 				if tonumber(activity.GS["Time"]) % 4 == 1 then
-					if not SceneMan:IsUnseen(actor.Pos.X, actor.Pos.Y, CF.PlayerTeam) then
-						activity:AddObjectivePoint("KILL", actor.AboveHUDPos, CF.PlayerTeam, GameActivity.ARROWDOWN)
+					if not SceneMan:IsUnseen(actor.Pos.X, actor.Pos.Y, activity.constants.PlayerTeam) then
+						activity:AddObjectivePoint("KILL", actor.AboveHUDPos, activity.constants.PlayerTeam, GameActivity.ARROWDOWN)
 					end
 				end
 			end
 
-			if actor.Team == CF.PlayerTeam and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
+			if actor.Team == activity.constants.PlayerTeam and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
 				if brain then
 					local dist = SceneMan:ShortestDistance(brain.Pos, actor.Pos, true)
 
@@ -152,7 +152,7 @@ function mission:update(activity)
 					local member = self.squad[i]["Actor"] and self.squad[i]["Actor"]:actor();
 
 					if member then
-						if CF.Dist(brain.Pos, member.Pos) < 200 then
+						if SceneMan:ShortestDistance(brain.Pos, member.Pos, true).Magnitude < 200 then
 							self.squad[i]["Abandoned"] = tonumber(activity.GS["Time"])
 						else
 							abandoned = abandoned + 1
@@ -189,7 +189,7 @@ function mission:update(activity)
 
 			-- Attempt to find another commander
 			for actor in MovableMan.Actors do
-				if actor.Team == CF.CPUTeam and CF.IsBrain(actor) then
+				if actor.Team == activity.constants.CPUTeam and activity.units.isBrain(actor) then
 					self.brain = MOHandle(actor);
 					brain = actor;
 					brainwasfound = true
@@ -200,7 +200,7 @@ function mission:update(activity)
 			if not brainwasfound then
 				if not self.brainHuntTriggered then
 					for actor in MovableMan.Actors do
-						if actor.Team == CF.CPUTeam then
+						if actor.Team == activity.constants.CPUTeam then
 							actor.AIMode = Actor.AIMODE_BRAINHUNT
 						end
 					end
@@ -212,19 +212,19 @@ function mission:update(activity)
 		-- Start checking for victory only when all units were spawned
 		if not brain or brain:IsStatus(Actor.DEAD) then
 			activity.missionHandler:GiveMissionRewards()
-			self.stage = CF.MissionStages.COMPLETED
+			self.stage = activity.constants.MissionStages.COMPLETED
 
 			-- Remember when we started showing misison status message
 			self.statusShowStart = tonumber(activity.GS["Time"])
 		end
-	elseif self.stage == CF.MissionStages.COMPLETED then
+	elseif self.stage == activity.constants.MissionStages.COMPLETED then
 		self.missionStatus = "MISSION COMPLETED"
 		if not self.endMusicPlayed then
-			activity.soundHandler:StartMusic(CF.MusicTypes.VICTORY)
+			activity.soundHandler:StartMusic(activity.constants.MusicTypes.VICTORY)
 			self.endMusicPlayed = true
 		end
 
-		if tonumber(activity.GS["Time"]) < self.statusShowStart + CF.MissionResultShowInterval then
+		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
 			for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 				FrameMan:ClearScreenText(player)
 				FrameMan:SetScreenText(self.missionStatus, player, 0, 1000, true)

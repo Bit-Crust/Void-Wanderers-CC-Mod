@@ -19,7 +19,7 @@ function BombsPanel:Create()
 	local panelActor = CreateActor("Bomb Control Panel")
 	if panelActor ~= nil then
 		panelActor.Pos = Vector(0, 0)
-		panelActor.Team = CF.PlayerTeam
+		panelActor.Team = self.activity.constants.PlayerTeam
 		MovableMan:AddActor(panelActor)
 		self.actor = MOHandle(panelActor)
 	end
@@ -67,7 +67,7 @@ function BombsPanel:Update()
 						right = true
 					end
 
-					if activity.HoldTimer[player + 1]:IsPastSimMS(CF.KeyRepeatDelay) then
+					if activity.HoldTimer[player + 1]:IsPastSimMS(activity.constants.KeyRepeatDelay) then
 						activity.HoldTimer[player + 1]:Reset()
 
 						if cont:IsState(Controller.HOLD_LEFT) then
@@ -108,10 +108,10 @@ function BombsPanel:Update()
 
 				local range
 
-				if SceneMan:IsUnseen(bombpos.X, bombpos.Y, CF.PlayerTeam) then
-					range = CF.BombUnseenRange
+				if SceneMan:IsUnseen(bombpos.X, bombpos.Y, activity.constants.PlayerTeam) then
+					range = activity.constants.BombUnseenRange
 				else
-					range = CF.BombSeenRange
+					range = activity.constants.BombSeenRange
 				end
 
 				local s = "SELECT TARGET"
@@ -120,43 +120,43 @@ function BombsPanel:Update()
 					s = ""
 					if tonumber(activity.GS["Time"]) <= self.startTime + self.loadTime then
 						s = "LOADING BOMBS\nT-"
-							.. tostring(self.startTime + self.loadTime + CF.BombFlightInterval - tonumber(activity.GS["Time"]))
-					elseif tonumber(activity.GS["Time"]) <= self.startTime + self.loadTime + CF.BombFlightInterval then
+							.. tostring(self.startTime + self.loadTime + activity.constants.BombFlightInterval - tonumber(activity.GS["Time"]))
+					elseif tonumber(activity.GS["Time"]) <= self.startTime + self.loadTime + activity.constants.BombFlightInterval then
 						s = "BOMBS RELEASED\nT-"
-							.. tostring(self.startTime + self.loadTime + CF.BombFlightInterval - tonumber(activity.GS["Time"]))
+							.. tostring(self.startTime + self.loadTime + activity.constants.BombFlightInterval - tonumber(activity.GS["Time"]))
 					end
 				else
 					self.lastKnownPosition = bombpos
 				end
-				activity:AddObjectivePoint(s, bombpos, CF.PlayerTeam, GameActivity.ARROWDOWN)
+				activity:AddObjectivePoint(s, bombpos, activity.constants.PlayerTeam, GameActivity.ARROWDOWN)
 
 				local x = pos.X - range / 4
 				if x < 0 then
 					x = SceneMan.Scene.Width - math.abs(x)
 				end
 				local targetpos = SceneMan:MovePointToGround(Vector(x, 0), 20, 3)
-				activity:AddObjectivePoint("", targetpos, CF.PlayerTeam, GameActivity.ARROWDOWN)
+				activity:AddObjectivePoint("", targetpos, activity.constants.PlayerTeam, GameActivity.ARROWDOWN)
 
 				local x = pos.X - range / 2
 				if x < 0 then
 					x = SceneMan.Scene.Width - math.abs(x)
 				end
 				local targetpos = SceneMan:MovePointToGround(Vector(x, 0), 20, 3)
-				activity:AddObjectivePoint("", targetpos, CF.PlayerTeam, GameActivity.ARROWDOWN)
+				activity:AddObjectivePoint("", targetpos, activity.constants.PlayerTeam, GameActivity.ARROWDOWN)
 
 				local x = pos.X + range / 4
 				if x > SceneMan.Scene.Width then
 					x = x - SceneMan.Scene.Width
 				end
 				local targetpos = SceneMan:MovePointToGround(Vector(x, 0), 20, 3)
-				activity:AddObjectivePoint("", targetpos, CF.PlayerTeam, GameActivity.ARROWDOWN)
+				activity:AddObjectivePoint("", targetpos, activity.constants.PlayerTeam, GameActivity.ARROWDOWN)
 
 				local x = pos.X + range / 2
 				if x > SceneMan.Scene.Width then
 					x = x - SceneMan.Scene.Width
 				end
 				local targetpos = SceneMan:MovePointToGround(Vector(x, 0), 20, 3)
-				activity:AddObjectivePoint("", targetpos, CF.PlayerTeam, GameActivity.ARROWDOWN)
+				activity:AddObjectivePoint("", targetpos, activity.constants.PlayerTeam, GameActivity.ARROWDOWN)
 
 				if activity.firePressState[player] == activity.pressStates.FRESH then
 					if self.target == nil then
@@ -164,13 +164,13 @@ function BombsPanel:Update()
 						self.startTime = tonumber(activity.GS["Time"])
 						self.loadTime = math.ceil(
 							#self.payload / tonumber(activity.GS["PlayerVesselBombBays"])
-						) * CF.BombLoadInterval
+						) * activity.constants.BombLoadInterval
 						self.range = range
 						self.lastBombShot = tonumber(activity.GS["Time"])
 						self.count = 1
 
 						-- Commit bombs to storage
-						CF.SetBombsArray(activity.GS, activity.Bombs)
+						activity.storage.setBombsArray(activity, activity.Bombs)
 					end
 				end
 			end
@@ -187,8 +187,8 @@ function BombsPanel:Update()
 	end
 
 	if self.target ~= nil then
-		if tonumber(activity.GS["Time"]) > self.startTime + self.loadTime + CF.BombFlightInterval then
-			if tonumber(activity.GS["Time"]) > self.lastBombShot + CF.BombInterval then
+		if tonumber(activity.GS["Time"]) > self.startTime + self.loadTime + activity.constants.BombFlightInterval then
+			if tonumber(activity.GS["Time"]) > self.lastBombShot + activity.constants.BombInterval then
 				self.lastBombShot = tonumber(activity.GS["Time"])
 				self.inBombMode = true
 
@@ -198,7 +198,7 @@ function BombsPanel:Update()
 						-40
 					)
 
-					local bomb = CF.MakeItem(
+					local bomb = activity.spawning.makeItem(
 						self.payload[self.count].Class,
 						self.payload[self.count].Preset,
 						self.payload[self.count].Module
@@ -218,11 +218,11 @@ function BombsPanel:Update()
 				if self.count == 2 and #self.payload > 1 then
 					for actor in MovableMan.Actors do
 						if
-							actor.Team ~= CF.PlayerTeam
+							actor.Team ~= activity.constants.PlayerTeam
 							and actor.AIMode == Actor.AIMODE_SENTRY
 							and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab")
 						then
-							if CF.Dist(actor.Pos, self.lastKnownPosition) < self.range * 1.5 then
+							if SceneMan:ShortestDistance(actor.Pos, self.lastKnownPosition, true).Magnitude < self.range * 1.5 then
 								actor.AIMode = Actor.AIMODE_PATROL
 							end
 						end

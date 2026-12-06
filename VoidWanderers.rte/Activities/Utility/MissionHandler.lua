@@ -55,7 +55,7 @@ end
 --
 -----------------------------------------------------------------------
 function MissionHandler:AddPreEquippedItemsToRemovalQueue(actor)
-	for _, preset in ipairs(CF.ItemsToRemove[actor.PresetName] or {}) do
+	for _, preset in ipairs(self.activity.registry.ItemsToRemove[actor.PresetName] or {}) do
 		table.insert(self.itemRemoveQueue, { actor = actor, preset = preset });
 	end
 end
@@ -63,7 +63,7 @@ end
 --
 -----------------------------------------------------------------------
 function MissionHandler:SpawnViaTable(nm)
-	local actor = CF.MakeUnitWithPreset(self.activity.GS, nm.Player, nm.Preset)
+	local actor = self.activity.spawning.makeUnitWithPreset(self.activity, nm.Player, nm.Preset)
 
 	if actor then
 		if nm.Team then
@@ -83,7 +83,7 @@ function MissionHandler:SpawnViaTable(nm)
 		end
 
 		if nm.Ally then
-			CF.SetAlly(actor, true);
+			self.activity.units.setAlly(actor, true);
 		end
 
 		actor.HFlipped = math.random() < 0.5;
@@ -98,29 +98,29 @@ end
 function MissionHandler:DeployGenericMissionEnemies(setnumber, setname, plr, team, spawnrate)
 	local deployments = {};
 
-	table.insert(deployments, { PointName = "Defender", Presets = { CF.PresetTypes.DEFENDER } });
-	table.insert(deployments, { PointName = "Sniper", Presets = { CF.PresetTypes.SNIPER } });
-	table.insert(deployments, { PointName = "Heavy", Presets = { CF.PresetTypes.HEAVY1, CF.PresetTypes.HEAVY2 } });
-	table.insert(deployments, { PointName = "Shotgun", Presets = { CF.PresetTypes.SHOTGUN } });
-	table.insert(deployments, { PointName = "Armor", Presets = { CF.PresetTypes.ARMOR1, CF.PresetTypes.ARMOR2 } });
-	table.insert(deployments, { PointName = "Rifle", Presets = { CF.PresetTypes.INFANTRY1, CF.PresetTypes.INFANTRY2 } });
+	table.insert(deployments, { PointName = "Defender", Presets = { self.activity.constants.PresetTypes.DEFENDER } });
+	table.insert(deployments, { PointName = "Sniper", Presets = { self.activity.constants.PresetTypes.SNIPER } });
+	table.insert(deployments, { PointName = "Heavy", Presets = { self.activity.constants.PresetTypes.HEAVY1, self.activity.constants.PresetTypes.HEAVY2 } });
+	table.insert(deployments, { PointName = "Shotgun", Presets = { self.activity.constants.PresetTypes.SHOTGUN } });
+	table.insert(deployments, { PointName = "Armor", Presets = { self.activity.constants.PresetTypes.ARMOR1, self.activity.constants.PresetTypes.ARMOR2 } });
+	table.insert(deployments, { PointName = "Rifle", Presets = { self.activity.constants.PresetTypes.INFANTRY1, self.activity.constants.PresetTypes.INFANTRY2 } });
 	table.insert(deployments, { PointName = "Any", Presets = nil });
 
 	for i = 1, #deployments do
 		local deployment = deployments[i];
 
-		local usablePositions = CF.GetPointsArray(self.activity.Pts, setname, setnumber, deployment.PointName);
+		local usablePositions = self.activity.missionPoints.getPointsArray(self.activity.Pts, setname, setnumber, deployment.PointName);
 		local count = math.max(math.floor(spawnrate * #usablePositions), 1);
-		local positions = CF.RandomSampleOfList(usablePositions, count);
+		local positions = self.activity.selection.randomSampleOfList(usablePositions, count);
 
 		for j = 1, #positions do
 			local newUnit = {};
 
-			newUnit.Preset = deployment.Presets and deployment.Presets[math.random(#deployment.Presets)] or math.random(CF.PresetTypes.ARMOR2);
+			newUnit.Preset = deployment.Presets and deployment.Presets[math.random(#deployment.Presets)] or math.random(self.activity.constants.PresetTypes.ARMOR2);
 			newUnit.Team = team;
 			newUnit.Player = plr;
 			newUnit.Pos = positions[j];
-			newUnit.Ally = team == CF.PlayerTeam;
+			newUnit.Ally = team == self.activity.constants.PlayerTeam;
 			newUnit.AIMode = (not SceneMan:CastStrengthRay(positions[j] + Vector(-50, 0), Vector(100, 0), 40, Vector(), 10, rte.grassID, true)) and Actor.AIMODE_PATROL or Actor.AIMODE_SENTRY;
 
 			self:SpawnViaTable(newUnit);
@@ -132,7 +132,7 @@ end
 -----------------------------------------------------------------------
 function MissionHandler:ObtainBaseBoxes(setname, setnumber)
 	local boxes = {};
-	local corners = CF.GetPointsArray(self.activity.Pts, setname, setnumber, "Base");
+	local corners = self.activity.missionPoints.getPointsArray(self.activity.Pts, setname, setnumber, "Base");
 
 	for i = 1, #corners, 2 do
 		local c1, c2 = corners[i], corners[i + 1];
@@ -171,7 +171,7 @@ function MissionHandler:DeployInfantryMines(team, rate)
 		end
 	end
 
-	local randomPoints = CF.RandomSampleOfList(points, math.floor(#points * rate));
+	local randomPoints = self.activity.selection.randomSampleOfList(points, math.floor(#points * rate));
 
 	for _, pos in pairs(randomPoints) do
 		local mine = CreateMOSRotating("Anti Personnel Mine Active", "Base.rte");
@@ -199,17 +199,17 @@ function MissionHandler:GiveMissionRewards(disablepenalties)
 	if not disablepenalties then
 		GS["Participant" .. mission.missionTarget .. "Reputation"] = tonumber(
 			GS["Participant" .. mission.missionTarget .. "Reputation"]
-		) - math.ceil(mission.reputationReward * CF.ReputationPenaltyRatio)
+		) - math.ceil(mission.reputationReward * activity.constants.ReputationPenaltyRatio)
 	end
 
-	CF.ChangePlayerGold(GS, mission.goldReward)
+	activity.economy.changePlayerGold(activity, mission.goldReward)
 
 	-- Refresh Black Market listing after every completed mission
 	GS["BlackMarket" .. "Station Ypsilon-2" .. "LastRefresh"] = nil
 
 	if GS["BlackMarket" .. "Station Ypsilon-2" .. "ActorsLastRefresh"] ~= nil then
 		local last = tonumber(GS["BlackMarket" .. "Station Ypsilon-2" .. "ActorsLastRefresh"])
-		if (last + CF.BlackMarketRefreshInterval) * RangeRand(0.5, 0.75) < tonumber(GS["Time"]) then
+		if (last + activity.constants.BlackMarketRefreshInterval) * RangeRand(0.5, 0.75) < tonumber(GS["Time"]) then
 			GS["BlackMarket" .. "Station Ypsilon-2" .. "ActorsLastRefresh"] = nil
 		end
 	end
@@ -224,11 +224,11 @@ function MissionHandler:GiveMissionRewards(disablepenalties)
 	local levelUp = false
 
 	if GS["BrainsOnMission"] == "True" then
-		levelUp = CF.AwardBrainExperience(GS, exppts);
+		levelUp = activity.experienceHandler:AwardBrainExperience(exppts);
 
 		for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 			if activity.playerBrains[player + 1] then
-				local effect = CF.CreateTextEffect("+" .. exppts .. " exp" .. (levelUp and "\nLEVEL UP!" or ""));
+				local effect = activity.spawning.createTextEffect("+" .. exppts .. " exp" .. (levelUp and "\nLEVEL UP!" or ""));
 
 				if effect then
 					effect.Pos = activity.playerBrains[player + 1].AboveHUDPos + Vector(math.random(-5, 5), -math.random(5));
@@ -253,13 +253,13 @@ function MissionHandler:GiveMissionRewards(disablepenalties)
 	local actors = {};
 
 	for actor in MovableMan.Actors do
-		if CF.IsCommonUnit(actor) and actor.Team == CF.PlayerTeam then
+		if activity.units.isCommonUnit(actor) and actor.Team == activity.constants.PlayerTeam then
 			table.insert(actors, actor);
 		end
 	end
 
-	CF.MissionCombo = CF.MissionCombo and CF.MissionCombo + 1 or 1;
-	local comboMult = math.sqrt(CF.MissionCombo);
+	activity.missionCombo = activity.missionCombo and activity.missionCombo + 1 or 1;
+	local comboMult = math.sqrt(activity.missionCombo);
 
 	if #actors > 0 then
 		local gains = (1 + exppts * 0.1) * comboMult;
@@ -273,18 +273,18 @@ function MissionHandler:GiveMissionRewards(disablepenalties)
 		reportData[#reportData + 1] = "+"
 			.. mission.reputationReward
 			.. " "
-			.. CF.FactionNames[CF.GetPlayerFaction(GS, mission.missionContractor)]
+			.. activity.registry.FactionNames[activity.factions.getPlayerFaction(activity, mission.missionContractor)]
 			.. " reputation"
 		if not disablepenalties then
 			reportData[#reportData + 1] = "-"
-				.. math.ceil(mission.reputationReward * CF.ReputationPenaltyRatio)
+				.. math.ceil(mission.reputationReward * activity.constants.ReputationPenaltyRatio)
 				.. " "
-				.. CF.FactionNames[CF.GetPlayerFaction(GS, mission.missionTarget)]
+				.. activity.registry.FactionNames[activity.factions.getPlayerFaction(activity, mission.missionTarget)]
 				.. " reputation"
 		end
-		if CF.MissionCombo > 1 then
+		if activity.missionCombo > 1 then
 			reportData[#reportData + 1] = "Completion streak: "
-				.. CF.MissionCombo
+				.. activity.missionCombo
 				.. " / XP multiplier: "
 				.. math.floor(comboMult * 10 + 0.5) * 0.1
 				.. "x"
@@ -304,33 +304,33 @@ function MissionHandler:GiveMissionPenalties()
 	if mission.missionContractor then
 		GS["Participant" .. mission.missionContractor .. "Reputation"] = tonumber(
 			GS["Participant" .. mission.missionContractor .. "Reputation"]
-		) - math.ceil(mission.reputationReward * CF.MissionFailedReputationPenaltyRatio)
+		) - math.ceil(mission.reputationReward * activity.constants.MissionFailedReputationPenaltyRatio)
 	end
 	if mission.missionTarget then
 		GS["Participant" .. mission.missionTarget .. "Reputation"] = tonumber(
 			GS["Participant" .. mission.missionTarget .. "Reputation"]
-		) - math.ceil(mission.reputationReward * CF.MissionFailedReputationPenaltyRatio)
+		) - math.ceil(mission.reputationReward * activity.constants.MissionFailedReputationPenaltyRatio)
 	end
 
 	reportData[#reportData + 1] = "MISSION FAILED"
 
-	CF.MissionCombo = 0
+	activity.missionCombo = 0
 	local loss = math.floor((mission.reputationReward + mission.goldReward) * 0.005)
 	for actor in MovableMan.Actors do
-		if CF.IsCommonUnit(actor) and actor.Team == CF.PlayerTeam then
+		if activity.units.isCommonUnit(actor) and actor.Team == activity.constants.PlayerTeam then
 			activity.experienceHandler:GiveXP(actor, -(loss + actor:GetNumberValue("VW_XP") * 0.1))
 		end
 	end
 	if mission.reputationReward > 0 then
 		reportData[#reportData + 1] = "-"
-			.. math.ceil(mission.reputationReward * CF.MissionFailedReputationPenaltyRatio)
+			.. math.ceil(mission.reputationReward * activity.constants.MissionFailedReputationPenaltyRatio)
 			.. " "
-			.. CF.FactionNames[CF.GetPlayerFaction(GS, mission.missionContractor)]
+			.. activity.registry.FactionNames[activity.factions.getPlayerFaction(activity, mission.missionContractor)]
 			.. " reputation"
 		reportData[#reportData + 1] = "-"
-			.. math.ceil(mission.reputationReward * CF.MissionFailedReputationPenaltyRatio)
+			.. math.ceil(mission.reputationReward * activity.constants.MissionFailedReputationPenaltyRatio)
 			.. " "
-			.. CF.FactionNames[CF.GetPlayerFaction(GS, mission.missionTarget)]
+			.. activity.registry.FactionNames[activity.factions.getPlayerFaction(activity, mission.missionTarget)]
 			.. " reputation"
 	end
 end
@@ -339,8 +339,8 @@ end
 -----------------------------------------------------------------------
 function MissionHandler:InitExplorationPoints()
 	local mission = self.activity.mission;
-	local set = CF.GetRandomMissionPointsSet(self.activity.Pts, "Exploration");
-	local pts = CF.GetPointsArray(self.activity.Pts, "Exploration", set, "Explore");
+	local set = self.activity.missionPoints.getRandomMissionPointsSet(self.activity.Pts, "Exploration");
+	local pts = self.activity.missionPoints.getPointsArray(self.activity.Pts, "Exploration", set, "Explore");
 	mission.explorationPoint = pts[math.random(#pts)];
 
 	mission.explorationRecovered = false;
@@ -366,8 +366,8 @@ function MissionHandler:ProcessExplorationPoints()
 	if pos ~= nil then
 		if not mission.explorationRecovered then
 			for actor in MovableMan.Actors do
-				if actor.Team == CF.PlayerTeam and CF.Dist(actor.Pos, pos) < 25 then
-					if CF.IsCommander(actor) then
+				if actor.Team == activity.constants.PlayerTeam and SceneMan:ShortestDistance(actor.Pos, pos, true).Magnitude < 25 then
+					if activity.units.isCommander(actor) then
 						mission.explorationText = self:GiveRandomExplorationReward();
 						mission.explorationRecovered = true;
 						local hologram = mission.explorationHologram();
@@ -376,12 +376,12 @@ function MissionHandler:ProcessExplorationPoints()
 							MovableMan:RemoveParticle(hologram);
 						end
 						mission.explorationTextStart = tonumber(GS["Time"]);
-						mission.stage = CF.MissionStages.COMPLETED;
+						mission.stage = activity.constants.MissionStages.COMPLETED;
 
 						break;
 					else
 						local text = "Only a commander can decrypt this holorecord";
-						activity:AddObjectivePoint(text, pos + Vector(0, -30), CF.PlayerTeam, GameActivity.ARROWDOWN);
+						activity:AddObjectivePoint(text, pos + Vector(0, -30), activity.constants.PlayerTeam, GameActivity.ARROWDOWN);
 					end
 				end
 			end
@@ -395,7 +395,7 @@ function MissionHandler:ProcessExplorationPoints()
 			text = text .. mission.explorationText[i] .. "\n";
 		end
 
-		activity:AddObjectivePoint(text, pos + Vector(0, -30), CF.PlayerTeam, GameActivity.ARROWDOWN);
+		activity:AddObjectivePoint(text, pos + Vector(0, -30), activity.constants.PlayerTeam, GameActivity.ARROWDOWN);
 	end
 end
 -----------------------------------------------------------------------
@@ -412,7 +412,7 @@ function MissionHandler:GiveRandomExplorationReward()
 
 	if r == rewards.gold then
 		local amount = math.floor(math.random(difficulty * 200, difficulty * 400));
-		CF.ChangePlayerGold(GS, amount);
+		activity.economy.changePlayerGold(activity, amount);
 
 		text = {
 			"Bank account access codes found.",
@@ -420,7 +420,7 @@ function MissionHandler:GiveRandomExplorationReward()
 		};
 	elseif r == rewards.experience then
 		local exppts = math.floor(math.random(difficulty * 25, difficulty * 50));
-		local levelUp = CF.AwardBrainExperience(GS, exppts);
+		local levelUp = activity.experienceHandler:AwardBrainExperience(exppts);
 
 		text = {
 			"Captain's log found.",
@@ -435,14 +435,14 @@ function MissionHandler:GiveRandomExplorationReward()
 
 		text = {
 			"Intelligence data found.",
-			"+" .. amount .. " " .. CF.GetPlayerFaction(GS, plr) .. " reputation."
+			"+" .. amount .. " " .. activity.factions.getPlayerFaction(activity, plr) .. " reputation."
 		};
 	elseif r == rewards.blueprints then
-		local id = CF.UnlockRandomQuantumItems(GS);
+		local id = activity.economy.unlockRandomQuantumItems(activity);
 
 		text = {
 			"Quantum schematic found.",
-			CF.QuantumItmPresets[id] .. " unlocked. "
+			activity.registry.QuantumItmPresets[id] .. " unlocked. "
 		};
 	end
 
@@ -450,7 +450,7 @@ function MissionHandler:GiveRandomExplorationReward()
 		activity.reportData[#activity.reportData + 1] = text[i];
 	end
 
-	CF.SaveMissionReport(GS, activity.reportData);
+	activity.missionBoard.saveMissionReport(activity, activity.reportData);
 
 	return text;
 end

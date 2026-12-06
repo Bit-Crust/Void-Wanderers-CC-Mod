@@ -6,8 +6,8 @@ function VoidWanderers:FormLoad()
 
 	G_CursorActor = CreateActor("VW_Cursor")
 	if G_CursorActor then
-		G_CursorActor.Team = CF.PlayerTeam
-		local curactor = self:GetControlledActor(CF.PlayerTeam)
+		G_CursorActor.Team = self.constants.PlayerTeam
+		local curactor = self:GetControlledActor(self.constants.PlayerTeam)
 
 		if curactor and MovableMan:IsActor(curactor) then
 			G_CursorActor.Pos = curactor.Pos
@@ -53,24 +53,24 @@ function VoidWanderers:FormLoad()
 	--self.Data[2] = {}
 	--self.Data[2]["Name"] = "Enemy"
 
-	for i = 1, CF.GenericMissionCount do
+	for i = 1, self.registry.GenericMissionCount do
 		self.Data[i] = {}
-		self.Data[i]["Name"] = CF.Mission[i]
+		self.Data[i]["Name"] = self.registry.Mission[i]
 	end
 
 	print(self.SelectedLocationID)
 
-	for i = 1, #CF.LocationMissions[self.SelectedLocationID] do
-		self.Data[CF.GenericMissionCount + i] = {}
-		self.Data[CF.GenericMissionCount + i]["Name"] = CF.LocationMissions[self.SelectedLocationID][i]
+	for i = 1, #self.registry.LocationMissions[self.SelectedLocationID] do
+		self.Data[self.registry.GenericMissionCount + i] = {}
+		self.Data[self.registry.GenericMissionCount + i]["Name"] = self.registry.LocationMissions[self.SelectedLocationID][i]
 	end
 
 	el = {}
-	el["Type"] = CF.ElementTypes.BUTTON
+	el["Type"] = self.drawing.elementTypes.BUTTON
 	el["Presets"] = {}
-	el["Presets"][CF.ElementStates.IDLE] = "ButtonSceneEditorWideIdle"
-	el["Presets"][CF.ElementStates.MOUSE_OVER] = "ButtonSceneEditorWideMouseOver"
-	el["Presets"][CF.ElementStates.PRESSED] = "ButtonSceneEditorWidePressed"
+	el["Presets"][self.drawing.elementStates.IDLE] = "ButtonSceneEditorWideIdle"
+	el["Presets"][self.drawing.elementStates.MOUSE_OVER] = "ButtonSceneEditorWideMouseOver"
+	el["Presets"][self.drawing.elementStates.PRESSED] = "ButtonSceneEditorWidePressed"
 	el["RelPos"] = Vector(-self.res.X / 2 + 20 + sx / 2, -self.res.Y / 2 + 20)
 	el["Text"] = "SAVE"
 	el["Width"] = sx
@@ -82,11 +82,11 @@ function VoidWanderers:FormLoad()
 	self.ui[#self.ui + 1] = el
 
 	el = {}
-	el["Type"] = CF.ElementTypes.BUTTON
+	el["Type"] = self.drawing.elementTypes.BUTTON
 	el["Presets"] = {}
-	el["Presets"][CF.ElementStates.IDLE] = "ButtonSceneEditorWideIdle"
-	el["Presets"][CF.ElementStates.MOUSE_OVER] = "ButtonSceneEditorWideMouseOver"
-	el["Presets"][CF.ElementStates.PRESSED] = "ButtonSceneEditorWidePressed"
+	el["Presets"][self.drawing.elementStates.IDLE] = "ButtonSceneEditorWideIdle"
+	el["Presets"][self.drawing.elementStates.MOUSE_OVER] = "ButtonSceneEditorWideMouseOver"
+	el["Presets"][self.drawing.elementStates.PRESSED] = "ButtonSceneEditorWidePressed"
 	el["RelPos"] = Vector(-self.res.X / 2 + 20 + sx / 2 + 161, -self.res.Y / 2 + 20)
 	el["Text"] = "Show Generic"
 	el["Width"] = sx
@@ -98,11 +98,11 @@ function VoidWanderers:FormLoad()
 	self.ui[#self.ui + 1] = el
 
 	el = {}
-	el["Type"] = CF.ElementTypes.BUTTON
+	el["Type"] = self.drawing.elementTypes.BUTTON
 	el["Presets"] = {}
-	el["Presets"][CF.ElementStates.IDLE] = "ButtonSceneEditorWideIdle"
-	el["Presets"][CF.ElementStates.MOUSE_OVER] = "ButtonSceneEditorWideMouseOver"
-	el["Presets"][CF.ElementStates.PRESSED] = "ButtonSceneEditorWidePressed"
+	el["Presets"][self.drawing.elementStates.IDLE] = "ButtonSceneEditorWideIdle"
+	el["Presets"][self.drawing.elementStates.MOUSE_OVER] = "ButtonSceneEditorWideMouseOver"
+	el["Presets"][self.drawing.elementStates.PRESSED] = "ButtonSceneEditorWidePressed"
 	el["RelPos"] = Vector(-self.res.X / 2 + 20 + sx / 2 + 321, -self.res.Y / 2 + 20)
 	el["Text"] = "Snap to grid 12px"
 	el["Width"] = sx
@@ -120,11 +120,11 @@ function VoidWanderers:FormLoad()
 	-- Create scene buttons
 	for i = 1, #self.Data do
 		el = {}
-		el["Type"] = CF.ElementTypes.BUTTON
+		el["Type"] = self.drawing.elementTypes.BUTTON
 		el["Presets"] = {}
-		el["Presets"][CF.ElementStates.IDLE] = "ButtonSceneEditorWideIdle"
-		el["Presets"][CF.ElementStates.MOUSE_OVER] = "ButtonSceneEditorWideMouseOver"
-		el["Presets"][CF.ElementStates.PRESSED] = "ButtonSceneEditorWidePressed"
+		el["Presets"][self.drawing.elementStates.IDLE] = "ButtonSceneEditorWideIdle"
+		el["Presets"][self.drawing.elementStates.MOUSE_OVER] = "ButtonSceneEditorWideMouseOver"
+		el["Presets"][self.drawing.elementStates.PRESSED] = "ButtonSceneEditorWidePressed"
 		el["RelPos"] = Vector(-self.res.X / 2 + 20 + sx / 2 + x * sx, -self.res.Y / 2 + 20 + y * sy)
 		el["Text"] = self.Data[i]["Name"]
 		el["Data"] = self.Data[i]["Name"]
@@ -142,16 +142,16 @@ function VoidWanderers:FormLoad()
 	self.LastTypeElement = #self.ui
 
 	-- Load level data
-	self.SceneConfig = CF.ReadDataFile("Mods/" .. self.ModuleName .. "/Scenes/Data/" .. SceneMan.Scene.PresetName .. ".dat")
+	self.SceneConfig = self.dataFiles.readDataFile("Mods/" .. self.ModuleName .. "/Scenes/Data/" .. SceneMan.Scene.PresetName .. ".dat")
 
 	for k1 = 1, #self.Data do
 		local msntype = self.Data[k1]["Name"]
 
-		for k2 = 1, CF.MissionMaxSets[msntype] do
-			for k3 = 1, #CF.MissionRequiredData[msntype] do
-				local pttype = CF.MissionRequiredData[msntype][k3]["Name"]
+		for k2 = 1, self.registry.MissionMaxSets[msntype] do
+			for k3 = 1, #self.registry.MissionRequiredData[msntype] do
+				local pttype = self.registry.MissionRequiredData[msntype][k3]["Name"]
 
-				for k4 = 1, CF.MissionRequiredData[msntype][k3]["Max"] do
+				for k4 = 1, self.registry.MissionRequiredData[msntype][k3]["Max"] do
 					local id = msntype .. tostring(k2) .. pttype .. tostring(k4)
 
 					local x = self.SceneConfig[id .. "X"]
@@ -243,9 +243,9 @@ function VoidWanderers:Save_OnClick()
 			for k3, v3 in pairs(v2) do -- Point type
 				--print (k3)
 
-				local pnttype = CF.MissionRequiredData[k][k3]["Name"]
+				local pnttype = self.registry.MissionRequiredData[k][k3]["Name"]
 				-- Clear data
-				for i = 1, CF.MissionRequiredData[k][k3]["Max"] do
+				for i = 1, self.registry.MissionRequiredData[k][k3]["Max"] do
 					self.SceneConfig[msntype .. setnum .. pnttype .. tostring(i) .. "X"] = nil
 					self.SceneConfig[msntype .. setnum .. pnttype .. tostring(i) .. "Y"] = nil
 				end
@@ -261,7 +261,7 @@ function VoidWanderers:Save_OnClick()
 		end
 	end
 
-	CF.WriteDataFile(self.SceneConfig, "Mods/" .. CF.ModuleName .. "/Scenes/Data/" .. SceneMan.Scene.PresetName .. ".dat")
+	self.dataFiles.writeDataFile(self.SceneConfig, "Mods/" .. self.constants.ModuleName .. "/Scenes/Data/" .. SceneMan.Scene.PresetName .. ".dat")
 end
 -----------------------------------------------------------------------
 --
@@ -287,13 +287,13 @@ function VoidWanderers:MissionType_OnClick()
 	local pos = Vector(SceneMan.Scene.Width / 2, 0)
 
 	-- Fill sets
-	for i = 1, CF.MissionMaxSets[self.SelectedType] do
+	for i = 1, self.registry.MissionMaxSets[self.SelectedType] do
 		el = {}
-		el["Type"] = CF.ElementTypes.BUTTON
+		el["Type"] = self.drawing.elementTypes.BUTTON
 		el["Presets"] = {}
-		el["Presets"][CF.ElementStates.IDLE] = "ButtonSceneEditorIdle"
-		el["Presets"][CF.ElementStates.MOUSE_OVER] = "ButtonSceneEditorMouseOver"
-		el["Presets"][CF.ElementStates.PRESSED] = "ButtonSceneEditorPressed"
+		el["Presets"][self.drawing.elementStates.IDLE] = "ButtonSceneEditorIdle"
+		el["Presets"][self.drawing.elementStates.MOUSE_OVER] = "ButtonSceneEditorMouseOver"
+		el["Presets"][self.drawing.elementStates.PRESSED] = "ButtonSceneEditorPressed"
 		el["RelPos"] = Vector(-self.res.X / 2 + 20 + sx / 2 + x * sx + 161, -self.res.Y / 2 + 20 + y * sy)
 		el["Text"] = "SET " .. i
 		el["Data"] = i
@@ -314,15 +314,15 @@ function VoidWanderers:MissionType_OnClick()
 	local y = 1
 
 	-- Fill point types
-	for i = 1, #CF.MissionRequiredData[self.SelectedType] do
+	for i = 1, #self.registry.MissionRequiredData[self.SelectedType] do
 		el = {}
-		el["Type"] = CF.ElementTypes.BUTTON
+		el["Type"] = self.drawing.elementTypes.BUTTON
 		el["Presets"] = {}
-		el["Presets"][CF.ElementStates.IDLE] = "ButtonSceneEditorWideIdle"
-		el["Presets"][CF.ElementStates.MOUSE_OVER] = "ButtonSceneEditorWideMouseOver"
-		el["Presets"][CF.ElementStates.PRESSED] = "ButtonSceneEditorWidePressed"
+		el["Presets"][self.drawing.elementStates.IDLE] = "ButtonSceneEditorWideIdle"
+		el["Presets"][self.drawing.elementStates.MOUSE_OVER] = "ButtonSceneEditorWideMouseOver"
+		el["Presets"][self.drawing.elementStates.PRESSED] = "ButtonSceneEditorWidePressed"
 		el["RelPos"] = Vector(-self.res.X / 2 + 20 + sx / 2 + x * sx + 252, -self.res.Y / 2 + 20 + y * sy)
-		el["Text"] = CF.MissionRequiredData[self.SelectedType][i]["Name"]
+		el["Text"] = self.registry.MissionRequiredData[self.SelectedType][i]["Name"]
 		el["Data"] = i
 		el["Width"] = sx
 		el["Height"] = sy
@@ -373,13 +373,13 @@ function VoidWanderers:PointType_OnClick()
 	local pos = Vector(SceneMan.Scene.Width / 2, 0)
 
 	-- Fill sets
-	for i = 1, CF.MissionRequiredData[self.SelectedType][self.SelectedPointType]["Max"] do
+	for i = 1, self.registry.MissionRequiredData[self.SelectedType][self.SelectedPointType]["Max"] do
 		el = {}
-		el["Type"] = CF.ElementTypes.BUTTON
+		el["Type"] = self.drawing.elementTypes.BUTTON
 		el["Presets"] = {}
-		el["Presets"][CF.ElementStates.IDLE] = "ButtonSceneEditorIdle"
-		el["Presets"][CF.ElementStates.MOUSE_OVER] = "ButtonSceneEditorMouseOver"
-		el["Presets"][CF.ElementStates.PRESSED] = "ButtonSceneEditorPressed"
+		el["Presets"][self.drawing.elementStates.IDLE] = "ButtonSceneEditorIdle"
+		el["Presets"][self.drawing.elementStates.MOUSE_OVER] = "ButtonSceneEditorMouseOver"
+		el["Presets"][self.drawing.elementStates.PRESSED] = "ButtonSceneEditorPressed"
 		el["RelPos"] = Vector(-self.res.X / 2 + 20 + sx / 2 + x * sx + 252 + 161, -self.res.Y / 2 + 20 + y * sy)
 		el["Text"] = tostring(i)
 		el["Data"] = i
@@ -415,7 +415,7 @@ function VoidWanderers:FormUpdate()
 		and self.SelectedPointType ~= nil
 		and self.SelectedPoint ~= nil
 	then
-		local mx = CF.MissionRequiredData[self.SelectedType][self.SelectedPointType]["Max"]
+		local mx = self.registry.MissionRequiredData[self.SelectedType][self.SelectedPointType]["Max"]
 		local mv = UInputMan:MouseWheelMoved()
 
 		if mv > 0 then
@@ -467,7 +467,7 @@ function VoidWanderers:FormUpdate()
 				and self.SelectedPointType ~= nil
 				and self.SelectedPoint ~= nil
 			then
-				local mx = CF.MissionRequiredData[self.SelectedType][self.SelectedPointType]["Max"]
+				local mx = self.registry.MissionRequiredData[self.SelectedType][self.SelectedPointType]["Max"]
 
 				if i <= mx then
 					self.SelectedPoint = i
@@ -483,7 +483,7 @@ function VoidWanderers:FormUpdate()
 				for k3, v3 in pairs(self.Pts[self.SelectedType][self.SelectedSet]) do
 					for k4, v4 in pairs(v3) do
 						--self:PutGlow("ControlPanel_Ship_LocationDot", v4)
-						if CF.Dist(v4, self.mouse) < 5 then
+						if SceneMan:ShortestDistance(v4, self.mouse, true).Magnitude < 5 then
 							self.Pts[self.SelectedType][self.SelectedSet][k3][k4] = nil
 						end
 					end
@@ -562,14 +562,14 @@ function VoidWanderers:FormDraw()
 			ms = self.mouse
 		end
 
-		CF.DrawString("" .. math.floor(ms.X) .. "-" .. math.floor(ms.Y), self.mouse + Vector(-14, 40), 100, 100)
+		self.drawing.drawString("" .. math.floor(ms.X) .. "-" .. math.floor(ms.Y), self.mouse + Vector(-14, 40), 100, 100)
 	end
 
 	if self.SelectedType ~= nil then
 		if self.Pts[self.SelectedType] ~= nil and self.Pts[self.SelectedType][self.SelectedSet] ~= nil then
 			-- Enum
 			for k3, v3 in pairs(self.Pts[self.SelectedType][self.SelectedSet]) do
-				local tp = CF.MissionRequiredData[self.SelectedType][k3]["Type"]
+				local tp = self.registry.MissionRequiredData[self.SelectedType][k3]["Type"]
 
 				if tp == "Box" then
 					for k4, v4 in pairs(v3) do
@@ -613,27 +613,27 @@ function VoidWanderers:FormDraw()
 							self:DrawDottedLine(x1, y2, x2, y2, "SceneEditor_Dot_Yellow", 50)
 						end
 
-						local nm = CF.MissionRequiredData[self.SelectedType][k3]["Name"]
+						local nm = self.registry.MissionRequiredData[self.SelectedType][k3]["Name"]
 						local s = nm .. "-" .. tostring(k4)
-						local l = CF.GetStringPixelWidth(s)
+						local l = self.drawing.getStringPixelWidth(s)
 
-						CF.DrawString(s, v4 + Vector(-l / 2, -10), 150, 20)
+						self.drawing.drawString(s, v4 + Vector(-l / 2, -10), 150, 20)
 					end
 				else
 					for k4, v4 in pairs(v3) do
-						local nm = CF.MissionRequiredData[self.SelectedType][k3]["Name"]
+						local nm = self.registry.MissionRequiredData[self.SelectedType][k3]["Name"]
 						local s = nm .. "-" .. tostring(k4)
-						local l = CF.GetStringPixelWidth(s)
+						local l = self.drawing.getStringPixelWidth(s)
 
-						CF.DrawString(s, v4 + Vector(-l / 2, -10), 150, 20)
+						self.drawing.drawString(s, v4 + Vector(-l / 2, -10), 150, 20)
 						self:PutGlow("SceneEditor_Dot_Green", v4)
 
 						if self.SelectedPointType == k3 and self.SelectedPoint == k4 then
-							self:AddObjectivePoint(s, v4 + Vector(0, -15), CF.PlayerTeam, GameActivity.ARROWDOWN)
+							self:AddObjectivePoint(s, v4 + Vector(0, -15), self.constants.PlayerTeam, GameActivity.ARROWDOWN)
 						end
 
 						if self.SelectedPointType == k3 and self.SelectedPoint ~= k4 then
-							self:AddObjectivePoint(s, v4 + Vector(0, 15), CF.PlayerTeam, GameActivity.ARROWUP)
+							self:AddObjectivePoint(s, v4 + Vector(0, 15), self.constants.PlayerTeam, GameActivity.ARROWUP)
 						end
 					end
 				end
@@ -672,7 +672,7 @@ function VoidWanderers:FormDraw()
 	end
 
 	if self.SelectedPointType ~= nil then
-		s = s .. " - " .. CF.MissionRequiredData[self.SelectedType][self.SelectedPointType]["Name"]
+		s = s .. " - " .. self.registry.MissionRequiredData[self.SelectedType][self.SelectedPointType]["Name"]
 	end
 
 	if self.SelectedPoint ~= nil then
@@ -681,7 +681,7 @@ function VoidWanderers:FormDraw()
 
 	-- Draw generic points
 	if self.ShowGeneric then
-		for i = 1, CF.GenericMissionCount do
+		for i = 1, self.registry.GenericMissionCount do
 			if
 				self.SelectedType ~= self.Data[i]["Name"]
 				and self.SelectedSet ~= nil
@@ -690,11 +690,11 @@ function VoidWanderers:FormDraw()
 			then
 				for k3, v3 in pairs(self.Pts[self.Data[i]["Name"]][self.SelectedSet]) do
 					for k4, v4 in pairs(v3) do
-						local nm = CF.MissionRequiredData[self.Data[i]["Name"]][k3]["Name"]
+						local nm = self.registry.MissionRequiredData[self.Data[i]["Name"]][k3]["Name"]
 						local s = nm .. "-" .. tostring(k4)
-						local l = CF.GetStringPixelWidth(s)
+						local l = self.drawing.getStringPixelWidth(s)
 
-						CF.DrawString(s, v4 + Vector(-l / 2, -10), 150, 20)
+						self.drawing.drawString(s, v4 + Vector(-l / 2, -10), 150, 20)
 						self:PutGlow("SceneEditor_Dot_Blue", v4)
 					end
 				end
@@ -733,7 +733,7 @@ end
 --
 -----------------------------------------------------------------------
 function VoidWanderers:DrawDottedLine(x1, y1, x2, y2, dot, interval)
-	local d = CF.Dist(Vector(x1, y1), Vector(x2, y2))
+	local d = SceneMan:ShortestDistance(Vector(x1, y1), Vector(x2, y2), true).Magnitude
 
 	--local avgx = x2 - x1
 	--local avgy = y2 - y2

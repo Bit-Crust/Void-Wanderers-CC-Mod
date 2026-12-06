@@ -13,28 +13,28 @@ function VoidWanderers:FormLoad()
 
 	local pos = Vector(
 		(SceneMan.Scene.Width - sx) / 2,
-		((SceneMan.Scene.Height + sy) / 4) / math.max(#CF.Location / (wx * sy), 1)
+		((SceneMan.Scene.Height + sy) / 4) / math.max(#self.registry.Location / (wx * sy), 1)
 	)
 
 	-- Create scene buttons
-	for i = 1, #CF.Location do
+	for i = 1, #self.registry.Location do
 		local playable = true
 
-		if CF.LocationPlayable[CF.Location[i]] ~= nil and CF.LocationPlayable[CF.Location[i]] == false then
+		if self.registry.LocationPlayable[self.registry.Location[i]] ~= nil and self.registry.LocationPlayable[self.registry.Location[i]] == false then
 			playable = false
 		end
 
 		if playable then
-			for j = 1, #CF.LocationScenes[CF.Location[i]] do
+			for j = 1, #self.registry.LocationScenes[self.registry.Location[i]] do
 				el = {}
-				el["Type"] = CF.ElementTypes.BUTTON
+				el["Type"] = self.drawing.elementTypes.BUTTON
 				el["Presets"] = {}
-				el["Presets"][CF.ElementStates.IDLE] = "ButtonIdle"
-				el["Presets"][CF.ElementStates.MOUSE_OVER] = "ButtonMouseOver"
-				el["Presets"][CF.ElementStates.PRESSED] = "ButtonPressed"
+				el["Presets"][self.drawing.elementStates.IDLE] = "ButtonIdle"
+				el["Presets"][self.drawing.elementStates.MOUSE_OVER] = "ButtonMouseOver"
+				el["Presets"][self.drawing.elementStates.PRESSED] = "ButtonPressed"
 				el["Pos"] = pos + Vector(-(wx * sx / 2) + x * sx, y * sy)
-				el["Text"] = CF.LocationScenes[CF.Location[i]][j]
-				el["LocationID"] = CF.LocationScenes[CF.Location[i]][j]
+				el["Text"] = self.registry.LocationScenes[self.registry.Location[i]][j]
+				el["LocationID"] = self.registry.LocationScenes[self.registry.Location[i]][j]
 				el["Width"] = sx
 				el["Height"] = sy
 

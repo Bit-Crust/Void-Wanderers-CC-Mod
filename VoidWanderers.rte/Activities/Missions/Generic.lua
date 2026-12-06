@@ -24,17 +24,17 @@ function mission:create(activity)
 	self.defaultHostilities = { Activity.TEAM_1, Activity.TEAM_4, Activity.TEAM_3 };
 
 	-- Load some positional data
-	local pointSetIndex = CF.GetRandomMissionPointsSet(activity.Pts, "Deploy");
-	local ambientEnemyLocations = CF.GetPointsArray(activity.Pts, "Deploy", pointSetIndex, "AmbientEnemy");
-	self.enemyLandingZones = CF.GetPointsArray(activity.Pts, "Deploy", pointSetIndex, "EnemyLZ");
-	local ambientEnemyQuantity = math.ceil(CF.AmbientEnemyRate * #ambientEnemyLocations);
-	local ambientEnemyPositions = CF.RandomSampleOfList(ambientEnemyLocations, ambientEnemyQuantity);
+	local pointSetIndex = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Deploy");
+	local ambientEnemyLocations = activity.missionPoints.getPointsArray(activity.Pts, "Deploy", pointSetIndex, "AmbientEnemy");
+	self.enemyLandingZones = activity.missionPoints.getPointsArray(activity.Pts, "Deploy", pointSetIndex, "EnemyLZ");
+	local ambientEnemyQuantity = math.ceil(activity.constants.AmbientEnemyRate * #ambientEnemyLocations);
+	local ambientEnemyPositions = activity.selection.randomSampleOfList(ambientEnemyLocations, ambientEnemyQuantity);
 
 	local team1Player = 1;
 		
 	-- Find player's enemies
 	local activeCPUs = tonumber(activity.GS["ActiveCPUs"]);
-	local team2Player = CF.GetAngriestPlayer(activity.GS);
+	local team2Player = activity.factions.getAngriestPlayer(activity);
 	local team3Player = math.random(2, activeCPUs);
 	local team4Player = math.random(2, activeCPUs - 1);
 	
@@ -46,27 +46,27 @@ function mission:create(activity)
 	
 	for i = Activity.TEAM_2, Activity.MAXTEAMCOUNT - 1 do
 		local teamParticipant = self.teamParticipants[i];
-		local faction = CF.GetPlayerFaction(activity.GS, teamParticipant);
-		local techLevel = CF.GetTechLevelFromDifficulty(faction, self.difficulty);
-		CF.CreateAIUnitPresets(activity.GS, teamParticipant, techLevel);
+		local faction = activity.factions.getPlayerFaction(activity, teamParticipant);
+		local techLevel = activity.factions.getTechLevelFromDifficulty(activity, faction, self.difficulty);
+		activity.spawning.createAIUnitPresets(activity, teamParticipant, techLevel);
 	end
 
 	-- Place some ambient randos
 	for i = 1, #ambientEnemyPositions do
-		local preset = math.random(CF.PresetTypes.ENGINEER)
+		local preset = math.random(activity.constants.PresetTypes.ENGINEER)
 		local team = (i % 2 == 0) and Activity.TEAM_3 or Activity.TEAM_4
 		local player = (i % 2 == 0) and team3Player or team4Player
 		local aimode = Actor.AIMODE_GOLDDIG
 		local pos = ambientEnemyPositions[i]
 
-		if preset ~= CF.PresetTypes.ENGINEER then
+		if preset ~= activity.constants.PresetTypes.ENGINEER then
 			aimode = math.random() < 0.7 and Actor.AIMODE_SENTRY or Actor.AIMODE_PATROL
 		end
 
 		activity.missionHandler:SpawnViaTable{ Preset=preset, Team=team, Player=player, AIMode=aimode, Pos=pos }
 
-		if math.random() < CF.AmbientEnemyDoubleSpawn then
-			activity.missionHandler:SpawnViaTable{ Preset=CF.PresetTypes.ENGINEER, Team=team, Player=player, AIMode=Actor.AIMODE_GOLDDIG, Pos=pos }
+		if math.random() < activity.constants.AmbientEnemyDoubleSpawn then
+			activity.missionHandler:SpawnViaTable{ Preset=activity.constants.PresetTypes.ENGINEER, Team=team, Player=player, AIMode=Actor.AIMODE_GOLDDIG, Pos=pos }
 		end
 	end
 
@@ -91,14 +91,14 @@ function mission:create(activity)
 
 	-- Data
 	self.dropShipCount = 0
-	self.missionNextDropShip = tonumber(activity.GS["Time"]) + CF.AmbientReinforcementsInterval
-	self.missionNextIntervention = tonumber(activity.GS["Time"]) + CF.AmbientReinforcementsInterval * 2.5
+	self.missionNextDropShip = tonumber(activity.GS["Time"]) + activity.constants.AmbientReinforcementsInterval
+	self.missionNextIntervention = tonumber(activity.GS["Time"]) + activity.constants.AmbientReinforcementsInterval * 2.5
 
 	-- Read some out
-	print("TEAM 1: " .. CF.GetPlayerFaction(activity.GS, team1Player))
-	print("TEAM 2: " .. CF.GetPlayerFaction(activity.GS, team2Player))
-	print("TEAM 3: " .. CF.GetPlayerFaction(activity.GS, team3Player))
-	print("TEAM 4: " .. CF.GetPlayerFaction(activity.GS, team4Player))
+	print("TEAM 1: " .. activity.factions.getPlayerFaction(activity, team1Player))
+	print("TEAM 2: " .. activity.factions.getPlayerFaction(activity, team2Player))
+	print("TEAM 3: " .. activity.factions.getPlayerFaction(activity, team3Player))
+	print("TEAM 4: " .. activity.factions.getPlayerFaction(activity, team4Player))
 end
 -----------------------------------------------------------------------
 --
@@ -135,11 +135,11 @@ function mission:update(activity)
 			end
 		end
 		
-		if actor.Team ~= CF.PlayerTeam and actor.ClassName == "ACDropShip" then
+		if actor.Team ~= activity.constants.PlayerTeam and actor.ClassName == "ACDropShip" then
 			activity:AddObjectivePoint(
 				"INCOMING\nDROP SHIP",
 				actor.Pos + Vector(0, -50),
-				CF.PlayerTeam,
+				activity.constants.PlayerTeam,
 				GameActivity.ARROWDOWN
 			)
 		end
@@ -151,15 +151,15 @@ function mission:update(activity)
 		local team = math.random() < 0.5 and Activity.TEAM_3 or Activity.TEAM_4
 
 		if #activeUnits[team] < 5 then
-			self.missionNextDropShip = tonumber(activity.GS["Time"]) + CF.AmbientReinforcementsInterval + math.random(15)
+			self.missionNextDropShip = tonumber(activity.GS["Time"]) + activity.constants.AmbientReinforcementsInterval + math.random(15)
 			self.dropShipCount = self.dropShipCount + 1
-			local count = math.random(math.ceil(math.max(1, math.min(CF.MaxDifficulty, self.difficulty / 2))))
-			local f = CF.GetPlayerFaction(activity.GS, self.teamParticipants[team])
-			local ship = CF.MakeActor(CF.CraftClasses[f], CF.CraftPresets[f], CF.CraftModules[f])
+			local count = math.random(math.ceil(math.max(1, math.min(activity.constants.MaxDifficulty, self.difficulty / 2))))
+			local f = activity.factions.getPlayerFaction(activity, self.teamParticipants[team])
+			local ship = activity.spawning.makeActor(activity, activity.registry.CraftClasses[f], activity.registry.CraftPresets[f], activity.registry.CraftModules[f])
 
 			if ship then
 				for i = 1, count do
-					local actor = CF.MakeUnit(activity.GS, self.teamParticipants[team]);
+					local actor = activity.spawning.makeUnit(activity, self.teamParticipants[team]);
 
 					if actor then
 						actor.Team = team;
@@ -183,22 +183,22 @@ function mission:update(activity)
 		and tonumber(activity.GS["Time"]) > self.missionNextIntervention
 		and #self.enemyLandingZones > 0
 	then
-		self.missionNextIntervention = tonumber(activity.GS["Time"]) + CF.AmbientReinforcementsInterval + math.random(30)
+		self.missionNextIntervention = tonumber(activity.GS["Time"]) + activity.constants.AmbientReinforcementsInterval + math.random(30)
 		local team = Activity.TEAM_2
 		local count = 3
-		local f = CF.GetPlayerFaction(activity.GS, self.teamParticipants[team])
-		local ship = CF.MakeActor(CF.CraftClasses[f], CF.CraftPresets[f], CF.CraftModules[f])
+		local f = activity.factions.getPlayerFaction(activity, self.teamParticipants[team])
+		local ship = activity.spawning.makeActor(activity, activity.registry.CraftClasses[f], activity.registry.CraftPresets[f], activity.registry.CraftModules[f])
 
 		if ship then
 			for i = 1, count do
-				local actor = CF.MakeUnit(activity.GS, self.teamParticipants[team]);
+				local actor = activity.spawning.makeUnit(activity, self.teamParticipants[team]);
 
 				if actor then
 					actor.Team = team;
 					
 					if math.random(100) <= self.difficulty then
 						actor:AddInventoryItem(
-							CreateHeldDevice((math.random() < 0.25 and "Black" or "Blue") .. "print", CF.ModuleName)
+							CreateHeldDevice((math.random() < 0.25 and "Black" or "Blue") .. "print", activity.constants.ModuleName)
 						)
 					end
 
@@ -235,7 +235,7 @@ function mission:update(activity)
 
 				for _, actor in ipairs(activeUnits[team]) do
 					local assignable = true
-					local unassignables = CF.UnassignableUnits[CF.GetPlayerFaction(activity.GS, self.teamParticipants[team])]
+					local unassignables = activity.registry.UnassignableUnits[activity.factions.getPlayerFaction(activity, self.teamParticipants[team])]
 
 					if unassignables then
 						for i = 1, #unassignables do

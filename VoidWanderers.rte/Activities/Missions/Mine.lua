@@ -65,7 +65,7 @@ function mission:create(activity)
 
 	for actor in MovableMan.AddedActors do
 		if actor.ClassName == "ADoor" then
-			actor.Team = CF.PlayerTeam;
+			actor.Team = activity.constants.PlayerTeam;
 		end
 	end
 
@@ -74,17 +74,17 @@ function mission:create(activity)
 	self.backupLast = tonumber(activity.GS["Time"]) - 1
 
 	-- Use generic enemy set
-	local minerSet = CF.GetRandomMissionPointsSet(activity.Pts, "Mine")
+	local minerSet = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Mine")
 
 	-- Git miners
-	local miners = CF.GetPointsArray(activity.Pts, "Mine", minerSet, "Miners")
+	local miners = activity.missionPoints.getPointsArray(activity.Pts, "Mine", minerSet, "Miners")
 	if #miners == 0 then
 		miners = { SceneMan:MovePointToGround(Vector(math.random(SceneMan.SceneWidth), 0), 0, 5) }
 	end
-	miners = CF.RandomSampleOfList(miners, self.initialMiners)
+	miners = activity.selection.randomSampleOfList(miners, self.initialMiners)
 
 	-- Get LZs
-	self.minerLandingZones = CF.GetPointsArray(activity.Pts, "Mine", minerSet, "MinerLZ")
+	self.minerLandingZones = activity.missionPoints.getPointsArray(activity.Pts, "Mine", minerSet, "MinerLZ")
 	if #self.minerLandingZones == 0 then
 		self.minerLandingZones = { miners }
 	end
@@ -92,8 +92,8 @@ function mission:create(activity)
 	-- Spawn miners
 	for i = 1, #miners do
 		local nw = {}
-		nw["Preset"] = CF.PresetTypes.ENGINEER
-		nw["Team"] = CF.PlayerTeam
+		nw["Preset"] = activity.constants.PresetTypes.ENGINEER
+		nw["Team"] = activity.constants.PlayerTeam
 		nw["Player"] = self.missionContractor
 		nw["AIMode"] = Actor.AIMODE_GOLDDIG
 		nw["Pos"] = miners[i]
@@ -105,22 +105,22 @@ function mission:create(activity)
 	self.enoughMiners = false
 	self.dropshipWarningStart = 0
 
-	activity:SetTeamFunds(0, CF.CPUTeam)
+	activity:SetTeamFunds(0, activity.constants.CPUTeam)
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
 function mission:update(activity)
 	local friends = 0
-	if self.stage == CF.MissionStages.ACTIVE then
+	if self.stage == activity.constants.MissionStages.ACTIVE then
 		local enemies = 0
 
 		for actor in MovableMan.Actors do
-			if actor.Team == CF.PlayerTeam then
-				if actor:HasObjectInGroup("Tools - Diggers") and CF.IsAlly(actor) then
+			if actor.Team == activity.constants.PlayerTeam then
+				if actor:HasObjectInGroup("Tools - Diggers") and activity.units.isAlly(actor) then
 					friends = friends + 1
 
-					activity:AddObjectivePoint("PROTECT", actor.AboveHUDPos, CF.PlayerTeam, GameActivity.ARROWDOWN)
+					activity:AddObjectivePoint("PROTECT", actor.AboveHUDPos, activity.constants.PlayerTeam, GameActivity.ARROWDOWN)
 					if actor.AIMode ~= Actor.AIMODE_GOLDDIG and not (actor.ClassName == "ACDropShip" or actor.ClassName == "ACRocket") then
 						actor.AIMode = Actor.AIMODE_GOLDDIG
 					end
@@ -139,10 +139,10 @@ function mission:update(activity)
 						actor.Vel.Y = math.max(actor.Vel.Y, activity.gravityPerFrame.Y + 1)
 					end
 				end
-			elseif actor.Team == CF.CPUTeam then
+			elseif actor.Team == activity.constants.CPUTeam then
 				enemies = enemies + 1
 				if actor.ClassName == "AHuman" or actor.ClassName == "ACrab" then
-					CF.HuntForActors(actor, CF.PlayerTeam)
+					activity.units.huntForActors(actor, activity.constants.PlayerTeam)
 				end
 			end
 		end
@@ -186,25 +186,25 @@ function mission:update(activity)
 			and tonumber(activity.GS["Time"]) >= self.missionStartTime + self.timeToHold
 		then
 			activity.missionHandler:GiveMissionRewards()
-			self.stage = CF.MissionStages.COMPLETED
+			self.stage = activity.constants.MissionStages.COMPLETED
 			self.statusShowStart = tonumber(activity.GS["Time"])
 
 			self.interval = math.floor(self.interval * 1.5)
 
 			for actor in MovableMan.Actors do
-				if CF.IsAlly(actor) and actor.GoldCarried > 0 then
-					CF.ChangePlayerGold(activity.GS, actor.GoldCarried)
+				if activity.units.isAlly(actor) and actor.GoldCarried > 0 then
+					activity.economy.changePlayerGold(activity, actor.GoldCarried)
 					actor.GoldCarried = 0
 				end
 			end
 		elseif
 			self.allyReinforcementsCount == 0 and friends < self.minersNeeded
 		then
-			self.stage = CF.MissionStages.FAILED
+			self.stage = activity.constants.MissionStages.FAILED
 			self.statusShowStart = tonumber(activity.GS["Time"])
 
 			for actor in MovableMan.Actors do
-				if CF.IsAlly(actor) then
+				if activity.units.isAlly(actor) then
 					actor.Health = 0
 				end
 			end
@@ -243,28 +243,28 @@ function mission:update(activity)
 				self.dropshipWarningStart = tonumber(activity.GS["Time"])
 			end
 
-			local f = CF.GetPlayerFaction(activity.GS, self.missionContractor)
-			local ship = CF.MakeActor(CF.CraftClasses[f], CF.CraftPresets[f], CF.CraftModules[f])
+			local f = activity.factions.getPlayerFaction(activity, self.missionContractor)
+			local ship = activity.spawning.makeActor(activity, activity.registry.CraftClasses[f], activity.registry.CraftPresets[f], activity.registry.CraftModules[f])
 			if ship then
 				for i = 1, math.random(2) do
 					local actor
 					if i == 1 then
-						actor = CF.MakeUnitWithPreset(activity.GS, self.missionContractor, CF.PresetTypes.ENGINEER)
-						actor.Team = CF.PlayerTeam;
+						actor = activity.spawning.makeUnitWithPreset(activity, self.missionContractor, activity.constants.PresetTypes.ENGINEER)
+						actor.Team = activity.constants.PlayerTeam;
 						actor.AIMode = Actor.AIMODE_GOLDDIG;
 					else
-						actor = CF.SpawnRandomInfantry(CF.PlayerTeam, nil, f, Actor.AIMODE_GOLDDIG)
+						actor = activity.spawning.spawnRandomInfantry(activity, activity.constants.PlayerTeam, nil, f, Actor.AIMODE_GOLDDIG)
 						if actor then
 							actor:AddInventoryItem(CreateHDFirearm("Heavy Digger", "Base.rte"))
 						end
 					end
 					if actor then
-						CF.SetAlly(actor, true)
+						activity.units.setAlly(actor, true)
 						ship:AddInventoryItem(actor)
 					end
 				end
-				CF.SetAlly(ship, true)
-				ship.Team = CF.PlayerTeam
+				activity.units.setAlly(ship, true)
+				ship.Team = activity.constants.PlayerTeam
 				ship.Pos = Vector(self.minerLandingZones[math.random(#self.minerLandingZones)].X, -10)
 				ship:SetGoldValue(0)
 				ship.AIMode = Actor.AIMODE_DELIVER
@@ -273,26 +273,26 @@ function mission:update(activity)
 					- 1
 			end
 		end
-	elseif self.stage == CF.MissionStages.COMPLETED then
+	elseif self.stage == activity.constants.MissionStages.COMPLETED then
 		self.missionStatus = "MISSION COMPLETED"
 		if not self.endMusicPlayed then
-			activity.soundHandler:StartMusic(CF.MusicTypes.VICTORY)
+			activity.soundHandler:StartMusic(activity.constants.MusicTypes.VICTORY)
 			self.endMusicPlayed = true
 		end
-		if tonumber(activity.GS["Time"]) < self.statusShowStart + CF.MissionResultShowInterval then
+		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
 			for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 				FrameMan:ClearScreenText(player)
 				FrameMan:SetScreenText(self.missionStatus, player, 0, 1000, true)
 			end
 		end
-	elseif self.stage == CF.MissionStages.FAILED then
+	elseif self.stage == activity.constants.MissionStages.FAILED then
 		self.missionStatus = "MISSION FAILED"
 		if not self.endMusicPlayed then
-			activity.soundHandler:StartMusic(CF.MusicTypes.DEFEAT)
+			activity.soundHandler:StartMusic(activity.constants.MusicTypes.DEFEAT)
 			self.endMusicPlayed = true
 		end
 
-		if tonumber(activity.GS["Time"]) < self.statusShowStart + CF.MissionResultShowInterval then
+		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
 			for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 				FrameMan:ClearScreenText(player)
 				FrameMan:SetScreenText(self.missionStatus, player, 0, 1000, true)
@@ -306,11 +306,11 @@ function mission:update(activity)
 		and tonumber(activity.GS["Time"]) >= self.reinforcementsLast
 	then
 		if self.enemyDropShips > 0 then
-			local f = CF.GetPlayerFaction(activity.GS, self.missionTarget)
-			local ship = CF.MakeActor(CF.CraftClasses[f], CF.CraftPresets[f], CF.CraftModules[f])
+			local f = activity.factions.getPlayerFaction(activity, self.missionTarget)
+			local ship = activity.spawning.makeActor(activity, activity.registry.CraftClasses[f], activity.registry.CraftPresets[f], activity.registry.CraftModules[f])
 			if ship then
 				local count
-				if self.stage == CF.MissionStages.ACTIVE then
+				if self.stage == activity.constants.MissionStages.ACTIVE then
 					count = math.random(
 						math.ceil(self.enemyDropshipUnitCount * 0.5),
 						self.enemyDropshipUnitCount
@@ -320,20 +320,20 @@ function mission:update(activity)
 					ship:SetGoldValue(0)
 				end
 				for i = 1, count do
-					local actor = CF.MakeUnitWithPreset(activity.GS, self.missionTarget, math.random(CF.PresetTypes.HEAVY2));
+					local actor = activity.spawning.makeUnitWithPreset(activity, self.missionTarget, math.random(activity.constants.PresetTypes.HEAVY2));
 
 					if actor then
-						actor.Team = CF.CPUTeam;
+						actor.Team = activity.constants.CPUTeam;
 						actor.AIMode = Actor.AIMODE_SENTRY;
 
-						if self.stage ~= CF.MissionStages.ACTIVE then
+						if self.stage ~= activity.constants.MissionStages.ACTIVE then
 							actor:SetGoldValue(0);
 						end
 
 						ship:AddInventoryItem(actor)
 					end
 				end
-				ship.Team = CF.CPUTeam
+				ship.Team = activity.constants.CPUTeam
 				ship.Pos = Vector(self.minerLandingZones[math.random(#self.minerLandingZones)].X, -10)
 				ship.AIMode = Actor.AIMODE_DELIVER
 				MovableMan:AddActor(ship)

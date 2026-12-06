@@ -97,7 +97,7 @@ function encounter:update(activity)
 		if activity.GS["Destination"] ~= nil or not asteroidsRemaining then
 			activity.reportData = {};
 			activity.reportData[#activity.reportData + 1] = "Looks like we've made it through.";
-			CF.SaveMissionReport(activity.GS, activity.reportData);
+			activity.missionBoard.saveMissionReport(activity, activity.reportData);
 
 			self.encounterConcluded = true;
 			activity.vesselData["flightDisabled"] = false;

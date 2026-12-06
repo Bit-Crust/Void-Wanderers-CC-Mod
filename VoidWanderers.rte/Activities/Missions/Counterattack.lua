@@ -57,37 +57,37 @@ function mission:create(activity)
 		self.cloneSpawn = Vector(x, y);
 	end
 
-	local set = CF.GetRandomMissionPointsSet(activity.Pts, "Enemy");
+	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Enemy");
 
 	activity.missionHandler:DeployGenericMissionEnemies(
 		set,
 		"Enemy",
 		self.missionContractor,
-		CF.CPUTeam,
+		activity.constants.CPUTeam,
 		self.spawnRate
 	);
 
 	-- Spawn commander
-	local cmndrpts = CF.GetPointsArray(activity.Pts, "Assassinate", set, "Commander")
+	local cmndrpts = activity.missionPoints.getPointsArray(activity.Pts, "Assassinate", set, "Commander")
 	local cpos = cmndrpts[math.random(#cmndrpts)]
 
-	local faction = CF.GetPlayerFaction(activity.GS, self.missionContractor);
-	local brain = CF.MakeRPGBrain(faction, true, math.floor((diff + math.random()) * 10));
+	local faction = activity.factions.getPlayerFaction(activity, self.missionContractor);
+	local brain = activity.spawning.makeRPGBrain(activity, faction, true, math.floor((diff + math.random()) * 10));
 
 	if brain then
 		brain.Team = Activity.TEAM_2;
 		brain.Pos = cpos;
 		brain.AIMode = Actor.AIMODE_SENTRY;
 		MovableMan:AddActor(brain);
-		if math.random(CF.MaxDifficulty) <= self.difficulty then
-			brain:AddInventoryItem(CF.CreateBluePrint(activity.GS, faction));
+		if math.random(activity.constants.MaxDifficulty) <= self.difficulty then
+			brain:AddInventoryItem(activity.spawning.createBluePrint(activity, faction));
 		end
 		self.brain = MOHandle(brain);
 	end
 	
 	for actor in MovableMan.AddedActors do
 		if actor.ClassName == "ADoor" then
-			actor.Team = CF.CPUTeam;
+			actor.Team = activity.constants.CPUTeam;
 		end
 	end
 
@@ -99,15 +99,15 @@ end
 --
 -----------------------------------------------------------------------
 function mission:update(activity)
-	if self.stage == CF.MissionStages.ACTIVE then
+	if self.stage == activity.constants.MissionStages.ACTIVE then
 		local count = 0
 
 		local brain = self.brain and self.brain:actor();
 
 		-- Start checking for victory only when all units were spawned
 		if brain then
-			if not SceneMan:IsUnseen(brain.Pos.X, brain.Pos.Y, CF.PlayerTeam) then
-				activity:AddObjectivePoint("KILL", brain.AboveHUDPos, CF.PlayerTeam, GameActivity.ARROWDOWN)
+			if not SceneMan:IsUnseen(brain.Pos.X, brain.Pos.Y, activity.constants.PlayerTeam) then
+				activity:AddObjectivePoint("KILL", brain.AboveHUDPos, activity.constants.PlayerTeam, GameActivity.ARROWDOWN)
 			end
 			if
 				self.reinforcementsTriggered
@@ -122,7 +122,7 @@ function mission:update(activity)
 			end
 		else
 			for actor in MovableMan.Actors do
-				if actor.Team == CF.CPUTeam then
+				if actor.Team == activity.constants.CPUTeam then
 					-- Kill some of the actors
 					if math.random() * actor.MaxHealth * 1.5 > actor.Health then
 						if math.random() < 0.5 then
@@ -136,19 +136,19 @@ function mission:update(activity)
 						end
 					else
 						-- The rest will scatter
-						CF.HuntForActors(actor, Activity.NOTEAM)
+						activity.units.huntForActors(actor, Activity.NOTEAM)
 					end
 				end
 			end
 
-			self.reputationReward = CF.CalculateReward(
-				CF.ReputationPerDifficulty * 0.5,
+			self.reputationReward = activity.missionBoard.calculateReward(activity,
+				activity.constants.ReputationPerDifficulty * 0.5,
 				self.difficulty
 			) * (0.9 + 0.2 * math.random());
 
 			self.goldReward = 0;
 			activity.missionHandler:GiveMissionRewards(true);
-			self.stage = CF.MissionStages.COMPLETED;
+			self.stage = activity.constants.MissionStages.COMPLETED;
 
 			self.statusShowStart = tonumber(activity.GS["Time"]);
 			self.missionEndTime = tonumber(activity.GS["Time"]);
@@ -156,7 +156,7 @@ function mission:update(activity)
 
 		-- Trigger reinforcements
 		for actor in MovableMan.Actors do
-			if actor.Team == CF.CPUTeam and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
+			if actor.Team == activity.constants.CPUTeam and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
 				if
 					not self.reinforcementsTriggered
 					and (
@@ -187,16 +187,16 @@ function mission:update(activity)
 			and self.reinforcements > 0
 			and tonumber(activity.GS["Time"]) >= self.reinforcementsLast + self.interval
 		then
-			if MovableMan:GetMOIDCount() < CF.MOIDLimit then
+			if MovableMan:GetMOIDCount() < activity.constants.MOIDLimit then
 				self.reinforcementsLast = tonumber(activity.GS["Time"])
 
 				local count = math.min(math.random(2), self.reinforcements)
 				for i = 1, count do
 					self.reinforcements = self.reinforcements - 1
-					local actor = CF.MakeUnit(activity.GS, self.missionContractor)
+					local actor = activity.spawning.makeUnit(activity, self.missionContractor)
 					
 					if actor then
-						actor.Team = CF.CPUTeam;
+						actor.Team = activity.constants.CPUTeam;
 						actor.Pos = self.cloneSpawn;
 						actor.AIMode = Actor.AIMODE_BRAINHUNT;
 						MovableMan:AddActor(actor);
@@ -216,20 +216,20 @@ function mission:update(activity)
 			local count = 0
 
 			for actor in MovableMan.Actors do
-				if actor.Team == CF.CPUTeam and not CF.IsBrain(actor) then
-					CF.HuntForActors(actor, CF.PlayerTeam)
+				if actor.Team == activity.constants.CPUTeam and not activity.units.isBrain(actor) then
+					activity.units.huntForActors(actor, activity.constants.PlayerTeam)
 				end
 			end
 		end
-	elseif self.stage == CF.MissionStages.COMPLETED then
+	elseif self.stage == activity.constants.MissionStages.COMPLETED then
 		self.missionStatus = "MISSION COMPLETED"
 
 		if not self.endMusicPlayed then
-			activity.soundHandler:StartMusic(CF.MusicTypes.VICTORY)
+			activity.soundHandler:StartMusic(activity.constants.MusicTypes.VICTORY)
 			self.endMusicPlayed = true
 		end
 
-		if tonumber(activity.GS["Time"]) < self.statusShowStart + CF.MissionResultShowInterval then
+		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
 			for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 				FrameMan:ClearScreenText(player)
 				FrameMan:SetScreenText(self.missionStatus, player, 0, 1000, true)
@@ -237,7 +237,7 @@ function mission:update(activity)
 		end
 
 		for actor in MovableMan.Actors do
-			if actor.Team == CF.CPUTeam then
+			if actor.Team == activity.constants.CPUTeam then
 				if actor.AIMode == Actor.AIMODE_SENTRY then
 					actor.AIMode = Actor.AIMODE_PATROL
 				end

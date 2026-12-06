@@ -46,7 +46,7 @@ function StoragePanel:Create()
 		if not panelActor then
 			panelActor = CreateActor("Storage Control Panel");
 			panelActor.Pos = self.pos;
-			panelActor.Team = CF.PlayerTeam;
+			panelActor.Team = activity.constants.PlayerTeam;
 			MovableMan:AddActor(panelActor);
 		end
 
@@ -107,8 +107,8 @@ function StoragePanel:Create()
 	self.mode = self.modes.EVERYTHING;
 	self.selectedItem = 1;
 
-	activity.StorageItems, activity.StorageFilters = CF.GetStorageArray(activity.GS, true)
-	activity.Bombs = CF.GetBombsArray(activity.GS)
+	activity.StorageItems, activity.StorageFilters = activity.storage.getStorageArray(activity, true)
+	activity.Bombs = activity.storage.getBombsArray(activity)
 end
 -----------------------------------------------------------------------
 --
@@ -154,7 +154,7 @@ function StoragePanel:Update()
 					down = true;
 				end
 
-				if activity.HoldTimer[player + 1]:IsPastSimMS(CF.KeyRepeatDelay) then
+				if activity.HoldTimer[player + 1]:IsPastSimMS(activity.constants.KeyRepeatDelay) then
 					activity.HoldTimer[player + 1]:Reset();
 
 					if cont:IsState(Controller.HOLD_UP) then
@@ -207,15 +207,15 @@ function StoragePanel:Update()
 					end
 				end
 
-				local menuPalette = CF.MenuNormalIdle;
+				local menuPalette = activity.drawing.menuNormalIdle;
 				
 				local highBarLeftText = "";
 				local highBarCenterText = "";
 				local highBarRightText = "";
-				local highBarPalette = CF.MenuNormalIdle;
+				local highBarPalette = activity.drawing.menuNormalIdle;
 
 				local lowBarCenterText = "";
-				local lowBarPalette = CF.MenuNormalIdle;
+				local lowBarPalette = activity.drawing.menuNormalIdle;
 				
 				local linesPerPage = 12;
 				local topOfPage = -68;
@@ -224,18 +224,18 @@ function StoragePanel:Update()
 
 				-- Sell mode UI shift
 				local discarding = mode == self.modes.SELL;
-				local blackMarket = CF.IsLocationHasAttribute(activity.GS["Location"], CF.LocationAttributeTypes.BLACKMARKET);
-				local tradeStar = CF.IsLocationHasAttribute(activity.GS["Location"], CF.LocationAttributeTypes.TRADESTAR);
+				local blackMarket = activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], activity.constants.LocationAttributeTypes.BLACKMARKET);
+				local tradeStar = activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], activity.constants.LocationAttributeTypes.TRADESTAR);
 				local selling = tradeStar or blackMarket;
 				if discarding then
-					menuPalette = CF.MenuDeniedIdle;
-					highBarPalette = CF.MenuDeniedIdle;
-					lowBarPalette = CF.MenuDeniedIdle;
+					menuPalette = activity.drawing.menuDeniedIdle;
+					highBarPalette = activity.drawing.menuDeniedIdle;
+					lowBarPalette = activity.drawing.menuDeniedIdle;
 
 					if selling then
 						lowBarCenterText = "L/R - Change filter, U/D - Select, FIRE - Sell";
 						highBarLeftText = "SELL ITEMS";
-						highBarRightText = CF.GetPlayerGold(activity.GS, 0) .. " oz";
+						highBarRightText = activity.economy.getPlayerGold(activity, 0) .. " oz";
 					else
 						lowBarCenterText = "L/R - Change filter, U/D - Select, FIRE - Dump";
 						highBarLeftText = "DUMP ITEMS";
@@ -244,8 +244,8 @@ function StoragePanel:Update()
 					highBarLeftText = self.modeTexts[mode];
 				end
 
-				CF.DrawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 70, pos.X + 0, pos.Y + 70, menuPalette);
-				CF.DrawMenuBox(Activity.PLAYER_NONE, pos.X + 1, pos.Y - 70, pos.X + 180, pos.Y + 70, menuPalette);
+				activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 70, pos.X + 0, pos.Y + 70, menuPalette);
+				activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X + 1, pos.Y - 70, pos.X + 180, pos.Y + 70, menuPalette);
 
 				-- Because StorageFilters may change outside of this panel by other players always check for out-of-bounds
 				if itemSelected > #activity.StorageFilters[mode] and #activity.StorageFilters[mode] > 0 then
@@ -262,7 +262,7 @@ function StoragePanel:Update()
 							local foundActor = nil;
 
 							for actor in MovableMan.Actors do
-								local closeEnough = CF.Dist(actor.Pos, self.inputBox.Center) < self.inputRange;
+								local closeEnough = SceneMan:ShortestDistance(actor.Pos, self.inputBox.Center, true).Magnitude < self.inputRange;
 
 								if closeEnough and actor.ClassName == "AHuman" then
 									foundActor = actor;
@@ -270,7 +270,7 @@ function StoragePanel:Update()
 								end
 							end
 
-							local item = CF.MakeItem(item.Class, item.Preset, item.Module);
+							local item = activity.spawning.makeItem(item.Class, item.Preset, item.Module);
 
 							if item ~= nil then
 								if foundActor then
@@ -283,24 +283,24 @@ function StoragePanel:Update()
 							end
 						else
 							if selling then
-								local sellCoeff = blackMarket and math.sqrt(CF.SellPriceCoeff) or CF.SellPriceCoeff;
+								local sellCoeff = blackMarket and math.sqrt(activity.constants.SellPriceCoeff) or activity.constants.SellPriceCoeff;
 								local price;
-								local f, i = CF.FindItemInFactions(item.Preset, item.Class or "HDFirearm");
+								local f, i = activity.factions.findItemInFactions(activity, item.Preset, item.Class or "HDFirearm");
 
 								if f and i then
-									price = math.floor(CF.ItmPrices[f][i] * sellCoeff);
+									price = math.floor(activity.registry.ItmPrices[f][i] * sellCoeff);
 								else
-									price = math.floor(CF.UnknownItemPrice * sellCoeff);
+									price = math.floor(activity.constants.UnknownItemPrice * sellCoeff);
 								end
 								
-								CF.ChangePlayerGold(activity.GS, price);
+								activity.economy.changePlayerGold(activity, price);
 							end
 						end
 
 						item.Count = item.Count - 1;
-						CF.SetStorageArray(activity.GS, activity.StorageItems);
+						activity.storage.setStorageArray(activity, activity.StorageItems);
 						if item.Count == 0 then
-							activity.StorageItems, activity.StorageFilters = CF.GetStorageArray(activity.GS, true);
+							activity.StorageItems, activity.StorageFilters = activity.storage.getStorageArray(activity, true);
 						end
 					else
 						self.messageText = "No item to dispense.";
@@ -310,8 +310,8 @@ function StoragePanel:Update()
 				
 				local lineOffset = topOfPage;
 
-				local text = "Capacity: " .. CF.CountUsedStorageInArray(activity.StorageItems) .. "/" .. activity.GS["PlayerVesselStorageCapacity"];
-				CF.DrawString(text, pos + Vector(-138, topOfPage), 135, 11)
+				local text = "Capacity: " .. activity.storage.countUsedStorageInArray(activity.StorageItems) .. "/" .. activity.GS["PlayerVesselStorageCapacity"];
+				activity.drawing.drawString(text, pos + Vector(-138, topOfPage), 135, 11)
 				lineOffset = lineOffset + 22;
 
 				local itemsPerPage = self.itemsPerPage
@@ -325,8 +325,8 @@ function StoragePanel:Update()
 						local count = tostring(activity.StorageItems[index].Count);
 						local prefix = i == itemSelected and "> " or "";
 
-						CF.DrawString(count, pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2)
-						CF.DrawString(prefix .. preset, pos + Vector(-138, lineOffset), 120, 11)
+						activity.drawing.drawString(count, pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2)
+						activity.drawing.drawString(prefix .. preset, pos + Vector(-138, lineOffset), 120, 11)
 						lineOffset = lineOffset + 11;
 					end
 				end
@@ -338,18 +338,18 @@ function StoragePanel:Update()
 				if item then
 					-- Get item description
 					local displayPreset = ToMOSprite(PresetMan:GetPreset(item.Class or "HDFirearm", item.Preset, item.Module));
-					local sellCoeff = blackMarket and math.sqrt(CF.SellPriceCoeff) or CF.SellPriceCoeff;
+					local sellCoeff = blackMarket and math.sqrt(activity.constants.SellPriceCoeff) or activity.constants.SellPriceCoeff;
 					local description, manufacturer, price;
-					local f, i = CF.FindItemInFactions(item.Preset, item.Class or "HDFirearm");
+					local f, i = activity.factions.findItemInFactions(activity, item.Preset, item.Class or "HDFirearm");
 
 					if f and i then
-						description = CF.ItmDescriptions[f][i];
-						manufacturer = CF.FactionNames[f];
-						price = math.floor(CF.ItmPrices[f][i] * sellCoeff);
+						description = activity.registry.ItmDescriptions[f][i];
+						manufacturer = activity.registry.FactionNames[f];
+						price = math.floor(activity.registry.ItmPrices[f][i] * sellCoeff);
 					else
 						description = displayPreset and displayPreset.Description ~= "" and displayPreset.Description or nil;
 						manufacturer = "Unknown";
-						price = math.floor(CF.UnknownItemPrice * sellCoeff);
+						price = math.floor(activity.constants.UnknownItemPrice * sellCoeff);
 					end
 
 					local lineOffset = topOfPage;
@@ -357,13 +357,13 @@ function StoragePanel:Update()
 					if displayPreset then
 						lineOffset = lineOffset + 22;
 						local drawPos = pos + Vector(90, lineOffset);
-						local palette = discarding and CF.MenuDeniedMouseOver or CF.MenuSelectIdle;
-						CF.DrawMenuBox(Activity.PLAYER_NONE, drawPos.X - 87, drawPos.Y - 22, drawPos.X + 88, drawPos.Y + 23, palette);
+						local palette = discarding and activity.drawing.menuDeniedMouseOver or activity.drawing.menuSelectIdle;
+						activity.drawing.drawMenuBox(Activity.PLAYER_NONE, drawPos.X - 87, drawPos.Y - 22, drawPos.X + 88, drawPos.Y + 23, palette);
 						PrimitiveMan:DrawBitmapPrimitive(drawPos, displayPreset, 0, 0);
 
 						if manufacturer ~= nil then
 							local text = "Manufacturer: " .. manufacturer;
-							CF.DrawString(text, pos + Vector(6, topOfPage + 1), 175, 11, true, nil);
+							activity.drawing.drawString(text, pos + Vector(6, topOfPage + 1), 175, 11, true, nil);
 						end
 
 						lineOffset = lineOffset + 22;
@@ -373,7 +373,7 @@ function StoragePanel:Update()
 						if selling then
 							if price ~= nil then
 								local text = "Market Value: \213 " .. price .. " oz";
-								CF.DrawString(text, pos + Vector(92, lineOffset + 3), 175, 11, true, nil, 1);
+								activity.drawing.drawString(text, pos + Vector(92, lineOffset + 3), 175, 11, true, nil, 1);
 								lineOffset = lineOffset + 11;
 							end
 						end
@@ -381,25 +381,25 @@ function StoragePanel:Update()
 
 					-- Print description
 					local text = description or "--Description Unavailable--";
-					text = CF.SplitStringToFitWidth(text, 165, false)
-					CF.DrawString(text, pos + Vector(92, (lineOffset - topOfPage) / 2), 175, 88, nil, nil, 1, 1);
+					text = activity.drawing.splitStringToFitWidth(text, 165, false)
+					activity.drawing.drawString(text, pos + Vector(92, (lineOffset - topOfPage) / 2), 175, 88, nil, nil, 1, 1);
 				end
 
 				if self.messageText then
 					if tonumber(activity.GS["Time"]) <= self.messageTime + self.messagePeriod then
-						lowBarPalette = CF.MenuDeniedIdle;
+						lowBarPalette = activity.drawing.menuDeniedIdle;
 						lowBarCenterText = self.messageText;
 					end
 				end
 
-				CF.DrawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 77 - 7, pos.X + 180, pos.Y - 77 + 6, highBarPalette);
-				CF.DrawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y + 78 - 7, pos.X + 180, pos.Y + 78 + 6, lowBarPalette);
+				activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 77 - 7, pos.X + 180, pos.Y - 77 + 6, highBarPalette);
+				activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y + 78 - 7, pos.X + 180, pos.Y + 78 + 6, lowBarPalette);
 
-				CF.DrawString(highBarLeftText, pos + Vector(-138, -77), 316, 11, nil, nil, 0, 1);
-				CF.DrawString(highBarCenterText, pos + Vector(20, -77), 316, 11, nil, nil, 1, 1);
-				CF.DrawString(highBarRightText, pos + Vector(178, -77), 316, 11, nil, nil, 2, 1);
+				activity.drawing.drawString(highBarLeftText, pos + Vector(-138, -77), 316, 11, nil, nil, 0, 1);
+				activity.drawing.drawString(highBarCenterText, pos + Vector(20, -77), 316, 11, nil, nil, 1, 1);
+				activity.drawing.drawString(highBarRightText, pos + Vector(178, -77), 316, 11, nil, nil, 2, 1);
 
-				CF.DrawString(lowBarCenterText, pos + Vector(20, 78), 316, 11, nil, nil, 1, 1);
+				activity.drawing.drawString(lowBarCenterText, pos + Vector(20, 78), 316, 11, nil, nil, 1, 1);
 
 				self.selectedItem = itemSelected;
 				self.mode = mode;
@@ -413,14 +413,14 @@ function StoragePanel:Update()
 		local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Storage.png";
 		PrimitiveMan.DrawPrimitives(PrimitiveMan, DrawBlendMode.NoBlend, 080, 080, 080, 080, { BitmapPrimitive(player, pos, path, 0, false, false) });
 
-		local text = "Capacity: " .. CF.CountUsedStorageInArray(activity.StorageItems) .. " / " .. activity.GS["PlayerVesselStorageCapacity"];
-		CF.DrawString(text, pos + Vector(0, -40), 100, 11, nil, nil, 1);
+		local text = "Capacity: " .. activity.storage.countUsedStorageInArray(activity.StorageItems) .. " / " .. activity.GS["PlayerVesselStorageCapacity"];
+		activity.drawing.drawString(text, pos + Vector(0, -40), 100, 11, nil, nil, 1);
 	end
 
 	-- Process weapons input
 	if self.inputBox ~= nil and panelActor ~= nil then
 		--PrimitiveMan:DrawBoxPrimitive(Activity.PLAYER_NONE, self.inputBox.Corner, self.inputBox.Corner + (self.inputBox.Center - self.inputBox.Corner) * 2, 5)
-		local count = CF.CountUsedStorageInArray(activity.StorageItems);
+		local count = activity.storage.countUsedStorageInArray(activity.StorageItems);
 
 		if count < tonumber(activity.GS["PlayerVesselStorageCapacity"]) then
 			local foundItem = nil;
@@ -452,13 +452,13 @@ function StoragePanel:Update()
 
 				if showIdle then
 					local text = "Store in " .. timeLeft;
-					activity:AddObjectivePoint(text, foundItem.Pos + Vector(0, -40), CF.PlayerTeam, GameActivity.ARROWDOWN);
+					activity:AddObjectivePoint(text, foundItem.Pos + Vector(0, -40), activity.constants.PlayerTeam, GameActivity.ARROWDOWN);
 				end
 				
 				if timeLeft <= 0 then
-					local needrefresh = CF.PutItemToStorageArray(activity.StorageItems, foundItem.PresetName, foundItem.ClassName, foundItem.ModuleName);
-					CF.SetStorageArray(activity.GS, activity.StorageItems);
-					activity.StorageItems, activity.StorageFilters = CF.GetStorageArray(activity.GS, true);
+					local needrefresh = activity.storage.putItemToStorageArray(activity.StorageItems, foundItem.PresetName, foundItem.ClassName, foundItem.ModuleName);
+					activity.storage.setStorageArray(activity, activity.StorageItems);
+					activity.StorageItems, activity.StorageFilters = activity.storage.getStorageArray(activity, true);
 
 					foundItem.ToDelete = true;
 					self.lastDetectedItemTime = nil;

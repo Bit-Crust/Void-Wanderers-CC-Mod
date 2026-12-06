@@ -29,7 +29,7 @@ function BrainPanel:Update()
 
 				if cont:IsState(Controller.PRESS_DOWN) then
 					local faction = activity.GS["PlayerFaction"];
-					local brain = CF. MakeBrain(faction, false);
+					local brain = activity.spawning.makeBrain(activity, faction, false);
 
 					if brain then
 						brain.Pos = actor.Pos + Vector(0, 20);
@@ -40,9 +40,9 @@ function BrainPanel:Update()
 						brain.PieMenu:AddPieSlice(CreatePieSlice("RPG Brain PDA", "VoidWanderers.rte"), nil);
 						brain:SetNumberValue("VW_BrainOfPlayer", player + 1);
 
-						for j = 1, CF.MaxSavedItemsPerActor do
+						for j = 1, activity.constants.MaxSavedItemsPerActor do
 							if activity.GS["Brain" .. player .. "Item" .. j .. "Preset"] ~= nil then
-								local item = CF.MakeItem(
+								local item = activity.spawning.makeItem(
 									activity.GS["Brain" .. player .. "Item" .. j .. "Class"],
 									activity.GS["Brain" .. player .. "Item" .. j .. "Preset"],
 									activity.GS["Brain" .. player .. "Item" .. j .. "Module"]
@@ -60,9 +60,9 @@ function BrainPanel:Update()
 						MovableMan:AddActor(brain);
 
 						-- Then switch
-						activity:SwitchToActor(brain, player, CF.PlayerTeam);
+						activity:SwitchToActor(brain, player, activity.constants.PlayerTeam);
 						activity:SetPlayerBrain(brain, player);
-						CF.SetBrain(brain, true);
+						activity.units.setBrain(brain, true);
 
 						-- Then record
 						activity.GS["Brain" .. player .. "Detached"] = "True";
@@ -80,7 +80,7 @@ function BrainPanel:Update()
 				local readytoattach = actor.Pos.X > activity.BrainPos[player + 1].X - 10
 					and actor.Pos.X < activity.BrainPos[player + 1].X + 10
 					and actor.Pos.Y > activity.BrainPos[player + 1].Y
-					and CF.Dist(actor.Pos, activity.BrainPos[player + 1]) < 100;
+					and SceneMan:ShortestDistance(actor.Pos, activity.BrainPos[player + 1], true).Magnitude < 100;
 					
 				local cont = activity:GetPlayerController(player);
 
@@ -88,18 +88,18 @@ function BrainPanel:Update()
 					local brain = CreateActor("Brain Case", "Base.rte")
 
 					if brain then
-						brain.Team = CF.PlayerTeam
+						brain.Team = activity.constants.PlayerTeam
 						brain.Pos = activity.BrainPos[player + 1] + Vector(0, 8)
 						brain.Health = actor.Health/actor.MaxHealth * brain.MaxHealth
 						brain:SetNumberValue("VW_BrainOfPlayer", player + 1)
 						-- Clear inventory
-						for j = 1, CF.MaxSavedItemsPerActor do
+						for j = 1, activity.constants.MaxSavedItemsPerActor do
 							activity.GS["Brain" .. player .. "Item" .. j .. "Preset"] = nil
 							activity.GS["Brain" .. player .. "Item" .. j .. "Class"] = nil
 							activity.GS["Brain" .. player .. "Item" .. j .. "Module"] = nil
 						end
 						-- Save inventory
-						local pre, cls, mdl = CF.GetInventory(actor)
+						local pre, cls, mdl = activity.units.getInventory(activity, actor)
 						for j = 1, #pre do
 							activity.GS["Brain" .. player .. "Item" .. j .. "Preset"] = pre[j]
 							activity.GS["Brain" .. player .. "Item" .. j .. "Class"] = cls[j]
@@ -109,7 +109,7 @@ function BrainPanel:Update()
 						activity.createdBrainCases[player] = brain
 
 						if actor.GoldCarried > 0 then
-							CF.ChangePlayerGold(activity.GS, actor.GoldCarried);
+							activity.economy.changePlayerGold(activity, actor.GoldCarried);
 						end
 
 						if activity.GS["Brain" .. player .. "Identity"] == nil then
@@ -118,7 +118,7 @@ function BrainPanel:Update()
 
 						actor.ToDelete = true;
 						MovableMan:AddActor(brain);
-						activity:SwitchToActor(brain, player, CF.PlayerTeam);
+						activity:SwitchToActor(brain, player, activity.constants.PlayerTeam);
 						activity:SetPlayerBrain(brain, player);
 					end
 				end

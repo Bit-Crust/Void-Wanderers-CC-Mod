@@ -74,18 +74,6 @@ do
 	CF.ActTypes[factionid][i] = CF.ActorTypes.HEAVY
 	CF.ActPowers[factionid][i] = 7
 
-	i = #CF.ActNames[factionid] + 1
-	CF.ActNames[factionid][i] = "Browncoat Boss"
-	CF.ActPresets[factionid][i] = "Browncoat Boss"
-	CF.ActModules[factionid][i] = "Browncoats.rte"
-	CF.ActPrices[factionid][i] = 280
-	CF.ActDescriptions[factionid][i] =
-		"A baron in his heaviest kit. This veritable super-weight browncoat can take and dish punishment to rival purpose-built metal dreadnoughts."
-	CF.ActUnlockData[factionid][i] = 3000
-	CF.ActClasses[factionid][i] = "AHuman"
-	CF.ActTypes[factionid][i] = CF.ActorTypes.HEAVY
-	CF.ActPowers[factionid][i] = 9
-
 
 	-- Define buyable items available for purchase or unlocks
 	CF.ItmNames[factionid] = {}

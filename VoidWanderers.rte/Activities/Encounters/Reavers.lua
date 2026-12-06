@@ -20,13 +20,13 @@ function encounter:create(activity)
 
 	-- Pick one vessel that will contain at least one unit.
 	local validVessels = {};
-	for id = 1, #CF.Vessel do
-		local name = CF.Vessel[id];
-		local startUnits = math.ceil(CF.VesselStartClonesCapacity[name] * 0.5 + CF.VesselStartLifeSupport[name] * 0.5);
-		local maxUnits = math.ceil(CF.VesselMaxClonesCapacity[name] * 0.5 + CF.VesselMaxLifeSupport[name] * 0.5);
+	for id = 1, #activity.registry.Vessel do
+		local name = activity.registry.Vessel[id];
+		local startUnits = math.ceil(activity.registry.VesselStartClonesCapacity[name] * 0.5 + activity.registry.VesselStartLifeSupport[name] * 0.5);
+		local maxUnits = math.ceil(activity.registry.VesselMaxClonesCapacity[name] * 0.5 + activity.registry.VesselMaxLifeSupport[name] * 0.5);
 
-		local startSpeed = CF.VesselStartSpeed[name];
-		local maxSpeed = CF.VesselMaxSpeed[name];
+		local startSpeed = activity.registry.VesselStartSpeed[name];
+		local maxSpeed = activity.registry.VesselMaxSpeed[name];
 
 		if maxUnits > 0 then
 			table.insert(validVessels, {
@@ -39,11 +39,11 @@ function encounter:create(activity)
 	local vessel = validVessels[math.random(#validVessels)];
 
 	-- Eat the rich! Boost difficulty based on player gold.
-	self.playerGoldScalar = math.sqrt(1 + CF.GetPlayerGold(activity.GS, 0) * 0.001);
+	self.playerGoldScalar = math.sqrt(1 + activity.economy.getPlayerGold(activity, 0) * 0.001);
 
 	self.distance = math.random(300, 400);
 	self.triggerDistance = math.random(400, 500);
-	self.difficulty = math.min(CF.MaxDifficulty, math.max(0, math.floor(vessel.onboard * 0.2)));
+	self.difficulty = math.min(activity.constants.MaxDifficulty, math.max(0, math.floor(vessel.onboard * 0.2)));
 	
 	local message = "";
 	if self.playerGoldScalar > 25 then
@@ -61,7 +61,7 @@ function encounter:create(activity)
 	end
 
 	self.scanTimeMax = math.ceil(25 / math.sqrt(vessel.onboard));
-	self.scanTime = math.random(math.min(CF.CountActors(CF.PlayerTeam) * 5 + 10, self.scanTimeMax - 1), self.scanTimeMax);
+	self.scanTime = math.random(math.min(activity.units.countActors(activity.constants.PlayerTeam) * 5 + 10, self.scanTimeMax - 1), self.scanTimeMax);
 
 	local scene = SceneMan.Scene;
 
@@ -151,7 +151,7 @@ function encounter:update(activity)
 		local prob = math.min(
 			math.floor(
 				self.playerGoldScalar
-					+ CF.CountActors(CF.PlayerTeam) * math.max(self.playerGoldScalar, 5)
+					+ activity.units.countActors(activity.constants.PlayerTeam) * math.max(self.playerGoldScalar, 5)
 			),
 			99
 		)
@@ -185,7 +185,7 @@ function encounter:update(activity)
 				activity.reportData = {}
 				activity.reportData[#activity.reportData + 1] = prob > 90 and "They must be blind..."
 					or "We tricked them. Lucky we are."
-				CF.SaveMissionReport(activity.GS, activity.reportData)
+				activity.missionBoard.saveMissionReport(activity, activity.reportData)
 
 				self.encounterConcluded = true
 				activity.vesselData["flightDisabled"] = false
@@ -236,7 +236,7 @@ function encounter:update(activity)
 				then
 					activity.reportData = {}
 					activity.reportData[#activity.reportData + 1] = "They stopped chasing us. Lucky we are."
-					CF.SaveMissionReport(activity.GS, activity.reportData)
+					activity.missionBoard.saveMissionReport(activity, activity.reportData)
 
 					self.encounterConcluded = true
 					activity.vesselData["flightDisabled"] = false
@@ -272,7 +272,7 @@ function encounter:update(activity)
 			self.NextAttackTime = tonumber(activity.GS["Time"]) + self.reaversInterval
 
 			-- Create assault bot
-			if MovableMan:GetMOIDCount() < CF.MOIDLimit and vessel.onboard > 0 then
+			if MovableMan:GetMOIDCount() < activity.constants.MOIDLimit and vessel.onboard > 0 then
 				local rocket = CreateACRocket("Reaver Rocklet")
 				if rocket then
 					rocket.HFlipped = rocket.RandomEncounterDir == 1
@@ -283,7 +283,7 @@ function encounter:update(activity)
 					rocket.Vel = Vector(-math.random(8, 16), 0)
 					rocket.RotAngle = math.pi * 0.49
 
-					rocket.Team = CF.CPUTeam
+					rocket.Team = activity.constants.CPUTeam
 					rocket.AIMode = Actor.AIMODE_DELIVER
 					rocket.Health = math.random(33, 66)
 
@@ -299,7 +299,7 @@ function encounter:update(activity)
 								self.reaversActMod[r1]
 							)
 							if actor then
-								actor.Team = CF.CPUTeam
+								actor.Team = activity.constants.CPUTeam
 								actor.RotAngle = rocket.RotAngle
 								actor.HFlipped = rocket.HFlipped
 								actor.Jetpack.JetTimeTotal = actor.Jetpack.JetTimeTotal * 3
@@ -388,7 +388,7 @@ function encounter:update(activity)
 								startPos,
 								Vector(-(50 + self.gateDistance), 0),
 								rocket.ID,
-								CF.CPUTeam,
+								activity.constants.CPUTeam,
 								rte.grassID,
 								true,
 								5
@@ -397,7 +397,7 @@ function encounter:update(activity)
 
 						if findMO and findMO:GetRootParent().ClassName == "ADoor" then
 							local expl = CreateAEmitter("Reaver RPG")
-							expl.Team = CF.CPUTeam
+							expl.Team = activity.constants.CPUTeam
 							expl.IgnoresTeamHits = true
 							expl.Pos = startPos
 							expl.LifeTime = self.gateDistance
@@ -461,7 +461,7 @@ function encounter:update(activity)
 		if
 			vessel.onboard <= 0
 			and self.Rocket == nil
-			and CF.CountActors(CF.CPUTeam) == 0
+			and activity.units.countActors(activity.constants.CPUTeam) == 0
 		then
 			activity.reportData = {}
 			activity.reportData[#activity.reportData + 1] = "Those were the last of them."
@@ -476,7 +476,7 @@ function encounter:update(activity)
 			activity.vesselData["dialog"] = nil
 			activity.vesselData["beamEnabled"] = true;
 			activity.panels.turrets:RemoveDeployedTurrets()
-			CF.SaveMissionReport(activity.GS, activity.reportData)
+			activity.missionBoard.saveMissionReport(activity, activity.reportData)
 			-- Rebuild destroyed consoles
 			activity.panels.storage:Create()
 			--activity.panels.clones:Create()
@@ -486,7 +486,7 @@ function encounter:update(activity)
 			for actor in MovableMan.Actors do
 				local boundsDist = self.gateDistance - actor.IndividualRadius
 				--Reavers in danger of flying out of bounds
-				if actor.Team == CF.CPUTeam and IsAHuman(actor) and not activity.vesselData["ship"]:IsInside(actor.Pos) then --(actor.Pos.X > SceneMan.SceneWidth - boundsDist or actor.Pos.X < boundsDist) then
+				if actor.Team == activity.constants.CPUTeam and IsAHuman(actor) and not activity.vesselData["ship"]:IsInside(actor.Pos) then --(actor.Pos.X > SceneMan.SceneWidth - boundsDist or actor.Pos.X < boundsDist) then
 					local active = actor.Status < Actor.INACTIVE
 					if active then
 						actor.Status = Actor.UNSTABLE

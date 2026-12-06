@@ -18,7 +18,7 @@ function StartForm:Load(document, activity)
 	local ui = {};
 	
 	table.insert(ui, {
-		Type = CF.ElementTypes.BUTTON,
+		Type = activity.drawing.elementTypes.BUTTON,
 		Pos = document.center + Vector(0, -20),
 		Text = "New game",
 		Width = 140,
@@ -27,7 +27,7 @@ function StartForm:Load(document, activity)
 	});
 
 	table.insert(ui, {
-		Type = CF.ElementTypes.BUTTON,
+		Type = activity.drawing.elementTypes.BUTTON,
 		Pos = document.center + Vector(0, 20),
 		Text = "Load game",
 		Width = 140,

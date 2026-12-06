@@ -47,21 +47,21 @@ function mission:create(activity)
 
 	for actor in MovableMan.AddedActors do
 		if actor.ClassName == "ADoor" then
-			actor.Team = CF.CPUTeam;
+			actor.Team = activity.constants.CPUTeam;
 		end
 	end
 
 	-- Spawn enemies
-	local enmset = CF.GetRandomMissionPointsSet(activity.Pts, "Deploy")
-	local enm = CF.GetPointsArray(activity.Pts, "Deploy", enmset, "AmbientEnemy")
-	local enmpos = CF.RandomSampleOfList(enm, math.floor(self.spawnRate * #enm))
-	self.enemyLandingZones = CF.GetPointsArray(activity.Pts, "Deploy", enmset, "EnemyLZ")
+	local enmset = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Deploy")
+	local enm = activity.missionPoints.getPointsArray(activity.Pts, "Deploy", enmset, "AmbientEnemy")
+	local enmpos = activity.selection.randomSampleOfList(enm, math.floor(self.spawnRate * #enm))
+	self.enemyLandingZones = activity.missionPoints.getPointsArray(activity.Pts, "Deploy", enmset, "EnemyLZ")
 
 	for i = 1, #enmpos do
-		local pre = math.random(CF.PresetTypes.ENGINEER)
+		local pre = math.random(activity.constants.PresetTypes.ENGINEER)
 		local nw = {}
 		nw["Preset"] = pre
-		nw["Team"] = CF.CPUTeam
+		nw["Team"] = activity.constants.CPUTeam
 		nw["Player"] = self.missionTarget
 		nw["AIMode"] = Actor.AIMODE_SENTRY
 		nw["Pos"] = enmpos[i]
@@ -69,16 +69,16 @@ function mission:create(activity)
 		activity.missionHandler:SpawnViaTable(nw)
 	end
 
-	local amount = math.ceil(CF.AmbientEnemyRate * #enm)
+	local amount = math.ceil(activity.constants.AmbientEnemyRate * #enm)
 	--print ("Crates: "..amount)
-	local enmpos = CF.RandomSampleOfList(enm, amount)
+	local enmpos = activity.selection.randomSampleOfList(enm, amount)
 
 	-- Select set
-	local set = CF.GetRandomMissionPointsSet(activity.Pts, "Zombies")
+	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Zombies")
 
 	-- Get LZs
-	local missionDevicePos = CF.GetPointsArray(activity.Pts, "Zombies", set, "Vat")
-	missionDevicePos = CF.RandomSampleOfList(missionDevicePos, self.deviceCount)
+	local missionDevicePos = activity.missionPoints.getPointsArray(activity.Pts, "Zombies", set, "Vat")
+	missionDevicePos = activity.selection.randomSampleOfList(missionDevicePos, self.deviceCount)
 
 	self.devices = {}
 	self.alertsTrigged = {}
@@ -89,7 +89,7 @@ function mission:create(activity)
 		--self.devices[i].Pos = missionDevicePos[i] + Vector(0,42)
 		local device = CreateActor("Computer Actor", activity.ModuleName);
 		device.Pos = missionDevicePos[i] + Vector(0, 30);
-		device.Team = CF.CPUTeam;
+		device.Team = activity.constants.CPUTeam;
 		MovableMan:AddActor(device);
 		self.devices[i] = MOHandle(device);
 		self.alertsTrigged[i] = false
@@ -105,7 +105,7 @@ end
 --
 -----------------------------------------------------------------------
 function mission:update(activity)
-	if self.stage == CF.MissionStages.ACTIVE then
+	if self.stage == activity.constants.MissionStages.ACTIVE then
 		local vats = 0
 
 		-- Count vats
@@ -115,11 +115,11 @@ function mission:update(activity)
 			if device then
 				vats = vats + 1
 
-				if not SceneMan:IsUnseen(device.Pos.X, device.Pos.Y, CF.PlayerTeam) then
+				if not SceneMan:IsUnseen(device.Pos.X, device.Pos.Y, activity.constants.PlayerTeam) then
 					activity:AddObjectivePoint(
 						"DESTROY",
 						device.Pos + Vector(0, -10),
-						CF.PlayerTeam,
+						activity.constants.PlayerTeam,
 						GameActivity.ARROWDOWN
 					)
 				end
@@ -133,11 +133,11 @@ function mission:update(activity)
 
 					for actor in MovableMan.Actors do
 						if
-							actor.Team == CF.CPUTeam
+							actor.Team == activity.constants.CPUTeam
 							and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab")
-							and CF.Dist(device.Pos, actor.Pos) < self.alertRange
+							and SceneMan:ShortestDistance(device.Pos, actor.Pos, true).Magnitude < self.alertRange
 						then
-							CF.HuntForActors(actor, CF.PlayerTeam)
+							activity.units.huntForActors(actor, activity.constants.PlayerTeam)
 						end
 					end
 				end
@@ -150,8 +150,8 @@ function mission:update(activity)
 			self.alertTriggered = true
 
 			for actor in MovableMan.Actors do
-				if actor.Team == CF.CPUTeam and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
-					CF.HuntForActors(actor)
+				if actor.Team == activity.constants.CPUTeam and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
+					activity.units.huntForActors(actor)
 				end
 			end
 		end
@@ -164,22 +164,22 @@ function mission:update(activity)
 			and self.reinforcements > 0
 			and tonumber(activity.GS["Time"]) >= self.reinforcementsLast + self.interval
 		then
-			if MovableMan:GetMOIDCount() < CF.MOIDLimit then
+			if MovableMan:GetMOIDCount() < activity.constants.MOIDLimit then
 				self.reinforcementsLast = tonumber(activity.GS["Time"])
 				self.reinforcements = self.reinforcements - 1
 
 				local count = 3
-				local f = CF.GetPlayerFaction(activity.GS, self.missionTarget)
-				local ship = CF.MakeActor(CF.CraftClasses[f], CF.CraftPresets[f], CF.CraftModules[f])
+				local f = activity.factions.getPlayerFaction(activity, self.missionTarget)
+				local ship = activity.spawning.makeActor(activity, activity.registry.CraftClasses[f], activity.registry.CraftPresets[f], activity.registry.CraftModules[f])
 				if ship then
 					for i = 1, count do
-						local actor = CF.MakeUnit(activity.GS, self.missionTarget);
+						local actor = activity.spawning.makeUnit(activity, self.missionTarget);
 						if actor then
-							actor.Team = CF.CPUTeam;
+							actor.Team = activity.constants.CPUTeam;
 							ship:AddInventoryItem(actor);
 						end
 					end
-					ship.Team = CF.CPUTeam
+					ship.Team = activity.constants.CPUTeam
 					ship.Pos = Vector(self.enemyLandingZones[math.random(#self.enemyLandingZones)].X, -10)
 					ship.AIMode = Actor.AIMODE_DELIVER
 					MovableMan:AddActor(ship)
@@ -190,19 +190,19 @@ function mission:update(activity)
 		-- Check wining conditions
 		if vats == 0 then
 			activity.missionHandler:GiveMissionRewards()
-			self.stage = CF.MissionStages.COMPLETED
+			self.stage = activity.constants.MissionStages.COMPLETED
 
 			-- Remember when we started showing misison status messageaaa
 			self.statusShowStart = tonumber(activity.GS["Time"])
 		end
-	elseif self.stage == CF.MissionStages.COMPLETED then
+	elseif self.stage == activity.constants.MissionStages.COMPLETED then
 		self.missionStatus = "MISSION COMPLETED"
 		if not self.endMusicPlayed then
-			activity.soundHandler:StartMusic(CF.MusicTypes.VICTORY)
+			activity.soundHandler:StartMusic(activity.constants.MusicTypes.VICTORY)
 			self.endMusicPlayed = true
 		end
 
-		if tonumber(activity.GS["Time"]) < self.statusShowStart + CF.MissionResultShowInterval then
+		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
 			for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 				FrameMan:ClearScreenText(player)
 				FrameMan:SetScreenText(self.missionStatus, player, 0, 1000, true)

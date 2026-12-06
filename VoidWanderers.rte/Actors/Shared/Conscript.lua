@@ -1,30 +1,5 @@
-do
-	local tempvar = nil;
-
-	function CF_Read(self, keys) 
-		tempvar = nil;
-		ActivityMan:GetActivity():SendMessage("read_from_CF", {self, keys});
-		return tempvar;
-	end
-
-	function CF_Write(keys, value) 
-		ActivityMan:GetActivity():SendMessage("write_to_CF", {keys, value});
-	end
-
-	function CF_Call(self, keys, arguments) 
-		tempvar = nil;
-		ActivityMan:GetActivity():SendMessage("call_in_CF", {self, keys, arguments});
-		return tempvar;
-	end
-
-	function OnMessage(self, message, context)
-		if message == "return_from_activity" then
-			tempvar = context;
-		end
-	end
-end
-
 function Create(self)
+	self.units = dofile("VoidWanderers.rte/Activities/Utility/Units.lua");
 	if not self:NumberValueExists("VW_ConscriptPrice") then
 		self:SetNumberValue("VW_ConscriptPrice", math.ceil(self:GetTotalValue(0, 1, 1) * (1 + math.random())));
 	end
@@ -99,7 +74,7 @@ function Update(self)
 					end
 
 					self:ClearAIWaypoints();
-					CF_Call(self, {"SetAlly"}, {self, false});
+					self.units.setAlly(self, false);
 				else
 					local existingPieSlice = actor.PieMenu:GetFirstPieSliceByPresetName(self.pieSliceToAdd.PresetName);
 

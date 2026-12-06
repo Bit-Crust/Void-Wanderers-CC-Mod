@@ -9,9 +9,9 @@ function mission:create(activity)
 
 	self.advanceMissions = false;
 
-	local set = CF.GetRandomMissionPointsSet(activity.Pts, "Firefight");
+	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Firefight");
 	
-	self.difficulty = CF.NormalizeDifficulty(math.random(1, 3) + 3);
+	self.difficulty = activity.missionBoard.normalizeDifficulty(activity, math.random(1, 3) + 3);
 
 	local participant1 = math.random(tonumber(activity.GS["ActiveCPUs"]));
 	local participant2 = math.random(tonumber(activity.GS["ActiveCPUs"]) - 1);
@@ -21,11 +21,11 @@ function mission:create(activity)
 	end
 
 	self.groupFactions = {};
-	self.groupFactions[1] = CF.GetPlayerFaction(activity.GS, participant1);
-	self.groupFactions[2] = CF.GetPlayerFaction(activity.GS, participant2);
+	self.groupFactions[1] = activity.factions.getPlayerFaction(activity, participant1);
+	self.groupFactions[2] = activity.factions.getPlayerFaction(activity, participant2);
 
-	CF.CreateAIUnitPresets(activity.GS, participant1, CF.GetTechLevelFromDifficulty(self.groupFactions[1], self.difficulty));
-	CF.CreateAIUnitPresets(activity.GS, participant2, CF.GetTechLevelFromDifficulty(self.groupFactions[2], self.difficulty));
+	activity.spawning.createAIUnitPresets(activity, participant1, activity.factions.getTechLevelFromDifficulty(activity, self.groupFactions[1], self.difficulty));
+	activity.spawning.createAIUnitPresets(activity, participant2, activity.factions.getTechLevelFromDifficulty(activity, self.groupFactions[2], self.difficulty));
 
 	self.groupParticipants = {};
 	self.groupParticipants[1] = participant1;
@@ -53,41 +53,41 @@ function mission:create(activity)
 	self.groupUnits = {};
 
 	for group = 1, 2 do
-		local groupHasBrain = math.random() <= self.difficulty / CF.MaxDifficulty / 2;
+		local groupHasBrain = math.random() <= self.difficulty / activity.constants.MaxDifficulty / 2;
 		self.groupUnits[group] = {};
-		self.groupTeams[group] = self.allyPlayer[group] and CF.PlayerTeam or group;
+		self.groupTeams[group] = self.allyPlayer[group] and activity.constants.PlayerTeam or group;
 
-		local groupUnitSpawns = CF.GetPointsArray(activity.Pts, "Firefight", set, "Team " .. group);
+		local groupUnitSpawns = activity.missionPoints.getPointsArray(activity.Pts, "Firefight", set, "Team " .. group);
 		self.groupUnitSpawns[group] = groupUnitSpawns;
-		groupUnitSpawns = CF.RandomSampleOfList(groupUnitSpawns, #groupUnitSpawns * self.difficulty / CF.MaxDifficulty);
+		groupUnitSpawns = activity.selection.randomSampleOfList(groupUnitSpawns, #groupUnitSpawns * self.difficulty / activity.constants.MaxDifficulty);
 
-		self.groupWaypoints[group] = CF.GetPointsArray(activity.Pts, "Firefight", set, "Waypoint " .. group);
+		self.groupWaypoints[group] = activity.missionPoints.getPointsArray(activity.Pts, "Firefight", set, "Waypoint " .. group);
 
 		for i = 1, #groupUnitSpawns do
 			local participant = self.groupParticipants[group];
 			local team = self.groupTeams[group];
 
 			if not self.groupBrains[group] and groupHasBrain then
-				local brain = CF.MakeBrain(self.groupFactions[group], true);
+				local brain = activity.spawning.makeBrain(activity, self.groupFactions[group], true);
 				brain.Team = team;
 				brain.AIMode = Actor.AIMODE_SENTRY;
 				brain.Pos = groupUnitSpawns[i];
-				brain:SetStringValue("VW_Name", CF.GenerateRandomName());
+				brain:SetStringValue("VW_Name", activity.units.generateRandomName());
 
 				if self.allyPlayer[group] then
-					CF.SetAlly(brain, true);
+					activity.units.setAlly(brain, true);
 				end
 
 				MovableMan:AddActor(brain);
 				self.groupBrains[group] = MOHandle(brain);
 			else
-				local actor = CF.MakeUnitWithPreset(activity.GS, self.groupParticipants[group], math.random(CF.PresetTypes.HEAVY2));
+				local actor = activity.spawning.makeUnitWithPreset(activity, self.groupParticipants[group], math.random(activity.constants.PresetTypes.HEAVY2));
 				actor.Team = team;
 				actor.AIMode = math.random() < 0.5 and Actor.AIMODE_SENTRY or Actor.AIMODE_PATROL;
 				actor.Pos = groupUnitSpawns[i];
 
 				if self.allyPlayer[group] then
-					CF.SetAlly(actor, true);
+					activity.units.setAlly(actor, true);
 				end
 				
 				MovableMan:AddActor(actor);
@@ -151,7 +151,7 @@ function mission:update(activity)
 		end
 
 		for i, actor in ipairs(actors) do
-			if actor.Team == team and (team ~= Activity.TEAM_1 or CF.IsAlly(actor)) then
+			if actor.Team == team and (team ~= Activity.TEAM_1 or activity.units.isAlly(actor)) then
 				if waypoints and i % 2 == 0 then
 					actor.AIMode = Actor.AIMODE_GOTO;
 					actor:ClearAIWaypoints();
@@ -205,9 +205,9 @@ function mission:update(activity)
 				self.firefightEnded = true;
 				
 				for actor in MovableMan.Actors do
-					if CF.IsAlly(actor) then
+					if activity.units.isAlly(actor) then
 						actor.AIMode = math.random() < 0.5 and Actor.AIMODE_SENTRY or Actor.AIMODE_PATROL;
-					elseif actor.Team ~= CF.PlayerTeam then
+					elseif actor.Team ~= activity.constants.PlayerTeam then
 						actor.AIMode = math.random() < 0.5 and Actor.AIMODE_BRAINHUNT or Actor.AIMODE_PATROL;
 					end
 				end

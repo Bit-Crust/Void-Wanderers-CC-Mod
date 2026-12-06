@@ -11,10 +11,10 @@ function encounter:create(activity)
 	local locations = {};
 
 	-- Find usable scene
-	for i = 1, #CF.Location do
-		local id = CF.Location[i];
+	for i = 1, #activity.registry.Location do
+		local id = activity.registry.Location[i];
 
-		if CF.IsLocationHasAttribute(id, CF.LocationAttributeTypes.ABANDONEDVESSEL) then
+		if activity.locations.isLocationHasAttribute(activity, id, activity.constants.LocationAttributeTypes.ABANDONEDVESSEL) then
 			locations[#locations + 1] = id;
 		end
 	end
@@ -70,22 +70,22 @@ function encounter:update(activity)
 
 			if r == 1 then
 				-- Destroy stored clone if any
-				local clones = CF.GetClonesArray(activity.GS);
+				local clones = activity.storage.getClonesArray(activity);
 				local hitCell = math.random(tonumber(activity.GS["PlayerVesselClonesCapacity"]));
 
 				if hitCell <= #clones then
 					table.remove(clones, hitCell);
 				end
 
-				CF.SetClonesArray(activity.GS, clones);
-				activity.Clones = CF.GetClonesArray(activity.GS);
+				activity.storage.setClonesArray(activity, clones);
+				activity.Clones = activity.storage.getClonesArray(activity);
 
 				activity.GS["PlayerVesselClonesCapacity"] = math.max(tonumber(activity.GS["PlayerVesselClonesCapacity"]) - 1, 1);
 
 				losstext = "and destroyed one of our cryo-chambers."
 			elseif r == 2 then
 				-- Destroy storage cells
-				local items = CF.GetStorageArray(activity.GS, false);
+				local items = activity.storage.getStorageArray(activity, false);
 				local damage = math.random(3, 9);
 
 				if #items > 0 then
@@ -98,14 +98,14 @@ function encounter:update(activity)
 				activity.GS["PlayerVesselStorageCapacity"] = math.max(tonumber(activity.GS["PlayerVesselStorageCapacity"]) - damage, 1);
 
 				-- If we have some items left in nonexisting cell then throw them around
-				while CF.CountUsedStorageInArray(items) > activity.GS["PlayerVesselStorageCapacity"] do
+				while activity.storage.countUsedStorageInArray(items) > activity.GS["PlayerVesselStorageCapacity"] do
 					local item = items[math.random(#items)];
 
 					if item.Count > 0 then
 						item.Count = item.Count - 1;
 
 						if activity.StorageInputPos ~= nil then
-							local thrown = CF.MakeItem(item.Class, item.Preset, item.Module);
+							local thrown = activity.spawning.makeItem(item.Class, item.Preset, item.Module);
 
 							if thrown then
 								thrown.Pos = activity.StorageInputPos;
@@ -118,8 +118,8 @@ function encounter:update(activity)
 					end
 				end
 
-				CF.SetStorageArray(activity.GS, items);
-				activity.StorageItems, activity.StorageFilters = CF.GetStorageArray(activity.GS, true);
+				activity.storage.setStorageArray(activity, items);
+				activity.StorageItems, activity.StorageFilters = activity.storage.getStorageArray(activity, true);
 
 				losstext = "and destroyed some of our storage cells."
 			elseif r == 3 then
@@ -157,10 +157,10 @@ function encounter:update(activity)
 				.. devices[math.random(#devices)]
 				.. ", but it exploded "
 				.. losstext
-			CF.SaveMissionReport(activity.GS, activity.reportData)
+			activity.missionBoard.saveMissionReport(activity, activity.reportData)
 		else
 			local gold = math.random(1000 - activity.GS["Difficulty"] * 5)
-			CF.ChangePlayerGold(activity.GS, gold);
+			activity.economy.changePlayerGold(activity, gold);
 
 			activity.reportData = {}
 			activity.reportData[#activity.reportData + 1] = "We managed to find some intact parts of "
@@ -169,7 +169,7 @@ function encounter:update(activity)
 				.. gold
 				.. " oz of gold.";
 
-			CF.SaveMissionReport(activity.GS, activity.reportData);
+			activity.missionBoard.saveMissionReport(activity, activity.reportData);
 		end
 
 		-- Finish encounter
@@ -183,7 +183,7 @@ function encounter:update(activity)
 	if variant == 2 then
 		activity.reportData = {}
 		activity.reportData[#activity.reportData + 1] = "Farewell, silent wanderer of the void." --"Adios, lone nomad of the unknown."
-		CF.SaveMissionReport(activity.GS, activity.reportData)
+		activity.missionBoard.saveMissionReport(activity, activity.reportData)
 
 		-- Finish encounter
 		self.encounterConcluded = true

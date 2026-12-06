@@ -10,31 +10,30 @@ function mission:create(activity)
 	self.advanceMissions = false;
 
 	-- Spawn random wandering enemies
-	local set = CF.GetRandomMissionPointsSet(activity.Pts, "Deploy")
+	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Deploy")
 
-	local enm = CF.GetPointsArray(activity.Pts, "Deploy", set, "AmbientEnemy")
-	local amount = math.ceil(CF.AmbientEnemyRate * #enm)
-	local enmpos = CF.RandomSampleOfList(enm, amount)
+	local enm = activity.missionPoints.getPointsArray(activity.Pts, "Deploy", set, "AmbientEnemy")
+	local amount = math.ceil(activity.constants.AmbientEnemyRate * #enm)
+	local enmpos = activity.selection.randomSampleOfList(enm, amount)
 
-	self.landingZones = CF.GetPointsArray(activity.Pts, "Deploy", set, "EnemyLZ")
+	self.landingZones = activity.missionPoints.getPointsArray(activity.Pts, "Deploy", set, "EnemyLZ")
 
-	self.selectedFaction = CF.GetPlayerFaction(activity.GS, math.random(tonumber(activity.GS["ActiveCPUs"])));
+	self.selectedFaction = activity.factions.getPlayerFaction(activity, math.random(tonumber(activity.GS["ActiveCPUs"])));
 	
 	local difficulty = self.difficulty;
 
 	-- Create fake player for this random faction
-	self.fakePlayer = CF.MaxCPUPlayers + 1
+	self.fakePlayer = activity.constants.MaxCPUPlayers + 1
 	activity.GS["Participant" .. self.fakePlayer .. "Faction"] = self.selectedFaction
-	CF.CreateAIUnitPresets(
-		activity.GS,
+	activity.spawning.createAIUnitPresets(activity,
 		self.fakePlayer,
-		CF.GetTechLevelFromDifficulty(CF.GetPlayerFaction(activity.GS, self.fakePlayer), difficulty)
+		activity.factions.getTechLevelFromDifficulty(activity, activity.factions.getPlayerFaction(activity, self.fakePlayer), difficulty)
 	)
 
 	for i = 1, #enmpos do
 		local plr, tm
 
-		local pre = math.random(CF.PresetTypes.ENGINEER)
+		local pre = math.random(activity.constants.PresetTypes.ENGINEER)
 		local nw = {}
 		nw.Preset = pre
 
@@ -66,8 +65,8 @@ function mission:create(activity)
 		activity.missionHandler:SpawnViaTable(nw);
 		
 		-- Spawn another engineer
-		if math.random() < CF.AmbientEnemyDoubleSpawn then
-			local pre = CF.PresetTypes.HEAVY2
+		if math.random() < activity.constants.AmbientEnemyDoubleSpawn then
+			local pre = activity.constants.PresetTypes.HEAVY2
 
 			local nw = {}
 			nw.Preset = pre

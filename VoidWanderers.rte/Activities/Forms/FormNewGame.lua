@@ -2,8 +2,8 @@ local NewGameForm = {};
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function NewGameForm:spawnDisplayActor(faction, pos)
-	local actor = CF.SpawnRandomInfantry(Activity.NOTEAM, pos, faction, Actor.AIMODE_SENTRY);
+function NewGameForm:spawnDisplayActor(activity, faction, pos)
+	local actor = activity.spawning.spawnRandomInfantry(activity, Activity.NOTEAM, pos, faction, Actor.AIMODE_SENTRY);
 
 	if actor then
 		local function recursiveDisableScripts(mosRotating)
@@ -91,10 +91,10 @@ local function factionButtonOnClick(element, form, activity)
 
 	if not removing then
 		local slot = form.participantSlots[relevantIndex];
-		slot.Metadata.actor = form:spawnDisplayActor(faction, slot.Pos);
+		slot.Metadata.actor = form:spawnDisplayActor(activity, faction, slot.Pos);
 
 		form.selectedParticipants[relevantIndex] = factionIndex;
-		form.factionButtons[factionIndex].Palettes = CF.MenuDeniedPalette;
+		form.factionButtons[factionIndex].Palettes = activity.drawing.menuDeniedPalette;
 
 		form.addSoundContainer:Play();
 	else
@@ -108,7 +108,7 @@ local function factionButtonOnClick(element, form, activity)
 		end
 		
 		form.selectedParticipants[relevantIndex] = 0;
-		form.factionButtons[factionIndex].Palettes = CF.MenuNormalPalette;
+		form.factionButtons[factionIndex].Palettes = activity.drawing.menuNormalPalette;
 
 		form.removeSoundContainer:Play();
 	end
@@ -150,12 +150,12 @@ function NewGameForm:Load(document, activity)
 	self.playableFactions = {};
 	self.factionsStatic = {};
 
-	for i = 1, #CF.Factions do
-		local faction = CF.Factions[i];	
+	for i = 1, #activity.registry.Factions do
+		local faction = activity.registry.Factions[i];	
 
-		if CF.FactionStaticInvolvement[faction] then
+		if activity.registry.FactionStaticInvolvement[faction] then
 			table.insert(self.factionsStatic, faction);
-		elseif CF.FactionPlayable[faction] then
+		elseif activity.registry.FactionPlayable[faction] then
 			table.insert(self.playableFactions, faction);
 		end
 	end
@@ -200,25 +200,25 @@ function NewGameForm:Load(document, activity)
 			40 + (participantsTileHeight / 2) + yTile * (participantsTileHeight)
 		);
 
-		local textContent = CF.FactionDescriptions[faction];
-		maxDescriptionLines = math.max(maxDescriptionLines, CF.GetStringPixelWidth(textContent, nil, true) / (document.resolution.X - 40));
+		local textContent = activity.registry.FactionDescriptions[faction];
+		maxDescriptionLines = math.max(maxDescriptionLines, activity.drawing.getStringPixelWidth(textContent, nil, true) / (document.resolution.X - 40));
 
-		self:spawnDisplayActor(faction, factionSlotOffset);
+		self:spawnDisplayActor(activity, faction, factionSlotOffset);
 
 		local factionButton = {
-			Type = CF.ElementTypes.BUTTON,
+			Type = activity.drawing.elementTypes.BUTTON,
 			Pos = factionSlotOffset,
 			Text = "",
 			Width = factionTileWidth,
 			Height = factionTileHeight,
 			Backdrop = false,
-			Palettes = CF.MenuNormalPalette,
+			Palettes = activity.drawing.menuNormalPalette,
 			OnClick = factionButtonOnClick,
 			Metadata = {
 				index = i,
 				factionId = faction,
-				factionName = CF.FactionNames[faction],
-				description = CF.SplitStringToFitWidth(textContent, document.resolution.X - 40, true),
+				factionName = activity.registry.FactionNames[faction],
+				description = activity.drawing.splitStringToFitWidth(textContent, document.resolution.X - 40, true),
 			},
 		};
 
@@ -226,7 +226,7 @@ function NewGameForm:Load(document, activity)
 		table.insert(ui, factionButton);
 
 		local participantSlot = {
-			Type = CF.ElementTypes.LABEL,
+			Type = activity.drawing.elementTypes.LABEL,
 			Pos = participantSlotOffset + Vector(0, 7),
 			Text = "",
 			Width = factionTileWidth,
@@ -241,15 +241,15 @@ function NewGameForm:Load(document, activity)
 		table.insert(ui, participantSlot);
 
 		local participantLabel = {
-			Type = CF.ElementTypes.LABEL,
+			Type = activity.drawing.elementTypes.LABEL,
 			Pos = participantSlotOffset + Vector(0, -34),
 			Text = i == 1 and "PLAYER" or ("FACTION " .. i),
 			Centered = true,
 			Width = factionTileWidth,
 			Height = 14,
 			Backdrop = true,
-			Palettes = i == 1 and CF.MenuSelectPalette or CF.MenuNormalPalette,
-			State = i == 1 and CF.ElementStates.IDLE or CF.ElementStates.MOUSE_OVER,
+			Palettes = i == 1 and activity.drawing.menuSelectPalette or activity.drawing.menuNormalPalette,
+			State = i == 1 and activity.drawing.elementStates.IDLE or activity.drawing.elementStates.MOUSE_OVER,
 		};
 		
 		table.insert(self.participantLabels, participantLabel);
@@ -267,7 +267,7 @@ function NewGameForm:Load(document, activity)
 	local vertOffset = Vector(0, 0);
 
 	local okButton = {
-		Type = CF.ElementTypes.BUTTON,
+		Type = activity.drawing.elementTypes.BUTTON,
 		Pos = document.center + vertOffset,
 		Text = "OK",
 		Width = 140,
@@ -280,7 +280,7 @@ function NewGameForm:Load(document, activity)
 	self.okButton = okButton;
 
 	local factionInfoBackdrop = {
-		Type = CF.ElementTypes.LABEL,
+		Type = activity.drawing.elementTypes.LABEL,
 		Preset = nil,
 		Pos = document.scroll + Vector(0, -document.resolution.Y / 2 + 8 + 40),
 		Text = "",
@@ -296,7 +296,7 @@ function NewGameForm:Load(document, activity)
 	vertOffset.Y = -(40 + rows * factionTileHeight + 22);
 
 	local phaseLabel = {
-		Type = CF.ElementTypes.LABEL,
+		Type = activity.drawing.elementTypes.LABEL,
 		Preset = nil,
 		Pos = document.center + vertOffset,
 		Text = "SELECT STARTING FACTION",
@@ -311,7 +311,7 @@ function NewGameForm:Load(document, activity)
 	vertOffset.Y = vertOffset.Y - (maxDescriptionHeight / 2 + 22);
 
 	local factionDescriptionLabel = {
-		Type = CF.ElementTypes.LABEL,
+		Type = activity.drawing.elementTypes.LABEL,
 		Preset = nil,
 		Pos = document.center + vertOffset,
 		Text = "",
@@ -327,7 +327,7 @@ function NewGameForm:Load(document, activity)
 	vertOffset.Y = vertOffset.Y - (maxDescriptionHeight / 2 + 22);
 
 	local factionNameLabel = {
-		Type = CF.ElementTypes.LABEL,
+		Type = activity.drawing.elementTypes.LABEL,
 		Preset = nil,
 		Pos = document.center + vertOffset,
 		Text = "",
@@ -342,7 +342,7 @@ function NewGameForm:Load(document, activity)
 	vertOffset.Y = vertOffset.Y - 22;
 
 	local headerLabel = {
-		Type = CF.ElementTypes.LABEL,
+		Type = activity.drawing.elementTypes.LABEL,
 		Preset = nil,
 		Pos = document.scroll - Vector(0, document.resolution.Y / 2 - 8),
 		Text = "START NEW GAME",
@@ -357,10 +357,10 @@ function NewGameForm:Load(document, activity)
 	vertOffset.X = document.resolution.X / 2 - 70 - 20;
 
 	local backButton = {
-		Type = CF.ElementTypes.BUTTON,
+		Type = activity.drawing.elementTypes.BUTTON,
 		Pos = document.center + vertOffset,
 		Text = "Back",
-		Width = CF.GetStringPixelWidth("Back", nil, false) + 6,
+		Width = activity.drawing.getStringPixelWidth("Back", nil, false) + 6,
 		Height = 14,
 		Visible = true,
 		OnClick = backButtonOnClick,
@@ -404,7 +404,7 @@ function NewGameForm:Update(document, activity)
 	if hoverIndex ~= 0 then
 		local button = document.ui[hoverIndex];
 
-		if not button or button.Type ~= CF.ElementTypes.BUTTON then
+		if not button or button.Type ~= activity.drawing.elementTypes.BUTTON then
 			return;
 		end
 

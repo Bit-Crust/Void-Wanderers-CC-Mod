@@ -134,7 +134,7 @@ function strategy.update(self)
 	for i = 1, #document.ui do
 		local element = document.ui[i];
 
-		if element.Type == CF.ElementTypes.BUTTON and element.Visible ~= false then
+		if element.Type == self.drawing.elementTypes.BUTTON and element.Visible ~= false then
 			local mouseOffset = document.cursor - element.Pos;
 			local withinX = math.abs(mouseOffset.X) < element.Width / 2;
 			local withinY = math.abs(mouseOffset.Y) < element.Height / 2;
@@ -185,8 +185,8 @@ function strategy.update(self)
 	for i = 1, #document.ui do
 		local element = document.ui[i];
 
-		if element.Type == CF.ElementTypes.BUTTON then
-			element.State = CF.ElementStates.IDLE;
+		if element.Type == self.drawing.elementTypes.BUTTON then
+			element.State = self.drawing.elementStates.IDLE;
 		end
 	end
 
@@ -194,8 +194,8 @@ function strategy.update(self)
 		local element = document.ui[pressStartIndex];
 		
 		if element ~= nil then
-			if element.Type == CF.ElementTypes.BUTTON then
-				element.State = CF.ElementStates.PRESSED;
+			if element.Type == self.drawing.elementTypes.BUTTON then
+				element.State = self.drawing.elementStates.PRESSED;
 			end
 		end
 	end
@@ -204,8 +204,8 @@ function strategy.update(self)
 		local element = document.ui[hoverOverIndex];
 
 		if element ~= nil then
-			if element.Type == CF.ElementTypes.BUTTON then
-				element.State = CF.ElementStates.MOUSE_OVER;
+			if element.Type == self.drawing.elementTypes.BUTTON then
+				element.State = self.drawing.elementStates.MOUSE_OVER;
 			end
 
 			local elementOnHover = element.OnHover;
@@ -247,10 +247,10 @@ function strategy.update(self)
 	for i = 1, #document.ui do
 		local element = document.ui[i];
 		
-		if element.Type == CF.ElementTypes.BUTTON then
-			CF.DrawButton(element);
-		elseif element.Type == CF.ElementTypes.LABEL then
-			CF.DrawLabel(element);
+		if element.Type == self.drawing.elementTypes.BUTTON then
+			self.drawing.drawButton(element);
+		elseif element.Type == self.drawing.elementTypes.LABEL then
+			self.drawing.drawLabel(element);
 		end
 	end
 	

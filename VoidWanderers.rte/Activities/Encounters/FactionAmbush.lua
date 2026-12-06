@@ -27,14 +27,14 @@ function encounter:create(activity)
 
 	for i = 1, tonumber(activity.GS["ActiveCPUs"]) do
 		local rep = tonumber(activity.GS["Participant" .. i .. "Reputation"]);
-		if rep <= CF.ReputationHuntThreshold then
+		if rep <= activity.constants.ReputationHuntThreshold then
 			angry[#angry + 1] = i;
-			anger[#anger + 1] = math.min(CF.MaxDifficulty, math.max(1, math.floor(-rep / CF.ReputationPerDifficulty)));
+			anger[#anger + 1] = math.min(activity.constants.MaxDifficulty, math.max(1, math.floor(-rep / activity.constants.ReputationPerDifficulty)));
 		end
 	end
 
 	if #angry > 0 then
-		local antagonist = CF.WeightedSelection(anger);
+		local antagonist = activity.selection.weightedSelection(anger);
 
 		self.ambushAssailant = angry[antagonist];
 		self.difficulty = anger[antagonist];
@@ -44,33 +44,33 @@ function encounter:create(activity)
 
 	local locations = {};
 
-	for i = 1, #CF.Location do
-		local id = CF.Location[i];
+	for i = 1, #activity.registry.Location do
+		local id = activity.registry.Location[i];
 
-		if CF.IsLocationHasAttribute(id, CF.AssaultDifficultyVesselClass[difficulty]) then
+		if activity.locations.isLocationHasAttribute(activity, id, activity.constants.AssaultDifficultyVesselClass[difficulty]) then
 			locations[#locations + 1] = id;
 		end
 	end
 
 	self.counterattackLocation = locations[math.random(#locations)];
 
-	local message = CF.GetPlayerFaction(activity.GS, self.ambushAssailant) .. " "
-		.. CF.AssaultDifficultyTexts[difficulty] .. " approaching."
+	local message = activity.factions.getPlayerFaction(activity, self.ambushAssailant) .. " "
+		.. activity.constants.AssaultDifficultyTexts[difficulty] .. " approaching."
 		.. "\n" .. "BATTLE STATIONS!";
 	activity.vesselHandler:SendTransmission(message, {});
 	activity.vesselHandler:GiveFocusToBridge();
-	activity.soundHandler:StartMusic(CF.MusicTypes.SHIP_INTENSE);
+	activity.soundHandler:StartMusic(activity.constants.MusicTypes.SHIP_INTENSE);
 
-	self.enemiesToSpawn = CF.AssaultDifficultyUnitCount[difficulty];
+	self.enemiesToSpawn = activity.constants.AssaultDifficultyUnitCount[difficulty];
 	self.nextSpawnTime = self.assaultStartTime;
 	self.assaultSpawn = SceneMan.Scene:GetArea("Vessel Assault Spawn");
 	self.nextSpawnPos = self.assaultSpawn and self.assaultSpawn:GetRandomPoint() or activity.EnemySpawn[math.random(#activity.EnemySpawn)];
 	self.ambushWarningPeriod = 6 - math.floor(difficulty * 0.5 + 0.5);
 
 	-- Create attacker's unit presets
-	local factionAttacking = CF.GetPlayerFaction(activity.GS, self.ambushAssailant);
-	local techLevel = CF.GetTechLevelFromDifficulty(factionAttacking, difficulty);
-	CF.CreateAIUnitPresets(activity.GS, self.ambushAssailant, techLevel);
+	local factionAttacking = activity.factions.getPlayerFaction(activity, self.ambushAssailant);
+	local techLevel = activity.factions.getTechLevelFromDifficulty(activity, factionAttacking, difficulty);
+	activity.spawning.createAIUnitPresets(activity, self.ambushAssailant, techLevel);
 end
 -----------------------------------------------------------------------
 --
@@ -86,8 +86,8 @@ function encounter:update(activity)
 			activity.soundHandler:MakeAlertSound(1 / math.max(timeLeft / 3, 1))
 		end
 
-		local message = CF.GetPlayerFaction(activity.GS, self.ambushAssailant) .. " "
-			.. CF.AssaultDifficultyTexts[self.difficulty] .. " approaching in T-" .. timeLeft .. "."
+		local message = activity.factions.getPlayerFaction(activity, self.ambushAssailant) .. " "
+			.. activity.constants.AssaultDifficultyTexts[self.difficulty] .. " approaching in T-" .. timeLeft .. "."
 			.. "\n" .. "BATTLE STATIONS!";
 		activity.vesselHandler:SendTransmission(message, {});
 		FrameMan:SetScreenText(message, 0, 0, 1000, true);
@@ -105,11 +105,11 @@ function encounter:update(activity)
 		FrameMan:SetScreenText("Remaining assault bots: " .. self.enemiesToSpawn, 0, 0, 1000, true);
 	end
 
-	local unitsPresent = CF.CountActors(Activity.TEAM_2) > 0;
+	local unitsPresent = activity.units.countActors(Activity.TEAM_2) > 0;
 	local unitsRemaining = self.enemiesToSpawn > 0;
 
 	if unitsRemaining and tonumber(activity.GS["Time"]) > self.nextSpawnTime - self.ambushWarningPeriod then
-		activity:AddObjectivePoint("INTRUDER\nALERT", self.nextSpawnPos, CF.PlayerTeam, GameActivity.ARROWDOWN);
+		activity:AddObjectivePoint("INTRUDER\nALERT", self.nextSpawnPos, activity.constants.PlayerTeam, GameActivity.ARROWDOWN);
 
 		if activity.TeleportEffectTimer:IsPastSimMS(50) then
 			local p = CreateMOSParticle("Tiny Blue Glow", "VoidWanderers.rte");
@@ -120,17 +120,17 @@ function encounter:update(activity)
 	end
 
 	if self.nextSpawnTime == tonumber(activity.GS["Time"]) and unitsRemaining then
-		self.nextSpawnTime = tonumber(activity.GS["Time"]) + CF.AssaultDifficultySpawnInterval[difficulty];
-		local defaultCount = CF.AssaultDifficultySpawnBurst[difficulty];
+		self.nextSpawnTime = tonumber(activity.GS["Time"]) + activity.constants.AssaultDifficultySpawnInterval[difficulty];
+		local defaultCount = activity.constants.AssaultDifficultySpawnBurst[difficulty];
 		local cnt = math.random(math.ceil(defaultCount * 0.5), defaultCount);
 		local engineer = false;
 
 		for i = 1, cnt do
 			if self.enemiesToSpawn > 0 then
-				local actor = CF.MakeUnit(activity.GS, self.ambushAssailant);
+				local actor = activity.spawning.makeUnit(activity, self.ambushAssailant);
 
 				if actor then
-					actor.Team = CF.CPUTeam;
+					actor.Team = activity.constants.CPUTeam;
 					actor.Pos = self.nextSpawnPos + Vector(math.random(-4, 4), math.random(-2, 2));
 					actor.AIMode = Actor.AIMODE_BRAINHUNT;
 					actor.HFlipped = cnt == 1 and math.random() < 0.5 or i % 2 == 0;
@@ -161,7 +161,7 @@ function encounter:update(activity)
 			self.counterAttackNotified = true;
 			activity.GS["Location"] = self.counterattackLocation;
 			activity.GS["LocationInhabitants"] = self.ambushAssailant;
-			CF.SetLocationSecurity(activity.GS, activity.GS["Location"], self.difficulty * 10);
+			activity.locations.setLocationSecurity(activity, activity.GS["Location"], self.difficulty * 10);
 		end
 
 		local timeLeft = (self.counterattackExpiration - tonumber(activity.GS["Time"]));
@@ -179,7 +179,7 @@ function encounter:update(activity)
 		if tonumber(activity.GS["Time"]) > self.counterattackExpiration or variant == 1 then
 			activity.reportData = {};
 			activity.reportData[#activity.reportData + 1] = "We survived this assault.";
-			CF.SaveMissionReport(activity.GS, activity.reportData);
+			activity.missionBoard.saveMissionReport(activity, activity.reportData);
 
 			self.encounterConcluded = true;
 			activity.GS["Location"] = nil;

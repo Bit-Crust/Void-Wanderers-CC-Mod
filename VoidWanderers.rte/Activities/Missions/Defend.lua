@@ -47,21 +47,21 @@ function mission:create(activity)
 	
 	for actor in MovableMan.AddedActors do
 		if actor.ClassName == "ADoor" then
-			actor.Team = CF.PlayerTeam;
+			actor.Team = activity.constants.PlayerTeam;
 		end
 	end
 
 	-- Use generic enemy set
-	local set = CF.GetRandomMissionPointsSet(activity.Pts, "Enemy");
+	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Enemy");
 
 	-- Get LZs
-	self.landingZones = CF.GetPointsArray(activity.Pts, "Enemy", set, "LZ");
+	self.landingZones = activity.missionPoints.getPointsArray(activity.Pts, "Enemy", set, "LZ");
 
 	-- Get base
 	self.baseSet = set;
 	self.missionBase = activity.missionHandler:ObtainBaseBoxes("Enemy", self.baseSet);
 
-	activity.missionHandler:DeployGenericMissionEnemies(set, "Enemy", self.missionContractor, CF.PlayerTeam, self.spawnRate);
+	activity.missionHandler:DeployGenericMissionEnemies(set, "Enemy", self.missionContractor, activity.constants.PlayerTeam, self.spawnRate);
 
 	self.reinforcementsTriggered = false;
 	self.reinforcementsNext = tonumber(activity.GS["Time"]) + math.ceil(self.interval * 0.5);
@@ -73,7 +73,7 @@ end
 --
 -----------------------------------------------------------------------
 function mission:update(activity)
-	if self.stage == CF.MissionStages.ACTIVE then
+	if self.stage == activity.constants.MissionStages.ACTIVE then
 		local friends = 0
 		local enemies = 0
 		
@@ -86,7 +86,7 @@ function mission:update(activity)
 		end
 		for _, actor in ipairs(actorList) do
 			if IsAHuman(actor) or IsACrab(actor) or IsACraft(actor) then
-				if actor.Team == CF.PlayerTeam then
+				if actor.Team == activity.constants.PlayerTeam then
 					local inside = false
 
 					for i = 1, #self.missionBase do
@@ -98,11 +98,11 @@ function mission:update(activity)
 					end
 
 					if inside and tonumber(activity.GS["Time"]) % 5 == 0 then
-						activity:AddObjectivePoint("HOLD POSITION", actor.AboveHUDPos, CF.PlayerTeam, GameActivity.ARROWDOWN)
+						activity:AddObjectivePoint("HOLD POSITION", actor.AboveHUDPos, activity.constants.PlayerTeam, GameActivity.ARROWDOWN)
 					end
-				elseif actor.Team == CF.CPUTeam then
+				elseif actor.Team == activity.constants.CPUTeam then
 					enemies = enemies + 1
-					CF.HuntForActors(actor, CF.PlayerTeam)
+					activity.units.huntForActors(actor, activity.constants.PlayerTeam)
 				end
 			end
 		end
@@ -116,7 +116,7 @@ function mission:update(activity)
 		if not self.reinforcementsTriggered or friends < 2 then
 			-- If nobody was spawned at the base then show player where to go and what to defend
 			for i = 1, #self.missionBase do
-				activity:AddObjectivePoint("DEFEND BASE", self.missionBase[i].Center, CF.PlayerTeam, GameActivity.ARROWDOWN)
+				activity:AddObjectivePoint("DEFEND BASE", self.missionBase[i].Center, activity.constants.PlayerTeam, GameActivity.ARROWDOWN)
 			end
 
 			if self.baseEffectTimer:IsPastSimMS(25) then
@@ -134,14 +134,14 @@ function mission:update(activity)
 
 		-- Start checking for defeat only when all units were spawned
 		if friends == 0 and self.reinforcementsTriggered then
-			self.stage = CF.MissionStages.FAILED
+			self.stage = activity.constants.MissionStages.FAILED
 			self.statusShowStart = tonumber(activity.GS["Time"])
 		end
 
 		-- Check for victory
 		if enemies == 0 and self.enemyDropShips <= 0 then
 			activity.missionHandler:GiveMissionRewards()
-			self.stage = CF.MissionStages.COMPLETED
+			self.stage = activity.constants.MissionStages.COMPLETED
 			self.statusShowStart = tonumber(activity.GS["Time"])
 		end
 
@@ -152,23 +152,23 @@ function mission:update(activity)
 			and self.enemyDropShips > 0
 			and tonumber(activity.GS["Time"]) >= self.reinforcementsNext
 		then
-			if MovableMan:GetMOIDCount() < CF.MOIDLimit then
+			if MovableMan:GetMOIDCount() < activity.constants.MOIDLimit then
 				local count = math.random(
 					math.ceil(self.troopCount * 0.5),
 					self.troopCount
 				)
-				local f = CF.GetPlayerFaction(activity.GS, self.missionTarget)
-				local ship = CF.MakeActor(CF.CraftClasses[f], CF.CraftPresets[f], CF.CraftModules[f])
+				local f = activity.factions.getPlayerFaction(activity, self.missionTarget)
+				local ship = activity.spawning.makeActor(activity, activity.registry.CraftClasses[f], activity.registry.CraftPresets[f], activity.registry.CraftModules[f])
 				if ship then
 					for i = 1, count do
-						local actor = CF.MakeUnit(activity.GS, self.missionTarget);
+						local actor = activity.spawning.makeUnit(activity, self.missionTarget);
 						if actor then
-							actor.Team = CF.CPUTeam;
+							actor.Team = activity.constants.CPUTeam;
 							actor.AIMode = Actor.AIMODE_SENTRY;
 							ship:AddInventoryItem(actor);
 						end
 					end
-					ship.Team = CF.CPUTeam
+					ship.Team = activity.constants.CPUTeam
 					ship.Pos = Vector(self.landingZones[math.random(#self.landingZones)].X, -10)
 					ship.AIMode = Actor.AIMODE_DELIVER
 					MovableMan:AddActor(ship)
@@ -180,28 +180,28 @@ function mission:update(activity)
 				+ self.interval
 				+ math.ceil(enemies / math.sqrt(math.max(friends, 1)))
 		end
-	elseif self.stage == CF.MissionStages.FAILED then
+	elseif self.stage == activity.constants.MissionStages.FAILED then
 		self.missionStatus = "MISSION FAILED"
 		if not self.endMusicPlayed then
-			activity.soundHandler:StartMusic(CF.MusicTypes.DEFEAT)
+			activity.soundHandler:StartMusic(activity.constants.MusicTypes.DEFEAT)
 			self.endMusicPlayed = true
 		end
 
-		if tonumber(activity.GS["Time"]) < self.statusShowStart + CF.MissionResultShowInterval then
+		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
 			for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 				local screen = activity:ScreenOfPlayer(player);
 				FrameMan:ClearScreenText(screen)
 				FrameMan:SetScreenText(self.missionStatus, screen, 0, 1000, true)
 			end
 		end
-	elseif self.stage == CF.MissionStages.COMPLETED then
+	elseif self.stage == activity.constants.MissionStages.COMPLETED then
 		self.missionStatus = "MISSION COMPLETED"
 		if not self.endMusicPlayed then
-			activity.soundHandler:StartMusic(CF.MusicTypes.VICTORY)
+			activity.soundHandler:StartMusic(activity.constants.MusicTypes.VICTORY)
 			self.endMusicPlayed = true
 		end
 
-		if tonumber(activity.GS["Time"]) < self.statusShowStart + CF.MissionResultShowInterval then
+		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
 			for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 				local screen = activity:ScreenOfPlayer(player);
 				FrameMan:ClearScreenText(screen)

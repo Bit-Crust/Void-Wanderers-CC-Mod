@@ -63,10 +63,9 @@ function encounter:update(activity)
 				FrameMan:FlashScreen(activity:ScreenOfPlayer(player), 13, 1000);
 			end
 
-			local charge = CreateMOSRotating("Explosion Sound " .. math.random(10));
-			charge.Pos = activity.panels.ship.pos;
-			MovableMan:AddParticle(charge);
-			charge:GibThis();
+			-- Kept on the activity because a destroyed SoundContainer leaves its playing channels pointing at freed memory.
+			activity.shipDamageSound = activity.shipDamageSound or CreateSoundContainer("Ship Damage Explosion", "VoidWanderers.rte");
+			activity.shipDamageSound:Play(activity.panels.ship.pos);
 
 			if r == 1 then
 				-- Destroy stored clone if any

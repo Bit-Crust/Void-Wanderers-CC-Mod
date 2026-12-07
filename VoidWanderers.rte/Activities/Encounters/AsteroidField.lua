@@ -68,6 +68,7 @@ function encounter:update(activity)
 	
 	if self.asteroidTriggered then
 		local asteroidsRemaining = self.asteroidCount > 0;
+		
 		if tonumber(activity.GS["Time"]) >= self.asteroidNextTime then
 			if asteroidsRemaining then
 				activity.vesselData["dialogDefaultTimer"]:Reset();
@@ -76,9 +77,9 @@ function encounter:update(activity)
 					local asteroid;
 
 					if math.random() < 0.01 then
-						asteroid = CreateMOSRotating("Golden Asteroid " .. math.random(3), activity.ModuleName)
+						asteroid = CreateMOSRotating("Golden Asteroid " .. math.random(0, 2), activity.ModuleName)
 					else
-						asteroid = CreateMOSRotating("Asteroid " .. math.random(36), activity.ModuleName)
+						asteroid = CreateMOSRotating("Asteroid " .. math.random(0, 37), activity.ModuleName)
 					end
 
 					if asteroid then

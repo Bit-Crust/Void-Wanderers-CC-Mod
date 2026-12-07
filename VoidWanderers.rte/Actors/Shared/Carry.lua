@@ -1,7 +1,22 @@
+--Objects are kept by UniqueID, which a deleted object gives up before the next takes its memory. One that Lua holds, or that a
+--craft has taken aboard, keeps it while out of the scene.
+local function findInScene(id)
+	local object = id and MovableMan:FindObjectByUniqueID(id);
+
+	if not (object and MovableMan:ValidMO(object:GetRootParent())) or object.ToDelete then
+		return nil;
+	end
+
+	local cast = _G["To" .. object.ClassName];
+	return cast and cast(object) or object;
+end
+
 local function letGo(self)
 	if self.standinPresetName then
-		if self.pickedUpObject and IsMOSRotating(self.pickedUpObject) then
-			self.pickedUpObject.Team = self.pickedUpObject:GetNumberValue("VW_CarryingTeam");
+		local carried = self.carriedID and MovableMan:FindObjectByUniqueID(self.carriedID);
+
+		if carried then
+			carried.Team = carried:GetNumberValue("VW_CarryingTeam");
 		end
 
 		self:RemoveInventoryItem(self.standinPresetName);
@@ -14,70 +29,48 @@ local function letGo(self)
 		self:SetWhichMOToNotHit(nil, -1);
 	end
 
-	self.pickedUpObject = nil;
+	self.carriedID = nil;
 end
 
 function Create(self)
-	-- These are all the things which persist between frames
-	-- listed so that it's a little easier to make certain nothing stupid slips through
-	
-	-- This is the object which is picked up, like any dead actor
-	self.pickedUpObject = nil;
-
-	-- This is the preset name of the stand-in thrown device equipped while carrying
+	self.carriedID = nil;
 	self.standinPresetName = nil;
-
-	-- This is the object which is in reach of the actor
-	self.objectInReach = nil;
-
-
-	self.tempItem = nil;
-
-
-	self.tempObject = nil;
-
-
+	self.inReachID = nil;
+	self.standinThrownID = nil;
+	self.thrownID = nil;
 	self.tossVec = nil;
-end
-
---What is carried or in reach stays in the scene being left, whose objects the next scene's may take the memory of.
-function OnMessage(self, message)
-	if message == "VW_LeavingScene" then
-		letGo(self);
-		self.objectInReach = nil;
-		self.tempItem = nil;
-		self.tempObject = nil;
-	end
 end
 
 function Update(self)
 	local armToUse = self.FGArm or self.BGArm;
+	local carried = findInScene(self.carriedID);
 
 	if
-		self.pickedUpObject
-		and IsMOSRotating(self.pickedUpObject)
+		carried
+		and IsMOSRotating(carried)
 		and self.Status == Actor.STABLE
 		and armToUse
 		and self.EquippedItem and IsThrownDevice(self.EquippedItem)
 		and self.EquippedItem.PresetName == self.standinPresetName
-		and (not IsActor(self.pickedUpObject) or (IsACrab(self.pickedUpObject) or (IsAHuman(self.pickedUpObject) and (not ToAHuman(self.pickedUpObject).FGLeg) and (not ToAHuman(self.pickedUpObject).BGLeg) or self.pickedUpObject.Status ~= Actor.STABLE)))
+		and (not IsActor(carried) or (IsACrab(carried) or (IsAHuman(carried) and (not carried.FGLeg) and (not carried.BGLeg) or carried.Status ~= Actor.STABLE)))
 	then
 		--TODO: Transfer impulse forces?
-		self.pickedUpObject:NotResting();
-		self.pickedUpObject.Pos = armToUse.HandPos;
-		self.pickedUpObject.RotAngle = math.sin(armToUse.RotAngle) * (1 - self.SharpAimProgress);
-		self.pickedUpObject.AngularVel = self.AngularVel;
-		self.pickedUpObject.Vel = self.Vel;
-		self.pickedUpObject.HFlipped = self.HFlipped;
-		self.EquippedItem.Mass = self.pickedUpObject.Mass;
-		self.pickedUpObject:SetWhichMOToNotHit(self, 10);
-		self:SetWhichMOToNotHit(self.pickedUpObject, 10);
+		carried:NotResting();
+		carried.Pos = armToUse.HandPos;
+		carried.RotAngle = math.sin(armToUse.RotAngle) * (1 - self.SharpAimProgress);
+		carried.AngularVel = self.AngularVel;
+		carried.Vel = self.Vel;
+		carried.HFlipped = self.HFlipped;
+		self.EquippedItem.Mass = carried.Mass;
+		carried:SetWhichMOToNotHit(self, 10);
+		self:SetWhichMOToNotHit(carried, 10);
 
 		if self:GetController():IsState(Controller.WEAPON_FIRE) then
-			self.tempItem = ToThrownDevice(self.EquippedItem);
-			self.tempObject = self.pickedUpObject;
-			local maxThrowVel = self.tempItem:GetCalculatedMaxThrowVelIncludingArmThrowStrength();
-			local minThrowVel = self.tempItem.MinThrowVel ~= 0 and self.tempItem.MinThrowVel or (maxThrowVel / 5);
+			local standin = ToThrownDevice(self.EquippedItem);
+			self.standinThrownID = standin.UniqueID;
+			self.thrownID = carried.UniqueID;
+			local maxThrowVel = standin:GetCalculatedMaxThrowVelIncludingArmThrowStrength();
+			local minThrowVel = standin.MinThrowVel ~= 0 and standin.MinThrowVel or (maxThrowVel / 5);
 			self.tossVec = Vector(minThrowVel + (maxThrowVel - minThrowVel) * self.ThrowProgress, 0.5 * NormalRand()):RadRotate(self:GetAimAngle(true));
 		end
 
@@ -85,15 +78,15 @@ function Update(self)
 			local tossVec = Vector(
 				1.0
 					+ math.sqrt(math.abs(armToUse.ThrowStrength) - self.AngularVel * 0.5 * self.FlipFactor)
-						/ math.sqrt(math.abs(self.pickedUpObject.Mass) + 1.0),
+						/ math.sqrt(math.abs(carried.Mass) + 1.0),
 				RangeRand(-1, 1)
 			):RadRotate(self:GetAimAngle(true));
 
-			self.pickedUpObject.Vel = self.Vel * 0.5 + tossVec;
-			self.pickedUpObject.AngularVel = self.AngularVel * 0.5 + 3.0 * RangeRand(-1, 1);
+			carried.Vel = self.Vel * 0.5 + tossVec;
+			carried.AngularVel = self.AngularVel * 0.5 + 3.0 * RangeRand(-1, 1);
 
 			armToUse.HandPos = armToUse.HandPos + tossVec;
-			self.pickedUpObject.Pos = armToUse.HandPos;
+			carried.Pos = armToUse.HandPos;
 
 			self:RemoveInventoryItem(self.standinPresetName);
 		end
@@ -102,7 +95,7 @@ function Update(self)
 
 		if self:IsPlayerControlled() and self.Status == Actor.STABLE then
 			if self.ItemInReach then
-				self.objectInReach = nil;
+				self.inReachID = nil;
 			elseif armToUse then
 				local adjustedAimAngle = self:GetAimAngle(false) * self.FlipFactor;
 
@@ -146,30 +139,34 @@ function Update(self)
 							:ShortestDistance(reachPoint, foundMO.Pos, true)
 							:MagnitudeIsLessThan(reach + radius)
 					then
-						self.objectInReach = foundMO;
+						self.inReachID = foundMO.UniqueID;
 					end
 				end
 
-				if self.objectInReach then
+				local inReach = findInScene(self.inReachID);
+
+				if not inReach then
+					self.inReachID = nil;
+				else
 					if
-						not IsMOSRotating(self.objectInReach)
-						or (IsActor(self.objectInReach) and not IsACrab(self.objectInReach) and not (IsAHuman(self.objectInReach) and (not ToAHuman(self.objectInReach).FGLeg) and (not ToAHuman(self.objectInReach).BGLeg)) and ToActor(self.objectInReach).Status == Actor.STABLE)
-						or self.objectInReach.ID == self.ID
+						not IsMOSRotating(inReach)
+						or (IsActor(inReach) and not IsACrab(inReach) and not (IsAHuman(inReach) and (not inReach.FGLeg) and (not inReach.BGLeg)) and inReach.Status == Actor.STABLE)
+						or inReach.UniqueID == self.UniqueID
 						or SceneMan
-							:ShortestDistance(reachPoint, self.objectInReach.Pos, true)
+							:ShortestDistance(reachPoint, inReach.Pos, true)
 							:MagnitudeIsGreaterThan(
 								reach
-									+ (IsActor(self.objectInReach) and self.objectInReach.IndividualRadius or self.objectInReach.Radius)
+									+ (IsActor(inReach) and inReach.IndividualRadius or inReach.Radius)
 									+ 5
 							)
 					then
-						self.objectInReach = nil;
+						self.inReachID = nil;
 					else
 						self.ItemInReach = nil;
-						local displayName = self.objectInReach:GetStringValue("VW_Name");
+						local displayName = inReach:GetStringValue("VW_Name");
 
 						if displayName == "" then
-							displayName = self.objectInReach.PresetName;
+							displayName = inReach.PresetName;
 						end
 
 						local screen = ActivityMan:GetActivity():ScreenOfPlayer(self:GetController().Player);
@@ -199,16 +196,17 @@ function Update(self)
 						end
 
 						if self:GetController():IsState(Controller.WEAPON_PICKUP) then
-							self.pickedUpObject = self.objectInReach;
-							self.objectInReach = nil;
+							carried = inReach;
+							self.carriedID = carried.UniqueID;
+							self.inReachID = nil;
 
-							self.pickedUpObject.PinStrength = 0;
+							carried.PinStrength = 0;
 							local actor = nil;
 
-							if IsAHuman(self.pickedUpObject) then
-								actor = ToAHuman(self.pickedUpObject);
-							elseif IsACrab(self.pickedUpObject) then
-								actor = ToACrab(self.pickedUpObject);
+							if IsAHuman(carried) then
+								actor = ToAHuman(carried);
+							elseif IsACrab(carried) then
+								actor = ToACrab(carried);
 							end
 
 							if actor then
@@ -230,12 +228,12 @@ function Update(self)
 							end
 
 							local standinHoldable = CreateThrownDevice("Null Throwable", "VoidWanderers.rte");
-							self.pickedUpObject:SetNumberValue("VW_CarryingTeam", self.pickedUpObject.Team);
-							self.pickedUpObject.Team = self.Team;
+							carried:SetNumberValue("VW_CarryingTeam", carried.Team);
+							carried.Team = self.Team;
 							self.standinPresetName = standinHoldable.PresetName;
 
-							if IsActor(self.pickedUpObject) then
-								local pickedUpActor = ToActor(self.pickedUpObject);
+							if IsActor(carried) then
+								local pickedUpActor = ToActor(carried);
 								local sound = pickedUpActor.AlarmSound or pickedUpActor.PainSound;
 
 								if sound and pickedUpActor.Status < Actor.INACTIVE then
@@ -244,23 +242,23 @@ function Update(self)
 
 								standinHoldable.StanceOffset = Vector(armToUse.MaxLength * 0.5, armToUse.MaxLength * 0.5);
 							else
-								if IsAttachable(self.pickedUpObject) then
-									local pickedUpAttachable = ToAttachable(self.pickedUpObject);
+								if IsAttachable(carried) then
+									local pickedUpAttachable = ToAttachable(carried);
 
 									if pickedUpAttachable:GetParent() then
 										pickedUpAttachable:GetParent():RemoveAttachable(pickedUpAttachable, true, true);
 									end
 								end
 
-								self.pickedUpObject:SetNumberValue("Carriable", self.pickedUpObject:GetNumberValue("Carriable") + 1);
-								self.pickedUpObject.IgnoresTeamHits = true;
+								carried:SetNumberValue("Carriable", carried:GetNumberValue("Carriable") + 1);
+								carried.IgnoresTeamHits = true;
 								standinHoldable.StanceOffset = Vector(armToUse.MaxLength * 0.66, armToUse.MaxLength * 0.33);
 							end
 
-							local totalMass = self.pickedUpObject.Mass + self.Mass;
+							local totalMass = carried.Mass + self.Mass;
 
 							if totalMass >= 1 then
-								self.Vel = self.Vel * (self.Mass / totalMass) + self.pickedUpObject.Vel * (self.pickedUpObject.Mass / totalMass);
+								self.Vel = self.Vel * (self.Mass / totalMass) + carried.Vel * (carried.Mass / totalMass);
 							end
 
 							standinHoldable.SharpStanceOffset = Vector(armToUse.MaxLength * 0.75, 1);
@@ -269,7 +267,7 @@ function Update(self)
 							standinHoldable.DeleteWhenRemovedFromParent = true;
 							self:AddInventoryItem(standinHoldable);
 							self:EquipNamedDevice(standinHoldable.PresetName, true);
-							armToUse.HandPos = self.pickedUpObject.Pos;
+							armToUse.HandPos = carried.Pos;
 						end
 					end
 				end
@@ -277,20 +275,28 @@ function Update(self)
 		end
 	end
 
-	if self.tempItem and IsHeldDevice(self.tempItem) then
-		self.tempItem = ToHeldDevice(self.tempItem);
+	if self.standinThrownID then
+		local standin = MovableMan:FindObjectByUniqueID(self.standinThrownID);
+		local thrown = findInScene(self.thrownID);
 
-		if not self.tempItem:IsBeingHeld() and self.tempItem:IsActivated() then
-			self.tempObject.Vel = self.Vel * 0.5 + self.tossVec * 4;
-			self.tempObject.AngularVel = self.AngularVel + RangeRand(-5, 2.5) * self.FlipFactor;
+		if not (standin and IsHeldDevice(standin) and thrown) then
+			self.standinThrownID = nil;
+			self.thrownID = nil;
+		else
+			standin = ToHeldDevice(standin);
 
-			if armToUse then
-				self.tempObject.Pos = armToUse.HandPos + self.tossVec;
-				armToUse.HandPos = self.tempObject.Pos;
+			if not standin:IsBeingHeld() and standin:IsActivated() then
+				thrown.Vel = self.Vel * 0.5 + self.tossVec * 4;
+				thrown.AngularVel = self.AngularVel + RangeRand(-5, 2.5) * self.FlipFactor;
+
+				if armToUse then
+					thrown.Pos = armToUse.HandPos + self.tossVec;
+					armToUse.HandPos = thrown.Pos;
+				end
+
+				self.standinThrownID = nil;
+				self.thrownID = nil;
 			end
-
-			self.tempItem = nil;
-			self.tempObject = nil;
 		end
 	end
 end

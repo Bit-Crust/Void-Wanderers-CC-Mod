@@ -1,12 +1,15 @@
-local function unregisterAll(self)
-	for _, actor in ipairs(self.registeredActors) do
-		if MovableMan:IsActor(actor) then
-			actor.PieMenu:RemovePieSlicesByPresetName(self.pieSliceToAdd.PresetName);
+--Copying a pie menu, as cloning and saving do, drops the slices other objects added, so only the same object can hold this
+--one, and it is looked up by UniqueID, which a deleted object gives up before the next takes its memory.
+local function withdrawAll(self)
+	for id in pairs(self.offeredTo) do
+		local actor = MovableMan:FindObjectByUniqueID(id);
+
+		if actor then
+			ToActor(actor).PieMenu:RemovePieSlicesByOriginalSource(self);
 		end
 	end
 
-	self.registeredActors = {};
-	self.registeredFlags = {};
+	self.offeredTo = {};
 end
 
 function Create(self)
@@ -22,40 +25,36 @@ function Create(self)
 	self.pieSliceToAdd = CreatePieSlice("Monetary Access");
 	self.pieSliceToAdd.Description = self.text;
 
-	self.registeredActors = {};
-	self.registeredFlags = {};
+	self.offeredTo = {};
 end
 
---Whoever it offered itself to stays in the scene being left, whose objects the next scene's may take the memory of.
-function OnMessage(self, message)
-	if message == "VW_LeavingScene" then
-		unregisterAll(self);
-	end
+--MovableMan runs this while deleting, with objects it has already deleted still in its lists, so they must not be looked through.
+function Destroy(self)
+	withdrawAll(self);
 end
 
 function Update(self)
 	local activity = ToGameActivity(ActivityMan:GetActivity());
+	local offering = self.Status < Actor.DYING;
 
-	local removals = {};
+	for id in pairs(self.offeredTo) do
+		local actor = MovableMan:FindObjectByUniqueID(id);
+		actor = actor and ToActor(actor);
 
-	for i, actor in ipairs(self.registeredActors) do
-		if actor and MovableMan:IsActor(actor) then
-			local distance = SceneMan:ShortestDistance(self.Pos, actor.Pos, true).Magnitude;
-			
-			if (not actor:IsPlayerControlled()) or distance > self.interactDist + actor.IndividualRadius then
-				self.registeredFlags[actor] = nil;
-				table.insert(removals, 1, i);
-				actor.PieMenu:RemovePieSlicesByPresetName(self.pieSliceToAdd.PresetName);
+		if
+			not (actor and offering and actor:IsPlayerControlled())
+			or SceneMan:ShortestDistance(self.Pos, actor.Pos, true).Magnitude > self.interactDist + actor.IndividualRadius
+		then
+			if actor then
+				actor.PieMenu:RemovePieSlicesByOriginalSource(self);
 			end
-		else
-			self.registeredFlags[actor] = nil;
-			table.insert(removals, 1, i);
-			actor.PieMenu:RemovePieSlicesByPresetName(self.pieSliceToAdd.PresetName);
+
+			self.offeredTo[id] = nil;
 		end
 	end
 
-	for i, removal in ipairs(removals) do
-		table.remove(self.registeredActors, i);
+	if not offering then
+		return;
 	end
 
 	for player = Activity.PLAYER_NONE + 1, Activity.MAXPLAYERCOUNT - 1 do
@@ -65,35 +64,30 @@ function Update(self)
 			local distance = SceneMan:ShortestDistance(self.Pos, actor.Pos, true).Magnitude;
 
 			if distance < self.interactDist + actor.IndividualRadius then
-				local isNewSlice = actor.PieMenu:AddPieSliceIfPresetNameIsUnique(self.pieSliceToAdd:Clone(), self, true, true);
-				
-				if isNewSlice and not self.registeredFlags[actor] then
-					self.registeredFlags[actor] = true;
-					table.insert(self.registeredActors, actor);
-				end
+				actor.PieMenu:AddPieSliceIfPresetNameIsUnique(self.pieSliceToAdd, self, true, true);
+				self.offeredTo[actor.UniqueID] = true;
 			end
 
 			if distance < self.interactDist + actor.IndividualRadius + 3 then
-				if actor:NumberValueExists("VW_AttemptAccess") then
+				if actor:GetNumberValue("VW_AttemptAccess") == self.UniqueID then
 					if actor.GoldCarried >= self.cost then
 						actor.GoldCarried = actor.GoldCarried - self.cost;
 					else
-						self.cost = self.cost - actor.GoldCarried;
+						activity:ChangeTeamFunds(actor.GoldCarried - self.cost, actor.Team);
 						actor.GoldCarried = 0;
-						activity:ChangeTeamFunds(-self.cost, actor.Team);
 					end
 
 					actor:RemoveNumberValue("VW_AttemptAccess");
 
-					unregisterAll(self);
+					withdrawAll(self);
 
 					self:ClearAIWaypoints();
 					self.units.setAlly(self, false);
 				else
-					local existingPieSlice = actor.PieMenu:GetFirstPieSliceByPresetName(self.pieSliceToAdd.PresetName);
-
-					if existingPieSlice then
-						existingPieSlice.Enabled = actor.GoldCarried >= self.cost or activity:GetTeamFunds(actor.Team) >= self.cost;
+					for slice in actor.PieMenu.PieSlices do
+						if slice.PresetName == self.pieSliceToAdd.PresetName and ToMovableObject(slice.OriginalSource).UniqueID == self.UniqueID then
+							slice.Enabled = actor.GoldCarried >= self.cost or activity:GetTeamFunds(actor.Team) >= self.cost;
+						end
 					end
 				end
 			end

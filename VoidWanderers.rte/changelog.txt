@@ -99,3 +99,29 @@
 	- Fixed a lot of bugs, probably made more
 	- Replaced some loop breakers with systems that can't loop infinitely
 	- Starting a pretty nasty refactor of decade old code yay
+10/2026
+	- fixed mining mission allied dropships never delivering troops (dropships were in mining ai mode)
+11/2026
+	- fixed brains losing their items when resuming a co-op save with fewer players
+	- fixed ai brains never healing nearby actors
+	- fixed pre-equipped factions being issued an extra rifle
+	- fixed incomplete faction's item data failing gracelessly
+	- fixed brains being given fallback weapons from another faction's list
+	- fixed sniper rifles never appearing in zombie mission weapon lists
+	- fixed gaps in the selected cpu factions breaking a new game
+	- fixed scene editor cursor always starting at brain instead of controlled actor
+	- cleaned up accidental global variables
+	- dead units no longer collide with other actors, so they can be stepped past instead of trampled
+	- black market exclusives are now a short fixed list, so prosthetics and heads turn up far more often, regardless of installed mods
+	- black market items now appear under their proper shop filters, prosthetics and heads under tools, and only tools under tools
+	- prosthetics and heads cost more at the black market
+	- black market lists more faction items
+	- black market artifact stock survives changes to installed mods
+	- prosthetic limbs and replacement heads can now be found as quantum schemes
+	- carrying a unit no longer recruits it
+	- added the control chip to the black market, which puts a dead unit on your team, as long as it still has a head
+	- giving a prosthetic head to a dead unit puts it on your team
+	- brains refuse both, and aren't polite about it, since a brain's head can't be replaced
+	- miranda zone reavers is now its own module, MirandaZoneReavers.rte, shipped alongside void wanderers, and so it is a selectable faction
+	- the reaver encounter moved into the reavers module and is skipped if that module is not installed
+	- black market lists more clones, so a game with only void wanderers installed generally shows at least two

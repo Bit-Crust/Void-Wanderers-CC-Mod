@@ -66,6 +66,7 @@ function VoidWanderers:StartActivity(isNewGame)
 		print("VoidWanderers:StartActivity: Detected load game");
 		self.GS = self:loadSaveData();
 		self.offSceneHolderInScene = true;
+		self.magazineCapacitiesToRestore = true;
 		self.modeToResume = "Tactics";
 	end
 end
@@ -86,6 +87,14 @@ end
 -- Update Activity
 -----------------------------------------------------------------------
 function VoidWanderers:UpdateActivity()
+	if self.magazineCapacitiesToRestore then
+		self.magazineCapacitiesToRestore = nil;
+
+		for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors, MovableMan.Items, MovableMan.AddedItems } do for object in set do
+			self:restoreMagazineCapacities(object);
+		end end
+	end
+
 	--The engine saves only what is in the scene, so the off-scene holder is put in it to be saved, and is taken out of it, as saved
 	--or as loaded, before the scene updates it.
 	if self.offSceneHolderInScene then
@@ -478,6 +487,39 @@ function VoidWanderers:takeFromOffScene(accepts)
 	end
 
 	return actor;
+end
+-----------------------------------------------------------------------
+-- Gives every firearm in, on or held by an object a magazine of its preset's capacity, keeping the rounds it has.
+-- A saved magazine is loaded with the capacity of the rounds it had, so it reads as full and cannot be reloaded, and as also empty
+-- when it had none. The capacity cannot be set, so the magazine is replaced.
+-- TODO: For the next release, Magazine::Save should keep the capacity apart from the round count.
+-----------------------------------------------------------------------
+function VoidWanderers:restoreMagazineCapacities(object)
+	if IsActor(object) then
+		for item in ToActor(object).Inventory do
+			self:restoreMagazineCapacities(item);
+		end
+	end
+
+	if IsMOSRotating(object) then
+		for attachable in ToMOSRotating(object).Attachables do
+			self:restoreMagazineCapacities(attachable);
+		end
+	end
+
+	if IsHDFirearm(object) then
+		local firearm = ToHDFirearm(object);
+		local magazine = firearm.Magazine;
+
+		if magazine then
+			local fresh = CreateMagazine(magazine.PresetName, magazine.ModuleName);
+
+			if fresh and fresh.Capacity ~= magazine.Capacity then
+				fresh.RoundCount = magazine.RoundCount;
+				firearm.Magazine = fresh;
+			end
+		end
+	end
 end
 -----------------------------------------------------------------------
 -- Takes from an inventory the first item that is accepted, as a MovableObject owned by Lua.

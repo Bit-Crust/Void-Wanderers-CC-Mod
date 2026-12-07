@@ -56,9 +56,7 @@ function ShipPanel:Create()
 	self.mode = self.modes.LOCATION;
 	self.dialogDefaultTime = 15000;
 
-	self.messageTime = -1;
 	self.messagePeriod = 3;
-	self.messageText = "";
 
 	self.selectedLocation = 1;
 	self.locationsPerPage = 10;

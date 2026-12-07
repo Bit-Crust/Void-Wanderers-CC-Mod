@@ -80,9 +80,7 @@ function ClonesPanel:Create()
 	self.inputDelay = 3;
 	self.inputRange = 35;
 
-	self.messageTime = -1;
 	self.messagePeriod = 3;
-	self.messageText = "";
 
 	self.selectedClone = 1;
 	self.inventorySelectedItem = 1;
@@ -510,10 +508,19 @@ function ClonesPanel:Update()
 
 								if IsAHuman(actor) then
 									local human = ToAHuman(actor);
+									local limbScript = activity.constants.ModuleName .. "/Devices/Prosthetics/Limb.lua";
 									local fitted = {};
 
+									if human.EquippedItem and human.EquippedItem:HasScript(limbScript) then
+										human:UnequipFGArm();
+									end
+
+									if human.EquippedBGItem and human.EquippedBGItem:HasScript(limbScript) then
+										human:UnequipBGArm();
+									end
+
 									for item in human.Inventory do
-										if IsHeldDevice(item) and item:HasScript(activity.constants.ModuleName .. "/Devices/Prosthetics/Limb.lua") and activity.units.attemptReplaceLimb(human, ToHeldDevice(item)) then
+										if IsHeldDevice(item) and item:HasScript(limbScript) and activity.units.attemptReplaceLimb(human, ToHeldDevice(item)) then
 											table.insert(fitted, item);
 										end
 									end

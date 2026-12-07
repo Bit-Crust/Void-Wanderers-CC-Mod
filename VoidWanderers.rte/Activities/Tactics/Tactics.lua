@@ -887,13 +887,14 @@ function tactics.update(self)
 
 	--A controlled actor opens its pie menu and inventory carousel from its own controller's input, before its scripts could stop it.
 	--Disabling that controller before MovableMan updates it keeps panels from either; the engine re-enables it at will, so this is every frame.
-	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-		local actor = self:GetControlledActor(player);
-
-		if actor and actor:IsInGroup("Control Panels") then
-			actor:GetController().Disabled = true;
-		end
-	end
+	--Disabled for now: in actor select mode the panel is still the controlled actor, and the disabled controller makes noise.
+	--for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
+	--	local actor = self:GetControlledActor(player);
+	--
+	--	if actor and actor:IsInGroup("Control Panels") then
+	--		actor:GetController().Disabled = true;
+	--	end
+	--end
 
 	self.economy.changePlayerGold(self, 0);
 	

@@ -108,9 +108,7 @@ function StoragePanel:Create()
 	self.modeTexts[self.modes.GRENADE] = "Explosives"
 	self.modeTexts[self.modes.TOOL] = "Tools"
 	
-	self.messageTime = -1;
 	self.messagePeriod = 3;
-	self.messageText = "";
 
 	self.mode = self.modes.EVERYTHING;
 	self.selectedItem = 1;

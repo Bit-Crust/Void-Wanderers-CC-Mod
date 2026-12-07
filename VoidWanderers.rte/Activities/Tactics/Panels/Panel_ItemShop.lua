@@ -72,9 +72,7 @@ function ItemShopPanel:Create()
 	texts[self.modes.BOMB] = "Bombs";
 	self.modeTexts = texts;
 
-	self.messageTime = -1;
 	self.messagePeriod = 3;
-	self.messageText = "";
 
 	self.mode = self.modes.EVERYTHING;
 	self.selectedItem = 1;

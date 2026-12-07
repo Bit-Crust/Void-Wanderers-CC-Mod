@@ -37,7 +37,6 @@ function BrainPanel:Update()
 						brain.Vel = Vector(0, 4);
 						brain.AIMode = Actor.AIMODE_SENTRY;
 						brain.Health = actor.Health / actor.MaxHealth * brain.MaxHealth;
-						brain.PieMenu:AddPieSlice(CreatePieSlice("RPG Brain PDA", "VoidWanderers.rte"), nil);
 						brain:SetNumberValue("VW_BrainOfPlayer", player + 1);
 
 						for j = 1, activity.constants.MaxSavedItemsPerActor do

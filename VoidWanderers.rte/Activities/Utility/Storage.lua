@@ -1102,10 +1102,6 @@ function Storage.restoreCloneStoreBackup(activity, store)
 		local actor = Storage.makeClone(activity, clone);
 
 		if actor then
-			if IsAHuman(actor) then
-				ToAHuman(actor):UnequipArms();
-			end
-
 			store:AddInventoryItem(actor);
 		end
 	end
@@ -1117,14 +1113,10 @@ function Storage.getCloneStore(activity)
 	return Storage.getStore(activity, "clones", "Clones Control Panel", Storage.restoreCloneStoreBackup);
 end
 -----------------------------------------------------------------------
---	Puts in clone storage an actor out of every scene, owned by Lua. Its held items are put away, so they are all in its inventory.
+--	Puts in clone storage an actor out of every scene, owned by Lua.
 -----------------------------------------------------------------------
 function Storage.storeClone(activity, actor)
 	if actor then
-		if IsAHuman(actor) then
-			ToAHuman(actor):UnequipArms();
-		end
-
 		Storage.getCloneStore(activity):AddInventoryItem(actor);
 	end
 end
@@ -1162,18 +1154,34 @@ function Storage.discardClone(activity, uniqueID)
 end
 -----------------------------------------------------------------------
 --	Takes from a stored clone an item of the given preset, as a MovableObject owned by Lua.
---	A human takes the first item it is given in hand, so its held items are put away first.
 -----------------------------------------------------------------------
 function Storage.takeCloneItem(activity, uniqueID, preset, module)
 	local clone = Storage.findClone(activity, uniqueID);
 
-	if clone and IsAHuman(clone) then
-		ToAHuman(clone):UnequipArms();
+	if not clone then
+		return nil;
 	end
 
-	return clone and activity:takeFromInventory(clone, function(item)
+	local function accepts(item)
 		return item.PresetName == preset and item.ModuleName == module;
-	end);
+	end
+
+	local item = activity:takeFromInventory(clone, accepts);
+
+	--Held items are only put away when taken, since the engine puts a held item away at the back of the inventory, or the front for the background arm.
+	if not item and IsAHuman(clone) then
+		local human = ToAHuman(clone);
+
+		if human.EquippedItem and accepts(human.EquippedItem) then
+			human:UnequipFGArm();
+		elseif human.EquippedBGItem and accepts(human.EquippedBGItem) then
+			human:UnequipBGArm();
+		end
+
+		item = activity:takeFromInventory(clone, accepts);
+	end
+
+	return item;
 end
 -----------------------------------------------------------------------
 --	Counts used clones in clone array

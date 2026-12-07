@@ -56,9 +56,7 @@ function CloneShopPanel:Create()
 	texts[self.modes.TURRET] = "Turrets";
 	self.modeTexts = texts;
 
-	self.messageTime = -1;
 	self.messagePeriod = 3;
-	self.messageText = "";
 
 	self.mode = self.modes.EVERYTHING;
 	self.selectedClone = 1;

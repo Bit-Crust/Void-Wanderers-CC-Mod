@@ -83,7 +83,7 @@ function VoidWanderers:SceneButton_OnClick()
 	end
 
 	self.SelectedLocationID = self.ui[el]["LocationID"]
-	dofile(basePath .. "Forms/FormSceneEditor.lua")
+	dofile(basePath .. "Strategy/Forms/FormSceneEditor.lua")
 	self:FormLoad()
 end
 -----------------------------------------------------------------------

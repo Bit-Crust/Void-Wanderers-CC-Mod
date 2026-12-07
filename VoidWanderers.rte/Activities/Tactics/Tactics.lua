@@ -17,19 +17,22 @@ function tactics.start(self, isNewGame)
 
 	isNewGame = (isNewGame == nil) and true or isNewGame;
 	
-	self.missionHandler = dofile("VoidWanderers.rte/Activities/Utility/MissionHandler.lua");
+	self.selection = dofile("VoidWanderers.rte/Activities/Tactics/Selection.lua");
+	self.missionPoints = dofile("VoidWanderers.rte/Activities/Tactics/MissionPoints.lua");
+
+	self.missionHandler = dofile("VoidWanderers.rte/Activities/Tactics/MissionHandler.lua");
 	self.missionHandler:Initialize(self);
-	self.experienceHandler = dofile("VoidWanderers.rte/Activities/Utility/ExperienceHandler.lua");
+	self.experienceHandler = dofile("VoidWanderers.rte/Activities/Tactics/ExperienceHandler.lua");
 	self.experienceHandler:Initialize(self);
-	self.vesselHandler = dofile("VoidWanderers.rte/Activities/Utility/VesselHandler.lua");
+	self.vesselHandler = dofile("VoidWanderers.rte/Activities/Tactics/VesselHandler.lua");
 	self.vesselHandler:Initialize(self);
-	self.soundHandler = dofile("VoidWanderers.rte/Activities/Utility/SoundHandler.lua");
+	self.soundHandler = dofile("VoidWanderers.rte/Activities/Tactics/SoundHandler.lua");
 	self.soundHandler:Initialize(self);
 
 	self.panels = {};
 
 	for key, name in pairs({ ship = "Ship", storage = "Storage", clones = "Clones", beam = "Beam", turrets = "Turrets", itemShop = "ItemShop", cloneShop = "CloneShop", lz = "LZ", bombs = "Bombs", brain = "Brain" }) do
-		self.panels[key] = dofile("VoidWanderers.rte/Activities/Panels/Panel_" .. name .. ".lua");
+		self.panels[key] = dofile("VoidWanderers.rte/Activities/Tactics/Panels/Panel_" .. name .. ".lua");
 		self.panels[key]:Initialize(self);
 	end
 
@@ -559,13 +562,13 @@ function tactics.start(self, isNewGame)
 				if defaultScripts then
 					mission.scriptPath = defaultScripts[math.random(#defaultScripts)];
 				else
-					mission.scriptPath = "VoidWanderers.rte/Activities/Missions/Generic.lua";
+					mission.scriptPath = "VoidWanderers.rte/Activities/Tactics/Missions/Generic.lua";
 				end
 			end
 
 			-- Generic ambient bits, I don't think they're ever used
 			local ambience = {};
-			ambience.scriptPath = self.registry.LocationAmbientScript[self.GS["Location"]] or "VoidWanderers.rte/Activities/Ambience/Generic.lua";
+			ambience.scriptPath = self.registry.LocationAmbientScript[self.GS["Location"]] or "VoidWanderers.rte/Activities/Tactics/Ambience/Generic.lua";
 
 			self.mission = setmetatable(mission, { __index = dofile(mission.scriptPath) });
 			self.ambience = setmetatable(ambience, { __index = dofile(ambience.scriptPath) });

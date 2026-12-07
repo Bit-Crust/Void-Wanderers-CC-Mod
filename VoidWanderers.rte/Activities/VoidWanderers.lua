@@ -37,12 +37,11 @@ function VoidWanderers:StartActivity(isNewGame)
 	};
 
 	self.basePath = self.ModuleName .. "/Activities/";
-	self.formPath = self.basePath .. "/Forms/";
+	self.formPath = self.basePath .. "Strategy/Forms/";
 
 	self.constants = dofile("VoidWanderers.rte/Activities/Utility/Constants.lua");
 	self.drawing = dofile("VoidWanderers.rte/Activities/Utility/Drawing.lua");
 	self.formatting = dofile("VoidWanderers.rte/Activities/Utility/Formatting.lua");
-	self.selection = dofile("VoidWanderers.rte/Activities/Utility/Selection.lua");
 	self.dataFiles = dofile("VoidWanderers.rte/Activities/Utility/DataFiles.lua");
 	self.units = dofile("VoidWanderers.rte/Activities/Utility/Units.lua");
 	self.factions = dofile("VoidWanderers.rte/Activities/Utility/Factions.lua");
@@ -51,7 +50,6 @@ function VoidWanderers:StartActivity(isNewGame)
 	self.storage = dofile("VoidWanderers.rte/Activities/Utility/Storage.lua");
 	self.locations = dofile("VoidWanderers.rte/Activities/Utility/Locations.lua");
 	self.missionBoard = dofile("VoidWanderers.rte/Activities/Utility/MissionBoard.lua");
-	self.missionPoints = dofile("VoidWanderers.rte/Activities/Utility/MissionPoints.lua");
 
 	self.legacyCF = dofile("VoidWanderers.rte/Activities/Utility/LegacyCF.lua");
 	self.legacyCF.install(self);
@@ -439,7 +437,7 @@ function VoidWanderers:launchMode(name, isNewGame)
 		self.mode.close(self);
 	end
 
-	self.mode = dofile(self.basePath .. "Modes/" .. name .. ".lua");
+	self.mode = dofile(self.basePath .. name .. "/" .. name .. ".lua");
 	self.mode.start(self, isNewGame);
 end
 -----------------------------------------------------------------------

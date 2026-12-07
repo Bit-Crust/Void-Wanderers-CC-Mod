@@ -43,8 +43,16 @@ function StoragePanel:Create()
 			end
 		end end
 
+		--A panel saved before storage was kept in its inventory is empty, and the stored items are only in the backup.
+		if panelActor and panelActor:IsInventoryEmpty() then
+			activity.storage.restoreItemStoreBackup(activity, panelActor);
+		end
+
 		if not panelActor then
-			panelActor = CreateActor("Storage Control Panel");
+			panelActor = activity:takeFromOffScene(function(object)
+				return object.PresetName == "Storage Control Panel";
+			end) or activity.storage.makeItemStore(activity);
+
 			panelActor.Pos = self.pos;
 			panelActor.Team = activity.constants.PlayerTeam;
 			MovableMan:AddActor(panelActor);
@@ -114,12 +122,18 @@ end
 --
 -----------------------------------------------------------------------
 function StoragePanel:Destroy()
+	local panelActors = {};
+
 	for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
 		if actor.PresetName == "Storage Control Panel" then
-			actor.ToDelete = true;
+			table.insert(panelActors, actor);
 		end
 	end end
-	
+
+	for _, panelActor in ipairs(panelActors) do
+		self.activity:holdOffScene(MovableMan:RemoveActor(panelActor));
+	end
+
 	self.actor = nil;
 end
 -----------------------------------------------------------------------
@@ -270,15 +284,17 @@ function StoragePanel:Update()
 								end
 							end
 
-							local item = activity.spawning.makeItem(item.Class, item.Preset, item.Module);
+							local object = activity.storage.takeItem(activity, item.Preset, item.Module);
 
-							if item ~= nil then
+							if object then
 								if foundActor then
-									foundActor:AddInventoryItem(item);
+									foundActor:AddInventoryItem(object);
 									foundActor:FlashWhite(100);
 								else
-									item.Pos = self.inputBox.Center;
-									MovableMan:AddItem(item);
+									object.Pos = self.inputBox.Center;
+									object.Vel = Vector();
+									object.AngularVel = 0;
+									MovableMan:AddItem(ToHeldDevice(object));
 								end
 							end
 						else
@@ -295,10 +311,12 @@ function StoragePanel:Update()
 								
 								activity.economy.changePlayerGold(activity, price);
 							end
+
+							activity.storage.discardItem(activity, item.Preset, item.Module);
 						end
 
 						item.Count = item.Count - 1;
-						activity.storage.setStorageArray(activity, activity.StorageItems);
+
 						if item.Count == 0 then
 							activity.StorageItems, activity.StorageFilters = activity.storage.getStorageArray(activity, true);
 						end
@@ -456,11 +474,8 @@ function StoragePanel:Update()
 				end
 				
 				if timeLeft <= 0 then
-					local needrefresh = activity.storage.putItemToStorageArray(activity.StorageItems, foundItem.PresetName, foundItem.ClassName, foundItem.ModuleName);
-					activity.storage.setStorageArray(activity, activity.StorageItems);
+					activity.storage.storeSceneItem(activity, foundItem);
 					activity.StorageItems, activity.StorageFilters = activity.storage.getStorageArray(activity, true);
-
-					foundItem.ToDelete = true;
 					self.lastDetectedItemTime = nil;
 				end
 			else

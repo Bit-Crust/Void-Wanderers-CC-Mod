@@ -65,6 +65,7 @@ function VoidWanderers:StartActivity(isNewGame)
 	else
 		print("VoidWanderers:StartActivity: Detected load game");
 		self.GS = self:loadSaveData();
+		self.offSceneHolderInScene = true;
 		self.modeToResume = "Tactics";
 	end
 end
@@ -85,6 +86,19 @@ end
 -- Update Activity
 -----------------------------------------------------------------------
 function VoidWanderers:UpdateActivity()
+	--The engine saves only what is in the scene, so the off-scene holder is put in it to be saved, and is taken out of it, as saved
+	--or as loaded, before the scene updates it.
+	if self.offSceneHolderInScene then
+		self.offSceneHolderInScene = nil;
+
+		for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
+			if actor.PresetName == "Off-Scene Holder" then
+				self.offSceneHolder = MovableMan:RemoveActor(actor);
+				break;
+			end
+		end end
+	end
+
 	for player = Activity.PLAYER_NONE + 1, Activity.MAXPLAYERCOUNT - 1 do
 		local cont = self:GetPlayerController(player);
 
@@ -143,7 +157,6 @@ function VoidWanderers:UpdateActivity()
 
 	if onboardToSerialize then
 		self.storage.clearOnboard(self);
-		self.onboardActors = {};
 		local returningUnits = 0;
 
 		for _, actor in ipairs(onboardToSerialize) do
@@ -173,7 +186,7 @@ function VoidWanderers:UpdateActivity()
 					self.GS["Onboard" .. returningUnits .. "Item" .. j .. "Module"] = mdl[j];
 				end
 
-				self.onboardActors[returningUnits] = self:takeOutOfScene(actor);
+				self:holdOffScene(self:takeOutOfScene(actor));
 			end
 		end
 
@@ -210,6 +223,7 @@ function VoidWanderers:OnSave()
 	print("SAVE! -- VoidWanderers:OnSave()!");
 
 	if self.GS then
+		self.storage.writeItemStoreBackup(self);
 		self.saveLoadHandler:SaveTableAsString("gameState", self.GS);
 	end
 
@@ -246,6 +260,11 @@ function VoidWanderers:OnSave()
 	end
 
 	self.saveLoadHandler:SaveTableAsString("controlledActors", controlledActors);
+
+	if self.offSceneHolder then
+		MovableMan:AddActor(self.offSceneHolder);
+		self.offSceneHolderInScene = true;
+	end
 end
 -----------------------------------------------------------------------
 -- Message handling. The activity and GS bridges serve scripts in other Lua states; the rest is the mode's.
@@ -371,6 +390,10 @@ end
 function VoidWanderers:launchScene(scene)
 	print("VoidWanderers:launchScene: " .. scene);
 
+	for _, panel in pairs(self.panels or {}) do
+		panel:Destroy();
+	end
+
 	MovableMan:PurgeAllMOs();
 	SceneMan:LoadScene(scene, true);
 
@@ -426,6 +449,50 @@ function VoidWanderers:putIntoScene(actor)
 			actor:SetControllerMode(Controller.CIM_AI, Activity.PLAYER_NONE);
 		end
 	end
+end
+-----------------------------------------------------------------------
+-- Keeps an actor out of every scene, in the inventory of the off-scene holder.
+-----------------------------------------------------------------------
+function VoidWanderers:holdOffScene(actor)
+	self.offSceneHolder = self.offSceneHolder or CreateActor("Off-Scene Holder", "VoidWanderers.rte");
+	self.offSceneHolder:AddInventoryItem(actor);
+end
+-----------------------------------------------------------------------
+-- Takes out of the off-scene holder the first actor it holds that is accepted, owned by no one until it is added somewhere.
+-----------------------------------------------------------------------
+function VoidWanderers:takeFromOffScene(accepts)
+	local holder = self.offSceneHolder;
+
+	if not holder then
+		return nil;
+	end
+
+	local actor = self:takeFromInventory(holder, accepts);
+
+	if holder:IsInventoryEmpty() then
+		self.offSceneHolder = nil;
+	end
+
+	return actor and ToActor(actor);
+end
+-----------------------------------------------------------------------
+-- Takes from an inventory the first item that is accepted, owned by no one until it is added somewhere.
+-- RemoveInventoryItemAtIndex gives Lua ownership of it as a MovableObject, which a To cast does not hand on to where it is added,
+-- so Lua would delete it from under the engine; SwapNextInventory hands it out unowned, so the inventory is rotated through.
+-- TODO: For the next release, the To casts should hand over Lua's ownership when the reference they are given has it.
+-----------------------------------------------------------------------
+function VoidWanderers:takeFromInventory(actor, accepts)
+	for _ = 1, actor.InventorySize do
+		local item = actor:SwapNextInventory(nil, true);
+
+		if accepts(item) then
+			return item;
+		end
+
+		actor:AddInventoryItem(item);
+	end
+
+	return nil;
 end
 -----------------------------------------------------------------------
 -- Launches a new mode without leaving current activity.

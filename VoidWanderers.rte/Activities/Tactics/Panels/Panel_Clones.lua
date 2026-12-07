@@ -733,9 +733,7 @@ function ClonesPanel:Update()
 
 					if not storageFull then
 						if #clone.Items > 0 then
-							activity.storage.putItemToStorageArray(activity.StorageItems, item.Preset, item.Class, item.Module);
-							activity.storage.setStorageArray(activity, activity.StorageItems);
-
+							activity.storage.storeItem(activity, activity.spawning.makeItem(item.Class, item.Preset, item.Module));
 							activity.StorageItems, activity.StorageFilters = activity.storage.getStorageArray(activity, true);
 							table.remove(clone.Items, itemSelected);
 							activity.storage.setClonesArray(activity, activity.Clones);
@@ -827,7 +825,7 @@ function ClonesPanel:Update()
 							table.insert(clone.Items, newItem);
 
 							activity.storage.setClonesArray(activity, activity.Clones);
-							activity.storage.setStorageArray(activity, activity.StorageItems);
+							activity.storage.discardItem(activity, item.Preset, item.Module);
 
 							if item.Count == 0 then
 								activity.StorageItems, activity.StorageFilters = activity.storage.getStorageArray(activity, true);
@@ -1012,11 +1010,7 @@ function ClonesPanel:Update()
 											activity.storage.countUsedStorageInArray(activity.StorageItems)
 											< tonumber(activity.GS["PlayerVesselStorageCapacity"])
 										then
-											-- Put item to storage array
-											activity.storage.putItemToStorageArray(activity.StorageItems, inv[i], cls[i], mdl[i])
-
-											-- Store everything
-											activity.storage.setStorageArray(activity, activity.StorageItems)
+											activity.storage.storeItem(activity, activity.spawning.makeItem(cls[i], inv[i], mdl[i]))
 
 											-- Refresh storage items array and filters
 											activity.StorageItems, activity.StorageFilters = activity.storage.getStorageArray(activity, true)

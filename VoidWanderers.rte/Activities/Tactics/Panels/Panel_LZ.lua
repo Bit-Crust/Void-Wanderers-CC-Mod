@@ -358,12 +358,11 @@ function LZPanel:Update()
 								for _, item in pairs(items) do
 									if activity.storage.countUsedStorageInArray(storage) < tonumber(activity.GS["PlayerVesselStorageCapacity"]) then
 										activity.storage.putItemToStorageArray(storage, item.PresetName, item.ClassName, item.ModuleName);
+										activity.storage.storeSceneItem(activity, item);
 									else
 										break;
 									end
 								end
-
-								activity.storage.setStorageArray(activity, storage);
 
 								if #items > 0 then
 									activity.reportData[#activity.reportData + 1] = tostring(#items) .. " item" .. (#items > 1 and "s" or "") .. " collected";

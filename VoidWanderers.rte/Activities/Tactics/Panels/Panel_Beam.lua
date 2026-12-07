@@ -168,19 +168,22 @@ function BeamPanel:Update()
 				if activity.firePressState[player] == activity.pressStates.FRESH and canbeam then
 					-- Save ground items
 					local storageCapacity = tonumber(activity.GS["PlayerVesselStorageCapacity"]);
+					local items = {};
+
 					for item in MovableMan.Items do
 						if IsHeldDevice(item) and not ToHeldDevice(item).UnPickupable then
-							local count = activity.storage.countUsedStorageInArray(activity.StorageItems);
-
-							if count < storageCapacity then
-								activity.storage.putItemToStorageArray(activity.StorageItems, item.PresetName, item.ClassName, item.ModuleName);
-							else
-								break;
-							end
+							table.insert(items, item);
 						end
 					end
 
-					activity.storage.setStorageArray(activity, activity.StorageItems);
+					for _, item in ipairs(items) do
+						if activity.storage.countUsedStorageInArray(activity.StorageItems) < storageCapacity then
+							activity.storage.putItemToStorageArray(activity.StorageItems, item.PresetName, item.ClassName, item.ModuleName);
+							activity.storage.storeSceneItem(activity, item);
+						else
+							break;
+						end
+					end
 
 					-- Clean previously saved actors and inventories in config
 					activity.storage.clearDeployed(activity);

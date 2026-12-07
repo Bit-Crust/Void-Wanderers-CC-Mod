@@ -90,7 +90,11 @@ function encounter:update(activity)
 				if #items > 0 then
 					for i = 1, damage do
 						local item = items[math.random(#items)];
-						item.Count = math.max(item.Count - 1, 0);
+
+						if item.Count > 0 then
+							item.Count = item.Count - 1;
+							activity.storage.discardItem(activity, item.Preset, item.Module);
+						end
 					end
 				end
 
@@ -104,20 +108,21 @@ function encounter:update(activity)
 						item.Count = item.Count - 1;
 
 						if activity.StorageInputPos ~= nil then
-							local thrown = activity.spawning.makeItem(item.Class, item.Preset, item.Module);
+							local thrown = activity.storage.takeItem(activity, item.Preset, item.Module);
 
 							if thrown then
 								thrown.Pos = activity.StorageInputPos;
 								local a = math.random(360);
 								local r = 10 + math.random(40);
 								thrown.Vel = Vector(math.cos(a / (180 / 3.14)) * r, math.sin(a / (180 / 3.14) * r));
-								MovableMan:AddItem(thrown);
+								MovableMan:AddItem(ToHeldDevice(thrown));
 							end
+						else
+							activity.storage.discardItem(activity, item.Preset, item.Module);
 						end
 					end
 				end
 
-				activity.storage.setStorageArray(activity, items);
 				activity.StorageItems, activity.StorageFilters = activity.storage.getStorageArray(activity, true);
 
 				losstext = "and destroyed some of our storage cells."

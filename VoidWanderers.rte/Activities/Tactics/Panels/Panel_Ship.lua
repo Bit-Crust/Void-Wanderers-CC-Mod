@@ -204,20 +204,20 @@ function ShipPanel:Update()
 
 						if cont:IsState(Controller.PRESS_DOWN) then
 							-- Save all items
+							local items = {};
+
 							for item in MovableMan.Items do
 								if IsHeldDevice(item) and not ToHeldDevice(item).UnPickupable then
-									local count = activity.storage.countUsedStorageInArray(activity.StorageItems);
+									table.insert(items, item);
+								end
+							end
 
-									if count < tonumber(activity.GS["PlayerVesselStorageCapacity"]) then
-										activity.storage.putItemToStorageArray(
-											activity.StorageItems,
-											item.PresetName,
-											item.ClassName,
-											item.ModuleName
-										);
-									else
-										break;
-									end
+							for _, item in ipairs(items) do
+								if activity.storage.countUsedStorageInArray(activity.StorageItems) < tonumber(activity.GS["PlayerVesselStorageCapacity"]) then
+									activity.storage.putItemToStorageArray(activity.StorageItems, item.PresetName, item.ClassName, item.ModuleName);
+									activity.storage.storeSceneItem(activity, item);
+								else
+									break;
 								end
 							end
 
@@ -229,7 +229,6 @@ function ShipPanel:Update()
 								end
 							end
 
-							activity.storage.setStorageArray(activity, activity.StorageItems);
 							activity.formToLoad = "FormSave.lua";
 							activity.sceneToLaunch = "Void Wanderers";
 							activity.modeToLaunch = "Strategy";

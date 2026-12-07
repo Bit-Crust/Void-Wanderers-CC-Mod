@@ -1,22 +1,13 @@
 local Storage = {};
 -----------------------------------------------------------------------
---	Returns sorted array of stored items from game state. If makefilters is true, then
+--	Returns sorted array of stored items, counted by preset. If makefilters is true, then
 --	it will also return additional array with filtered items
 -----------------------------------------------------------------------
 function Storage.getStorageArray(activity, makefilters)
 	local arr = {}
 
-	-- Copy items
-	for i = 1, activity.constants.MaxStorageItems do
-		if activity.GS["ItemStorage" .. i .. "Preset"] ~= nil then
-			arr[i] = {}
-			arr[i].Preset = activity.GS["ItemStorage" .. i .. "Preset"]
-			arr[i].Class = activity.GS["ItemStorage" .. i .. "Class"]
-			arr[i].Module = activity.GS["ItemStorage" .. i .. "Module"]
-			arr[i].Count = tonumber(activity.GS["ItemStorage" .. i .. "Count"])
-		else
-			break
-		end
+	for item in Storage.getItemStore(activity).Inventory do
+		Storage.putItemToStorageArray(arr, item.PresetName, item.ClassName, item.ModuleName);
 	end
 
 	-- Sort items
@@ -80,6 +71,109 @@ function Storage.getStorageArray(activity, makefilters)
 	--end
 
 	return arr, arr2
+end
+-----------------------------------------------------------------------
+--	Returns the actor whose inventory is the item storage, the storage panel, in the scene or held off-scene; or nil.
+-----------------------------------------------------------------------
+function Storage.findItemStore(activity)
+	local panelActor = activity.panels and activity.panels.storage.actor and activity.panels.storage.actor:actor();
+
+	if panelActor then
+		return panelActor;
+	end
+
+	if activity.offSceneHolder then
+		for object in activity.offSceneHolder.Inventory do
+			if object.PresetName == "Storage Control Panel" then
+				return ToActor(object);
+			end
+		end
+	end
+
+	return nil;
+end
+-----------------------------------------------------------------------
+--	Makes the storage panel anew, holding what the game state's backup record of storage lists.
+-----------------------------------------------------------------------
+function Storage.makeItemStore(activity)
+	local store = CreateActor("Storage Control Panel", "VoidWanderers.rte");
+	Storage.restoreItemStoreBackup(activity, store);
+
+	return store;
+end
+-----------------------------------------------------------------------
+--	Fills an item store with what the game state's backup record of storage lists.
+-----------------------------------------------------------------------
+function Storage.restoreItemStoreBackup(activity, store)
+	for i = 1, activity.constants.MaxStorageItems do
+		local preset = activity.GS["ItemStorage" .. i .. "Preset"];
+
+		if preset == nil then
+			break;
+		end
+
+		for _ = 1, tonumber(activity.GS["ItemStorage" .. i .. "Count"]) or 0 do
+			local item = activity.spawning.makeItem(activity.GS["ItemStorage" .. i .. "Class"], preset, activity.GS["ItemStorage" .. i .. "Module"]);
+
+			if item then
+				store:AddInventoryItem(item);
+			end
+		end
+	end
+end
+-----------------------------------------------------------------------
+--	Returns the item store, made anew from the backup and held off-scene if there is none.
+-----------------------------------------------------------------------
+function Storage.getItemStore(activity)
+	local store = Storage.findItemStore(activity);
+
+	if not store then
+		store = Storage.makeItemStore(activity);
+		activity:holdOffScene(store);
+	end
+
+	return store;
+end
+-----------------------------------------------------------------------
+--	Puts in storage an item out of every scene, owned by Lua as made or as taken out of the scene.
+-----------------------------------------------------------------------
+function Storage.storeItem(activity, item)
+	if item then
+		Storage.getItemStore(activity):AddInventoryItem(item);
+	end
+end
+-----------------------------------------------------------------------
+--	Takes an item out of the scene into storage. A lit explosive is stored as a fresh one of its kind.
+-----------------------------------------------------------------------
+function Storage.storeSceneItem(activity, item)
+	if ToHeldDevice(item):IsActivated() then
+		item.ToDelete = true;
+		Storage.storeItem(activity, activity.spawning.makeItem(item.ClassName, item.PresetName, item.ModuleName));
+	else
+		Storage.storeItem(activity, MovableMan:RemoveItem(item));
+	end
+end
+-----------------------------------------------------------------------
+--	Takes out of storage an item of the given preset, owned by no one until it is added to the scene or an inventory.
+-----------------------------------------------------------------------
+function Storage.takeItem(activity, preset, module)
+	return activity:takeFromInventory(Storage.getItemStore(activity), function(item)
+		return item.PresetName == preset and item.ModuleName == module;
+	end);
+end
+-----------------------------------------------------------------------
+--	Deletes an item of the given preset from storage.
+-----------------------------------------------------------------------
+function Storage.discardItem(activity, preset, module)
+	Storage.getItemStore(activity):RemoveInventoryItem(module, preset);
+end
+-----------------------------------------------------------------------
+--	Writes the game state's backup record of storage, from which storage is made anew when none is found.
+-----------------------------------------------------------------------
+function Storage.writeItemStoreBackup(activity)
+	if Storage.findItemStore(activity) then
+		Storage.setStorageArray(activity, Storage.getStorageArray(activity, false));
+	end
 end
 -----------------------------------------------------------------------
 --	Saves array of stored items to game state

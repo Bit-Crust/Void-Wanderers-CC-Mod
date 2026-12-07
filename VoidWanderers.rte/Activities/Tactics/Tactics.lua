@@ -194,10 +194,11 @@ function tactics.start(self, isNewGame)
 		-- Spawn previously saved actors
 		if tonumber(self.GS["Onboard#"]) ~= 0 then
 			for i = 1, tonumber(self.GS["Onboard#"]) or self.constants.MaxSavedActors do
-				if self.onboardActors and self.onboardActors[i] then
-					local actor = self.onboardActors[i];
-					self.onboardActors[i] = nil;
+				local actor = self:takeFromOffScene(function(object)
+					return object.ClassName == "AHuman" or object.ClassName == "ACrab";
+				end);
 
+				if actor then
 					local x = self.GS["Onboard" .. i .. "X"];
 					local y = self.GS["Onboard" .. i .. "Y"];
 

@@ -232,8 +232,7 @@ function ItemShopPanel:Update()
 								activity.storage.putBombToStorageArray(activity.Bombs, item.Preset, item.Class, item.Module);
 								activity.storage.setBombsArray(activity, activity.Bombs);
 							else
-								activity.storage.putItemToStorageArray(activity.StorageItems, item.Preset, item.Class, item.Module);
-								activity.storage.setStorageArray(activity, activity.StorageItems);
+								activity.storage.storeItem(activity, activity.spawning.makeItem(item.Class, item.Preset, item.Module));
 								activity.StorageItems, activity.StorageFilters = activity.storage.getStorageArray(activity, true);
 							end
 

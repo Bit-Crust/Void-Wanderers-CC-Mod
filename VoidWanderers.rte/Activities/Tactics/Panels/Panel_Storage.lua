@@ -55,7 +55,7 @@ function StoragePanel:Create()
 
 			panelActor.Pos = self.pos;
 			panelActor.Team = activity.constants.PlayerTeam;
-			MovableMan:AddActor(panelActor);
+			MovableMan:AddMO(panelActor);
 		end
 
 		self.actor = MOHandle(panelActor);
@@ -294,7 +294,7 @@ function StoragePanel:Update()
 									object.Pos = self.inputBox.Center;
 									object.Vel = Vector();
 									object.AngularVel = 0;
-									MovableMan:AddItem(ToHeldDevice(object));
+									MovableMan:AddMO(object);
 								end
 							end
 						else

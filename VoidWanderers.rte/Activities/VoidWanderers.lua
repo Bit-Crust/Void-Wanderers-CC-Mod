@@ -261,7 +261,7 @@ function VoidWanderers:OnSave()
 
 	self.saveLoadHandler:SaveTableAsString("controlledActors", controlledActors);
 
-	if self.offSceneHolder then
+	if self.offSceneHolder and not self.offSceneHolderInScene then
 		MovableMan:AddActor(self.offSceneHolder);
 		self.offSceneHolderInScene = true;
 	end
@@ -424,7 +424,9 @@ end
 -----------------------------------------------------------------------
 -- Puts in the scene whoever was taken out of another.
 -----------------------------------------------------------------------
-function VoidWanderers:putIntoScene(actor)
+function VoidWanderers:putIntoScene(object)
+	local actor = ToActor(object);
+
 	if IsAHuman(actor) and ToAHuman(actor).Head == nil then
 		actor.DeathSound = nil;
 		actor.Status = Actor.DEAD;
@@ -437,7 +439,9 @@ function VoidWanderers:putIntoScene(actor)
 	actor.AIMode = Actor.AIMODE_SENTRY;
 	actor.Vel = actor.Vel * 0;
 	actor.AngularVel = actor.AngularVel * 0;
-	MovableMan:AddActor(actor);
+
+	--What was taken out of an inventory is owned by Lua only as a MovableObject, which AddActor won't adopt.
+	MovableMan:AddMO(object);
 
 	--The engine lets go of a controlled actor that is out of the scene without handing it to the AI, and a clone is made under
 	--the same control, so either would go on taking its player's input. One brought back in the update it left is still theirs.
@@ -458,7 +462,7 @@ function VoidWanderers:holdOffScene(actor)
 	self.offSceneHolder:AddInventoryItem(actor);
 end
 -----------------------------------------------------------------------
--- Takes out of the off-scene holder the first actor it holds that is accepted, owned by no one until it is added somewhere.
+-- Takes out of the off-scene holder the first actor it holds that is accepted, as a MovableObject owned by Lua.
 -----------------------------------------------------------------------
 function VoidWanderers:takeFromOffScene(accepts)
 	local holder = self.offSceneHolder;
@@ -473,23 +477,23 @@ function VoidWanderers:takeFromOffScene(accepts)
 		self.offSceneHolder = nil;
 	end
 
-	return actor and ToActor(actor);
+	return actor;
 end
 -----------------------------------------------------------------------
--- Takes from an inventory the first item that is accepted, owned by no one until it is added somewhere.
--- RemoveInventoryItemAtIndex gives Lua ownership of it as a MovableObject, which a To cast does not hand on to where it is added,
--- so Lua would delete it from under the engine; SwapNextInventory hands it out unowned, so the inventory is rotated through.
+-- Takes from an inventory the first item that is accepted, as a MovableObject owned by Lua.
+-- A function that adopts what it is given accepts only a reference Lua owns, which a To cast's never is, so what is taken is to
+-- be handed on as it is, through MovableMan:AddMO or AddInventoryItem, and cast only to be read or changed.
 -- TODO: For the next release, the To casts should hand over Lua's ownership when the reference they are given has it.
 -----------------------------------------------------------------------
 function VoidWanderers:takeFromInventory(actor, accepts)
-	for _ = 1, actor.InventorySize do
-		local item = actor:SwapNextInventory(nil, true);
+	local index = 0;
 
+	for item in actor.Inventory do
 		if accepts(item) then
-			return item;
+			return actor:RemoveInventoryItemAtIndex(index);
 		end
 
-		actor:AddInventoryItem(item);
+		index = index + 1;
 	end
 
 	return nil;

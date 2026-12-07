@@ -288,7 +288,7 @@ function VoidWanderers:MissionType_OnClick()
 
 	-- Fill sets
 	for i = 1, self.registry.MissionMaxSets[self.SelectedType] do
-		el = {}
+		local el = {}
 		el["Type"] = self.drawing.elementTypes.BUTTON
 		el["Presets"] = {}
 		el["Presets"][self.drawing.elementStates.IDLE] = "ButtonSceneEditorIdle"
@@ -315,7 +315,7 @@ function VoidWanderers:MissionType_OnClick()
 
 	-- Fill point types
 	for i = 1, #self.registry.MissionRequiredData[self.SelectedType] do
-		el = {}
+		local el = {}
 		el["Type"] = self.drawing.elementTypes.BUTTON
 		el["Presets"] = {}
 		el["Presets"][self.drawing.elementStates.IDLE] = "ButtonSceneEditorWideIdle"
@@ -374,7 +374,7 @@ function VoidWanderers:PointType_OnClick()
 
 	-- Fill sets
 	for i = 1, self.registry.MissionRequiredData[self.SelectedType][self.SelectedPointType]["Max"] do
-		el = {}
+		local el = {}
 		el["Type"] = self.drawing.elementTypes.BUTTON
 		el["Presets"] = {}
 		el["Presets"][self.drawing.elementStates.IDLE] = "ButtonSceneEditorIdle"

@@ -9,8 +9,7 @@ end
 --
 -----------------------------------------------------------------------
 function DataFiles.parseLine(s)
-	local pos1, pos2;
-	pos = string.find(s, "=");
+	local pos = string.find(s, "=");
 
 	if pos ~= nil then
 		local param, value;

@@ -61,7 +61,7 @@ function Units.buffActor(actor, factor)
 	end
 	
 	local crab = IsACrab(actor) and ToACrab(actor) or nil;
-	commonActor = human or crab;
+	local commonActor = human or crab;
 
 	if commonActor then
 		commonActor:SetLimbPathTravelSpeed(1, commonActor:GetLimbPathTravelSpeed(1) * sqrtFactor);

@@ -150,7 +150,7 @@ function Spawning.spawnRandomInfantry(activity, team, pos, faction, aimode)
 			end
 		end
 
-		item = Spawning.makeItem(
+		local item = Spawning.makeItem(
 			activity.registry.ItmClasses[faction][weaponCandidateName], 
 			activity.registry.ItmPresets[faction][weaponCandidateName], 
 			activity.registry.ItmModules[faction][weaponCandidateName]
@@ -460,7 +460,7 @@ function Spawning.createTextEffect(text)
 	
 	effect:SetStringValue("VW_Text", text);
 
-	significance = math.max(0.001, math.sqrt(FrameMan:CalculateTextWidth(text, false)));
+	local significance = math.max(0.001, math.sqrt(FrameMan:CalculateTextWidth(text, false)));
 
 	effect.Lifetime = effect.Lifetime * significance;
 	effect.Vel = Vector(0, -2) / significance;

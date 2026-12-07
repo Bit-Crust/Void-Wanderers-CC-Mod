@@ -724,7 +724,7 @@ function Storage.getCloneBlackMarketArray(activity, makefilters)
 	end
 
 	local count = tonumber(activity.GS["BlackMarket" .. location .. "ActorsCount"]) or 0;
-	actors = {};
+	local actors = {};
 
 	for i = 1, count do
 		local actor = {};

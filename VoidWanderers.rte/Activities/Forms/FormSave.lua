@@ -122,8 +122,7 @@ function SaveForm:Load(document, activity)
 	document.bound.Corner = document.center * 1;
 	document.bound.Height = 0;
 	document.bound.Width = 0;
-	AudioMan:ClearMusicQueue();
-	AudioMan:PlayMusic("Base.rte/Music/Hubnester/ccmenu.ogg", -1, -1);
+	MusicMan:PlayDynamicSong("Main Menu Music DynamicSong", "Default", false, true, true);
 	
 	return ui;
 end

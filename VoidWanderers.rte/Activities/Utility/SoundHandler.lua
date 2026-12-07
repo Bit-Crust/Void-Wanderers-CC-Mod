@@ -39,44 +39,10 @@ end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
-function SoundHandler:PickTrack(musicType)
-	local tracks = self.activity.registry.Music[musicType];
-	local candidates = {};
-
-	for _, track in ipairs(tracks) do
-		if track ~= self.lastTrack then
-			table.insert(candidates, track);
-		end
-	end
-
-	if #candidates == 0 then
-		candidates = tracks;
-	end
-
-	self.lastTrack = candidates[math.random(#candidates)];
-
-	return self.lastTrack;
-end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
 function SoundHandler:StartMusic(musicType)
-	local activity = self.activity;
-	local musicTypes = activity.constants.MusicTypes;
-	local playsOnce = musicType == musicTypes.SHIP_INTENSE
-		or musicType == musicTypes.MISSION_INTENSE
-		or musicType == musicTypes.VICTORY
-		or musicType == musicTypes.DEFEAT;
-
-	AudioMan:ClearMusicQueue();
-	AudioMan:PlayMusic(self:PickTrack(musicType), playsOnce and 0 or -1, -1);
-
-	if playsOnce then
-		local calmType = activity.GS["Mode"] == "Vessel" and musicTypes.SHIP_CALM or musicTypes.MISSION_CALM;
-		AudioMan:QueueMusicStream(self:PickTrack(calmType));
-	end
-
-	activity.GS["CurrentMusicType"] = musicType;
+	MusicMan:ResetMusicState();
+	MusicMan:PlayDynamicSong(self.activity.registry.Music[musicType], "Default", true, false, false);
+	self.activity.GS["CurrentMusicType"] = musicType;
 end
 -----------------------------------------------------------------------
 --

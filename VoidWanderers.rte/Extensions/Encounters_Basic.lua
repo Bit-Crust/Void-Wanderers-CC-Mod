@@ -76,21 +76,6 @@ end
 --]]
 -----------------------------------------------------------------------
 -----------------------------------------------------------------------
--- Reavers
-local id = "REAVERS";
-CF.RandomEncounters[#CF.RandomEncounters + 1] = id;
-CF.RandomEncounterScripts[id] = "VoidWanderers.rte/Activities/Encounters/Reavers.lua";
-CF.RandomEncounterEligibilityTests[id] = function(self)
-	return self.GS["Planet"] == "MapPack-Space"
-		or self.GS["Planet"] == "MapPack-City"
-		or self.GS["Planet"] == "MapPack-Earth"
-		or self.GS["Planet"] == "MapPack-Snow"
-		or self.GS["Planet"] == "Miranda"
-		or self.GS["Planet"] == "CC-11Y";
-end;
---]]
------------------------------------------------------------------------
------------------------------------------------------------------------
 -- Asteroid field
 local id = "ASTEROIDS";
 CF.RandomEncounters[#CF.RandomEncounters + 1] = id;

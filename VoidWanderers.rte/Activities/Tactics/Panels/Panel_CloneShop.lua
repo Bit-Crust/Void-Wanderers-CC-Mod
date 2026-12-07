@@ -215,14 +215,8 @@ function CloneShopPanel:Update()
 								activity.storage.putTurretToStorageArray(activity.Turrets, clone.Preset, clone.Class, clone.Module);
 								activity.storage.setTurretsArray(activity, activity.Turrets);
 							else
-								local unit = {};
-								unit.Preset = clone.Preset;
-								unit.Class = clone.Class;
-								unit.Module = clone.Module;
-								unit.Items = {};
-								table.insert(activity.Clones, unit);
-
-								activity.storage.setClonesArray(activity, activity.Clones);
+								activity.storage.storeClone(activity, activity.storage.makeClone(activity, { Preset = clone.Preset, Class = clone.Class, Module = clone.Module, Items = {} }));
+								activity.Clones = activity.storage.getClonesArray(activity);
 							end
 
 							activity.economy.changePlayerGold(activity, -clone.Price);

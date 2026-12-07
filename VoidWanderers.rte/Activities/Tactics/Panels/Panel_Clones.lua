@@ -50,11 +50,19 @@ function ClonesPanel:Create()
 			end
 		end end
 
+		--A panel saved before clones were kept in its inventory is empty, and the stored clones are only in the backup.
+		if panelActor and panelActor:IsInventoryEmpty() then
+			activity.storage.restoreCloneStoreBackup(activity, panelActor);
+		end
+
 		if not panelActor then
-			panelActor = CreateActor("Clones Control Panel");
+			panelActor = activity:takeFromOffScene(function(object)
+				return object.PresetName == "Clones Control Panel";
+			end) or activity.storage.makeStore(activity, "Clones Control Panel", activity.storage.restoreCloneStoreBackup);
+
 			panelActor.Pos = self.pos;
 			panelActor.Team = activity.constants.PlayerTeam;
-			MovableMan:AddActor(panelActor);
+			MovableMan:AddMO(panelActor);
 		end
 
 		self.actor = MOHandle(panelActor);
@@ -104,12 +112,18 @@ end
 --
 -----------------------------------------------------------------------
 function ClonesPanel:Destroy()
+	local panelActors = {};
+
 	for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
 		if actor.PresetName == "Clones Control Panel" then
-			actor.ToDelete = true;
+			table.insert(panelActors, actor);
 		end
 	end end
-	
+
+	for _, panelActor in ipairs(panelActors) do
+		self.activity:holdOffScene(MovableMan:RemoveActor(panelActor));
+	end
+
 	self.actor = nil;
 end
 -----------------------------------------------------------------------
@@ -296,12 +310,10 @@ function ClonesPanel:Update()
 							activity.economy.changePlayerGold(activity, cloneValues[cloneSelected]);
 						end
 
+						activity.storage.discardClone(activity, activity.Clones[cloneSelected].UniqueID);
 						table.remove(activity.Clones, cloneSelected);
 						table.remove(cloneValues, cloneSelected);
 						table.remove(cloneInventoryValues, cloneSelected);
-
-						-- Update game state data
-						activity.storage.setClonesArray(activity, activity.Clones);
 
 						if cloneSelected > #activity.Clones then
 							cloneSelected = #activity.Clones;
@@ -488,57 +500,41 @@ function ClonesPanel:Update()
 				if activity.firePressState[player] == activity.pressStates.FRESH then
 					if #activity.Clones ~= 0 then
 						if activity.units.countActors(activity.constants.PlayerTeam) < tonumber(activity.GS["PlayerVesselLifeSupport"]) then
-							local clone = activity.Clones[cloneSelected];
+							local object = activity.storage.takeClone(activity, activity.Clones[cloneSelected].UniqueID);
 
-							local limbData = {};
+							if object then
+								local actor = ToActor(object);
+								actor:RemoveWounds(actor.WoundCount);
+								actor.Health = actor.MaxHealth;
+								actor.Status = Actor.STABLE;
 
-							for _, limbName in ipairs(activity.units.limbIDs[clone.Class]) do
-								limbData[limbName] = clone[limbName];
-							end
+								if IsAHuman(actor) then
+									local human = ToAHuman(actor);
+									local fitted = {};
 
-							local actor = activity.spawning.makeActor(activity,
-								clone.Class,
-								clone.Preset,
-								clone.Module,
-								clone.XP,
-								clone.Identity,
-								clone.Player,
-								clone.Prestige,
-								clone.Name,
-								limbData
-							);
-
-							if actor ~= nil then
-								actor.Team = activity.constants.PlayerTeam;
-								actor.AIMode = Actor.AIMODE_SENTRY;
-
-								for i = 1, #clone.Items do
-									local item = clone.Items[i];
-									local item = activity.spawning.makeItem(item.Class, item.Preset, item.Module);
-
-									if item ~= nil then
-										if item:HasScript(activity.constants.ModuleName .. "/Devices/Prosthetics/Limb.lua") and activity.units.attemptReplaceLimb(actor, item) then
-											DeleteEntity(item);
-										else
-											actor:AddInventoryItem(item);
+									for item in human.Inventory do
+										if IsHeldDevice(item) and item:HasScript(activity.constants.ModuleName .. "/Devices/Prosthetics/Limb.lua") and activity.units.attemptReplaceLimb(human, ToHeldDevice(item)) then
+											table.insert(fitted, item);
 										end
-									else
-										self.messageTime = tonumber(activity.GS["Time"]);
-										self.messageText = "Can't create item. Very bad.";
 									end
+
+									for _, item in ipairs(fitted) do
+										human:RemoveInventoryItem(item.ModuleName, item.PresetName);
+									end
+
+									human:EquipFirearm(true);
 								end
 
-								if IsAHuman(actor) and ToAHuman(actor).Head == nil then
-									actor.DeathSound = nil;
-									actor.Status = Actor.DEAD;
+								if actor:NumberValueExists("VW_PreEquippedItemsPending") then
+									actor:RemoveNumberValue("VW_PreEquippedItemsPending");
+									activity.missionHandler:AddPreEquippedItemsToRemovalQueue(actor);
 								end
 
+								actor.Team = activity.constants.PlayerTeam;
 								actor.Pos = self.deployPos or self.pos;
 								actor.RestThreshold = -1;
-								MovableMan:AddActor(actor);
-								activity.missionHandler:AddPreEquippedItemsToRemovalQueue(actor);
+								activity:putIntoScene(object);
 								table.remove(activity.Clones, cloneSelected);
-								activity.storage.setClonesArray(activity, activity.Clones);
 
 								if cloneSelected < 1 then
 									cloneSelected = #activity.Clones;
@@ -549,7 +545,7 @@ function ClonesPanel:Update()
 								end
 							else
 								self.messageTime = tonumber(activity.GS["Time"]);
-								self.messageText = "Actor could not be created. Very bad.";
+								self.messageText = "Clone could not be found. Very bad.";
 							end
 						else
 							self.messageTime = tonumber(activity.GS["Time"]);
@@ -733,10 +729,9 @@ function ClonesPanel:Update()
 
 					if not storageFull then
 						if #clone.Items > 0 then
-							activity.storage.storeItem(activity, activity.spawning.makeItem(item.Class, item.Preset, item.Module));
+							activity.storage.storeItem(activity, activity.storage.takeCloneItem(activity, clone.UniqueID, item.Preset, item.Module));
 							activity.StorageItems, activity.StorageFilters = activity.storage.getStorageArray(activity, true);
 							table.remove(clone.Items, itemSelected);
-							activity.storage.setClonesArray(activity, activity.Clones);
 
 							itemSelected = math.min(#clone.Items, itemSelected);
 						else
@@ -824,8 +819,12 @@ function ClonesPanel:Update()
 							newItem.Module = item.Module;
 							table.insert(clone.Items, newItem);
 
-							activity.storage.setClonesArray(activity, activity.Clones);
-							activity.storage.discardItem(activity, item.Preset, item.Module);
+							local cloneActor = activity.storage.findClone(activity, clone.UniqueID);
+							local object = cloneActor and activity.storage.takeItem(activity, item.Preset, item.Module);
+
+							if object then
+								cloneActor:AddInventoryItem(object);
+							end
 
 							if item.Count == 0 then
 								activity.StorageItems, activity.StorageFilters = activity.storage.getStorageArray(activity, true);
@@ -975,71 +974,41 @@ function ClonesPanel:Update()
 								and activity.storage.countUsedClonesInArray(activity.Clones)
 									< tonumber(activity.GS["PlayerVesselClonesCapacity"])
 							then
-								local c = #activity.Clones + 1;
-
-								local clone = {};
-								clone.Preset = actor.PresetName;
-								clone.Class = actor.ClassName;
-								clone.Module = actor.ModuleName;
-								clone.XP = actor:GetNumberValue("VW_XP");
-								clone.Identity = actor:GetNumberValue("Identity");
-								clone.Player = actor:GetNumberValue("VW_BrainOfPlayer");
-								clone.Prestige = actor:GetNumberValue("VW_Prestige");
-								clone.Name = actor:GetStringValue("VW_Name");
-
-								for _, limbName in ipairs(activity.units.limbIDs[clone.Class]) do
-									clone[limbName] = activity.units.getLimbData(actor, limbName);
-								end
-
-								-- Store inventory
-								local inv, cls, mdl = activity.units.getInventory(activity, actor)
-
-								clone.Items = {}
-
-								for i = 1, #inv do
-									-- First store items in clone storage
-									if i <= activity.constants.MaxStoredActorInventory then
-										clone.Items[i] = {}
-										clone.Items[i].Preset = inv[i]
-										clone.Items[i].Class = cls[i]
-										clone.Items[i].Module = mdl[i]
-									else
-										-- Try to store other items in items storage
-										-- If we have free space add items to storage, spawn nearby otherwise
-										if
-											activity.storage.countUsedStorageInArray(activity.StorageItems)
-											< tonumber(activity.GS["PlayerVesselStorageCapacity"])
-										then
-											activity.storage.storeItem(activity, activity.spawning.makeItem(cls[i], inv[i], mdl[i]))
-
-											-- Refresh storage items array and filters
-											activity.StorageItems, activity.StorageFilters = activity.storage.getStorageArray(activity, true)
-										else
-											local itm = activity.spawning.makeItem(cls[i], inv[i], mdl[i])
-											if itm ~= nil then
-												itm.Pos = self.inputPos
-												MovableMan:AddItem(itm)
-											end
-										end
-									end
-								end
-
-								table.insert(activity.Clones, clone);
-
 								if actor:IsPlayerControlled() then
 									activity:SwitchToActor(panelActor, controller.Player, activity.constants.PlayerTeam);
 								end
 
 								if actor.GoldCarried > 0 then
 									activity.economy.changePlayerGold(activity, actor.GoldCarried);
+									actor.GoldCarried = 0;
 								end
 
-								actor.ToDelete = true;
+								local stored = activity:takeOutOfScene(actor);
 
-								-- Store everything
-								activity.storage.setClonesArray(activity, activity.Clones);
+								if MovableMan:ValidMO(actor) then
+									actor.ToDelete = true;
+								end
 
-								-- Refresh storage items array and filters
+								local storedID = stored.UniqueID;
+								activity.storage.storeClone(activity, stored);
+
+								local presets, classes, modules = activity.units.getInventory(activity, activity.storage.findClone(activity, storedID));
+
+								for i = activity.constants.MaxStoredActorInventory + 1, #presets do
+									local item = activity.storage.takeCloneItem(activity, storedID, presets[i], modules[i]);
+
+									if item then
+										if activity.storage.countUsedStorageInArray(activity.StorageItems) < tonumber(activity.GS["PlayerVesselStorageCapacity"]) then
+											activity.storage.putItemToStorageArray(activity.StorageItems, presets[i], classes[i], modules[i]);
+											activity.storage.storeItem(activity, item);
+										else
+											item.Pos = self.inputPos;
+											MovableMan:AddMO(item);
+										end
+									end
+								end
+
+								activity.StorageItems, activity.StorageFilters = activity.storage.getStorageArray(activity, true);
 								activity.Clones = activity.storage.getClonesArray(activity);
 
 								self.lastDetectedBodyTime = nil;

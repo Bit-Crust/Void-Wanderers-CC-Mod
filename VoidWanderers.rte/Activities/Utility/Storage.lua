@@ -73,10 +73,11 @@ function Storage.getStorageArray(activity, makefilters)
 	return arr, arr2
 end
 -----------------------------------------------------------------------
---	Returns the actor whose inventory is the item storage, the storage panel, in the scene or held off-scene; or nil.
+--	Returns the actor whose inventory is a panel's storage, the panel itself, in the scene or held off-scene; or nil.
 -----------------------------------------------------------------------
-function Storage.findItemStore(activity)
-	local panelActor = activity.panels and activity.panels.storage.actor and activity.panels.storage.actor:actor();
+function Storage.findStore(activity, panelName, presetName)
+	local handle = activity.panels and activity.panels[panelName].actor;
+	local panelActor = handle and handle:actor();
 
 	if panelActor then
 		return panelActor;
@@ -84,7 +85,7 @@ function Storage.findItemStore(activity)
 
 	if activity.offSceneHolder then
 		for object in activity.offSceneHolder.Inventory do
-			if object.PresetName == "Storage Control Panel" then
+			if object.PresetName == presetName then
 				return ToActor(object);
 			end
 		end
@@ -93,13 +94,38 @@ function Storage.findItemStore(activity)
 	return nil;
 end
 -----------------------------------------------------------------------
---	Makes the storage panel anew, holding what the game state's backup record of storage lists.
+--	Makes a panel anew, holding what the game state's backup record of its storage lists.
 -----------------------------------------------------------------------
-function Storage.makeItemStore(activity)
-	local store = CreateActor("Storage Control Panel", "VoidWanderers.rte");
-	Storage.restoreItemStoreBackup(activity, store);
+function Storage.makeStore(activity, presetName, restoreBackup)
+	local store = CreateActor(presetName, "VoidWanderers.rte");
+	restoreBackup(activity, store);
 
 	return store;
+end
+-----------------------------------------------------------------------
+--	Returns a panel's store, made anew from the backup and held off-scene if there is none.
+-----------------------------------------------------------------------
+function Storage.getStore(activity, panelName, presetName, restoreBackup)
+	local store = Storage.findStore(activity, panelName, presetName);
+
+	if not store then
+		store = Storage.makeStore(activity, presetName, restoreBackup);
+		activity:holdOffScene(store);
+	end
+
+	return store;
+end
+-----------------------------------------------------------------------
+--	Writes the game state's backup records of every store found, from which a store is made anew when none is found.
+-----------------------------------------------------------------------
+function Storage.writeBackups(activity)
+	if Storage.findStore(activity, "storage", "Storage Control Panel") then
+		Storage.setStorageArray(activity, Storage.getStorageArray(activity, false));
+	end
+
+	if Storage.findStore(activity, "clones", "Clones Control Panel") then
+		Storage.setClonesArray(activity, Storage.getClonesArray(activity));
+	end
 end
 -----------------------------------------------------------------------
 --	Fills an item store with what the game state's backup record of storage lists.
@@ -122,17 +148,10 @@ function Storage.restoreItemStoreBackup(activity, store)
 	end
 end
 -----------------------------------------------------------------------
---	Returns the item store, made anew from the backup and held off-scene if there is none.
+--	Returns the item store, the storage panel.
 -----------------------------------------------------------------------
 function Storage.getItemStore(activity)
-	local store = Storage.findItemStore(activity);
-
-	if not store then
-		store = Storage.makeItemStore(activity);
-		activity:holdOffScene(store);
-	end
-
-	return store;
+	return Storage.getStore(activity, "storage", "Storage Control Panel", Storage.restoreItemStoreBackup);
 end
 -----------------------------------------------------------------------
 --	Puts in storage an item out of every scene, owned by Lua as made or as taken out of the scene.
@@ -154,7 +173,7 @@ function Storage.storeSceneItem(activity, item)
 	end
 end
 -----------------------------------------------------------------------
---	Takes out of storage an item of the given preset, owned by no one until it is added to the scene or an inventory.
+--	Takes out of storage an item of the given preset, as a MovableObject owned by Lua.
 -----------------------------------------------------------------------
 function Storage.takeItem(activity, preset, module)
 	return activity:takeFromInventory(Storage.getItemStore(activity), function(item)
@@ -166,14 +185,6 @@ end
 -----------------------------------------------------------------------
 function Storage.discardItem(activity, preset, module)
 	Storage.getItemStore(activity):RemoveInventoryItem(module, preset);
-end
------------------------------------------------------------------------
---	Writes the game state's backup record of storage, from which storage is made anew when none is found.
------------------------------------------------------------------------
-function Storage.writeItemStoreBackup(activity)
-	if Storage.findItemStore(activity) then
-		Storage.setStorageArray(activity, Storage.getStorageArray(activity, false));
-	end
 end
 -----------------------------------------------------------------------
 --	Saves array of stored items to game state
@@ -966,10 +977,55 @@ function Storage.putItemToStorageArray(arr, preset, class, module)
 	return isnew
 end
 -----------------------------------------------------------------------
---	Returns sorted array of stored items from game state. If makefilters is true, then
---	it will also return additional array with filtered items
+--	Returns a sorted array of the stored clones' records, each with the UniqueID of the clone it describes.
 -----------------------------------------------------------------------
 function Storage.getClonesArray(activity)
+	local clones = {};
+
+	for object in Storage.getCloneStore(activity).Inventory do
+		local actor = ToActor(object);
+		local clone = {};
+		clone.UniqueID = actor.UniqueID;
+		clone.Preset = actor.PresetName;
+		clone.Class = actor.ClassName;
+		clone.Module = actor.ModuleName;
+		clone.XP = actor:GetNumberValue("VW_XP");
+		clone.Identity = actor:GetNumberValue("Identity");
+		clone.Player = actor:GetNumberValue("VW_BrainOfPlayer");
+		clone.Prestige = actor:GetNumberValue("VW_Prestige");
+		clone.Name = actor:GetStringValue("VW_Name");
+
+		for _, limbName in ipairs(activity.units.limbIDs[clone.Class]) do
+			clone[limbName] = activity.units.getLimbData(actor, limbName);
+		end
+
+		clone.Items = {};
+		local presets, classes, modules = activity.units.getInventory(activity, actor);
+
+		for i = 1, #presets do
+			table.insert(clone.Items, { Preset = presets[i], Class = classes[i], Module = modules[i] });
+		end
+
+		table.insert(clones, clone);
+	end
+
+	-- Sort clones
+	for i = 1, #clones do
+		for j = 1, #clones - 1 do
+			if clones[j].Preset > clones[j + 1].Preset then
+				local c = clones[j];
+				clones[j] = clones[j + 1];
+				clones[j + 1] = c;
+			end
+		end
+	end
+
+	return clones;
+end
+-----------------------------------------------------------------------
+--	Returns the game state's backup records of clone storage.
+-----------------------------------------------------------------------
+function Storage.readClonesBackup(activity)
 	local clones = {};
 
 	-- Copy clones
@@ -1009,18 +1065,115 @@ function Storage.getClonesArray(activity)
 		end
 	end
 
-	-- Sort clones
-	for i = 1, #clones do
-		for j = 1, #clones - 1 do
-			if clones[j].Preset > clones[j + 1].Preset then
-				local c = clones[j];
-				clones[j] = clones[j + 1];
-				clones[j + 1] = c;
+	return clones;
+end
+-----------------------------------------------------------------------
+--	Makes a clone off-scene from a record. Its preset's scripts will give it their items when it first enters a scene.
+-----------------------------------------------------------------------
+function Storage.makeClone(activity, clone)
+	local limbData = {};
+
+	for _, limbName in ipairs(activity.units.limbIDs[clone.Class]) do
+		limbData[limbName] = clone[limbName];
+	end
+
+	local actor = activity.spawning.makeActor(activity, clone.Class, clone.Preset, clone.Module, clone.XP, clone.Identity, clone.Player, clone.Prestige, clone.Name, limbData);
+
+	if actor then
+		actor.Team = activity.constants.PlayerTeam;
+		actor:SetNumberValue("VW_PreEquippedItemsPending", 1);
+
+		for _, item in ipairs(clone.Items) do
+			local object = activity.spawning.makeItem(item.Class, item.Preset, item.Module);
+
+			if object then
+				actor:AddInventoryItem(object);
 			end
 		end
 	end
 
-	return clones;
+	return actor;
+end
+-----------------------------------------------------------------------
+--	Fills a clone store with what the game state's backup record of clone storage lists.
+-----------------------------------------------------------------------
+function Storage.restoreCloneStoreBackup(activity, store)
+	for _, clone in ipairs(Storage.readClonesBackup(activity)) do
+		local actor = Storage.makeClone(activity, clone);
+
+		if actor then
+			if IsAHuman(actor) then
+				ToAHuman(actor):UnequipArms();
+			end
+
+			store:AddInventoryItem(actor);
+		end
+	end
+end
+-----------------------------------------------------------------------
+--	Returns the clone store, the clones panel.
+-----------------------------------------------------------------------
+function Storage.getCloneStore(activity)
+	return Storage.getStore(activity, "clones", "Clones Control Panel", Storage.restoreCloneStoreBackup);
+end
+-----------------------------------------------------------------------
+--	Puts in clone storage an actor out of every scene, owned by Lua. Its held items are put away, so they are all in its inventory.
+-----------------------------------------------------------------------
+function Storage.storeClone(activity, actor)
+	if actor then
+		if IsAHuman(actor) then
+			ToAHuman(actor):UnequipArms();
+		end
+
+		Storage.getCloneStore(activity):AddInventoryItem(actor);
+	end
+end
+-----------------------------------------------------------------------
+--	Returns the stored clone of the given UniqueID, left in storage.
+-----------------------------------------------------------------------
+function Storage.findClone(activity, uniqueID)
+	for object in Storage.getCloneStore(activity).Inventory do
+		if object.UniqueID == uniqueID then
+			return ToActor(object);
+		end
+	end
+
+	return nil;
+end
+-----------------------------------------------------------------------
+--	Takes out of storage the clone of the given UniqueID, as a MovableObject owned by Lua.
+-----------------------------------------------------------------------
+function Storage.takeClone(activity, uniqueID)
+	return activity:takeFromInventory(Storage.getCloneStore(activity), function(object)
+		return object.UniqueID == uniqueID;
+	end);
+end
+-----------------------------------------------------------------------
+--	Deletes the clone of the given UniqueID from storage.
+--	Lua's collector would delete it without destroying its script state, so it is put in the scene for MovableMan to delete.
+-----------------------------------------------------------------------
+function Storage.discardClone(activity, uniqueID)
+	local object = Storage.takeClone(activity, uniqueID);
+
+	if object then
+		object.ToDelete = true;
+		MovableMan:AddMO(object);
+	end
+end
+-----------------------------------------------------------------------
+--	Takes from a stored clone an item of the given preset, as a MovableObject owned by Lua.
+--	A human takes the first item it is given in hand, so its held items are put away first.
+-----------------------------------------------------------------------
+function Storage.takeCloneItem(activity, uniqueID, preset, module)
+	local clone = Storage.findClone(activity, uniqueID);
+
+	if clone and IsAHuman(clone) then
+		ToAHuman(clone):UnequipArms();
+	end
+
+	return clone and activity:takeFromInventory(clone, function(item)
+		return item.PresetName == preset and item.ModuleName == module;
+	end);
 end
 -----------------------------------------------------------------------
 --	Counts used clones in clone array

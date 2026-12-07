@@ -51,7 +51,7 @@ function StoragePanel:Create()
 		if not panelActor then
 			panelActor = activity:takeFromOffScene(function(object)
 				return object.PresetName == "Storage Control Panel";
-			end) or activity.storage.makeItemStore(activity);
+			end) or activity.storage.makeStore(activity, "Storage Control Panel", activity.storage.restoreItemStoreBackup);
 
 			panelActor.Pos = self.pos;
 			panelActor.Team = activity.constants.PlayerTeam;

@@ -3,7 +3,7 @@ local SaveForm = {};
 --	
 -----------------------------------------------------------------------
 local function saveSlotOnClick(element, form, activity)
-	activity.storage.writeItemStoreBackup(activity);
+	activity.storage.writeBackups(activity);
 	activity.dataFiles.writeDataFile(activity.GS, "Mods/VoidWanderers.rte/CampaignData/savegame" .. element.Metadata.slotId .. ".dat");
 	activity.sceneToLaunch = activity.GS["Scene"];
 	activity.modeToLaunch = "Tactics";

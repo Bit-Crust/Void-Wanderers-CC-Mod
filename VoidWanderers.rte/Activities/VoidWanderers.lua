@@ -223,7 +223,7 @@ function VoidWanderers:OnSave()
 	print("SAVE! -- VoidWanderers:OnSave()!");
 
 	if self.GS then
-		self.storage.writeItemStoreBackup(self);
+		self.storage.writeBackups(self);
 		self.saveLoadHandler:SaveTableAsString("gameState", self.GS);
 	end
 

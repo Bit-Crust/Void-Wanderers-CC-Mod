@@ -73,10 +73,9 @@ function encounter:update(activity)
 				local hitCell = math.random(tonumber(activity.GS["PlayerVesselClonesCapacity"]));
 
 				if hitCell <= #clones then
-					table.remove(clones, hitCell);
+					activity.storage.discardClone(activity, clones[hitCell].UniqueID);
 				end
 
-				activity.storage.setClonesArray(activity, clones);
 				activity.Clones = activity.storage.getClonesArray(activity);
 
 				activity.GS["PlayerVesselClonesCapacity"] = math.max(tonumber(activity.GS["PlayerVesselClonesCapacity"]) - 1, 1);

@@ -1,34 +1,50 @@
------------------------------------------------------------------------------------------
+local ItemShopPanel = {};
+-----------------------------------------------------------------------
 --
------------------------------------------------------------------------------------------
-function VoidWanderers:InitItemShopControlPanelUI()
-	-- ItemShop Control Panel
-	local x, y
+-----------------------------------------------------------------------
+function ItemShopPanel:Initialize(activity)
+	self.activity = activity;
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function ItemShopPanel:Create()
+	local activity = self.activity;
+	local x, y;
 
-	x = tonumber(self.LS["ItemShopControlPanelX"])
-	y = tonumber(self.LS["ItemShopControlPanelY"])
+	x = tonumber(activity.SceneConfig["ItemShopControlPanelX"]);
+	y = tonumber(activity.SceneConfig["ItemShopControlPanelY"]);
+
 	if x ~= nil and y ~= nil then
-		self.ItemShopControlPanelPos = Vector(x, y)
+		self.pos = Vector(x, y);
 	else
-		self.ItemShopControlPanelPos = nil
+		self.pos = nil;
 	end
 
-	-- Create actor
-	if self.ItemShopControlPanelPos ~= nil then
-		if not MovableMan:IsActor(self.ItemShopControlPanelActor) then
-			self.ItemShopControlPanelActor = CreateActor("Item Shop Control Panel")
-			if self.ItemShopControlPanelActor ~= nil then
-				self.ItemShopControlPanelActor.Pos = self.ItemShopControlPanelPos
-				self.ItemShopControlPanelActor.Team = CF["PlayerTeam"]
-				MovableMan:AddActor(self.ItemShopControlPanelActor)
+	if self.pos ~= nil then
+
+		local panelActor = nil;
+
+		for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
+			if actor.PresetName == "Item Shop Control Panel" then
+				panelActor = actor;
+				break;
 			end
-		end
-	end
+		end end
 
-	self.ItemShopControlPanelItemsPerPage = 8
+		if not panelActor then
+			panelActor = CreateActor("Item Shop Control Panel");
+			panelActor.Pos = self.pos;
+			panelActor.Team = activity.constants.PlayerTeam;
+			MovableMan:AddActor(panelActor);
+		end
+
+		self.actor = MOHandle(panelActor);
+	end
 
 	-- Init variables
-	self.ItemShopControlPanelModes = {
+	self.itemsPerPage = 10;
+	self.modes = {
 		EVERYTHING = -1,
 		PISTOL = 0,
 		RIFLE = 1,
@@ -40,379 +56,314 @@ function VoidWanderers:InitItemShopControlPanelUI()
 		GRENADE = 7,
 		TOOL = 8,
 		BOMB = 9,
-	}
-	self.ItemShopControlPanelModesTexts = {}
+	};
+
+	local texts = {};
+	texts[self.modes.EVERYTHING] = "All items";
+	texts[self.modes.PISTOL] = "Secondary";
+	texts[self.modes.RIFLE] = "Primary";
+	texts[self.modes.SHOTGUN] = "Shotguns";
+	texts[self.modes.SNIPER] = "Sniper rifles";
+	texts[self.modes.HEAVY] = "Heavy weapons";
+	texts[self.modes.SHIELD] = "Shields";
+	texts[self.modes.DIGGER] = "Tools - Diggers";
+	texts[self.modes.GRENADE] = "Explosives";
+	texts[self.modes.TOOL] = "Tools";
+	texts[self.modes.BOMB] = "Bombs";
+	self.modeTexts = texts;
+
+	self.messageTime = -1;
+	self.messagePeriod = 3;
+	self.messageText = "";
+
+	self.mode = self.modes.EVERYTHING;
+	self.selectedItem = 1;
+
+	self.tradeStar = activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], activity.constants.LocationAttributeTypes.TRADESTAR);
+	self.blackMarket = activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], activity.constants.LocationAttributeTypes.BLACKMARKET);
+
+	if self.tradeStar then
+		self.items, self.filters = activity.storage.getItemShopArray(activity, true);
+	end
+
+	if self.blackMarket then
+		self.items, self.filters = activity.storage.getItemBlackMarketArray(activity, true);
+	end
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function ItemShopPanel:Destroy()
+	for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
+		if actor.PresetName == "Item Shop Control Panel" then
+			actor.ToDelete = true;
+		end
+	end end
 	
-	self.ItemShopControlPanelModesTexts[self.ItemShopControlPanelModes.EVERYTHING] = "All items"
-	self.ItemShopControlPanelModesTexts[self.ItemShopControlPanelModes.PISTOL] = "Secondary"
-	self.ItemShopControlPanelModesTexts[self.ItemShopControlPanelModes.RIFLE] = "Primary"
-	self.ItemShopControlPanelModesTexts[self.ItemShopControlPanelModes.SHOTGUN] = "Shotguns"
-	self.ItemShopControlPanelModesTexts[self.ItemShopControlPanelModes.SNIPER] = "Sniper rifles"
-	self.ItemShopControlPanelModesTexts[self.ItemShopControlPanelModes.HEAVY] = "Heavy weapons"
-	self.ItemShopControlPanelModesTexts[self.ItemShopControlPanelModes.SHIELD] = "Shields"
-	self.ItemShopControlPanelModesTexts[self.ItemShopControlPanelModes.DIGGER] = "Tools - Diggers"
-	self.ItemShopControlPanelModesTexts[self.ItemShopControlPanelModes.GRENADE] = "Explosives"
-	self.ItemShopControlPanelModesTexts[self.ItemShopControlPanelModes.TOOL] = "Tools"
-	self.ItemShopControlPanelModesTexts[self.ItemShopControlPanelModes.BOMB] = "Bombs"
-
-	self.ItemShopControlMode = self.ItemShopControlPanelModes.EVERYTHING
-
-	self.ItemShopTradeStar = false
-	self.ItemShopBlackMarket = false
-
-	if CF["IsLocationHasAttribute"](self.GS["Location"], CF["LocationAttributeTypes"].TRADESTAR) then
-		self.ItemShopItems, self.ItemShopFilters = CF["GetItemShopArray"](self.GS, true)
-		self.ItemShopTradeStar = true
-	end
-
-	if CF["IsLocationHasAttribute"](self.GS["Location"], CF["LocationAttributeTypes"].BLACKMARKET) then
-		self.ItemShopItems, self.ItemShopFilters = CF["GetItemBlackMarketArray"](self.GS, true)
-		self.ItemShopBlackMarket = true
-	end
+	self.actor = nil;
 end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 --
------------------------------------------------------------------------------------------
-function VoidWanderers:DestroyItemShopControlPanelUI()
-	if self.ItemShopControlPanelActor ~= nil then
-		self.ItemShopControlPanelActor.ToDelete = true
-		self.ItemShopControlPanelActor = nil
-	end
+-----------------------------------------------------------------------
+function ItemShopPanel:Update()
+	local activity = self.activity;
+	local panelActor = self.actor and self.actor:actor();
 
-	if self.ItemShopControlPanelObject then
-		self.ItemShopControlPanelObject = nil
-	end
-	--print (self.ItemShopControlPanelActor)
-end
------------------------------------------------------------------------------------------
---
------------------------------------------------------------------------------------------
-function VoidWanderers:ProcessItemShopControlPanelUI()
-	local showidle = true
+	local showIdle = true;
 
 	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-		local act = self:GetControlledActor(player)
+		local act = activity:GetControlledActor(player);
 
 		if act and MovableMan:IsActor(act) and act.PresetName == "Item Shop Control Panel" then
-			showidle = false
+			showIdle = false;
+			local pos = act.Pos;
 
-			self.LastItemShopSelectedItem = self.ItemShopSelectedItem
-
-			-- Init control panel
-			if not self.ItemShopControlPanelInitialized then
-				self.ItemShopSelectedItem = 1
-				self.LastItemShopSelectedItem = 0
-				self.ItemShopControlPanelInitialized = true
-			end
-
-			-- Draw generic UI
-			local pos = act.Pos
-			self:PutGlow("ControlPanel_Storage_List", pos + Vector(-71, 0))
-			if self.ItemShopTradeStar then
-				self:PutGlow("ControlPanel_ItemShop_Description", pos + Vector(90, 0))
-			end
-			if self.ItemShopBlackMarket then
-				self:PutGlow("ControlPanel_ItemBlackMarket_Description", pos + Vector(90, 0))
-			end
-			self:PutGlow("ControlPanel_Storage_HorizontalPanel", pos + Vector(20, -77))
-			self:PutGlow("ControlPanel_Storage_HorizontalPanel", pos + Vector(20, 78))
-
-			-- Print help text
-			CF["DrawString"]("L/R - Change filter, U/D - Select, FIRE - Buy", pos + Vector(-130, 78), 300, 10)
-
-			-- Process controls
-			local cont = act:GetController()
-			local up = false
-			local down = false
+			local cont = act:GetController();
+			local up = false;
+			local down = false;
 
 			if cont:IsState(Controller.PRESS_UP) then
-				self.HoldTimer:Reset()
-				up = true
+				activity.HoldTimer[player + 1]:Reset();
+				up = true;
 			end
 
 			if cont:IsState(Controller.PRESS_DOWN) then
-				self.HoldTimer:Reset()
-				down = true
+				activity.HoldTimer[player + 1]:Reset();
+				down = true;
 			end
 
-			if self.HoldTimer:IsPastSimMS(CF["KeyRepeatDelay"]) then
-				self.HoldTimer:Reset()
+			if activity.HoldTimer[player + 1]:IsPastSimMS(activity.constants.KeyRepeatDelay) then
+				activity.HoldTimer[player + 1]:Reset();
 
 				if cont:IsState(Controller.HOLD_UP) then
-					up = true
+					up = true;
 				end
 
 				if cont:IsState(Controller.HOLD_DOWN) then
-					down = true
+					down = true;
 				end
 			end
 
-			if up then
-				if #self.ItemShopFilters[self.ItemShopControlMode] > 0 then
-					self.ItemShopSelectedItem = self.ItemShopSelectedItem - 1
-
-					if self.ItemShopSelectedItem < 1 then
-						self.ItemShopSelectedItem = #self.ItemShopFilters[self.ItemShopControlMode]
-					end
-				end
-			end
-
-			if down then
-				if #self.ItemShopFilters[self.ItemShopControlMode] > 0 then
-					self.ItemShopSelectedItem = self.ItemShopSelectedItem + 1
-
-					if self.ItemShopSelectedItem > #self.ItemShopFilters[self.ItemShopControlMode] then
-						self.ItemShopSelectedItem = 1
-					end
-				end
-			end
+			local itemSelected = self.selectedItem;
+			local mode = self.mode;
 
 			if cont:IsState(Controller.PRESS_LEFT) then
-				self.ItemShopControlMode = self.ItemShopControlMode - 1
-				self.ItemShopSelectedItem = 1
-				self.LastItemShopSelectedItem = 0
-
-				if self.ItemShopControlMode == -2 then
-					self.ItemShopControlMode = self.ItemShopControlPanelModes.BOMB
-
-					if self.ItemShopBlackMarket then
-						self.ItemShopControlMode = self.ItemShopControlPanelModes.TOOL
-					end
-				end
+				mode = mode - 1;
+				itemSelected = 1;
 			end
 
 			if cont:IsState(Controller.PRESS_RIGHT) then
-				self.ItemShopControlMode = self.ItemShopControlMode + 1
-				self.ItemShopSelectedItem = 1
-				self.LastItemShopSelectedItem = 0
-
-				if self.ItemShopBlackMarket then
-					if self.ItemShopControlMode == 9 then
-						self.ItemShopControlMode = self.ItemShopControlPanelModes.EVERYTHING
-					end
-				else
-					if self.ItemShopControlMode == 10 then
-						self.ItemShopControlMode = self.ItemShopControlPanelModes.EVERYTHING
-					end
-				end
+				mode = mode + 1;
+				itemSelected = 1;
 			end
 
-			self.ItemShopControlItemsListStart = self.ItemShopSelectedItem
-				- (self.ItemShopSelectedItem - 1) % self.ItemShopControlPanelItemsPerPage
-
-			-- Get selected item info
-			if self.ItemShopSelectedItem ~= self.LastItemShopSelectedItem then
-				local itm = self.ItemShopFilters[self.ItemShopControlMode][self.ItemShopSelectedItem]
-
-				-- Delete old item object
-				if self.ItemShopControlPanelObject then
-					self.ItemShopControlPanelObject = nil
-				end
-
-				if itm ~= nil then
-					-- Get item description
-					self.ItemShopSelectedItemDescription = self.ItemShopItems[itm]["Description"]
-					self.ItemShopSelectedItemManufacturer = CF["FactionNames"][self.ItemShopItems[itm]["Faction"]]
-					self.ItemShopSelectedItemPrice = self.ItemShopItems[itm]["Price"]
-					self.ItemShopSelectedItemType = self.ItemShopItems[itm]["Type"]
-
-					-- Create new item object
-					if self.ItemShopItems[itm]["Preset"] then
-						self.ItemShopControlPanelObject = CF["MakeItem"](
-							self.ItemShopItems[itm]["Preset"],
-							self.ItemShopItems[itm]["Class"],
-							self.ItemShopItems[itm]["Module"]
-						)
-						if self.ItemShopControlPanelObject then
-							self.ItemShopControlPanelObject.HitsMOs = false
-							self.ItemShopControlPanelObject.GetsHitByMOs = false
-						end
-					end
-				else
-					self.ItemShopSelectedItemDescription = ""
-					self.ItemShopSelectedItemManufacturer = ""
-					self.ItemShopSelectedItemPrice = nil
-					self.ItemShopSelectedItemType = nil
-				end
+			if mode > self.modes.BOMB then
+				mode = self.modes.EVERYTHING;
 			end
 
-			-- Dispense/sell/dump items
-			if cont:IsState(Controller.WEAPON_FIRE) then
-				if not self.FirePressed[player] then
-					self.FirePressed[player] = true
+			if mode < self.modes.EVERYTHING then
+				mode = self.modes.BOMB;
+			end
 
-					if self.ItemShopSelectedItem > 0 then
-						local itm = self.ItemShopFilters[self.ItemShopControlMode][self.ItemShopSelectedItem]
+			self.mode = mode;
 
-						if itm ~= nil then
-							if self.ItemShopItems[itm]["Type"] == CF["WeaponTypes"].BOMB then
-								if
-									CF["CountUsedBombsInArray"](self.Bombs)
-										< tonumber(self.GS["Player0VesselBombStorage"])
-									and self.ItemShopSelectedItemPrice <= CF["GetPlayerGold"](self.GS, 0)
-								then
-									CF["PutBombToStorageArray"](
-										self.Bombs,
-										self.ItemShopItems[itm]["Preset"],
-										self.ItemShopItems[itm]["Class"],
-										self.ItemShopItems[itm]["Module"]
-									)
-									CF["SetBombsArray"](self.GS, self.Bombs)
-									CF["SetPlayerGold"](
-										self.GS,
-										0,
-										CF["GetPlayerGold"](self.GS, 0) - self.ItemShopSelectedItemPrice
-									)
-								end
+			if up then
+				itemSelected = itemSelected - 1;
+			end
+
+			if down then
+				itemSelected = itemSelected + 1;
+			end
+
+			if itemSelected < 1 then
+				itemSelected = #self.filters[mode];
+			end
+
+			if itemSelected > #self.filters[mode] then
+				itemSelected = 1;
+			end
+
+			local menuPalette = activity.drawing.menuNormalIdle;
+				
+			local highBarLeftText = "";
+			local highBarCenterText = self.modeTexts[mode];
+			local highBarRightText = "";
+			local highBarPalette = activity.drawing.menuNormalIdle;
+
+			local lowBarCenterText = "L/R - Change filter, U/D - Select, FIRE - Buy";
+			local lowBarPalette = activity.drawing.menuNormalIdle;
+				
+			local linesPerPage = 12;
+			local topOfPage = -68;
+
+			activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 70, pos.X, pos.Y + 70, menuPalette);
+
+			if self.tradeStar then
+				local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_ItemShop_Description.png";
+				PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, pos + Vector(91, 0), path, 0, false, false);
+			elseif self.blackMarket then
+				local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_ItemBlackMarket_Description.png";
+				PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, pos + Vector(91, 0), path, 0, false, false);
+			end
+
+			local index = self.filters[mode][itemSelected];
+			local item = self.items[index];
+			local isBomb = item and item.Type == activity.constants.WeaponTypes.BOMB;
+			local category, usage, capacity;
+
+			if isBomb or mode == self.modes.BOMB then
+				category = "Bombs storage: ";
+				usage = activity.storage.countUsedBombsInArray(activity.Bombs);
+				capacity = tonumber(activity.GS["PlayerVesselBombStorage"]);
+			else
+				category = "Items storage: ";
+				usage = activity.storage.countUsedStorageInArray(activity.StorageItems);
+				capacity = tonumber(activity.GS["PlayerVesselStorageCapacity"]);
+			end
+
+			if activity.firePressState[player] == activity.pressStates.FRESH then
+				local index = self.filters[mode][itemSelected];
+				local item = self.items[index];
+
+				if item then
+					if item.Price <= activity.economy.getPlayerGold(activity, 0) then
+						if usage < capacity then
+							if item.Type == activity.constants.WeaponTypes.BOMB then
+								activity.storage.putBombToStorageArray(activity.Bombs, item.Preset, item.Class, item.Module);
+								activity.storage.setBombsArray(activity, activity.Bombs);
 							else
-								if
-									self.ItemShopItems[itm]["Preset"]
-									and CF["CountUsedStorageInArray"](self.StorageItems) < tonumber(
-										self.GS["Player0VesselStorageCapacity"]
-									)
-									and self.ItemShopSelectedItemPrice <= CF["GetPlayerGold"](self.GS, 0)
-								then
-									local needrefresh = CF["PutItemToStorageArray"](
-										self.StorageItems,
-										self.ItemShopItems[itm]["Preset"],
-										self.ItemShopItems[itm]["Class"],
-										self.ItemShopItems[itm]["Module"]
-									)
-
-									CF["SetPlayerGold"](
-										self.GS,
-										0,
-										CF["GetPlayerGold"](self.GS, 0) - self.ItemShopSelectedItemPrice
-									)
-
-									-- Store everything
-									CF["SetStorageArray"](self.GS, self.StorageItems)
-
-									-- Refresh storage items array and filters
-									if needrefresh then
-										self.StorageItems, self.StorageFilters = CF["GetStorageArray"](self.GS, true)
-									end
-								end
+								activity.storage.putItemToStorageArray(activity.StorageItems, item.Preset, item.Class, item.Module);
+								activity.storage.setStorageArray(activity, activity.StorageItems);
+								activity.StorageItems, activity.StorageFilters = activity.storage.getStorageArray(activity, true);
 							end
-						end
-					end
-				end
-			else
-				self.FirePressed[player] = false
-			end
-			-- Draw items list
-			for i = self.ItemShopControlItemsListStart, self.ItemShopControlItemsListStart + self.ItemShopControlPanelItemsPerPage - 1 do
-				if i <= #self.ItemShopFilters[self.ItemShopControlMode] then
-					local itm = self.ItemShopFilters[self.ItemShopControlMode][i]
-					local loc = i - self.ItemShopControlItemsListStart
 
-					CF["DrawString"](
-						(i == self.ItemShopSelectedItem and "> " or "")
-							.. (self.ItemShopItems[itm]["Preset"] or "SHIPPING ERROR"),
-						pos + Vector(-130, -26) + Vector(0, loc * 12),
-						90,
-						10
-					)
-					local priceString = tostring(self.ItemShopItems[itm]["Price"])
-					if self.ItemShopItems[itm]["Price"] >= 1000 then
-						if self.ItemShopItems[itm]["Price"] >= 10000 then
-							priceString = tostring(math.floor(self.ItemShopItems[itm]["Price"] * 0.001)) .. "k"
+							activity.economy.changePlayerGold(activity, -item.Price);
 						else
-							priceString = tostring(math.floor(self.ItemShopItems[itm]["Price"] * 0.01) * 0.1) .. "k"
+							self.messageTime = tonumber(activity.GS["Time"]);
+							self.messageText = "No space within item storage.";
+						end
+					else
+						self.messageTime = tonumber(activity.GS["Time"]);
+						self.messageText = "Insufficient funds for purchase.";
+					end
+				else
+					self.messageTime = tonumber(activity.GS["Time"]);
+					self.messageText = "No items for purchase.";
+				end
+			end
+
+			local lineOffset = topOfPage;
+
+			-- Print capacity
+			activity.drawing.drawString(category, pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0);
+			activity.drawing.drawString(usage .. " / " .. capacity, pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2);
+			lineOffset = lineOffset + 22;
+			
+			local itemsPerPage = self.itemsPerPage;
+			local listStart = itemSelected - (itemSelected - 1) % itemsPerPage;
+
+			-- Draw items list
+			for i = listStart, listStart + itemsPerPage - 1 do
+				local item = self.items[self.filters[mode][i]];
+				
+				if item then
+					local prefix = i == itemSelected and "> " or "";
+					activity.drawing.drawString(prefix .. item.Preset, pos + Vector(-138, lineOffset), 90, 11, nil, nil, 0);
+					activity.drawing.drawString("\198 " .. activity.formatting.formatLargeQuantity(item.Price) .. " oz", pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2);
+					lineOffset = lineOffset + 11;
+				end
+			end
+
+			if item then
+				local preset = PresetMan:GetPreset(item.Class or "HDFirearm", item.Preset, item.Module);
+				
+				if not preset then
+					preset = PresetMan:GetPreset("Attachable", "Skeleton Head", "Uzira.rte");
+				end
+
+				local displayPreset = ToMOSprite(preset);
+				local sellCoeff = blackMarket and math.sqrt(activity.constants.SellPriceCoeff) or activity.constants.SellPriceCoeff;
+				local description, manufacturer, price;
+				local f, i = activity.factions.findItemInFactions(activity, item.Preset, item.Class or "HDFirearm");
+
+				if f and i then
+					description = activity.registry.ItmDescriptions[f][i];
+					manufacturer = activity.registry.FactionNames[f];
+					price = math.floor(activity.registry.ItmPrices[f][i] * sellCoeff);
+				else
+					description = displayPreset.Description;
+					manufacturer = "Unknown";
+					price = math.floor(activity.constants.UnknownItemPrice * sellCoeff);
+				end
+
+				local lineOffset = topOfPage;
+
+				if displayPreset then
+					lineOffset = lineOffset + 22;
+					local drawPos = pos + Vector(90, lineOffset);
+					local palette = discarding and activity.drawing.menuDeniedMouseOver or activity.drawing.menuSelectIdle;
+					activity.drawing.drawMenuBox(Activity.PLAYER_NONE, drawPos.X - 87, drawPos.Y - 22, drawPos.X + 88, drawPos.Y + 23, palette);
+					PrimitiveMan:DrawBitmapPrimitive(drawPos, displayPreset, 0, 0);
+
+					if manufacturer ~= nil then
+						local text = "Manufacturer: " .. manufacturer;
+						activity.drawing.drawString(text, pos + Vector(6, topOfPage + 1), 175, 11, true, nil);
+					end
+
+					lineOffset = lineOffset + 22;
+				end
+
+				if discarding then
+					if selling then
+						if price ~= nil then
+							local text = "Market Value: " .. price .. " oz";
+							activity.drawing.drawString(text, pos + Vector(92, lineOffset + 3), 175, 11, true, nil, 1);
+							lineOffset = lineOffset + 11;
 						end
 					end
-					CF["DrawString"](priceString, pos + Vector(-130, -26) + Vector(110, loc * 12), 90, 10)
+				end
+
+				-- Print description
+				local text = description or "--Description Unavailable--";
+				text = activity.drawing.splitStringToFitWidth(text, 165, false)
+				activity.drawing.drawString(text, pos + Vector(92, (lineOffset - topOfPage) / 2), 175, 88, nil, nil, 1, 1);
+			end
+
+			if self.messageText then
+				if tonumber(activity.GS["Time"]) <= self.messageTime + self.messagePeriod then
+					lowBarPalette = activity.drawing.menuDeniedIdle;
+					lowBarCenterText = self.messageText;
 				end
 			end
 
-			-- Draw item object
-			if self.ItemShopControlPanelObject then
-				local drawPos = pos + Vector(85, -45)
-				--[[ Draw attachables?
-				local drawnBefore, drawnAfter = {}, {}
-				for att in self.ItemShopControlPanelObject.Attachables do
-					if att.DrawnAfterParent then
-						table.insert(drawnAfter, att)
-					else
-						table.insert(drawnBefore, att)
-					end
-				end
-				for i = 1, #drawnBefore do
-					PrimitiveMan:DrawBitmapPrimitive(drawPos + drawnBefore[i].ParentOffset - drawnBefore[i].JointOffset, drawnBefore[i], 0, 0)
-				end]]
-				--
-				PrimitiveMan:DrawBitmapPrimitive(drawPos, self.ItemShopControlPanelObject, 0, 0)
-				--[[
-				for i = 1, #drawnAfter do
-					PrimitiveMan:DrawBitmapPrimitive(drawPos + drawnAfter[i].ParentOffset - drawnAfter[i].JointOffset, drawnAfter[i], 0, 0)
-				end]]
-				--
-			end
+			activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 77 - 7, pos.X + 180, pos.Y - 77 + 6, highBarPalette);
+			activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y + 78 - 7, pos.X + 180, pos.Y + 78 + 6, lowBarPalette);
 
-			-- Print description
-			if self.ItemShopSelectedItemDescription ~= nil then
-				CF["DrawString"](self.ItemShopSelectedItemDescription, pos + Vector(10, -10), 170, 70)
-			end
+			activity.drawing.drawString(highBarLeftText, pos + Vector(-138, -77), 316, 11, nil, nil, 0, 1);
+			activity.drawing.drawString(highBarCenterText, pos + Vector(20, -77), 316, 11, nil, nil, 1, 1);
+			activity.drawing.drawString(highBarRightText, pos + Vector(178, -77), 316, 11, nil, nil, 2, 1);
 
-			-- Print manufacturer
-			CF["DrawString"](
-				"Manufacturer: " .. (self.ItemShopSelectedItemManufacturer or "Unknown"),
-				pos + Vector(10, -25),
-				170,
-				10
-			)
+			activity.drawing.drawString(lowBarCenterText, pos + Vector(20, 78), 316, 11, nil, nil, 1, 1);
 
-			-- Print Selected mode text
-			CF["DrawString"](
-				self.ItemShopControlPanelModesTexts[self.ItemShopControlMode],
-				pos + Vector(-130, -77),
-				170,
-				10
-			)
-
-			-- Print ItemShop capacity
-			-- Print defferent capacity and storage for bombs
-			if self.ItemShopSelectedItemType ~= nil and self.ItemShopSelectedItemType == CF["WeaponTypes"].BOMB then
-				CF["DrawString"](
-					"Bomb capacity: "
-						.. CF["CountUsedBombsInArray"](self.Bombs)
-						.. "/"
-						.. self.GS["Player0VesselBombStorage"],
-					pos + Vector(-130, -60),
-					300,
-					10
-				)
-			else
-				CF["DrawString"](
-					"Capacity: "
-						.. CF["CountUsedStorageInArray"](self.StorageItems)
-						.. "/"
-						.. self.GS["Player0VesselStorageCapacity"],
-					pos + Vector(-130, -60),
-					300,
-					10
-				)
-			end
-			CF["DrawString"]("Gold: " .. CF["GetPlayerGold"](self.GS, 0) .. " oz", pos + Vector(-130, -44), 300, 10)
+			self.selectedItem = itemSelected;
 		end
 	end
 
-	if showidle and self.ItemShopControlPanelPos ~= nil and self.ItemShopControlPanelActor ~= nil then
-		self:PutGlow("ControlPanel_ItemShop", self.ItemShopControlPanelPos)
-		--CF["DrawString"]("Item\nStore ",self.ItemShopControlPanelPos + Vector(-16,0), 120, 20)
-
-		self.ItemShopControlPanelInitialized = false
-
-		-- Delete sample weapon
-		if self.ItemShopControlPanelObject then
-			self.ItemShopControlPanelObject = nil
-		end
+	if showIdle and panelActor and panelActor.Team == Activity.TEAM_1 then
+		local player = Activity.PLAYER_NONE;
+		local pos = panelActor.Pos;
+		local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_ItemShop.png";
+		PrimitiveMan.DrawPrimitives(PrimitiveMan, DrawBlendMode.NoBlend, 080, 080, 080, 080, { BitmapPrimitive(player, pos, path, 0, false, false) });
 	end
 
-	if MovableMan:IsActor(self.ItemShopControlPanelActor) then
-		self.ItemShopControlPanelActor.Health = 100
+	if panelActor then
+		panelActor.Health = 100
 	end
 end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 --
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+return ItemShopPanel;

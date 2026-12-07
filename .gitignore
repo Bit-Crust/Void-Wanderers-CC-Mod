@@ -1,9 +1,8 @@
-
 *.zip
-VoidWanderers.rte/CampaignData
 .vscode
 /.vs
 /*.rte
-Extensions/
 !VoidWanderers.rte
+VoidWanderers.rte/CampaignData
 !MirandaZoneReavers.rte
+/Extensions

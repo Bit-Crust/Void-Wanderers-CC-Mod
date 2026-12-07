@@ -1,55 +1,25 @@
-local tempvar = nil
-
-function CF_Read(self, keys) 
-	tempvar = nil
-	ActivityMan:GetActivity():SendMessage("read_from_CF", {self, keys})
-	return tempvar
-end
-
-function CF_Write(keys, value) 
-	ActivityMan:GetActivity():SendMessage("write_to_CF", {keys, value})
-end
-
-function CF_Call(self, keys, arguments) 
-	tempvar = nil
-	ActivityMan:GetActivity():SendMessage("call_in_CF", {self, keys, arguments})
-	return tempvar
-end
-
-function OnMessage(self, message, context)
-	if message == "return_from_activity" then
-		tempvar = context
-	end
-end
-
 function Create(self)
-	if CF_Read(self, {"VW_TeleporterList"}) == nil then
-		CF_Write({"VW_TeleporterList"}, {})
-	end
-	if CF_Read(self, {"VW_TeleporterList", self.PresetName}) == nil then
-		CF_Write({"VW_TeleporterList", self.PresetName}, {})
-	end
-	--The number ID of this teleporter, used for communicating with other teleporters
-	self.listID = #CF_Read(self, {"VW_TeleporterList", self.PresetName}) + 1
-	CF_Write({"VW_TeleporterList", self.PresetName, self.listID}, self)
+	self.portTime = 2000;
+	self.portTimer = Timer();
+	self.cooldown = Timer();
+	self.coolTime = self.portTime;
 
-	self.portTime = 2000
-	self.portTimer = Timer()
-	self.cooldown = Timer()
-	self.coolTime = self.portTime
+	self.flashTimer = Timer();
+	self.flashTime = self.portTime * 0.25;
 
-	self.flashTimer = Timer()
-	self.flashTime = self.portTime * 0.25
+	self.particleTimer = Timer();
+	self.particleTimer:SetSimTimeLimitMS(50);
 
-	self.particleTimer = Timer()
-	self.particleTimer:SetSimTimeLimitMS(50)
+	self.radius = Vector(self:GetSpriteWidth() * 0.4, self:GetSpriteHeight() * 0.4);
 
-	self.radius = Vector(self:GetSpriteWidth() * 0.4, self:GetSpriteHeight() * 0.4)
-
-	self.activity = ActivityMan:GetActivity()
+	self.activity = ActivityMan:GetActivity();
 end
 
 function Update(self)
+	if self.partner and not MovableMan:IsParticle(self.partner) then
+		self.partner = nil;
+	end
+
 	if self.Sharpness ~= 0 then --Communicate cooldown reset
 		self.cooldown:Reset()
 		self.Sharpness = 0
@@ -78,7 +48,7 @@ function Update(self)
 						if progress >= 1 then
 							local pos = { self.Pos, self.partner.Pos }
 							for i = 1, #pos do
-								local fx = CreateAEmitter("Teleporter Effect A")
+								local fx = CreateAEmitter("Teleporter Effect 1", "VoidWanderers.rte")
 								fx.Pos = pos[i]
 								MovableMan:AddParticle(fx)
 								local glow = CreateMOPixel("Teleporter Glow", "VoidWanderers.rte")
@@ -101,7 +71,7 @@ function Update(self)
 						--[[Telefrag??
 						for actor in MovableMan.Actors do
 							for _, target in pairs(targets) do
-								if SceneMan:ShortestDistance(actor.Pos, pos, SceneMan.SceneWrapsX):MagnitudeIsLessThan(5) then
+								if SceneMan:ShortestDistance(actor.Pos, pos, true):MagnitudeIsLessThan(5) then
 									actor:GibThis()
 									break
 								end
@@ -110,7 +80,7 @@ function Update(self)
 						--
 						for _, actor in pairs(targets) do
 							actor.Pos = self.partner.Pos
-								+ SceneMan:ShortestDistance(self.Pos, actor.Pos, SceneMan.SceneWrapsX)
+								+ SceneMan:ShortestDistance(self.Pos, actor.Pos, true)
 							actor:FlashWhite(250)
 						end
 						self.partner.Sharpness = 1
@@ -123,21 +93,21 @@ function Update(self)
 			end
 		else
 			self:EnableEmission(false)
-			for i = 0, #CF_Read(self, {"VW_TeleporterList", self.PresetName}) - 1 do
-				local id = ((self.listID + i) % #CF_Read(self, {"VW_TeleporterList", self.PresetName})) + 1
-				if
-					id ~= self.listID
-					and CF_Read(self, {"VW_TeleporterList", self.PresetName, id})
-					and MovableMan:IsParticle(CF_Read(self, {"VW_TeleporterList", self.PresetName, id}))
-				then
-					self.partner = CF_Read(self, {"VW_TeleporterList", self.PresetName, id})
-					break
+			local nextPartner, firstPartner = nil, nil;
+
+			for particle in MovableMan.Particles do
+				if particle.PresetName == self.PresetName and particle.UniqueID ~= self.UniqueID then
+					if particle.UniqueID > self.UniqueID and (nextPartner == nil or particle.UniqueID < nextPartner.UniqueID) then
+						nextPartner = particle;
+					end
+
+					if firstPartner == nil or particle.UniqueID < firstPartner.UniqueID then
+						firstPartner = particle;
+					end
 				end
 			end
+
+			self.partner = nextPartner or firstPartner;
 		end
 	end
-end
-
-function Destroy(self)
-	CF_Write({"VW_TeleporterList", self.PresetName, self.listID}, nil)
 end

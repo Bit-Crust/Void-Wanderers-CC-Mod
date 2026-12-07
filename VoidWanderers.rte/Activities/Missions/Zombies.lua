@@ -1,147 +1,141 @@
------------------------------------------------------------------------------------------
+local mission = {};
+
+-----------------------------------------------------------------------
 --	Objective: 	Destroy all clone vats
 --	Set used: 	Zombies
 --	Events:
 --
------------------------------------------------------------------------------------------
-function VoidWanderers:MissionCreate()
+-----------------------------------------------------------------------
+function mission:create(activity)
 	print("ZOMBIES CREATE")
+	
 	-- Mission difficulty settings
-	local setts
-
-	setts = {}
-	setts[1] = {}
-	setts[1]["VatsCount"] = 3
-	setts[1]["MaxZombiesPerVat"] = 5
-
-	setts[2] = {}
-	setts[2]["VatsCount"] = 4
-	setts[2]["MaxZombiesPerVat"] = 5
-
-	setts[3] = {}
-	setts[3]["VatsCount"] = 5
-	setts[3]["MaxZombiesPerVat"] = 4
-
-	setts[4] = {}
-	setts[4]["VatsCount"] = 6
-	setts[4]["MaxZombiesPerVat"] = 4
-
-	setts[5] = {}
-	setts[5]["VatsCount"] = 7
-	setts[5]["MaxZombiesPerVat"] = 3
-
-	setts[6] = {}
-	setts[6]["VatsCount"] = 8
-	setts[6]["MaxZombiesPerVat"] = 3
-
-	self.MissionSettings = setts[self.MissionDifficulty]
-	self.MissionStart = self.Time
-
-	-- Select set
-	local set = CF["GetRandomMissionPointsSet"](self.Pts, "Zombies")
-
-	-- Get LZs
-	self.MissionVatsPos = CF["GetPointsArray"](self.Pts, "Zombies", set, "Vat")
-	if self.MissionSettings["VatsCount"] < 8 then
-		self.MissionVatsPos = CF["SelectRandomPoints"](self.MissionVatsPos, self.MissionSettings["VatsCount"])
+	local diff = self.difficulty
+	
+	if diff == 1 then
+		self.vatsCount = 3
+		self.maxZombiesPerVat = 5
+	elseif diff == 2 then
+		self.vatsCount = 4
+		self.maxZombiesPerVat = 5
+	elseif diff == 3 then
+		self.vatsCount = 5
+		self.maxZombiesPerVat = 4
+	elseif diff == 4 then
+		self.vatsCount = 6
+		self.maxZombiesPerVat = 4
+	elseif diff == 5 then
+		self.vatsCount = 7
+		self.maxZombiesPerVat = 3
+	elseif diff == 6 then
+		self.vatsCount = 8
+		self.maxZombiesPerVat = 3
 	end
 
-	self.MissionVats = {}
+	for actor in MovableMan.Actors do
+		if actor.ClassName == "ADoor" then
+			actor.Team = Activity.NOTEAM;
+
+			if math.random() < 0.50 then
+				for attachable in actor.Attachables do
+					actor:RemoveAttachable(attachable, false, false);
+				end
+				
+				actor.BodyHitSound = nil;
+				actor.AlarmSound = nil;
+				actor.PainSound = nil;
+				actor.DeathSound = nil;
+				actor.GibSound = nil;
+				actor:GibThis();
+			end
+		end
+	end
+
+	-- Select set
+	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Zombies")
+
+	-- Get LZs
+	local missionVatsPos = activity.missionPoints.getPointsArray(activity.Pts, "Zombies", set, "Vat")
+	missionVatsPos = activity.selection.randomSampleOfList(missionVatsPos, self.vatsCount)
+
+	self.vats = {}
 
 	-- Spawn vats
-	for i = 1, self.MissionSettings["VatsCount"] do
-		self.MissionVats[i] = CreateAEmitter("Zombie Generator")
-		self.MissionVats[i].Pos = self.MissionVatsPos[i] + Vector(0, 46)
-		self.MissionVats[i].Team = -1
-		self.MissionVats[i]:EnableEmission(true)
-		MovableMan:AddParticle(self.MissionVats[i])
+	for i = 1, self.vatsCount do
+		local vat = CreateAEmitter("Zombie Generator");
+		vat.Pos = missionVatsPos[i] + Vector(0, 46);
+		vat.Team = -1;
+		vat:EnableEmission(true);
+		MovableMan:AddParticle(vat);
+		self.vats[i] = MOHandle(vat);
 	end
 
 	-- Build random weapon lists
-	local rifles = CF["MakeListOfMostPowerfulWeapons"](
-		self.GS,
-		self.MissionSourcePlayer,
-		CF["WeaponTypes"].RIFLE,
-		CF["GetTechLevelFromDifficulty"](self.GS, self.MissionSourcePlayer, self.MissionDifficulty, CF["MaxDifficulty"])
-	)
-	local snipers = CF["MakeListOfMostPowerfulWeapons"](
-		self.GS,
-		self.MissionSourcePlayer,
-		CF["WeaponTypes"].SNIPER,
-		CF["GetTechLevelFromDifficulty"](self.GS, self.MissionSourcePlayer, self.MissionDifficulty, CF["MaxDifficulty"])
-	)
-	local pistols = CF["MakeListOfMostPowerfulWeapons"](
-		self.GS,
-		self.MissionSourcePlayer,
-		CF["WeaponTypes"].PISTOL,
-		CF["GetTechLevelFromDifficulty"](self.GS, self.MissionSourcePlayer, self.MissionDifficulty, CF["MaxDifficulty"])
-	)
-	local grenades = CF["MakeListOfMostPowerfulWeapons"](
-		self.GS,
-		self.MissionSourcePlayer,
-		CF["WeaponTypes"].GRENADE,
-		CF["GetTechLevelFromDifficulty"](self.GS, self.MissionSourcePlayer, self.MissionDifficulty, CF["MaxDifficulty"])
-	)
-	--local heavies = CF["MakeListOfMostPowerfulWeapons"](self.GS, self.MissionSourcePlayer, CF["WeaponTypes"].HEAVY , CF["GetTechLevelFromDifficulty"](self.GS, self.MissionSourcePlayer, self.MissionDifficulty, CF["MaxDifficulty"]))
+	local faction = activity.factions.getPlayerFaction(activity, self.missionContractor);
+	local techLevel = activity.factions.getTechLevelFromDifficulty(activity, faction, self.difficulty);
 
-	self.MissionWeapons = {}
+	local rifles = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.RIFLE, techLevel)
+	local snipers = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.SNIPER, techLevel)
+	local pistols = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.PISTOL, techLevel)
+	local grenades = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.GRENADE, techLevel)
+	--local heavies = CF.MakeListOfMostPowerfulWeapons(faction, CF.WeaponTypes.HEAVY, techLevel)
+
+	self.weapons = {}
 
 	if rifles ~= nil and #rifles > 0 then
-		self.MissionWeapons[#self.MissionWeapons + 1] = rifles
+		self.weapons[#self.weapons + 1] = rifles
 	end
 
 	if snipers ~= nil and #snipers > 0 then
-		self.MissionWeapons[#self.MissionWeapons + 1] = snipers
+		self.weapons[#self.weapons + 1] = snipers
 	end
 
 	if pistols ~= nil and #pistols > 0 then
-		self.MissionWeapons[#self.MissionWeapons + 1] = pistols
+		self.weapons[#self.weapons + 1] = pistols
 	end
 
 	if grenades ~= nil and #grenades > 0 then
-		self.MissionWeapons[#self.MissionWeapons + 1] = grenades
+		self.weapons[#self.weapons + 1] = grenades
 	end
 
 	--if #heavies > 0 then
-	--	self.MissionWeapons[#self.MissionWeapons + 1] = heavies
+	--	self.weapons[#self.weapons + 1] = heavies
 	--end
-
-	self.MissionStages = { ACTIVE = 0, COMPLETED = 1 }
-	self.MissionStage = self.MissionStages.ACTIVE
-	self.MissionCompleteCountdownStart = 0
 end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 --
------------------------------------------------------------------------------------------
-function VoidWanderers:MissionUpdate()
-	if self.MissionStage == self.MissionStages.ACTIVE then
+-----------------------------------------------------------------------
+function mission:update(activity)
+	if self.stage == activity.constants.MissionStages.ACTIVE then
 		local vats = 0
 
 		-- Count vats
-		for i = 1, self.MissionSettings["VatsCount"] do
-			if MovableMan:IsParticle(self.MissionVats[i]) then
+		for i = 1, self.vatsCount do
+			local vat = self.vats[i] and self.vats[i]();
+
+			if vat then
 				vats = vats + 1
 
-				self:AddObjectivePoint(
+				activity:AddObjectivePoint(
 					"DESTROY",
-					self.MissionVatsPos[i] + Vector(0, -10),
-					CF["PlayerTeam"],
+					vat.Pos + Vector(0, -10),
+					activity.constants.PlayerTeam,
 					GameActivity.ARROWDOWN
 				)
 			else
-				self.MissionVats[i] = nil
+				self.vats[i] = nil
 			end
 		end
 
-		self.MissionStatus = "VATS: " .. vats
+		self.missionStatus = "VATS: " .. vats
 
 		-- Check wining conditions
 		if vats == 0 then
-			self:GiveMissionRewards()
-			self.MissionStage = self.MissionStages.COMPLETED
+			activity.missionHandler:GiveMissionRewards()
+			self.stage = activity.constants.MissionStages.COMPLETED
 
 			-- Remember when we started showing mission status message
-			self.MissionStatusShowStart = self.Time
+			self.statusShowStart = tonumber(activity.GS["Time"])
 		end
 
 		-- Control zombie population
@@ -156,13 +150,13 @@ function VoidWanderers:MissionUpdate()
 					and actor.EquippedItem == nil
 					and actor:IsInventoryEmpty()
 				then
-					local r1 = math.random(#self.MissionWeapons)
-					local r2 = math.random(#self.MissionWeapons[r1])
+					local r1 = math.random(#self.weapons)
+					local r2 = math.random(#self.weapons[r1])
 
-					local i = self.MissionWeapons[r1][r2]["Item"]
-					local f = self.MissionWeapons[r1][r2]["Faction"]
+					local i = self.weapons[r1][r2]["Item"]
+					local f = self.weapons[r1][r2]["Faction"]
 
-					local w = CF["MakeItem"](CF["ItmPresets"][f][i], CF["ItmClasses"][f][i], CF["ItmModules"][f][i])
+					local w = activity.spawning.makeItem(activity.registry.ItmClasses[f][i], activity.registry.ItmPresets[f][i], activity.registry.ItmModules[f][i])
 					if w ~= nil then
 						actor:AddInventoryItem(w)
 					end
@@ -170,39 +164,59 @@ function VoidWanderers:MissionUpdate()
 			end
 		end
 
-		if zcount < self.MissionSettings["MaxZombiesPerVat"] * vats and MovableMan:GetMOIDCount() < CF["MOIDLimit"] then
-			for i = 1, self.MissionSettings["VatsCount"] do
-				if MovableMan:IsParticle(self.MissionVats[i]) then
-					if not self.MissionVats[i]:IsEmitting() then
-						self.MissionVats[i]:EnableEmission(true)
+		if zcount < self.maxZombiesPerVat * vats then
+			for i = 1, self.vatsCount do
+				local vat = self.vats[i] and self.vats[i]();
+
+				if vat then
+					if not vat:IsEmitting() then
+						vat:EnableEmission(true)
 					end
 				end
 			end
 		else
-			for i = 1, self.MissionSettings["VatsCount"] do
-				if MovableMan:IsParticle(self.MissionVats[i]) then
-					if self.MissionVats[i]:IsEmitting() then
-						self.MissionVats[i]:EnableEmission(false)
+			for i = 1, self.vatsCount do
+				local vat = self.vats[i] and self.vats[i]();
+
+				if vat then
+					if vat:IsEmitting() then
+						vat:EnableEmission(false)
 					end
 				end
 			end
 		end
-	elseif self.MissionStage == self.MissionStages.COMPLETED then
-		self.MissionStatus = "MISSION COMPLETED"
-		if not self.MissionEndMusicPlayed then
-			self:StartMusic(CF["MusicTypes"].VICTORY)
-			self.MissionEndMusicPlayed = true
+	elseif self.stage == activity.constants.MissionStages.COMPLETED then
+		self.missionStatus = "MISSION COMPLETED"
+		if not self.endMusicPlayed then
+			activity.soundHandler:StartMusic(activity.constants.MusicTypes.VICTORY)
+			self.endMusicPlayed = true
 		end
 
-		if self.Time < self.MissionStatusShowStart + CF["MissionResultShowInterval"] then
+		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
 			for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 				FrameMan:ClearScreenText(player)
-				FrameMan:SetScreenText(self.MissionStatus, player, 0, 1000, true)
+				FrameMan:SetScreenText(self.missionStatus, player, 0, 1000, true)
 			end
 		end
 	end
-	--]]--
 end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 --
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
+function mission:save(activity, saved)
+	saved.vats = {};
+
+	for i, vat in pairs(self.vats) do
+		saved.vats[i] = vat.tag;
+	end
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function mission:hydrate(activity)
+	for i, tag in pairs(self.vats) do
+		self.vats[i] = MOHandle(tag);
+	end
+end
+
+return mission;

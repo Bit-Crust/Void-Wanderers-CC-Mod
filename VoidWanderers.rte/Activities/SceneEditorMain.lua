@@ -1,21 +1,20 @@
------------------------------------------------------------------------------------------
------------------------------------------------------------------------------------------
--- Start Activity
------------------------------------------------------------------------------------------
-function VoidWanderers:StartActivity()
-	print("VoidWanderers:StrategyScreen:StartActivity")
+-----------------------------------------------------------------------
+-----------------------------------------------------------------------
+-- Start Scene Process
+-----------------------------------------------------------------------
+function VoidWanderers:StartSceneProcess()
+	print("VoidWanderers:StrategyScreen:StartSceneProcess");
 
-	self.MenuNavigationSchemes = { KEYBOARD = 0, MOUSE = 1, GAMEPAD = 2 }
-	CF.MenuNavigationScheme = self.MenuNavigationSchemes.KEYBOARD
-	CF.FirstActivePlayer = Activity.PLAYER_NONE
+	self.menuNavigationSchemes = { KEYBOARD = 0, MOUSE = 1, GAMEPAD = 2 }
+	self.menuNavigationScheme = self.menuNavigationSchemes.KEYBOARD
+	self.menuNavigatingPlayer = Activity.PLAYER_NONE
 	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 		if self:PlayerActive(player) and self:PlayerHuman(player) then
-			CF.FirstActivePlayer = player
-			CF.FirstActivePlayerController = self:GetPlayerController(player);
+			self.menuNavigatingPlayer = player
 			if self:GetPlayerController(player):IsMouseControlled() then
-				CF.MenuNavigationScheme = self.MenuNavigationSchemes.MOUSE
+				self.menuNavigationScheme = self.menuNavigationSchemes.MOUSE
 			elseif self:GetPlayerController(player):IsGamepadControlled() then
-				CF.MenuNavigationScheme = self.MenuNavigationSchemes.GAMEPAD
+				self.menuNavigationScheme = self.menuNavigationSchemes.GAMEPAD
 			end
 			break
 		else
@@ -35,23 +34,24 @@ function VoidWanderers:StartActivity()
 
 	self.GS = {}
 
-	CF.InitFactions(self)
+	self.legacyCF.install(self)
+	dofile("VoidWanderers.rte/Activities/Utility/Registry.lua").load(self)
 
-	self:LoadCurrentGameState()
+	self:loadCurrentGameState()
 
-	---- -- -- self.ModuleName = "VoidWanderers.rte"
+	---- -- -- -- -- self.ModuleName = "VoidWanderers.rte"
 
-	self.MidX = SceneMan.Scene.Width / 2
-	self.MidY = SceneMan.Scene.Height / 2
-	self.Mid = Vector(self.MidX, self.MidY)
+	self.mid.X = SceneMan.Scene.Width / 2
+	self.mid.Y = SceneMan.Scene.Height / 2
+	self.mid = Vector(self.mid.X, self.mid.Y)
 
-	self.ResX = FrameMan.PlayerScreenWidth
-	self.ResY = FrameMan.PlayerScreenHeight
+	self.res.X = FrameMan.PlayerScreenWidth
+	self.res.Y = FrameMan.PlayerScreenHeight
 
-	self.ResX2 = FrameMan.PlayerScreenWidth / 2
-	self.ResY2 = FrameMan.PlayerScreenHeight / 2
+	self.res.X / 2 = FrameMan.PlayerScreenWidth / 2
+	self.res.Y / 2 = FrameMan.PlayerScreenHeight / 2
 
-	self.Mouse = self.Mid
+	self.mouse = self.mid
 
 	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 		self:SetPlayerBrain(nil, player)
@@ -64,15 +64,15 @@ function VoidWanderers:StartActivity()
 
 	self:CreateActors()
 
-	self.MouseFirePressed = true
+	self.mouseFirePressed = true
 
-	self.GenericTimer = Timer()
-	self.GenericTimer:Reset()
+	self.SceneTimer = Timer()
+	self.SceneTimer:Reset()
 
 	self.MessageTimer = Timer()
 	self.MessageTimer:Reset()
-	self.MessageInterval = CF.MessageInterval
-	self.MessagePos = self.Mid + Vector(-75, self.ResY2 - 48)
+	self.MessageInterval = self.registry.MessageInterval
+	self.MessagePos = self.mid + Vector(-75, self.res.Y / 2 - 48)
 
 	self.Messages = {}
 
@@ -82,10 +82,10 @@ function VoidWanderers:StartActivity()
 	-- How many times to redraw button glows to make it less transparent
 	self.BUTTON_REDRAW_COUNT = 1
 
-	self.ElementTypes = { BUTTON = 0, LABEL = 1, PLANET = 2 }
-	self.ButtonStates = { IDLE = 0, MOUSE_OVER = 1, PRESSED = 2 }
+	self.drawing.elementTypes = { BUTTON = 0, LABEL = 1, PLANET = 2 }
+	self.drawing.elementStates = { IDLE = 0, MOUSE_OVER = 1, PRESSED = 2 }
 
-	self.UI = {}
+	self.ui = {}
 
 	-- Load default form
 	-- If we returned from tactical mission go straight to default form
@@ -93,20 +93,197 @@ function VoidWanderers:StartActivity()
 	-- Init form
 	self:FormLoad()
 
-	self.MouseOverElement = nil
-	self.MousePressedElement = nil
-	self.MousePressStartElement = nil
-	self.MousePressEndElement = nil
+	self.hoverOverIndex = nil
+	self.pressHoldIndex = nil
+	self.pressStartIndex = nil
+	self.pressEndIndex = nil
 
 	self.IsInitialized = true
 end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
+-- Update Scene Process
+-----------------------------------------------------------------------
+function VoidWanderers:UpdateSceneProcess()
+	-- Just check for intialization flags in update loop to avoid unnecessary function calls during all the mission
+	if self.IsInitialized == nil then
+		self.IsInitialized = false
+	end
+
+	-- Set the screen of disabled 4-th player when we're playing in 3-player mode
+	-- this should never happen, and we specifically defined this as nil anyways
+	--[[if self.ObserverPos ~= nil and self:PlayerHuman(Activity.PLAYER_4) then
+		CameraMan:SetScrollTarget(self.ObserverPos, 0.04, self:ScreenOfPlayer(Activity.PLAYER_4))
+	end]]
+
+	local cont = self.brain:GetController()
+
+	if self.menuNavigationScheme == self.menuNavigationSchemes.KEYBOARD then
+		if cont:IsState(Controller.MOVE_LEFT) then
+			self.mouse = self.mouse + Vector(-5, 0)
+		end
+
+		if cont:IsState(Controller.MOVE_RIGHT) then
+			self.mouse = self.mouse + Vector(5, 0)
+		end
+
+		if cont:IsState(Controller.MOVE_UP) then
+			self.mouse = self.mouse + Vector(0, -5)
+		end
+
+		if cont:IsState(Controller.MOVE_DOWN) then
+			self.mouse = self.mouse + Vector(0, 5)
+		end
+	elseif self.menuNavigationScheme == self.menuNavigationSchemes.MOUSE then
+		-- Read mouse input
+		self.mouse = self.mouse + UInputMan:GetMouseMovement(self.menuNavigatingPlayer)
+	else
+		self.mouse = self.mouse + self:GetPlayerController(self.menuNavigatingPlayer).AnalogMove * 5
+	end
+
+	-- Don't let the cursor leave the screen
+	if self.ButtonPressed then
+		if self.mouse.X < G_CursorActor.Pos.X - self.res.X / 2 + 5 then
+			self.mouse.X = G_CursorActor.Pos.X - self.res.X / 2 + 5
+		end
+
+		if self.mouse.Y < G_CursorActor.Pos.Y - self.res.Y / 2 + 5 then
+			self.mouse.Y = G_CursorActor.Pos.Y - self.res.Y / 2 + 5
+		end
+
+		if self.mouse.X > G_CursorActor.Pos.X + self.res.X / 2 - 5 then
+			self.mouse.X = G_CursorActor.Pos.X + self.res.X / 2 - 5
+		end
+
+		if self.mouse.Y > G_CursorActor.Pos.Y + self.res.Y / 2 - 5 then
+			self.mouse.Y = G_CursorActor.Pos.Y + self.res.Y / 2 - 5
+		end
+	else
+		if self.mouse.X < 0 then
+			self.mouse.X = SceneMan.Scene.Width - 1
+		end
+
+		if self.mouse.Y < 10 then
+			self.mouse.Y = 10
+		end
+
+		if self.mouse.X > SceneMan.Scene.Width then
+			self.mouse.X = 0
+		end
+
+		if self.mouse.Y > SceneMan.Scene.Height - 10 then
+			self.mouse.Y = SceneMan.Scene.Height - 10
+		end
+	end
+
+	self:DrawMouseCursor()
+
+	if MovableMan:IsActor(G_CursorActor) then
+		if not self.ButtonPressed then
+			G_CursorActor.Pos = self.mouse
+		end
+	end
+
+	-- Process mouse hovers and presses -- TODO: UInputMan doesn't seem to register the mouse press functions?
+	if true or self.menuNavigationScheme == self.menuNavigationSchemes.KEYBOARD then
+		self.hoverOverIndex = self:getHoveredButton()
+
+		if self.hoverOverIndex then
+			if self.ui[self.hoverOverIndex]["OnHover"] ~= nil then
+				self.ui[self.hoverOverIndex]["OnHover"](self)
+			end
+		end
+
+		-- Process standard input
+		if cont:IsState(Controller.WEAPON_FIRE) then
+			if not self.mouseFirePressed then
+				self.pressHoldIndex = self:getHoveredButton()
+
+				local dontpass = false
+
+				if self.pressHoldIndex ~= nil then
+					if self.ui[self.pressHoldIndex]["OnClick"] ~= nil then
+						dontpass = true
+						self.ui[self.pressHoldIndex]["OnClick"](self)
+					end
+				end
+
+				if not dontpass then
+					self:FormClick()
+				end
+
+				self.hoverOverIndex = nil
+				self.pressHoldIndex = nil
+				self.pressStartIndex = nil
+				self.pressEndIndex = nil
+			end
+			self.mouseFirePressed = true
+		else
+			self.mouseFirePressed = false
+		end
+	else
+		-- Process mouse input
+		self.hoverOverIndex = self:getHoveredButton()
+
+		if self.hoverOverIndex then
+			if self.ui[self.hoverOverIndex]["OnHover"] ~= nil then
+				self.ui[self.hoverOverIndex]["OnHover"](self)
+			end
+		end
+
+		if UInputMan:MouseButtonPressed(0) then
+			self.pressStartIndex = self:getHoveredButton()
+			self.pressEndIndex = nil
+			self.pressHoldIndex = self:getHoveredButton()
+		end
+
+		if UInputMan:MouseButtonHeld(0) then
+			self.hoverOverIndex = nil
+			self.MouseButtonHeld = true
+		else
+			self.MouseButtonHeld = false
+		end
+
+		if UInputMan:MouseButtonReleased(0) then
+			-- Get element above which mouse was released
+			self.pressEndIndex = self:getHoveredButton()
+
+			local dontpass = false
+
+			if self.pressStartIndex ~= nil and self.pressStartIndex == self.pressEndIndex then
+				if self.pressHoldIndex ~= nil then
+					if self.ui[self.pressHoldIndex]["OnClick"] ~= nil then
+						dontpass = true
+						self.ui[self.pressHoldIndex]["OnClick"](self)
+					end
+				end
+			end
+
+			-- Don't pass events which were already handled by known controls
+			if not dontpass then
+				self:FormClick()
+			end
+
+			self.hoverOverIndex = nil
+			self.pressHoldIndex = nil
+			self.pressStartIndex = nil
+			self.pressEndIndex = nil
+		end
+	end
+
+	--print(self.hoverOverIndex)
+	--print(self.pressHoldIndex)
+
+	self:redrawKnownFormElements()
+	self:FormUpdate()
+	self:FormDraw()
+end
+-----------------------------------------------------------------------
 -- Pause Activity
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 function VoidWanderers:PauseActivity(pause) end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 -- Create actors used by scene editor
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 function VoidWanderers:CreateActors()
 	--Make an invisible brain.
 	if MovableMan:IsActor(self.brain) then
@@ -114,16 +291,16 @@ function VoidWanderers:CreateActors()
 		self.brain = nil
 	end
 
-	self.brain = CreateActor("Fake Brain Case")
+	self.brain = CreateActor("Brain Case")
 	self.brain.Scale = 0
 	self.brain.Team = Activity.TEAM_1
-	self.brain.Pos = self.Mid
+	self.brain.Pos = self.mid
 	self.brain.HitsMOs = false
 	self.brain.GetsHitByMOs = false
 	MovableMan:AddActor(self.brain)
 	self:SetPlayerBrain(self.brain, Activity.TEAM_1)
 	self:SwitchToActor(self.brain, Activity.PLAYER_1, Activity.TEAM_1)
-	CameraMan:SetScroll(self.Mid, self:ScreenOfPlayer(Activity.PLAYER_1))
+	CameraMan:SetScroll(self.mid, self:ScreenOfPlayer(Activity.PLAYER_1))
 
 	--[[if MovableMan:IsActor(G_CursorActor) then
 		G_CursorActor.ToDelete = true
@@ -133,10 +310,10 @@ function VoidWanderers:CreateActors()
 
 	G_CursorActor = CreateActor("VW_Cursor")
 	if G_CursorActor then
-		G_CursorActor.Team = CF["PlayerTeam"]
+		G_CursorActor.Team = self.constants.PlayerTeam
 		local curactor = self:GetControlledActor(Activity.PLAYER_1)
 
-		if curactor and MovableMan:IsActor(curactor) then
+		if act and MovableMan:IsActor(curactor) then
 			G_CursorActor.Pos = curactor.Pos
 		else
 			local curactor = self:GetPlayerBrain(0)
@@ -151,39 +328,39 @@ function VoidWanderers:CreateActors()
 		ActivityMan:GetActivity():SwitchToActor(G_CursorActor, Activity.PLAYER_1, Activity.TEAM_1)
 	end
 end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 --
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 function VoidWanderers:ClearMessages()
 	self.Messages = {}
 end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 --
------------------------------------------------------------------------------------------
-function VoidWanderers:LoadCurrentGameState()
-	if CF.IsFileExists(self.ModuleName, STATE_CONFIG_FILE) then
-		self.GS = CF.ReadConfigFile(self.ModuleName, STATE_CONFIG_FILE)
+-----------------------------------------------------------------------
+function VoidWanderers:loadCurrentGameState()
+	if self.dataFiles.isFileExists("Mods/VoidWanderers.rte/CampaignData/" .. self.stateConfigFileName) then
+		self.GS = self.dataFiles.readDataFile("Mods/VoidWanderers.rte/CampaignData/" .. self.stateConfigFileName)
 	end
 end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 --
------------------------------------------------------------------------------------------
-function VoidWanderers:SaveCurrentGameState()
-	CF.WriteConfigFile(self.GS, self.ModuleName, STATE_CONFIG_FILE)
+-----------------------------------------------------------------------
+function VoidWanderers:saveCurrentGameState()
+	self.dataFiles.writeDataFile(self.GS, "Mods/VoidWanderers.rte/CampaignData/" .. self.stateConfigFileName)
 end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 --
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 function VoidWanderers:DrawMouseCursor()
 	--for i = 1, self.CURSOR_REDRAW_COUNT do
 	local pix = CreateMOPixel("Cursor")
-	pix.Pos = self.Mouse + Vector(6, 6)
+	pix.Pos = self.mouse + Vector(6, 6)
 	MovableMan:AddParticle(pix)
 	--end
 end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 -- Draw label element
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 function VoidWanderers:DrawLabel(el, state)
 	-- Labels can ommit presets or texts
 	if el["Preset"] then
@@ -200,29 +377,22 @@ function VoidWanderers:DrawLabel(el, state)
 		end
 
 		if centered then
-			CF.DrawString(
+			self.drawing.drawString(
 				el["Text"],
-				Vector(el.Pos.X - (CF.GetStringPixelWidth(el["Text"]) / 2) + 2, el.Pos.Y),
+				Vector(el.Pos.X - (self.drawing.getStringPixelWidth(el["Text"]) / 2) + 2, el.Pos.Y),
 				el["Width"] - 8,
 				el["Height"]
 			)
 		else
-			CF.DrawString(el["Text"], el.Pos, el["Width"], el["Height"])
+			self.drawing.drawString(el["Text"], el.Pos, el["Width"], el["Height"])
 		end
 	end
 end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 -- Draw button element
------------------------------------------------------------------------------------------
-function VoidWanderers:DrawButton(el, state, drawthistime)
+-----------------------------------------------------------------------
+function VoidWanderers:DrawButton(el, state)
 	local isvisible = true
-	local presetprefix
-
-	if CF.LowPerformance then
-		presetprefix = "Ln"
-	else
-		presetprefix = ""
-	end
 
 	if el["Visible"] ~= nil then
 		if el["Visible"] == false then
@@ -231,26 +401,24 @@ function VoidWanderers:DrawButton(el, state, drawthistime)
 	end
 
 	if isvisible then
-		if drawthistime then
-			local pix = CreateMOPixel(presetprefix .. el["Presets"][state])
-			pix.Pos = el.Pos
-			MovableMan:AddParticle(pix)
-		end
+		local pix = CreateMOPixel(el["Presets"][state])
+		pix.Pos = el.Pos
+		MovableMan:AddParticle(pix)
 
 		if el["Text"] then
-			CF.DrawString(
+			self.drawing.drawString(
 				el["Text"],
-				Vector(el.Pos.X - (CF.GetStringPixelWidth(el["Text"]) / 2) + 2, el.Pos.Y),
+				Vector(el.Pos.X - (self.drawing.getStringPixelWidth(el["Text"]) / 2) + 2, el.Pos.Y),
 				el["Width"] - 8,
 				el["Height"]
 			)
 		end
 	end
 end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 -- Check if pos is within button area
------------------------------------------------------------------------------------------
-function VoidWanderers:IsWithinButton(el, pos)
+-----------------------------------------------------------------------
+function VoidWanderers:isWithinButton(el, pos)
 	local isvisible = true
 
 	if el["Visible"] ~= nil then
@@ -276,50 +444,38 @@ function VoidWanderers:IsWithinButton(el, pos)
 
 	return false
 end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 -- Redraw non-custom elements
------------------------------------------------------------------------------------------
-function VoidWanderers:RedrawKnownFormElements()
-	local drawthistime
-
-	for i = 1, #self.UI do
-		drawthistime = true
-
-		if CF.LowPerformance then
-			if CF.FrameCounter % 2 == i % 2 then
-				drawthistime = true
-			else
-				drawthistime = false
-			end
-		end
-
+-----------------------------------------------------------------------
+function VoidWanderers:redrawKnownFormElements()
+	for i = 1, #self.ui do
 		-- Redraw button
-		if self.UI[i]["Type"] == self.ElementTypes.BUTTON then
-			local state = self.ButtonStates.IDLE
+		if self.ui[i]["Type"] == self.drawing.elementTypes.BUTTON then
+			local state = self.drawing.elementStates.IDLE
 
-			if i == self.MouseOverElement then
-				state = self.ButtonStates.MOUSE_OVER
+			if i == self.hoverOverIndex then
+				state = self.drawing.elementStates.MOUSE_OVER
 			end
 
-			if i == self.MousePressedElement then
-				state = self.ButtonStates.PRESSED
+			if i == self.pressHoldIndex then
+				state = self.drawing.elementStates.PRESSED
 			end
 
-			self:DrawButton(self.UI[i], state, drawthistime)
+			self.drawing.drawButton(self.ui[i], state, true)
 		end
 
-		if self.UI[i]["Type"] == self.ElementTypes.LABEL then
-			self:DrawLabel(self.UI[i], nil)
+		if self.ui[i]["Type"] == self.drawing.elementTypes.LABEL then
+			self.drawing.drawLabel(self.ui[i], nil)
 		end
 	end
 end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 -- Get element id above whicj mouse currently is
------------------------------------------------------------------------------------------
-function VoidWanderers:GetMouseOverKnownFormElements()
-	for i = 1, #self.UI do
-		if self.UI[i]["Type"] == self.ElementTypes.BUTTON then
-			if self:IsWithinButton(self.UI[i], self.Mouse) then
+-----------------------------------------------------------------------
+function VoidWanderers:getHoveredButton()
+	for i = 1, #self.ui do
+		if self.ui[i]["Type"] == self.drawing.elementTypes.BUTTON then
+			if self:isWithinButton(self.ui[i], self.mouse) then
 				return i
 			end
 		end
@@ -327,222 +483,6 @@ function VoidWanderers:GetMouseOverKnownFormElements()
 
 	return nil
 end
------------------------------------------------------------------------------------------
--- Update Activity
------------------------------------------------------------------------------------------
-function VoidWanderers:UpdateActivity()
-	-- Just check for intialization flags in update loop to avoid unnecessary function calls during all the mission
-	if self.IsInitialized == nil then
-		self.IsInitialized = false
-	end
-
-	if not self.IsInitialized then
-		--Init mission if we're still not
-		self:StartActivity()
-	end
-
-	if self.ActivityState == Activity.OVER then
-		return
-	end
-
-	if CF.StopUIProcessing then
-		return
-	end
-
-	if self.ProcessBeforeAnything ~= nil then
-		self:ProcessBeforeAnything()
-	end
-
-	-- Set the screen of disabled 4-th player when we're playing in 3-player mode
-	-- this should never happen, and we specifically defined this as nil anyways
-	--[[if self.ObserverPos ~= nil and self:PlayerHuman(Activity.PLAYER_4) then
-		CameraMan:SetScrollTarget(self.ObserverPos, 0.04, self:ScreenOfPlayer(Activity.PLAYER_4))
-	end]]
-
-	local cont = self.brain:GetController()
-
-	if CF.MenuNavigationScheme == self.MenuNavigationSchemes.KEYBOARD then
-		if cont:IsState(Controller.MOVE_LEFT) then
-			self.Mouse = self.Mouse + Vector(-5, 0)
-		end
-
-		if cont:IsState(Controller.MOVE_RIGHT) then
-			self.Mouse = self.Mouse + Vector(5, 0)
-		end
-
-		if cont:IsState(Controller.MOVE_UP) then
-			self.Mouse = self.Mouse + Vector(0, -5)
-		end
-
-		if cont:IsState(Controller.MOVE_DOWN) then
-			self.Mouse = self.Mouse + Vector(0, 5)
-		end
-	elseif CF.MenuNavigationScheme == self.MenuNavigationSchemes.MOUSE then
-		-- Read mouse input
-		self.Mouse = self.Mouse + UInputMan:GetMouseMovement(CF.FirstActivePlayer)
-	else
-		self.Mouse = self.Mouse + CF.FirstActivePlayerController.AnalogMove * 5
-	end
-
-	-- Debug Toggle low performance flag on/off
-	--if UInputMan:KeyPressed(28) then
-	--	CF.LowPerformance = not CF.LowPerformance
-	--	print (CF.LowPerformance)
-	--end
-
-	-- Find out info about UInputMan buttons
-	--for i = 1, 128 do
-	--	if UInputMan:KeyPressed(i) then
-	--		print (i)
-	--	end
-	--end
-
-	-- Don't let the cursor leave the screen
-	if self.ButtonPressed then
-		if self.Mouse.X < G_CursorActor.Pos.X - self.ResX2 + 5 then
-			self.Mouse.X = G_CursorActor.Pos.X - self.ResX2 + 5
-		end
-
-		if self.Mouse.Y < G_CursorActor.Pos.Y - self.ResY2 + 5 then
-			self.Mouse.Y = G_CursorActor.Pos.Y - self.ResY2 + 5
-		end
-
-		if self.Mouse.X > G_CursorActor.Pos.X + self.ResX2 - 5 then
-			self.Mouse.X = G_CursorActor.Pos.X + self.ResX2 - 5
-		end
-
-		if self.Mouse.Y > G_CursorActor.Pos.Y + self.ResY2 - 5 then
-			self.Mouse.Y = G_CursorActor.Pos.Y + self.ResY2 - 5
-		end
-	else
-		if self.Mouse.X < 0 then
-			self.Mouse.X = SceneMan.Scene.Width - 1
-		end
-
-		if self.Mouse.Y < 10 then
-			self.Mouse.Y = 10
-		end
-
-		if self.Mouse.X > SceneMan.Scene.Width then
-			self.Mouse.X = 0
-		end
-
-		if self.Mouse.Y > SceneMan.Scene.Height - 10 then
-			self.Mouse.Y = SceneMan.Scene.Height - 10
-		end
-	end
-
-	self:DrawMouseCursor()
-
-	if MovableMan:IsActor(G_CursorActor) then
-		if not self.ButtonPressed then
-			G_CursorActor.Pos = self.Mouse
-		end
-	end
-
-	-- Process mouse hovers and presses -- TODO: UInputMan doesn't seem to register the mouse press functions?
-	if true or CF.MenuNavigationScheme == self.MenuNavigationSchemes.KEYBOARD then
-		self.MouseOverElement = self:GetMouseOverKnownFormElements()
-
-		if self.MouseOverElement then
-			if self.UI[self.MouseOverElement]["OnHover"] ~= nil then
-				self.UI[self.MouseOverElement]["OnHover"](self)
-			end
-		end
-
-		-- Process standard input
-		if cont:IsState(Controller.WEAPON_FIRE) then
-			if not self.MouseFirePressed then
-				self.MousePressedElement = self:GetMouseOverKnownFormElements()
-
-				local dontpass = false
-
-				if self.MousePressedElement ~= nil then
-					if self.UI[self.MousePressedElement]["OnClick"] ~= nil then
-						dontpass = true
-						self.UI[self.MousePressedElement]["OnClick"](self)
-					end
-				end
-
-				if not dontpass then
-					self:FormClick()
-				end
-
-				self.MouseOverElement = nil
-				self.MousePressedElement = nil
-				self.MousePressStartElement = nil
-				self.MousePressEndElement = nil
-			end
-			self.MouseFirePressed = true
-		else
-			self.MouseFirePressed = false
-		end
-	else
-		-- Process mouse input
-		self.MouseOverElement = self:GetMouseOverKnownFormElements()
-
-		if self.MouseOverElement then
-			if self.UI[self.MouseOverElement]["OnHover"] ~= nil then
-				self.UI[self.MouseOverElement]["OnHover"](self)
-			end
-		end
-
-		if UInputMan:MouseButtonPressed(0) then
-			self.MousePressStartElement = self:GetMouseOverKnownFormElements()
-			self.MousePressEndElement = nil
-			self.MousePressedElement = self:GetMouseOverKnownFormElements()
-		end
-
-		if UInputMan:MouseButtonHeld(0) then
-			self.MouseOverElement = nil
-			self.MouseButtonHeld = true
-		else
-			self.MouseButtonHeld = false
-		end
-
-		if UInputMan:MouseButtonReleased(0) then
-			-- Get element above which mouse was released
-			self.MousePressEndElement = self:GetMouseOverKnownFormElements()
-
-			local dontpass = false
-
-			if self.MousePressStartElement ~= nil and self.MousePressStartElement == self.MousePressEndElement then
-				if self.MousePressedElement ~= nil then
-					if self.UI[self.MousePressedElement]["OnClick"] ~= nil then
-						dontpass = true
-						self.UI[self.MousePressedElement]["OnClick"](self)
-					end
-				end
-			end
-
-			-- Don't pass events which were already handled by known controls
-			if not dontpass then
-				self:FormClick()
-			end
-
-			self.MouseOverElement = nil
-			self.MousePressedElement = nil
-			self.MousePressStartElement = nil
-			self.MousePressEndElement = nil
-		end
-	end
-
-	--print(self.MouseOverElement)
-	--print(self.MousePressedElement)
-
-	self:RedrawKnownFormElements()
-	self:FormUpdate()
-	self:FormDraw()
-
-	-- Count frames for low performance version of CF["DrawString"]
-	CF["FrameCounter"] = CF["FrameCounter"] + 1
-
-	if CF["FrameCounter"] >= 10000 then
-		CF["FrameCounter"] = 0
-	end
-
-	--print (self.Mouse - self.Mid)--]]--
-end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 -- Thats all folks!!!
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------

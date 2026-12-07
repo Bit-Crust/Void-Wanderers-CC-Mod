@@ -1,103 +1,175 @@
-local tempvar = nil
+do
+	local tempvar = nil;
 
-function CF_Read(self, keys) 
-	tempvar = nil
-	ActivityMan:GetActivity():SendMessage("read_from_CF", {self, keys})
-	return tempvar
-end
+	function readFromActivity(self, path) 
+		tempvar = nil;
+		ActivityMan:GetActivity():SendMessage("read_from_activity", {self, path});
+		return tempvar;
+	end
 
-function CF_Write(keys, value) 
-	ActivityMan:GetActivity():SendMessage("write_to_CF", {keys, value})
-end
+	function callInActivity(self, path, arguments) 
+		tempvar = nil;
+		ActivityMan:GetActivity():SendMessage("call_in_activity", {self, path, arguments});
+		return unpack(tempvar);
+	end
 
-function CF_Call(self, keys, arguments) 
-	tempvar = nil
-	ActivityMan:GetActivity():SendMessage("call_in_CF", {self, keys, arguments})
-	return tempvar
-end
-
-function OnMessage(self, message, context)
-	if message == "return_from_activity" then
-		tempvar = context
+	function OnMessage(self, message, context)
+		if message == "return_from_activity" then
+			tempvar = context;
+		end
 	end
 end
 
 function Create(self)
-	local itm
+	self.cost = self:GetGoldValue(0, 1, 1);
+	self.text = "Open for " .. self.cost .. " gold";
+	self.interactDist = 25;
 
-	local playerTeam = CF_Read(self, {"PlayerTeam"})
-	local difficulty = CF_Read(self, {"Difficulty"})
-	local artifactActorRate = 0
-	local weaponTypes = CF_Read(self, {"WeaponTypes"})
-	local factions = CF_Read(self, {"Factions"})
-	local factionPlayable = CF_Read(self, {"FactionPlayable"})
-	local artItmPresets = CF_Read(self, {"ArtItmPresets"})
-	local artItmClasses = CF_Read(self, {"ArtItmClasses"})
-	local artItmModules = CF_Read(self, {"ArtItmModules"})
-	local itmPresets = CF_Read(self, {"ItmPresets"})
-	local itmClasses = CF_Read(self, {"ItmClasses"})
-	local itmModules = CF_Read(self, {"ItmModules"})
+	self.pieSliceToAdd = CreatePieSlice("Monetary Access");
+	self.pieSliceToAdd.Description = self.text;
 
-	if playerTeam ~= nil then
-		if not self:NumberValueExists("VWOpenCrate") and math.random(50, 1000) < difficulty then
-			for i = 1, math.random(3) do
-				itm = CreateTDExplosive("Base.rte/Frag Grenade")
-				itm.Pos = self.Pos
-				itm.Vel = Vector(math.random(-2, 2), math.random(-5, -3))
-				itm:Activate()
-				MovableMan:AddItem(itm)
-			end
-		else
-			if #artItmPresets == 0 then
-				CF_Write({"ArtifactItemRate"}, 0)
-			end
-			artifactActorRate = CF_Read(self, {"ArtifactItemRate"})
-			-- hmm..
-			local artifactChance =artifactActorRate - (artifactActorRate / (0.5 + math.sqrt(#artItmPresets))) 
+	self.registeredActors = {};
+	self.registeredFlags = {};
+	
+	if not self:StringValueExists("spawnPreset") then
+		local isUsingArtifacts = math.random() < 0.2;
 
-			local f
-			local ok = false
+		if not isUsingArtifacts then
+			local weaponTypes = readFromActivity(self, {"constants", "WeaponTypes"});
+			local factions = readFromActivity(self, {"registry", "Factions"});
+			local factionPlayable = readFromActivity(self, {"registry", "FactionPlayable"});
+			local factionsPlayable = {};
 
-			while not ok do
-				f = factions[math.random(#factions)]
-				if factionPlayable[f] then
-					ok = true
+			for i, faction in ipairs(factions) do
+				if factionPlayable[faction] then
+					table.insert(factionsPlayable, i);
 				end
 			end
 
-			-- We need this fake cfg because CF["MakeList"] operates only on configs to get data
-			local cfg = {}
-			cfg["Player0Faction"] = f
-
-			--print (cfg)
-			local weaps = CF_Call(self, {"MakeListOfMostPowerfulWeapons"}, {cfg, 0, weaponTypes.ANY, 100000})[1]
-
-			if math.random() < artifactChance or weaps == nil then
-				local r = math.random(#artItmPresets)
-				itm = CF_Call(self, {"MakeItem"}, {artItmPresets[r], artItmClasses[r], artItmModules[r]})[1]:Clone()
+			local faction = factions[factionsPlayable[math.random(#factionsPlayable)]];
+			local weapons = callInActivity(self, {"factions", "makeListOfMostPowerfulWeapons"}, {faction, weaponTypes.ANY, math.huge});
+			
+			if weapons == nil then
+				isUsingArtifacts = true;
 			else
-				local r = #weaps > 1 and math.random(#weaps) or 1
-				local itmindex = weaps[r]["Item"]
-				itm = CF_Call(self, {"MakeItem"}, {itmPresets[f][itmindex], itmClasses[f][itmindex], itmModules[f][itmindex]})[1]:Clone()
+				local index = weapons[math.random(#weapons)].Item;
+
+				self:SetStringValue("spawnPreset", readFromActivity(self, {"registry", "ItmPresets", faction, index}));
+				self:SetStringValue("spawnClass", readFromActivity(self, {"registry", "ItmClasses", faction, index}) or "HDFirearm");
+				self:SetStringValue("spawnModule", readFromActivity(self, {"registry", "ItmModules", faction, index}));
+			end
+		end
+
+		if isUsingArtifacts then
+			local index = math.random(#readFromActivity(self, {"registry", "ArtItmPresets"}));
+
+			self:SetStringValue("spawnPreset", readFromActivity(self, {"registry", "ArtItmPresets", index}));
+			self:SetStringValue("spawnClass", readFromActivity(self, {"registry", "ArtItmClasses", index}));
+			self:SetStringValue("spawnModule", readFromActivity(self, {"registry", "ArtItmModules", index}));
+		end
+	end
+end
+
+function Update(self)
+	local activity = ToGameActivity(ActivityMan:GetActivity());
+
+	local removals = {};
+
+	for i, actor in ipairs(self.registeredActors) do
+		if actor and MovableMan:IsActor(actor) then
+			local distance = SceneMan:ShortestDistance(self.Pos, actor.Pos, true).Magnitude;
+			
+			if (not actor:IsPlayerControlled()) or distance > self.interactDist + actor.IndividualRadius then
+				self.registeredFlags[actor] = nil;
+				table.insert(removals, 1, i);
+				actor.PieMenu:RemovePieSlicesByPresetName(self.pieSliceToAdd.PresetName);
+			end
+		else
+			self.registeredFlags[actor] = nil;
+			table.insert(removals, 1, i);
+		end
+	end
+
+	for i, removal in ipairs(removals) do
+		table.remove(self.registeredActors, removal);
+	end
+
+	for player = Activity.PLAYER_NONE + 1, Activity.MAXPLAYERCOUNT - 1 do
+		local actor = activity:GetControlledActor(player);
+
+		if actor then
+			local distance = SceneMan:ShortestDistance(self.Pos, actor.Pos, true).Magnitude;
+
+			if distance < self.interactDist + actor.IndividualRadius then
+				local isNewSlice = actor.PieMenu:AddPieSliceIfPresetNameIsUnique(self.pieSliceToAdd:Clone(), self, true, true);
+				
+				if isNewSlice and not self.registeredFlags[actor] then
+					self.registeredFlags[actor] = true;
+					table.insert(self.registeredActors, actor);
+				end
 			end
 
-			if itm then
-				itm.AngularVel = 0
-				itm.Vel = Vector(0, -3)
-				itm.Pos = self.Pos + Vector(0, -5)
-				MovableMan:AddItem(itm)
+			if distance < self.interactDist + actor.IndividualRadius + 3 then
+				if actor:NumberValueExists("VW_AttemptAccess") then
+					if actor.GoldCarried >= self.cost then
+						actor.GoldCarried = actor.GoldCarried - self.cost;
+					else
+						self.cost = self.cost - actor.GoldCarried;
+						actor.GoldCarried = 0;
+						activity:ChangeTeamFunds(-self.cost, actor.Team);
+					end
+
+					actor:RemoveNumberValue("VW_AttemptAccess");
+					self:SetNumberValue("VW_AttemptAccess", 1);
+					self:GibThis();
+				else
+					local existingPieSlice = actor.PieMenu:GetFirstPieSliceByPresetName(self.pieSliceToAdd.PresetName);
+
+					if existingPieSlice then
+						existingPieSlice.Enabled = actor.GoldCarried >= self.cost or activity:GetTeamFunds(actor.Team) >= self.cost;
+					end
+				end
 			end
 		end
 	end
-	if itm == nil then
-		local sizes = { 10, 15, 24 }
-		for i = 20, math.random(20, 40) do
-			itm = CreateMOSRotating(sizes[math.random(#sizes)] .. "oz Gold Brick", "Base.rte")
-			itm.Pos = self.Pos
-			itm.Vel = Vector(0, -2) + Vector(math.random(4), 0):RadRotate(RangeRand(-math.pi, math.pi))
-			itm.AngularVel = math.random(-3, 3)
-			MovableMan:AddParticle(itm)
+end
+
+function Destroy(self)
+	for i, actor in ipairs(self.registeredActors) do
+		if actor and MovableMan:IsActor(actor) then
+			actor.PieMenu:RemovePieSlicesByPresetName(self.pieSliceToAdd.PresetName);
 		end
 	end
-	self.ToDelete = true
+
+	if not self:NumberValueExists("VW_AttemptAccess") and math.random(50, 100) < ActivityMan:GetActivity().Difficulty then
+		for i = 1, math.random(3) do
+			local item = CreateTDExplosive("Frag Grenade", "Base.rte");
+			item.Pos = self.Pos;
+			item.Vel = Vector(math.random(-2, 2), math.random(-5, -3));
+			item:Activate();
+			MovableMan:AddItem(item);
+		end
+	else
+		local item = ToHeldDevice(PresetMan:GetPreset(self:GetStringValue("spawnClass"), self:GetStringValue("spawnPreset"), self:GetStringValue("spawnModule"))):Clone();
+
+		if item then
+			item.AngularVel = 0;
+			item.Vel = Vector(0, -3);
+			item.Pos = self.Pos + Vector(0, -5);
+		end
+
+		if item then
+			MovableMan:AddParticle(item);
+		else
+			local sizes = { 10, 15, 24 };
+
+			for i = 30, math.random(30, 60) do
+				local item = CreateMOSRotating(sizes[math.random(#sizes)] .. "oz Gold Brick", "Base.rte");
+				item.Pos = self.Pos;
+				item.Vel = Vector(0, -3) + Vector(math.random(6), 0):RadRotate(math.pi * 2 * math.random());
+				item.AngularVel = math.random(-4, 4);
+				MovableMan:AddParticle(item);
+			end
+		end
+	end
 end

@@ -1,33 +1,48 @@
------------------------------------------------------------------------------------------
+local ShipPanel = {};
+-----------------------------------------------------------------------
 --
------------------------------------------------------------------------------------------
-function VoidWanderers:InitShipControlPanelUI()
-	-- Ship Control Panel
-	local x, y
+-----------------------------------------------------------------------
+function ShipPanel:Initialize(activity)
+	self.activity = activity;
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function ShipPanel:Create()
+	local activity = self.activity;
+	local x, y;
+	x = tonumber(activity.SceneConfig.ShipControlPanelX);
+	y = tonumber(activity.SceneConfig.ShipControlPanelY);
 
-	x = tonumber(self.LS["ShipControlPanelX"])
-	y = tonumber(self.LS["ShipControlPanelY"])
 	if x ~= nil and y ~= nil then
-		self.ShipControlPanelPos = Vector(x, y)
+		self.pos = Vector(x, y);
 	else
-		self.ShipControlPanelPos = nil
+		self.pos = nil;
 	end
+	
+	self.presetName = "Ship Control Panel";
+	if self.pos ~= nil then
+		local panelActor = nil;
 
-	-- Create actor
-	-- Ship
-	if self.ShipControlPanelPos ~= nil then
-		if not MovableMan:IsActor(self.ShipControlPanelActor) then
-			self.ShipControlPanelActor = CreateActor("Ship Control Panel")
-			if self.ShipControlPanelActor ~= nil then
-				self.ShipControlPanelActor.Pos = self.ShipControlPanelPos
-				self.ShipControlPanelActor.Team = CF["PlayerTeam"]
-				MovableMan:AddActor(self.ShipControlPanelActor)
+		for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
+			if actor.PresetName == "Ship Control Panel" then
+				panelActor = actor;
+				break;
 			end
+		end end
+
+		if not panelActor then
+			panelActor = CreateActor(self.presetName);
+			panelActor.Pos = self.pos;
+			panelActor.Team = activity.constants.PlayerTeam;
+			MovableMan:AddActor(panelActor);
 		end
+
+		self.actor = MOHandle(panelActor);
 	end
 
 	-- Init variables
-	self.ShipControlPanelModes = {
+	self.modes = {
 		REPORT = 0,
 		LOCATION = 1,
 		PLANET = 2,
@@ -36,1977 +51,1353 @@ function VoidWanderers:InitShipControlPanelUI()
 		BRAIN = 5,
 		UPGRADE = 6,
 		SHIPYARD = 7,
-	}
+	};
 
-	-- Debug
-	--for i = 1, CF["MaxMissionReportLines"] do
-	--	self.GS["MissionReport"..i] = "STRING "..i
-	--end
+	self.mode = self.modes.LOCATION;
+	self.dialogDefaultTime = 15000;
 
-	--self.MissionReport = {}
+	self.messageTime = -1;
+	self.messagePeriod = 3;
+	self.messageText = "";
 
-	if self.MissionReport ~= nil then
-		self.ShipControlMode = self.ShipControlPanelModes.REPORT
-	else
-		self.ShipControlMode = self.ShipControlPanelModes.LOCATION
-	end
+	self.selectedLocation = 1;
+	self.locationsPerPage = 10;
 
-	self.ShipControlLastMessageTime = -1000
-	self.ShipControlMessageIntrval = 3
-	self.ShipControlMessageText = ""
+	self.selectedPlanet = 1;
+	self.planetsPerPage = 10;
 
-	self.ShipControlSelectedLocation = 1
-	self.ShipControlLocationList = nil
-	self.ShipControlLocationListStart = 1
+	self.selectedMission = 1;
+	self.missionsPerPage = 6;
 
-	self.ShipControlSelectedPlanet = 1
-	self.ShipControlPlanetList = nil
-	self.ShipControlPlanetListStart = 1
+	self.selectedUpgrade = 1;
 
-	self.ShipControlSelectedMission = 1
-	self.ShipControlMissionList = nil
-	self.ShipControlMissionListStart = 1
+	self.selectedSkillUpgrade = 1;
 
-	self.ShipControlLocationsPerPage = 10
-	self.ShipControlPlanetsPerPage = 10
-	self.ShipControlMissionsPerPage = 5
-
-	self.ShipControlSelectedUpgrade = 1
-	self.ShipControlSelectedSkillUpgrade = 1
-	self.ShipControlSelectedFaction = 1
-	self.ShipControlSelectedShip = 1
+	self.selectedShip = 1;
 	
-	self.ShipControlReputationPage = 1
-
-	self.ShipControlSelectedEncounterVariant = 1
-	self.ShipControlForceVariantTime = 17000
+	self.reputationPage = 1;
+	self.reputationsPerPage = 12;
 end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 --
------------------------------------------------------------------------------------------
-function VoidWanderers:DestroyShipControlPanelUI()
-	if self.ShipControlPanelActor ~= nil then
-		self.ShipControlPanelActor.ToDelete = true
-		self.ShipControlPanelActor = nil
-	end
+-----------------------------------------------------------------------
+function ShipPanel:Destroy()
+	for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
+		if actor.PresetName == "Ship Control Panel" then
+			actor.ToDelete = true;
+		end
+	end end
+	
+	self.actor = nil;
 end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 --
------------------------------------------------------------------------------------------
-function VoidWanderers:SetRandomOrbitLocation()
-	local planetPanelWidth = 60
-	local randPos = Vector(planetPanelWidth * math.random(), 0):RadRotate(RangeRand(-math.pi, math.pi))
+-----------------------------------------------------------------------
+function ShipPanel:SetRandomOrbitLocation()
+	local activity = self.activity;
+	local planetPanelWidth = 60;
+	local randPos = Vector(planetPanelWidth * math.random(), 0):RadRotate(RangeRand(-math.pi, math.pi));
 
-	self.GS["ShipX"] = math.floor(randPos.X)
-	self.GS["ShipY"] = math.floor(randPos.Y)
+	activity.GS["ShipX"] = math.floor(randPos.X);
+	activity.GS["ShipY"] = math.floor(randPos.Y);
 end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 --
------------------------------------------------------------------------------------------
-function VoidWanderers:ProcessShipControlPanelUI()
-	local showidle = true
-	local resetlists = false
+-----------------------------------------------------------------------
+function ShipPanel:Update()
+	local activity = self.activity;
+	local panelActor = self.actor and self.actor:actor();
 
-	if self.MissionReport ~= nil then
-		--[[ Force-show report if we have some report array left from previous mission?
-		self:SwitchToActor(self.ShipControlPanelActor, 0, CF["PlayerTeam"])
-		]]
-		--
-		self.MissionReport = nil
-	end
+	local resetLists = true;
+	local showIdle = true;
 
-	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-		local act = self:GetControlledActor(player)
+	if panelActor then
+		local pos = self.pos;
 
-		if act and MovableMan:IsActor(act) and act.PresetName == "Ship Control Panel" then
-			showidle = false
+		for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
+			local act = activity:GetControlledActor(player);
 
-			-- Fill planet list
-			self.ShipControlPlanetList = {}
-			for i = 1, #CF["Planet"] do
-				if CF["Planet"][i] ~= self.GS["Planet"] then
-					self.ShipControlPlanetList[#self.ShipControlPlanetList + 1] = CF["Planet"][i]
-				end
-			end
+			if act and act.PresetName == self.presetName then
+				resetLists = false;
+				showIdle = false;
 
-			-- Sort planet list
-			for i = 1, #self.ShipControlPlanetList do
-				for j = 1, #self.ShipControlPlanetList - 1 do
-					if
-						CF["PlanetName"][self.ShipControlPlanetList[j]]
-						> CF["PlanetName"][self.ShipControlPlanetList[j + 1]]
-					then
-						local s = self.ShipControlPlanetList[j]
-						self.ShipControlPlanetList[j] = self.ShipControlPlanetList[j + 1]
-						self.ShipControlPlanetList[j + 1] = s
-					end
-				end
-			end
-
-			-- Fill location list
-			self.ShipControlLocationList = {}
-			for i = 1, #CF["Location"] do
-				if CF["LocationPlanet"][CF["Location"][i]] == self.GS["Planet"] then
-					self.ShipControlLocationList[#self.ShipControlLocationList + 1] = CF["Location"][i]
-				end
-			end
-
-			-- Sort location list
-			for i = 1, #self.ShipControlLocationList do
-				for j = 1, #self.ShipControlLocationList - 1 do
-					if
-						CF["LocationName"][self.ShipControlLocationList[j]]
-						> CF["LocationName"][self.ShipControlLocationList[j + 1]]
-					then
-						local s = self.ShipControlLocationList[j]
-						self.ShipControlLocationList[j] = self.ShipControlLocationList[j + 1]
-						self.ShipControlLocationList[j + 1] = s
-					end
-				end
-			end
-
-			local cont = act:GetController()
-			local pos = act.Pos
-
-			---------------------------------------------------------------------------------------------------
-			if self.ShipControlMode == self.ShipControlPanelModes.LOCATION then
-				local up = false
-				local down = false
+				local cont = act:GetController();
+				local up = false;
+				local down = false;
 
 				if cont:IsState(Controller.PRESS_UP) then
-					self.HoldTimer:Reset()
-					up = true
+					activity.HoldTimer[player + 1]:Reset();
+					up = true;
 				end
 
 				if cont:IsState(Controller.PRESS_DOWN) then
-					self.HoldTimer:Reset()
-					down = true
+					activity.HoldTimer[player + 1]:Reset();
+					down = true;
 				end
 
-				if self.HoldTimer:IsPastSimMS(CF["KeyRepeatDelay"]) then
-					self.HoldTimer:Reset()
+				if activity.HoldTimer[player + 1]:IsPastSimMS(activity.constants.KeyRepeatDelay) then
+					activity.HoldTimer[player + 1]:Reset();
 
 					if cont:IsState(Controller.HOLD_UP) then
-						up = true
+						up = true;
 					end
 
 					if cont:IsState(Controller.HOLD_DOWN) then
-						down = true
+						down = true;
+					end
+				end
+				
+				if
+					self.mode == self.modes.REPORT
+					or self.mode == self.modes.REPUTATION
+					or (self.mode == self.modes.BRAIN and activity.GS["Brain" .. player .. "Detached"] == "True")
+				then
+					activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 70, pos.X + 141, pos.Y + 71, activity.drawing.menuNormalIdle);
+				else
+					activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 70, pos.X, pos.Y + 71, activity.drawing.menuNormalIdle);
+					if self.mode == self.modes.PLANET then
+						local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship_GalaxyBackA.png";
+						PrimitiveMan.DrawPrimitives(PrimitiveMan, DrawBlendMode.NoBlend, 080, 080, 080, 080, { BitmapPrimitive(Activity.PLAYER_NONE, pos + Vector(70, 0), path, 0, false, false) });
+					else
+						if self.mode == self.modes.LOCATION then
+							local path = activity.registry.PlanetGlow[activity.GS["Planet"]];
+							PrimitiveMan.DrawPrimitives(PrimitiveMan, DrawBlendMode.NoBlend, 080, 080, 080, 080, { BitmapPrimitive(Activity.PLAYER_NONE, pos + Vector(70, 0), path, 0, false, false) });
+						else
+							activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X + 0, pos.Y - 70, pos.X + 141, pos.Y + 71, activity.drawing.menuNormalIdle);
+						end
 					end
 				end
 
-				if up then
-					-- Select location
-					self.ShipControlSelectedLocation = self.ShipControlSelectedLocation - 1
-					if self.ShipControlSelectedLocation < 1 then
-						self.ShipControlSelectedLocation = #self.ShipControlLocationList
-					end
-				end
+				local highBarLeftText = "";
+				local highBarCenterText = "";
+				local highBarRightText = "";
+				local highBarPalette = activity.drawing.menuNormalIdle;
 
-				if down then
-					-- Select location
-					self.ShipControlSelectedLocation = self.ShipControlSelectedLocation + 1
-					if self.ShipControlSelectedLocation > #self.ShipControlLocationList then
-						self.ShipControlSelectedLocation = 1
-					end
-				end
+				local lowBarCenterText = "";
+				local lowBarPalette = activity.drawing.menuNormalIdle;
+				
+				local linesPerPage = 12;
+				local topOfPage = -68;
 
-				if cont:IsState(Controller.WEAPON_FIRE) then
-					if not self.FirePressed[player] then
-						self.FirePressed[player] = true
+				-----------------------------------------------------------------------
+				if self.mode == self.modes.REPORT then
+					if not activity.vesselData.dialog then
+						highBarCenterText = "REPORT";
+						lowBarCenterText = "Press DOWN to save game";
 
-						if self.RandomEncounterID == nil then
-							if self.GS["Location"] == nil then
-								if self.GS["ShipX"] == nil or self.GS["ShipY"] == nil then
-									self:SetRandomOrbitLocation()
+						local lineOffset = topOfPage;
+
+						activity.drawing.drawString("AVAILABLE GOLD: " .. activity.economy.getPlayerGold(activity, 0), pos + Vector(0, lineOffset), 276, 11, nil, nil, 1);
+						lineOffset = lineOffset + 11;
+						activity.drawing.drawString("-----------------------------------------------------------------------", pos + Vector(0, lineOffset), 276, 11, nil, nil, 1);
+						lineOffset = lineOffset + 11;
+
+						local fullReport = "";
+						
+						for i = 1, activity.constants.MaxMissionReportLines do
+							local reportLine = activity.GS["MissionReport" .. i] or "";
+							fullReport = fullReport .. activity.drawing.splitStringToFitWidth(reportLine, 276, false);
+							fullReport = fullReport .. "\n";
+						end
+					
+						activity.drawing.drawString(fullReport, pos + Vector(0, lineOffset), 276, 110, nil, nil, 1, 0);
+
+						if cont:IsState(Controller.PRESS_DOWN) then
+							-- Save all items
+							for item in MovableMan.Items do
+								if IsHeldDevice(item) and not ToHeldDevice(item).UnPickupable then
+									local count = activity.storage.countUsedStorageInArray(activity.StorageItems);
+
+									if count < tonumber(activity.GS["PlayerVesselStorageCapacity"]) then
+										activity.storage.putItemToStorageArray(
+											activity.StorageItems,
+											item.PresetName,
+											item.ClassName,
+											item.ModuleName
+										);
+									else
+										break;
+									end
 								end
 							end
 
-							self.GS["Location"] = nil
-							self.GS["Destination"] = self.ShipControlLocationList[self.ShipControlSelectedLocation]
+							local actors = {};
 
-							local destpos = CF["LocationPos"][self.GS["Destination"]] or Vector()
+							for actor in MovableMan.Actors do
+								if actor.PresetName ~= "Brain Case" and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
+									table.insert(actors, actor);
+								end
+							end
 
-							self.GS["DestX"] = math.floor(destpos.X)
-							self.GS["DestY"] = math.floor(destpos.Y)
+							activity.storage.setStorageArray(activity, activity.StorageItems);
+							activity.formToLoad = "FormSave.lua";
+							activity.sceneToLaunch = "Void Wanderers";
+							activity.modeToLaunch = "Strategy";
+							activity.onboardToSerialize = actors;
+						end
+					else
+						local lineOffset = topOfPage;
+						local message = activity.drawing.splitStringToFitWidth(activity.vesselData.dialog.message, 276, false);
+						local offset = activity.drawing.drawString(message, pos + Vector(0, lineOffset), 276, 135, nil, nil, 1);
 
-							self.GS["Distance"] = CF["Dist"](
-								Vector(tonumber(self.GS["ShipX"]), tonumber(self.GS["ShipY"])),
-								Vector(tonumber(self.GS["DestX"]), tonumber(self.GS["DestX"]))
-							)
+						if activity.vesselData.dialog.options and activity.vesselData.dialogDefaultTimer:IsPastSimMS(1000) then
+							if up then
+								activity.vesselData.dialogOptionSelected = activity.vesselData.dialogOptionSelected - 1
+
+								if activity.vesselData.dialogOptionSelected < 1 then
+									activity.vesselData.dialogOptionSelected = #activity.vesselData.dialog.options
+								end
+							end
+
+							if down then
+								activity.vesselData.dialogOptionSelected = activity.vesselData.dialogOptionSelected + 1
+
+								if activity.vesselData.dialogOptionSelected > #activity.vesselData.dialog.options then
+									activity.vesselData.dialogOptionSelected = 1
+								end
+							end
+
+							if activity.vesselData.dialogDefaultTimer:IsPastSimMS(self.dialogDefaultTime) then
+								activity.vesselData.dialogOptionChosen = #activity.vesselData.dialog.options
+							end
+
+							if activity.firePressState[player] == activity.pressStates.FRESH then
+								activity.vesselData.dialogOptionChosen = activity.vesselData.dialogOptionSelected;
+							end
+						end
+
+						for i = 1, #activity.vesselData.dialog.options do
+							local prefix = activity.vesselData.dialogOptionSelected == i and "> " or "";
+							message = prefix .. activity.vesselData.dialog.options[i];
+							offset = offset + activity.drawing.drawString(message, pos + Vector(-137, -55) + offset, 276, 135);
+							offset.Y = offset.Y + 5;
+						end
+
+						highBarCenterText = "INCOMING TRANSMISSION";
+						lowBarCenterText = "U/D - Select, FIRE - Accept";
+					end
+				end
+				-----------------------------------------------------------------------
+				if self.mode == self.modes.LOCATION then
+					-- Fill location list
+					local locations = {}
+
+					for i = 1, #activity.registry.Location do
+						if activity.registry.LocationPlanet[activity.registry.Location[i]] == activity.GS["Planet"] then
+							locations[#locations + 1] = activity.registry.Location[i]
 						end
 					end
-				else
-					self.FirePressed[player] = false
-				end
 
-				self.ShipControlLocationListStart = self.ShipControlSelectedLocation
-					- (self.ShipControlSelectedLocation - 1) % self.ShipControlLocationsPerPage
-
-				-- Draw mode specific elements
-				-- Write current location
-				if self.GS["Destination"] ~= nil then
-					local scale = CF["PlanetScale"][self.GS["Planet"]] or 1
-
-					local dst = math.ceil(tonumber(self.GS["Distance"]) * CF["KmPerPixel"] * scale)
-
-					CF["DrawString"]("EN ROUTE TO: ", pos + Vector(-62 - 71, -78), 270, 40)
-					local locname = CF["LocationName"][self.GS["Destination"]]
-					if locname ~= nil then
-						CF["DrawString"](locname .. " - " .. dst .. " km", pos + Vector(-64, -78), 180, 40)
-					end
-				else
-					CF["DrawString"]("CURRENT LOCATION:", pos + Vector(-62 - 71, -78), 270, 40)
-					local locname = CF["LocationName"][self.GS["Location"]]
-					if locname ~= nil then
-						CF["DrawString"](locname, pos + Vector(-34, -78), 130, 40)
-					else
-						CF["DrawString"]("Distant orbit", pos + Vector(-34, -78), 130, 40)
-					end
-				end
-
-				CF["DrawString"]("FLY TO LOCATION:", pos + Vector(-62 - 71, -60), 270, 40)
-
-				CF["DrawString"]("U/D - Select location, L/R - Mode, FIRE - Fly", pos + Vector(-62 - 71, 78), 270, 40)
-
-				--local shippos = Vector(0,0)
-
-				-- Select green current location preset if we're on mission location
-				local msn = false
-
-				-- If we have mission in that location then draw red dot
-				for m = 1, CF["MaxMissions"] do
-					if self.GS["Location"] == self.GS["Mission" .. m .. "Location"] then
-						msn = true
-						break
-					end
-				end
-
-				local shippreset = "ControlPanel_Ship_CurrentLocation"
-
-				if msn then
-					shippreset = "ControlPanel_Ship_CurrentMissionLocation"
-				end
-
-				local sx = tonumber(self.GS["ShipX"])
-				local sy = tonumber(self.GS["ShipY"])
-
-				local dx = tonumber(self.GS["DestX"])
-				local dy = tonumber(self.GS["DestY"])
-
-				local cx = pos.X + 70
-				local cy = pos.Y
-
-				self:PutGlow(shippreset, pos + Vector(sx, sy) + Vector(70, 0))
-
-				if dx ~= nil and dy ~= nil then
-					self:DrawDottedLine(cx + sx, cy + sy, cx + dx, cy + dy, "ControlPanel_Ship_DestDot", 5)
-				end
-
-				local shippos = Vector(sx, sy)
-
-				local msn = false
-				local msntype
-				local msndiff
-				local msntgt
-				local msncon
-
-				-- If we have mission in that location then draw red dot
-				for m = 1, CF["MaxMissions"] do
-					if
-						self.ShipControlLocationList[self.ShipControlSelectedLocation]
-						== self.GS["Mission" .. m .. "Location"]
-					then
-						msn = true
-						msntype = self.GS["Mission" .. m .. "Type"]
-						msndiff = CF["GetFullMissionDifficulty"](self.GS, self.GS["Mission" .. m .. "Location"], m) --tonumber(self.GS["Mission"..m.."Difficulty"])
-						msntgt = tonumber(self.GS["Mission" .. m .. "TargetPlayer"])
-						msncon = tonumber(self.GS["Mission" .. m .. "SourcePlayer"])
-						break
-					end
-				end
-
-				-- Show selected location dot
-				local locpos = CF["LocationPos"][self.ShipControlLocationList[self.ShipControlSelectedLocation]]
-				if locpos ~= nil then
-					if msn then
-						self:PutGlow("ControlPanel_Ship_MissionDot", pos + locpos + Vector(70, 0))
-					else
-						self:PutGlow("ControlPanel_Ship_LocationDot", pos + locpos + Vector(70, 0))
-					end
-
-					-- Draw line to location
-					local sx = shippos.X
-					local sy = shippos.Y
-
-					local dx = locpos.X
-					local dy = locpos.Y
-
-					local cx = pos.X + 70
-					local cy = pos.Y
-
-					self:DrawDottedLine(cx + sx, cy + sy, cx + dx, cy + dy, "ControlPanel_Ship_RouteDot", 3)
-				end
-
-				-- Write security level
-				local diff
-
-				if msn then
-					CF["DrawString"]("MISSION: " .. CF["MissionName"][msntype], pos + Vector(8, 38), 140, 10)
-					CF["DrawString"](
-						"CONTRACTOR: " .. CF["FactionNames"][CF["GetPlayerFaction"](self.GS, msncon)],
-						pos + Vector(8, 50),
-						130,
-						10
-					)
-					CF["DrawString"](
-						"TARGET: " .. CF["FactionNames"][CF["GetPlayerFaction"](self.GS, msntgt)],
-						pos + Vector(8, 62),
-						130,
-						10
-					)
-					diff = msndiff
-				else
-					diff = CF["GetLocationDifficulty"](
-						self.GS,
-						self.ShipControlLocationList[self.ShipControlSelectedLocation]
-					)
-				end
-
-				local playable = true
-
-				if CF["LocationPlayable"][self.ShipControlLocationList[self.ShipControlSelectedLocation]] ~= nil then
-					playable = CF["LocationPlayable"][self.ShipControlLocationList[self.ShipControlSelectedLocation]]
-				end
-
-				if playable then
-					CF["DrawString"](
-						"SECURITY: " .. string.upper(CF["LocationDifficultyTexts"][diff]),
-						pos + Vector(8, -60),
-						136,
-						10
-					)
-
-					if self.ShipControlLocationList[self.ShipControlSelectedLocation] ~= nil then
-						local rev = self.GS[self.ShipControlLocationList[self.ShipControlSelectedLocation] .. "-FogRevealPercentage"]
-							or 0
-						-- TODO: Better name for fog revealed indicator?
-						CF["DrawString"]("INTEL: " .. rev .. "%", pos + Vector(8, -36), 136, 10)
-					end
-
-					-- Write gold status
-					local gold = CF["LocationGoldPresent"][self.ShipControlLocationList[self.ShipControlSelectedLocation]]
-					if gold ~= nil then
-						CF["DrawString"](
-							"GOLD: " .. (gold == true and "PRESENT" or "ABSENT"),
-							pos + Vector(8, -48),
-							136,
-							182 - 34
-						)
-					else
-						CF["DrawString"]("GOLD: UNKNOWN", pos + Vector(8, -48), 136, 182 - 34)
-					end
-				else
-					if
-						CF["IsLocationHasAttribute"](
-							self.ShipControlLocationList[self.ShipControlSelectedLocation],
-							CF["LocationAttributeTypes"].TRADESTAR
-						)
-					then
-						CF["DrawString"]("TRADE STAR", pos + Vector(8, -60), 136, 10)
-					end
-
-					if
-						CF["IsLocationHasAttribute"](
-							self.ShipControlLocationList[self.ShipControlSelectedLocation],
-							CF["LocationAttributeTypes"].BLACKMARKET
-						)
-					then
-						CF["DrawString"]("BLACK MARKET", pos + Vector(8, -60), 136, 10)
-					end
-
-					if
-						CF["IsLocationHasAttribute"](
-							self.ShipControlLocationList[self.ShipControlSelectedLocation],
-							CF["LocationAttributeTypes"].SHIPYARD
-						)
-					then
-						CF["DrawString"]("SHIPYARD", pos + Vector(8, -60), 136, 10)
-					end
-				end
-
-				-- Show location list
-				if #self.ShipControlLocationList > 0 then
-					for i = self.ShipControlLocationListStart, self.ShipControlLocationListStart + self.ShipControlLocationsPerPage - 1 do
-						local pname = CF["LocationName"][self.ShipControlLocationList[i]]
-						if pname ~= nil then
-							if i == self.ShipControlSelectedLocation then
-								CF["DrawString"](
-									"> " .. pname,
-									pos + Vector(-62 - 71, -40 + (i - self.ShipControlLocationListStart) * 11),
-									130,
-									10
-								)
-							else
-								CF["DrawString"](
-									pname,
-									pos + Vector(-62 - 71, -40 + (i - self.ShipControlLocationListStart) * 11),
-									130,
-									10
-								)
+					-- Sort location list
+					for i = 1, #locations do
+						for j = 1, #locations - 1 do
+							if
+								activity.registry.LocationName[locations[j]]
+								> activity.registry.LocationName[locations[j + 1]]
+							then
+								local s = locations[j]
+								locations[j] = locations[j + 1]
+								locations[j + 1] = s
 							end
 						end
 					end
-				else
-					CF["DrawString"]("NO OTHER LOCATIONS", pos + Vector(-62, 77), 130, 12)
-				end
 
-				local plntpreset = CF["PlanetGlow"][self.GS["Planet"]]
-				local plntmodeule = CF["PlanetGlowModule"][self.GS["Planet"]]
-				self:PutGlow("ControlPanel_Ship_PlanetBack", pos + Vector(-71, 0))
-				self:PutGlow("ControlPanel_Ship_PlanetBack", pos + Vector(70, 0))
-				self:PutGlow(plntpreset, pos + Vector(70, 0), plntmodeule)
-
-				self:PutGlow("ControlPanel_Ship_HorizontalPanel", pos + Vector(0, -77))
-				self:PutGlow("ControlPanel_Ship_HorizontalPanel", pos + Vector(0, 78))
-			end
-			---------------------------------------------------------------------------------------------------
-			if self.ShipControlMode == self.ShipControlPanelModes.PLANET then
-				local up = false
-				local down = false
-
-				if cont:IsState(Controller.PRESS_UP) then
-					self.HoldTimer:Reset()
-					up = true
-				end
-
-				if cont:IsState(Controller.PRESS_DOWN) then
-					self.HoldTimer:Reset()
-					down = true
-				end
-
-				if self.HoldTimer:IsPastSimMS(CF["KeyRepeatDelay"]) then
-					self.HoldTimer:Reset()
-
-					if cont:IsState(Controller.HOLD_UP) then
-						up = true
-					end
-
-					if cont:IsState(Controller.HOLD_DOWN) then
-						down = true
-					end
-				end
-
-				if up then
-					-- Select planet
-					self.ShipControlSelectedPlanet = self.ShipControlSelectedPlanet - 1
-					if self.ShipControlSelectedPlanet < 1 then
-						self.ShipControlSelectedPlanet = #self.ShipControlPlanetList
-					end
-				end
-
-				if down then
-					-- Select planet
-					self.ShipControlSelectedPlanet = self.ShipControlSelectedPlanet + 1
-					if self.ShipControlSelectedPlanet > #self.ShipControlPlanetList then
-						self.ShipControlSelectedPlanet = 1
-					end
-				end
-
-				if cont:IsState(Controller.WEAPON_FIRE) then
-					if not self.FirePressed[player] then
-						self.FirePressed[player] = true
-
-						if self.RandomEncounterID == nil then
-							-- Travel to another planet
-							self.GS["Planet"] = self.ShipControlPlanetList[self.ShipControlSelectedPlanet]
-							self.GS["Location"] = nil
-							self.GS["Destination"] = nil
-
-							self.GS["DestX"] = nil
-							self.GS["DestY"] = nil
-
-							self:SetRandomOrbitLocation()
-							-- Recreate all lists
-							resetlists = true
+					if up then
+						self.selectedLocation = self.selectedLocation - 1;
+						if self.selectedLocation < 1 then
+							self.selectedLocation = #locations;
 						end
 					end
-				else
-					self.FirePressed[player] = false
-				end
 
-				self.ShipControlPlanetListStart = self.ShipControlSelectedPlanet
-					- (self.ShipControlSelectedPlanet - 1) % self.ShipControlPlanetsPerPage
+					if down then
+						self.selectedLocation = self.selectedLocation + 1;
+						if self.selectedLocation > #locations then
+							self.selectedLocation = 1;
+						end
+					end
 
-				-- Show current planet
-				local locname = CF["PlanetName"][self.GS["Planet"]]
-				if locname ~= nil then
-					CF["DrawString"](locname, pos + Vector(-54, -78), 130, 40)
-				end
-				CF["DrawString"]("NOW ORBITING:", pos + Vector(-62 - 71, -78), 130, 40)
+					local selectedLocation = locations[self.selectedLocation];
 
-				CF["DrawString"]("WARP TO ANOTHER PLANET:", pos + Vector(-62 - 71, -60), 270, 40)
+					if activity.firePressState[player] == activity.pressStates.FRESH then
+						if not activity.encounter then
+							if activity.GS["Location"] == nil then
+								if activity.GS["ShipX"] == nil or activity.GS["ShipY"] == nil then
+									self:SetRandomOrbitLocation();
+								end
+							end
 
-				CF["DrawString"]("U/D - Select location, L/R - Mode, FIRE - Fly", pos + Vector(-62 - 71, 78), 270, 40)
+							activity.GS["Location"] = nil;
+							activity.GS["Destination"] = selectedLocation;
+							local destpos = activity.registry.LocationPos[activity.GS["Destination"]] or Vector();
+							activity.GS["DestX"] = tonumber(math.floor(destpos.X));
+							activity.GS["DestY"] = tonumber(math.floor(destpos.Y));
 
-				-- Show current planet dot
-				local locpos = CF["PlanetPos"][self.GS["Planet"]]
-				if locpos ~= nil then
-					self:PutGlow("ControlPanel_Ship_CurrentLocation", pos + locpos + Vector(70, 0))
-				end
+							activity.GS["Distance"] = SceneMan:ShortestDistance(Vector(tonumber(activity.GS["ShipX"]), tonumber(activity.GS["ShipY"])), destpos, true).Magnitude;
+						end
+					end
 
-				-- Show selected planet dot
-				local shppos = CF["PlanetPos"][self.ShipControlPlanetList[self.ShipControlSelectedPlanet]]
-				if shppos ~= nil then
-					self:PutGlow("ControlPanel_Ship_LocationDot", pos + shppos + Vector(70, 0))
-				end
+					local locationListStart = self.selectedLocation - (self.selectedLocation - 1) % self.locationsPerPage;
 
-				if locpos ~= nil and shppos ~= nil then
-					-- Draw line to location
-					local sx = locpos.X
-					local sy = locpos.Y
-
-					local dx = shppos.X
-					local dy = shppos.Y
-
-					local cx = pos.X + 70
-					local cy = pos.Y
+					if activity.GS["Destination"] ~= nil then
+						local scale = activity.registry.PlanetScale[activity.GS["Planet"]] or 1;
+						local dst = tostring(math.ceil(tonumber(activity.GS["Distance"]) * activity.constants.KmPerPixel * scale));
+						local destinationName = activity.registry.LocationName[activity.GS["Destination"]];
+						highBarLeftText = "EN ROUTE TO: " .. (destinationName or "Unknown");
+						highBarRightText = (dst and (dst .. " km") or "");
+					else
+						local locationName = activity.registry.LocationName[activity.GS["Location"]];
+						highBarLeftText = "CURRENT LOCATION: " .. (locationName or "Distant orbit");
+					end
 					
-					local gap = 3
+					lowBarCenterText = "U/D - Select location, L/R - Mode, FIRE - Fly";
 
-					self:DrawWanderingDottedLine(cx + sx, cy + sy, cx + dx, cy + dy, "ControlPanel_Ship_RouteDot", gap, math.fmod(sx - dx, 6) - 3, math.fmod(sy - dy, 2 * math.pi), 10)
-				end
+					-- Select green current location preset if we're on mission location
+					local msn = false
 
-				-- Show planet list
-				for i = self.ShipControlPlanetListStart, self.ShipControlPlanetListStart + self.ShipControlPlanetsPerPage - 1 do
-					local pname = CF["PlanetName"][self.ShipControlPlanetList[i]]
-					if pname ~= nil then
-						if i == self.ShipControlSelectedPlanet then
-							CF["DrawString"](
-								"> " .. pname,
-								pos + Vector(-62 - 71, -40 + (i - self.ShipControlPlanetListStart) * 11),
-								130,
-								12
-							)
-						else
-							CF["DrawString"](
-								pname,
-								pos + Vector(-62 - 71, -40 + (i - self.ShipControlPlanetListStart) * 11),
-								130,
-								12
-							)
-						end
-					end
-				end
-
-				self:PutGlow("ControlPanel_Ship_PlanetBack", pos + Vector(-71, 0))
-				self:PutGlow("ControlPanel_Ship_GalaxyBack", pos + Vector(70, 0))
-				self:PutGlow("ControlPanel_Ship_HorizontalPanel", pos + Vector(0, -77))
-				self:PutGlow("ControlPanel_Ship_HorizontalPanel", pos + Vector(0, 78))
-			end
-			---------------------------------------------------------------------------------------------------
-			-- Show last mission report
-			if self.ShipControlMode == self.ShipControlPanelModes.REPORT then
-				-- Show current planet
-				self:PutGlow("ControlPanel_Ship_Report", pos)
-				self:PutGlow("ControlPanel_Ship_HorizontalPanel", pos + Vector(0, -77))
-				self:PutGlow("ControlPanel_Ship_HorizontalPanel", pos + Vector(0, 78))
-
-				if self.RandomEncounterID == nil then
-					CF["DrawString"]("REPORT", pos + Vector(-10, -77), 262, 141)
-					CF["DrawString"]("AVAILABLE GOLD: " .. CF["GetPlayerGold"](self.GS, 0), pos + Vector(-130, -60), 262, 141)
-
-					CF["DrawString"]("Press DOWN to save game", pos + Vector(-60, 77), 262, 141)
-
-					for i = 1, CF["MaxMissionReportLines"] do
-						--CF["DrawString"]("LINE"..i, pos + Vector(-130,-70 + i * 10), 262, 141) -- Debug
-						if self.GS["MissionReport" .. i] ~= nil then
-							CF["DrawString"](self.GS["MissionReport" .. i], pos + Vector(-130, -56 + i * 10), 262, 141)
-						else
+					-- If we have mission in that location then draw red dot
+					for m = 1, activity.constants.MaxMissions do
+						if activity.GS["Location"] == activity.GS["Mission" .. m .. "Location"] then
+							msn = true
 							break
 						end
 					end
 
-					if cont:IsState(Controller.PRESS_DOWN) then
-						-- Save all items
-						for item in MovableMan.Items do
-							if IsHeldDevice(item) and not ToHeldDevice(item).UnPickupable then
-								local count = CF["CountUsedStorageInArray"](self.StorageItems)
+					local shippreset = "ControlPanel_Ship_CurrentLocation"
 
-								if count < tonumber(self.GS["Player0VesselStorageCapacity"]) then
-									CF["PutItemToStorageArray"](
-										self.StorageItems,
-										item.PresetName,
-										item.ClassName,
-										item.ModuleName
-									)
-								else
-									break
-								end
-							end
-						end
-
-						CF["SetStorageArray"](self.GS, self.StorageItems)
-
-						self:SaveActors(false)
-						self:SaveCurrentGameState()
-
-						self:LaunchScript("VoidWanderers Strategy Screen", "StrategyScreenMain.lua")
-						FORM_TO_LOAD = BASE_PATH .. "Forms/FormSave.lua"
-						self.EnableBrainSelection = false
-						self:DestroyConsoles()
-						return
+					if msn then
+						shippreset = "ControlPanel_Ship_CurrentMissionLocation"
 					end
-				else
-					CF["DrawString"]("INCOMING TRANSMISSION", pos + Vector(-56, -77), 262, 141)
-					CF["DrawString"](self.RandomEncounterText, pos + Vector(-130, -56), 262, 141)
 
-					if self.RandomEncounterVariants ~= nil and self.RandomEncounterDelayTimer:IsPastSimMS(750) then
-						local up = false
-						local down = false
+					local sx = tonumber(activity.GS["ShipX"])
+					local sy = tonumber(activity.GS["ShipY"])
 
-						if cont:IsState(Controller.PRESS_UP) then
-							self.HoldTimer:Reset()
-							up = true
+					local dx = tonumber(activity.GS["DestX"])
+					local dy = tonumber(activity.GS["DestY"])
+
+					local cx = pos.X + 70
+					local cy = pos.Y
+				
+					local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/" .. shippreset .. ".png";
+					PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, pos + Vector(sx, sy) + Vector(70, 0), path, 0, false, false);
+
+					if dx ~= nil and dy ~= nil then
+						self:DrawDottedLine(cx + dx, cy + dy, cx + sx, cy + sy, Activity.PLAYER_NONE, 5)
+					end
+
+					local shippos = Vector(sx, sy)
+
+					local msn = false
+					local msntype
+					local msndiff
+					local msntgt
+					local msncon
+
+					-- If we have mission in that location then draw red dot
+					for m = 1, activity.constants.MaxMissions do
+						if selectedLocation == activity.GS["Mission" .. m .. "Location"] then
+							msn = true
+							msntype = activity.GS["Mission" .. m .. "Type"]
+							msndiff = activity.missionBoard.getFullMissionDifficulty(activity, activity.GS["Mission" .. m .. "Location"], m) --tonumber(activity.GS["Mission"..m.."Difficulty"])
+							msntgt = tonumber(activity.GS["Mission" .. m .. "TargetPlayer"])
+							msncon = tonumber(activity.GS["Mission" .. m .. "SourcePlayer"])
+							break
 						end
+					end
 
-						if cont:IsState(Controller.PRESS_DOWN) then
-							self.HoldTimer:Reset()
-							down = true
-						end
-
-						if self.HoldTimer:IsPastSimMS(CF["KeyRepeatDelay"]) then
-							self.HoldTimer:Reset()
-
-							if cont:IsState(Controller.HOLD_UP) then
-								up = true
-							end
-
-							if cont:IsState(Controller.HOLD_DOWN) then
-								down = true
-							end
-						end
-
-						if up then
-							-- Select planet
-							self.ShipControlSelectedEncounterVariant = self.ShipControlSelectedEncounterVariant - 1
-							if self.ShipControlSelectedEncounterVariant < 1 then
-								self.ShipControlSelectedEncounterVariant = #self.RandomEncounterVariants
-							end
-						end
-
-						if down then
-							-- Select planet
-							self.ShipControlSelectedEncounterVariant = self.ShipControlSelectedEncounterVariant + 1
-							if self.ShipControlSelectedEncounterVariant > #self.RandomEncounterVariants then
-								self.ShipControlSelectedEncounterVariant = 1
-							end
-						end
-						-- Force the last variant if the player taking too long
-						if self.RandomEncounterDelayTimer:IsPastSimMS(self.ShipControlForceVariantTime) then
-							self.RandomEncounterChosenVariant = #self.RandomEncounterVariants
-						end
-
-						if cont:IsState(Controller.WEAPON_FIRE) then
-							if not self.FirePressed[player] then
-								self.FirePressed[player] = true
-
-								self.RandomEncounterChosenVariant = self.ShipControlSelectedEncounterVariant
-							end
+					-- Show selected location dot
+					local locpos = activity.registry.LocationPos[selectedLocation]
+					if locpos ~= nil then
+						if msn then
+							local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship_MissionDot.png";
+							PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, pos + locpos + Vector(70, 0), path, 0, false, false);
 						else
-							self.FirePressed[player] = false
+							local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship_LocationDot.png";
+							PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, pos + locpos + Vector(70, 0), path, 0, false, false);
 						end
 
-						CF["DrawString"]("U/D - Select, L/R - Mode, FIRE - Accept", pos + Vector(-62 - 71, 78), 270, 40)
+						--[[ Draw line to location
+						local sx, sy = shippos.X, shippos.Y;
+						local dx, dy = locpos.X, locpos.Y;
+						local cx, cy = pos.X + 70, pos.Y;
+						self:DrawDottedLine(cx + sx, cy + sy, cx + dx, cy + dy, "ControlPanel_Ship_RouteDot", 3);]]
+					end
 
-						local l = #self.RandomEncounterVariants * self.RandomEncounterVariantsInterval
-							+ (self.RandomEncounterVariantsInterval / 2)
+					-- Write security level
+					local diff;
 
-						for i = 1, #self.RandomEncounterVariants do
-							if self.ShipControlSelectedEncounterVariant == i then
-								CF["DrawString"](
-									">",
-									pos + Vector(-130, 58 - l + i * self.RandomEncounterVariantsInterval),
-									262,
-									141
-								)
-								CF["DrawString"](
-									self.RandomEncounterVariants[i],
-									pos + Vector(-120, 58 - l + i * self.RandomEncounterVariantsInterval),
-									262,
-									141
-								)
-							else
-								CF["DrawString"](
-									self.RandomEncounterVariants[i],
-									pos + Vector(-130, 58 - l + i * self.RandomEncounterVariantsInterval),
-									262,
-									141
-								)
+					if msn then
+						local text;
+						local offset = Vector(3, -topOfPage);
+						text = "TARGET: " .. activity.registry.FactionNames[activity.factions.getPlayerFaction(activity, msntgt)];
+						offset = offset - activity.drawing.drawString(text, pos + offset, 136, 33, nil, nil, nil, 2, nil);
+						text = "CONTRACTOR: " .. activity.registry.FactionNames[activity.factions.getPlayerFaction(activity, msncon)];
+						offset = offset - activity.drawing.drawString(text, pos + offset, 136, 33, nil, nil, nil, 2, nil);
+						text = "MISSION: " .. activity.registry.MissionName[msntype];
+						offset = offset - activity.drawing.drawString(text, pos + offset, 136, 33, nil, nil, nil, 2, nil);
+
+						diff = msndiff;
+					else
+						diff = activity.missionBoard.normalizeDifficulty(activity, activity.locations.getLocationSecurity(activity, activity.GS["Location"]) / 10);
+					end
+
+					-- As long as it isn't marked NOT playable, assume we can go.
+					local playable = activity.registry.LocationPlayable[selectedLocation] ~= false;
+
+					if playable then
+						local text = "SECURITY: " .. string.upper(activity.constants.LocationDifficultyTexts[diff]);
+						activity.drawing.drawString(text, pos + Vector(70, topOfPage), 136, 11, nil, nil, 1, nil, nil);
+					else
+						if activity.locations.isLocationHasAttribute(activity, selectedLocation, activity.constants.LocationAttributeTypes.TRADESTAR) then
+							activity.drawing.drawString("TRADE STAR", pos + Vector(70, -71), 136, 11, nil, nil, 1, nil, nil);
+						elseif activity.locations.isLocationHasAttribute(activity, selectedLocation, activity.constants.LocationAttributeTypes.BLACKMARKET) then
+							activity.drawing.drawString("BLACK MARKET", pos + Vector(70, -71), 136, 11, nil, nil, 1, nil, nil);
+						elseif activity.locations.isLocationHasAttribute(activity, selectedLocation, activity.constants.LocationAttributeTypes.SHIPYARD) then
+							activity.drawing.drawString("SHIPYARD", pos + Vector(70, -71), 136, 11, nil, nil, 1, nil, nil);
+						end
+					end
+					
+					local lineOffset = topOfPage;
+					activity.drawing.drawString("FLY TO LOCATION: ", pos + Vector(-138, lineOffset), 135, 40, nil, nil, nil, nil, nil);
+					lineOffset = lineOffset + 22;
+
+					if #locations > 0 then
+						for i = locationListStart, locationListStart + self.locationsPerPage - 1 do
+							local pname = activity.registry.LocationName[locations[i]];
+							if pname ~= nil then
+								local prefix = (i == self.selectedLocation and "> " or "");
+								activity.drawing.drawString(prefix .. pname, pos + Vector(-138, lineOffset), 135, 11, nil, nil, nil, nil, nil);
+								lineOffset = lineOffset + 11;
+							end
+						end
+					else
+						activity.drawing.drawString("--NO OTHER LOCATIONS--", pos + Vector(-138, (lineOffset - topOfPage) / 2), 135, 11, nil, nil, 1, 1);
+					end
+				end
+				-----------------------------------------------------------------------
+				if self.mode == self.modes.PLANET then
+					local planets = {};
+					local planetSelected = self.selectedPlanet;
+
+					for i = 1, #activity.registry.Planet do
+						planets[#planets + 1] = activity.registry.Planet[i];
+					end
+
+					for i = 1, #planets do
+						for j = 1, #planets - 1 do
+							if activity.registry.PlanetName[planets[j]] > activity.registry.PlanetName[planets[j + 1]] then
+								local s = planets[j];
+								planets[j] = planets[j + 1];
+								planets[j + 1] = s;
 							end
 						end
 					end
-				end
-			end
-			---------------------------------------------------------------------------------------------------
-			if self.ShipControlMode == self.ShipControlPanelModes.MISSIONS then
-				-- Create CPU list
-				local cpus = tonumber(self.GS["ActiveCPUs"])
 
-				self.ShipControlMissions = {}
-				for i = 1, CF["MaxMissions"] do
-					self.ShipControlMissions[i] = {}
-					self.ShipControlMissions[i]["SourcePlayer"] = tonumber(self.GS["Mission" .. i .. "SourcePlayer"])
-					self.ShipControlMissions[i]["TargetPlayer"] = tonumber(self.GS["Mission" .. i .. "TargetPlayer"])
-					self.ShipControlMissions[i]["Difficulty"] = CF["GetFullMissionDifficulty"](
-						self.GS,
-						self.GS["Mission" .. i .. "Location"],
-						i
-					) --tonumber(self.GS["Mission"..i.."Difficulty"])
-					self.ShipControlMissions[i]["Location"] = self.GS["Mission" .. i .. "Location"]
-					self.ShipControlMissions[i]["Type"] = self.GS["Mission" .. i .. "Type"]
+					if up then
+						planetSelected = planetSelected - 1;
 
-					local rep = tonumber(
-						self.GS["Player" .. self.ShipControlMissions[i]["SourcePlayer"] .. "Reputation"]
-					)
-					local srep = ""
-					if rep > 0 then
-						srep = "+" .. tostring(rep)
+						if planetSelected < 1 then
+							planetSelected = #planets;
+						end
+					end
+
+					if down then
+						planetSelected = planetSelected + 1;
+
+						if planetSelected > #planets then
+							planetSelected = 1;
+						end
+					end
+
+					if activity.firePressState[player] == activity.pressStates.FRESH then
+						if not activity.encounter then
+							-- Travel to another planet
+							activity.GS["Planet"] = planets[planetSelected];
+							activity.GS["Location"] = nil;
+							activity.GS["Destination"] = nil;
+
+							activity.GS["DestX"] = nil;
+							activity.GS["DestY"] = nil;
+
+							self:SetRandomOrbitLocation();
+							self.selectedLocation = 1;
+						end
+					end
+
+					local planetListStart = planetSelected - (planetSelected - 1) % self.planetsPerPage;
+
+					-- Show current planet
+					local locname = activity.registry.PlanetName[activity.GS["Planet"]];
+					highBarLeftText = "NOW ORBITING: " .. (locname or "");
+					lowBarCenterText = "U/D - Select planet, L/R - Mode, FIRE - Fly";
+
+					-- Show current planet dot
+					local locpos = activity.registry.PlanetPos[activity.GS["Planet"]]
+					if locpos ~= nil then
+						local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship_CurrentLocation.png";
+						PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, pos + locpos + Vector(70, 0), path, 0, false, false);
+					end
+
+					-- Show selected planet dot
+					local shppos = activity.registry.PlanetPos[planets[planetSelected]]
+					if shppos ~= nil then
+						local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship_LocationDot.png";
+						PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, pos + shppos + Vector(70, 0), path, 0, false, false);
+					end
+
+					if locpos ~= nil and shppos ~= nil then
+						-- Draw line to location
+						local sx, sy = locpos.X, locpos.Y;
+						local dx, dy = shppos.X, shppos.Y;
+						local cx, cy = pos.X + 70, pos.Y;
+						local gap = 3;
+						self:DrawWanderingDottedLine(cx + sx, cy + sy, cx + dx, cy + dy, Activity.PLAYER_NONE, gap, math.fmod(sx - dx, 6) - 3, math.fmod(sy - dy, 2 * math.pi), 10)
+					end
+					
+					local lineOffset = topOfPage;
+					activity.drawing.drawString("WARP TO ANOTHER PLANET:", pos + Vector(-138, lineOffset), 135, 11);
+					lineOffset = lineOffset + 22;
+					-- Show planet list
+					if #planets > 0 then
+						for i = planetListStart, planetListStart + self.planetsPerPage - 1 do
+							local pname = activity.registry.PlanetName[planets[i]]
+							if pname ~= nil then
+								if i == planetSelected then
+									activity.drawing.drawString("> " .. pname, pos + Vector(-138, lineOffset), 135, 11, nil, nil, nil, nil, nil)
+								else
+									activity.drawing.drawString(pname, pos + Vector(-138, lineOffset), 135, 11, nil, nil, nil, nil, nil)
+								end
+								lineOffset = lineOffset + 11
+							end
+						end
 					else
-						srep = tostring(rep)
-					end
-					self.ShipControlMissions[i]["SourceFactionReputation"] = srep
-					self.ShipControlMissions[i]["SourceFaction"] = CF["FactionNames"][CF["GetPlayerFaction"](
-						self.GS,
-						self.ShipControlMissions[i]["SourcePlayer"]
-					)]
-
-					local rep = tonumber(
-						self.GS["Player" .. self.ShipControlMissions[i]["TargetPlayer"] .. "Reputation"]
-					)
-					local srep = ""
-					if rep > 0 then
-						srep = "+" .. tostring(rep)
-					else
-						srep = tostring(rep)
-					end
-					self.ShipControlMissions[i]["TargetFactionRaputation"] = srep
-					self.ShipControlMissions[i]["TargetFaction"] = CF["FactionNames"][CF["GetPlayerFaction"](
-						self.GS,
-						self.ShipControlMissions[i]["TargetPlayer"]
-					)]
-
-					self.ShipControlMissions[i]["Description"] =
-						CF["MissionBriefingText"][self.ShipControlMissions[i]["Type"]]
-
-					self.ShipControlMissions[i]["GoldReward"] = CF["CalculateReward"](
-						CF["MissionGoldRewardPerDifficulty"][self.ShipControlMissions[i]["Type"]],
-						self.ShipControlMissions[i]["Difficulty"]
-					)
-					self.ShipControlMissions[i]["RepReward"] = CF["CalculateReward"](
-						CF["MissionReputationRewardPerDifficulty"][self.ShipControlMissions[i]["Type"]],
-						self.ShipControlMissions[i]["Difficulty"]
-					)
-				end
-
-				local up = false
-				local down = false
-
-				if cont:IsState(Controller.PRESS_UP) then
-					self.HoldTimer:Reset()
-					up = true
-				end
-
-				if cont:IsState(Controller.PRESS_DOWN) then
-					self.HoldTimer:Reset()
-					down = true
-				end
-
-				if self.HoldTimer:IsPastSimMS(CF["KeyRepeatDelay"]) then
-					self.HoldTimer:Reset()
-
-					if cont:IsState(Controller.HOLD_UP) then
-						up = true
+						activity.drawing.drawString("NO OTHER LOCATIONS", pos + Vector(-138, -49), 130, 12, nil, nil, nil, nil, nil);
 					end
 
-					if cont:IsState(Controller.HOLD_DOWN) then
-						down = true
-					end
+					self.selectedPlanet = planetSelected;
 				end
+				-----------------------------------------------------------------------
+				if self.mode == self.modes.MISSIONS then
+					-- Create CPU list
+					local cpus = tonumber(activity.GS["ActiveCPUs"])
 
-				if up then
-					-- Select planet
-					self.ShipControlSelectedMission = self.ShipControlSelectedMission - 1
-					if self.ShipControlSelectedMission < 1 then
-						self.ShipControlSelectedMission = #self.ShipControlMissions
+					local missions = {};
+					local missionSelected = self.selectedMission;
+
+					for i = 1, activity.constants.MaxMissions do
+						if activity.GS["Mission" .. i .. "Location"] then
+							local mission = {};
+							mission.SourcePlayer = tonumber(activity.GS["Mission" .. i .. "SourcePlayer"]);
+							mission.TargetPlayer = tonumber(activity.GS["Mission" .. i .. "TargetPlayer"]);
+							mission.Difficulty = activity.missionBoard.getFullMissionDifficulty(activity, activity.GS["Mission" .. i .. "Location"], i);
+							mission.Location = activity.GS["Mission" .. i .. "Location"];
+							mission.Type = activity.GS["Mission" .. i .. "Type"];
+
+							local rep = math.floor(tonumber(activity.GS["Participant" .. mission.SourcePlayer .. "Reputation"]));
+							local srep = (rep > 0 and "+" or "") .. tostring(rep);
+							mission.SourceFactionReputation = srep;
+							mission.SourceFaction = activity.registry.FactionNames[activity.factions.getPlayerFaction(activity, mission.SourcePlayer)];
+
+							local rep = math.floor(tonumber(activity.GS["Participant" .. mission.TargetPlayer .. "Reputation"]));
+							local srep = (rep > 0 and "+" or "") .. tostring(rep);
+							mission.TargetFactionRaputation = srep;
+							mission.TargetFaction = activity.registry.FactionNames[activity.factions.getPlayerFaction(activity, mission.TargetPlayer)];
+
+							mission.Description = activity.registry.MissionBriefingText[mission.Type];
+							mission.GoldReward = activity.missionBoard.calculateReward(activity, activity.registry.MissionGoldRewardPerDifficulty[mission.Type], mission.Difficulty);
+							mission.RepReward = activity.missionBoard.calculateReward(activity, activity.registry.MissionReputationRewardPerDifficulty[mission.Type], mission.Difficulty);
+							table.insert(missions, mission);
+						end
 					end
-				end
 
-				if down then
-					-- Select planet
-					self.ShipControlSelectedMission = self.ShipControlSelectedMission + 1
-					if self.ShipControlSelectedMission > #self.ShipControlMissions then
-						self.ShipControlSelectedMission = 1
+					if up then
+						-- Select planet
+						missionSelected = missionSelected - 1
+						if missionSelected < 1 then
+							missionSelected = #missions
+						end
 					end
-				end
 
-				if cont:IsState(Controller.WEAPON_FIRE) then
-					if not self.FirePressed[player] then
-						self.FirePressed[player] = true
+					if down then
+						-- Select planet
+						missionSelected = missionSelected + 1
+						if missionSelected > #missions then
+							missionSelected = 1
+						end
+					end
 
+					if activity.firePressState[player] == activity.pressStates.FRESH then
 						-- Find planet where mission is
-						local planet =
-							CF["LocationPlanet"][self.ShipControlMissions[self.ShipControlSelectedMission]["Location"]]
+						local planet = activity.registry.LocationPlanet[missions[missionSelected].Location]
 
-						if self.GS["Planet"] ~= planet then
+						if activity.GS["Planet"] ~= planet then
 							-- Move to planet if we're not there
-							self.GS["Planet"] = planet
-							self.GS["Location"] = nil
-							self.GS["Destination"] = nil
+							activity.GS["Planet"] = planet
+							activity.GS["Location"] = nil
+							activity.GS["Destination"] = nil
 
 							self:SetRandomOrbitLocation()
 							-- Recreate all lists
-							resetlists = true
+							resetLists = true
 						end
 
-						if self.GS["Location"] ~= nil then
-							local locpos = CF["LocationPos"][self.GS["Location"]] or Vector()
+						if activity.GS["Location"] ~= nil then
+							local locpos = activity.registry.LocationPos[activity.GS["Location"]] or Vector()
 
-							self.GS["ShipX"] = math.floor(locpos.X)
-							self.GS["ShipY"] = math.floor(locpos.Y)
+							activity.GS["ShipX"] = math.floor(locpos.X)
+							activity.GS["ShipY"] = math.floor(locpos.Y)
 						else
-							if self.GS["ShipX"] == nil or self.GS["ShipY"] == nil then
+							if activity.GS["ShipX"] == nil or activity.GS["ShipY"] == nil then
 								self:SetRandomOrbitLocation()
 							end
 						end
 
 						-- Fly to location
-						self.GS["Location"] = nil
-						self.GS["Destination"] = self.ShipControlMissions[self.ShipControlSelectedMission]["Location"]
+						activity.GS["Location"] = nil
+						activity.GS["Destination"] = missions[missionSelected].Location
 
-						local destpos = CF["LocationPos"][self.GS["Destination"]] or Vector()
+						local destpos = activity.registry.LocationPos[activity.GS["Destination"]] or Vector()
 
-						self.GS["DestX"] = math.floor(destpos.X)
-						self.GS["DestY"] = math.floor(destpos.Y)
+						activity.GS["DestX"] = math.floor(destpos.X)
+						activity.GS["DestY"] = math.floor(destpos.Y)
 
-						self.GS["Distance"] = CF["Dist"](
-							Vector(tonumber(self.GS["ShipX"]), tonumber(self.GS["ShipY"])),
-							Vector(tonumber(self.GS["DestX"]), tonumber(self.GS["DestY"]))
-						)
+						activity.GS["Distance"] = SceneMan:ShortestDistance(
+							Vector(tonumber(activity.GS["ShipX"]), tonumber(activity.GS["ShipY"])),
+							Vector(tonumber(activity.GS["DestX"]), tonumber(activity.GS["DestY"]))
+						, true).Magnitude
 
-						self.ShipControlMode = self.ShipControlPanelModes.LOCATION
-						self.SetDestination = self.GS["Destination"]
+						self.mode = self.modes.LOCATION
+						self.setDestination = activity.GS["Destination"]
 					end
-				else
-					self.FirePressed[player] = false
-				end
+					
+					local mission = missions[missionSelected];
+					local listStart = missionSelected - (missionSelected - 1) % self.missionsPerPage;
 
-				self.ShipControlMissionListStart = self.ShipControlSelectedMission
-					- (self.ShipControlSelectedMission - 1) % self.ShipControlMissionsPerPage
-
-				-- Show faction list
-				for i = self.ShipControlMissionListStart, self.ShipControlMissionListStart + self.ShipControlMissionsPerPage - 1 do
-					if self.ShipControlMissions[i] then
-						local factionName = self.ShipControlMissions[i]["SourceFaction"]
-						if factionName ~= nil then
-							if i == self.ShipControlSelectedMission then
-								CF["DrawString"](
-									"> " .. self.ShipControlMissions[i]["SourceFaction"],
-									pos + Vector(-62 - 71, -86 + (i - self.ShipControlMissionListStart + 1) * 25),
-									120,
-									8
-								)
-								CF["DrawString"](
-									">   VS " .. self.ShipControlMissions[i]["TargetFaction"],
-									pos + Vector(-62 - 71, -86 + (i - self.ShipControlMissionListStart + 1) * 25 + 10),
-									150,
-									8
-								)
-							else
-								CF["DrawString"](
-									self.ShipControlMissions[i]["SourceFaction"],
-									pos + Vector(-62 - 71, -86 + (i - self.ShipControlMissionListStart + 1) * 25),
-									120,
-									8
-								)
-								CF["DrawString"](
-									"VS " .. self.ShipControlMissions[i]["TargetFaction"],
-									pos
-										+ Vector(
-											-62 - 71 + 14,
-											-86 + (i - self.ShipControlMissionListStart + 1) * 25 + 10
-										),
-									120,
-									8
-								)
+					-- Show faction list
+					local lineOffset = topOfPage;
+					for i = listStart, listStart + self.missionsPerPage - 1 do
+						local mission = missions[i];
+						if mission then
+							local factionName = mission.SourceFaction;
+							if factionName ~= nil then
+								if i == missionSelected then
+									activity.drawing.drawString("> " .. mission.SourceFaction, pos + Vector(-137, lineOffset), 135, 11)
+									activity.drawing.drawString("    VS " .. mission.TargetFaction, pos + Vector(-137, lineOffset + 11), 135, 11)
+								else
+									activity.drawing.drawString(mission.SourceFaction, pos + Vector(-137, lineOffset), 135, 11)
+									activity.drawing.drawString("    VS " .. mission.TargetFaction, pos + Vector(-137, lineOffset + 11), 135, 11)
+								end
+								lineOffset = lineOffset + 22;
 							end
 						end
 					end
-				end
 
-				-- Show selected mission info
-				CF["DrawString"](
-					"TARGET: " .. self.ShipControlMissions[self.ShipControlSelectedMission]["TargetFaction"],
-					pos + Vector(10, -61),
-					150,
-					8
-				)
-				CF["DrawString"](
-					"AT: " .. self.ShipControlMissions[self.ShipControlSelectedMission]["Location"],
-					pos + Vector(10, -51),
-					150,
-					8
-				)
-				CF["DrawString"](
-					"SECURITY: "
-						.. CF["LocationDifficultyTexts"][self.ShipControlMissions[self.ShipControlSelectedMission]["Difficulty"]],
-					pos + Vector(10, -41),
-					270,
-					40
-				)
+					-- Show selected mission info
+					if mission then
+						local lineOffset = topOfPage;
+						activity.drawing.drawString("TARGET: " .. mission.TargetFaction, pos + Vector(3, lineOffset), 135, 11)
+						lineOffset = lineOffset + 11;
+						activity.drawing.drawString("AT: " .. mission.Location, pos + Vector(3, lineOffset), 135, 11)
+						lineOffset = lineOffset + 11;
+						activity.drawing.drawString("SECURITY: " .. activity.constants.LocationDifficultyTexts[mission.Difficulty], pos + Vector(3, lineOffset), 135, 11)
+						lineOffset = lineOffset + 11;
 
-				CF["DrawString"](
-					"GOLD: " .. self.ShipControlMissions[self.ShipControlSelectedMission]["GoldReward"] .. " oz",
-					pos + Vector(10, -31),
-					270,
-					40
-				)
-				CF["DrawString"](
-					"REPUTATION: " .. self.ShipControlMissions[self.ShipControlSelectedMission]["RepReward"],
-					pos + Vector(10, -21),
-					270,
-					40
-				)
+						activity.drawing.drawString("GOLD: " .. mission.GoldReward .. " oz", pos + Vector(3, lineOffset), 135, 11)
+						lineOffset = lineOffset + 11;
+						activity.drawing.drawString("REPUTATION: " .. mission.RepReward, pos + Vector(3, lineOffset), 135, 11)
+						lineOffset = lineOffset + 11;
 
-				CF["DrawString"](
-					self.ShipControlMissions[self.ShipControlSelectedMission]["Description"],
-					pos + Vector(10, -5),
-					125,
-					80
-				)
-
-				CF["DrawString"](
-					"Available missions: page "
-						.. math.ceil(self.ShipControlSelectedMission / self.ShipControlMissionsPerPage)
-						.. "/"
-						.. math.ceil(CF["MaxMissions"] / self.ShipControlMissionsPerPage),
-					pos + Vector(-62 - 71, -78),
-					270,
-					40
-				)
-				CF["DrawString"]("U/D - Select mission, L/R - Mode, FIRE - Fly", pos + Vector(-62 - 71, 78), 270, 40)
-				self:PutGlow("ControlPanel_Ship_PlanetBack", pos + Vector(-71, 0))
-				self:PutGlow("ControlPanel_Ship_PlanetBack", pos + Vector(70, 0))
-				self:PutGlow("ControlPanel_Ship_HorizontalPanel", pos + Vector(0, -77))
-				self:PutGlow("ControlPanel_Ship_HorizontalPanel", pos + Vector(0, 78))
-			end
-			---------------------------------------------------------------------------------------------------
-			if self.ShipControlMode == self.ShipControlPanelModes.REPUTATION then
-				-- Create reputation listing
-				local cpus = tonumber(self.GS["ActiveCPUs"])
-				local maxPerPage = 9
-				self.ShipControlFactions = {}
-				for i = 1, cpus do
-					self.ShipControlFactions[i] = {}
-					self.ShipControlFactions[i]["Faction"] = CF["FactionNames"][CF["GetPlayerFaction"](self.GS, i)]
-					self.ShipControlFactions[i]["Reputation"] = tonumber(self.GS["Player" .. i .. "Reputation"])
-
-					if self.ShipControlFactions[i]["Reputation"] > 0 then
-						self.ShipControlFactions[i]["ReputationStr"] = "+"
-							.. tostring(self.ShipControlFactions[i]["Reputation"])
-					else
-						self.ShipControlFactions[i]["ReputationStr"] = tostring(
-							self.ShipControlFactions[i]["Reputation"]
-						)
-					end
-				end
-
-				local up = false
-				local down = false
-
-				if cont:IsState(Controller.PRESS_UP) then
-					self.HoldTimer:Reset()
-					up = true
-				end
-				
-				if cont:IsState(Controller.PRESS_DOWN) then
-					self.HoldTimer:Reset()
-					down = true
-				end
-				
-				if self.HoldTimer:IsPastSimMS(CF["KeyRepeatDelay"]) then
-					self.HoldTimer:Reset()
-					
-					if cont:IsState(Controller.HOLD_UP) then
-						up = true
+						local text = mission.Description;
+						text = activity.drawing.splitStringToFitWidth(text, 115, false);
+						activity.drawing.drawString(text, pos + Vector(70, (lineOffset + 68) / 2), 115, 66, nil, nil, 1, 1)
+						lineOffset = lineOffset + 11;
 					end
 					
-					if cont:IsState(Controller.HOLD_DOWN) then
-						down = true
-					end
+					local page = math.ceil(missionSelected / self.missionsPerPage);
+					local maxPages = math.ceil(#missions / self.missionsPerPage);
+					highBarLeftText = "AVAILABLE MISSIONS: ";
+					highBarRightText = page .. "/" .. maxPages;
+					lowBarCenterText = "U/D - Select mission, L/R - Mode, FIRE - Fly";
+
+					self.selectedMission = missionSelected;
 				end
+				-----------------------------------------------------------------------
+				if self.mode == self.modes.REPUTATION then
+					local factions = {};
 
-				local maxPage = math.max(1, math.ceil(#self.ShipControlFactions / maxPerPage))
-				-- print("maxPage: " .. maxPage)
-				if up then
-					-- Select faction
-					self.ShipControlSelectedFaction = self.ShipControlSelectedFaction - 1
-					if self.ShipControlSelectedFaction < 1 then
-						self.ShipControlSelectedFaction = #self.ShipControlFactions
+					for i = 1, tonumber(activity.GS["ActiveCPUs"]) do
+						local faction = {};
+						faction.Faction = activity.registry.FactionNames[activity.factions.getPlayerFaction(activity, i)];
+						faction.Reputation = math.floor(tonumber(activity.GS["Participant" .. i .. "Reputation"]));
+						table.insert(factions, faction);
 					end
 
-					if self.ShipControlReputationPage > 1 then
-						self.ShipControlReputationPage = self.ShipControlReputationPage - 1
-					end
-				end
-
-				if down then
-					-- Select faction
-					self.ShipControlSelectedFaction = self.ShipControlSelectedFaction + 1
-					if self.ShipControlSelectedFaction > #self.ShipControlFactions then
-						self.ShipControlSelectedFaction = 1
-					end
-
-					if self.ShipControlReputationPage < maxPage then
-						self.ShipControlReputationPage = self.ShipControlReputationPage + 1
-					end
-
-				end
-
-				-- Show faction list
-				local curInd = maxPerPage * (self.ShipControlReputationPage - 1)
-				for i = 1, math.min(9, #self.ShipControlFactions - curInd) do
-					local str = self.ShipControlFactions[curInd+i]["Faction"]
-					if (self.ShipControlFactions[curInd+i]["Faction"] == self.PlayerFaction) then 
-						str = str .. " ( YOU )"
-					end
-					CF["DrawString"](str, pos + Vector(-62 - 71, -76 + i * 15), 180, 10)
-					CF["DrawString"](
-						self.ShipControlFactions[curInd+i]["ReputationStr"],
-						pos + Vector(-62 - 71 + 200, -76 + i * 15),
-						130,
-						10
-					)
-
-					if self.ShipControlFactions[curInd+i]["Reputation"] < CF["ReputationHuntThreshold"] then
-						local diff = math.floor(
-							math.abs(self.ShipControlFactions[curInd+i]["Reputation"] / CF["ReputationPerDifficulty"])
-						)
-
-						if diff <= 0 then
-							diff = 1
-						end
-
-						if diff > CF["MaxDifficulty"] then
-							diff = CF["MaxDifficulty"]
-						end
-
-						--diff = 6 -- Debug!!!
-
-						local s = "Sent " .. CF["AssaultDifficultyTexts"][diff] .. "s after you!"
-						CF["DrawString"](s, pos + Vector(-62 - 71 + 120, -76 + i * 15), 160, 12)
-					end
-				end
-
-				local titleString = "Reputation intelligence report - PAGE "  .. self.ShipControlReputationPage .. " OF " .. maxPage
-				CF["DrawString"](titleString, pos + Vector(-62 - 71, -78), 270, 40)
-				CF["DrawString"]("U/D - Next/Prev Page, L/R - Mode", pos + Vector(-62 - 71, 78), 270, 40)
-				self:PutGlow("ControlPanel_Ship_Report", pos)
-				self:PutGlow("ControlPanel_Ship_HorizontalPanel", pos + Vector(0, -77))
-				self:PutGlow("ControlPanel_Ship_HorizontalPanel", pos + Vector(0, 78))
-			end
-			---------------------------------------------------------------------------------------------------
-			if self.ShipControlMode == self.ShipControlPanelModes.BRAIN then
-				if self.GS["Brain" .. player .. "Detached"] == "True" then
-					if self.Time % 2 == 0 then
-						CF["DrawString"](
-							"PLAYER " .. player + 1 .. " BRAIN DETACHED, ROBOT IN USE!",
-							pos + Vector(-106, -6),
-							270,
-							40
-						)
-						CF["DrawString"](
-							self.GS["Brain" .. player .. "SkillPoints"] .. " POINTS AVAILABLE",
-							pos + Vector(-46, 6),
-							270,
-							40
-						)
-					end
-					CF["DrawString"]("L/R - Mode", pos + Vector(-62 - 71, 78), 270, 40)
-					self:PutGlow("ControlPanel_Ship_Report", pos)
-				else
-					self.ShipControlSkillUpgrades = {}
-					-- Toughness
-					local nm = #self.ShipControlSkillUpgrades + 1
-					self.ShipControlSkillUpgrades[nm] = {}
-					self.ShipControlSkillUpgrades[nm]["Name"] = "Toughness"
-					self.ShipControlSkillUpgrades[nm]["Variable"] = "Brain" .. player .. "Toughness"
-					self.ShipControlSkillUpgrades[nm]["Description"] = "How much punishment your brain robot can take."
-					local val = tonumber(self.GS[self.ShipControlSkillUpgrades[nm]["Variable"]])
-					self.GS[self.ShipControlSkillUpgrades[nm]["Variable"]] = val
-					self.ShipControlSkillUpgrades[nm]["Price"] = (val + 1) * 2
-
-					local nm = #self.ShipControlSkillUpgrades + 1
-					self.ShipControlSkillUpgrades[nm] = {}
-					self.ShipControlSkillUpgrades[nm]["Name"] = "Force field"
-					self.ShipControlSkillUpgrades[nm]["Variable"] = "Brain" .. player .. "Field"
-					self.ShipControlSkillUpgrades[nm]["Description"] = "Regeneration speed of force field."
-					local val = tonumber(self.GS[self.ShipControlSkillUpgrades[nm]["Variable"]])
-					self.GS[self.ShipControlSkillUpgrades[nm]["Variable"]] = val
-					self.ShipControlSkillUpgrades[nm]["Price"] = val + 1
-
-					local nm = #self.ShipControlSkillUpgrades + 1
-					self.ShipControlSkillUpgrades[nm] = {}
-					self.ShipControlSkillUpgrades[nm]["Name"] = "Telekinesis"
-					self.ShipControlSkillUpgrades[nm]["Variable"] = "Brain" .. player .. "Telekinesis"
-					self.ShipControlSkillUpgrades[nm]["Description"] = "Telekinesis abilities and their power."
-					local val = tonumber(self.GS[self.ShipControlSkillUpgrades[nm]["Variable"]])
-					self.GS[self.ShipControlSkillUpgrades[nm]["Variable"]] = val
-					self.ShipControlSkillUpgrades[nm]["Price"] = val + 1
-
-					local nm = #self.ShipControlSkillUpgrades + 1
-					self.ShipControlSkillUpgrades[nm] = {}
-					self.ShipControlSkillUpgrades[nm]["Name"] = "Scanning"
-					self.ShipControlSkillUpgrades[nm]["Variable"] = "Brain" .. player .. "Scanner"
-					self.ShipControlSkillUpgrades[nm]["Description"] = "Built-in scanner range."
-					local val = tonumber(self.GS[self.ShipControlSkillUpgrades[nm]["Variable"]])
-					self.GS[self.ShipControlSkillUpgrades[nm]["Variable"]] = val
-					self.ShipControlSkillUpgrades[nm]["Price"] = val + 1
-
-					local nm = #self.ShipControlSkillUpgrades + 1
-					self.ShipControlSkillUpgrades[nm] = {}
-					self.ShipControlSkillUpgrades[nm]["Name"] = "Healing"
-					self.ShipControlSkillUpgrades[nm]["Variable"] = "Brain" .. player .. "Heal"
-					self.ShipControlSkillUpgrades[nm]["Description"] =
-						"The strength of automatic healing of nearby allies."
-					local val = tonumber(self.GS[self.ShipControlSkillUpgrades[nm]["Variable"]])
-					self.GS[self.ShipControlSkillUpgrades[nm]["Variable"]] = val
-					self.ShipControlSkillUpgrades[nm]["Price"] = val + 1
-
-					local nm = #self.ShipControlSkillUpgrades + 1
-					self.ShipControlSkillUpgrades[nm] = {}
-					self.ShipControlSkillUpgrades[nm]["Name"] = "Self-Healing"
-					self.ShipControlSkillUpgrades[nm]["Variable"] = "Brain" .. player .. "SelfHeal"
-					self.ShipControlSkillUpgrades[nm]["Description"] =
-						"How many times brain-robot can fully heal itself."
-					local val = tonumber(self.GS[self.ShipControlSkillUpgrades[nm]["Variable"]])
-					self.GS[self.ShipControlSkillUpgrades[nm]["Variable"]] = val
-					self.ShipControlSkillUpgrades[nm]["Price"] = val + 1
-
-					local nm = #self.ShipControlSkillUpgrades + 1
-					self.ShipControlSkillUpgrades[nm] = {}
-					self.ShipControlSkillUpgrades[nm]["Name"] = "Engineering"
-					self.ShipControlSkillUpgrades[nm]["Variable"] = "Brain" .. player .. "Fix"
-					self.ShipControlSkillUpgrades[nm]["Description"] =
-						"How many times brain-robot can fix a weapon. Every level adds 3 charges."
-					local val = tonumber(self.GS[self.ShipControlSkillUpgrades[nm]["Variable"]])
-					self.GS[self.ShipControlSkillUpgrades[nm]["Variable"]] = val
-					self.ShipControlSkillUpgrades[nm]["Price"] = val + 1
-
-					local nm = #self.ShipControlSkillUpgrades + 1
-					self.ShipControlSkillUpgrades[nm] = {}
-					self.ShipControlSkillUpgrades[nm]["Name"] = "Quantum Splitter"
-					self.ShipControlSkillUpgrades[nm]["Variable"] = "Brain" .. player .. "Splitter"
-					self.ShipControlSkillUpgrades[nm]["Description"] =
-						"Effectiveness of built-in quantum splitter matter processing."
-					local val = tonumber(self.GS[self.ShipControlSkillUpgrades[nm]["Variable"]])
-					self.GS[self.ShipControlSkillUpgrades[nm]["Variable"]] = val
-					self.ShipControlSkillUpgrades[nm]["Price"] = val + 1
-
-					if tonumber(self.GS["Brain" .. player .. "Splitter"]) > 0 then
-						local nm = #self.ShipControlSkillUpgrades + 1
-						self.ShipControlSkillUpgrades[nm] = {}
-						self.ShipControlSkillUpgrades[nm]["Name"] = "Quantum Storage"
-						self.ShipControlSkillUpgrades[nm]["Variable"] = "Brain" .. player .. "QuantumCapacity"
-						self.ShipControlSkillUpgrades[nm]["Description"] = "Capacity of built-in quantum storage."
-						local val = tonumber(self.GS[self.ShipControlSkillUpgrades[nm]["Variable"]])
-						self.GS[self.ShipControlSkillUpgrades[nm]["Variable"]] = val
-						self.ShipControlSkillUpgrades[nm]["Price"] = val + 1
-					end
-
-					local up = false
-					local down = false
-
-					if cont:IsState(Controller.PRESS_UP) then
-						self.HoldTimer:Reset()
-						up = true
-					end
-
-					if cont:IsState(Controller.PRESS_DOWN) then
-						self.HoldTimer:Reset()
-						down = true
-					end
-
-					if self.HoldTimer:IsPastSimMS(CF["KeyRepeatDelay"]) then
-						self.HoldTimer:Reset()
-
-						if cont:IsState(Controller.HOLD_UP) then
-							up = true
-						end
-
-						if cont:IsState(Controller.HOLD_DOWN) then
-							down = true
-						end
-					end
+					local pageIndex = linesPerPage * (self.reputationPage - 1);
+					local lineOffset = topOfPage;
+					local maxPage = math.max(1, math.ceil(#factions / linesPerPage));
 
 					if up then
-						self.ShipControlSelectedSkillUpgrade = self.ShipControlSelectedSkillUpgrade - 1
-						if self.ShipControlSelectedSkillUpgrade < 1 then
-							self.ShipControlSelectedSkillUpgrade = #self.ShipControlSkillUpgrades
+						self.reputationPage = self.reputationPage - 1;
+						if self.reputationPage < 1 then
+							self.reputationPage = maxPage;
 						end
 					end
 
 					if down then
-						self.ShipControlSelectedSkillUpgrade = self.ShipControlSelectedSkillUpgrade + 1
-						if self.ShipControlSelectedSkillUpgrade > #self.ShipControlSkillUpgrades then
-							self.ShipControlSelectedSkillUpgrade = 1
+						self.reputationPage = self.reputationPage + 1;
+						if self.reputationPage > maxPage then
+							self.reputationPage = 1;
 						end
 					end
 
-					local current = tonumber(
-						self.GS[self.ShipControlSkillUpgrades[self.ShipControlSelectedSkillUpgrade]["Variable"]]
-					)
-					local maximum = 5
-					local price = self.ShipControlSkillUpgrades[self.ShipControlSelectedSkillUpgrade]["Price"]
-					local sklpts = tonumber(self.GS["Brain" .. player .. "SkillPoints"])
+					for i = 1, math.min(linesPerPage, #factions - pageIndex) do
+						local faction = factions[pageIndex + i];
 
-					CF["DrawString"]("LEVEL: " .. self.GS["Brain" .. player .. "Level"], pos + Vector(-62 - 71, -60), 270, 40)
-					CF["DrawString"]("EXP: " .. self.GS["Brain" .. player .. "Exp"], pos + Vector(-62, -60), 270, 40)
+						local text
+						text = faction.Faction;
+						activity.drawing.drawString(text, pos + Vector(-138, lineOffset), 270, 11, nil, nil, 0);
+						text = (faction.Reputation > 0 and "+" or "") .. faction.Reputation;
+						activity.drawing.drawString(text, pos + Vector(138, lineOffset), 270, 11, nil, nil, 2);
 
-					if price > sklpts then
-						if self.Time % 2 == 0 then
-							CF["DrawString"]("POINTS: " .. sklpts, pos + Vector(-62 - 71, -46), 270, 40)
+						if faction.Reputation < activity.constants.ReputationHuntThreshold then
+							local diff = math.floor(math.abs(faction.Reputation / activity.constants.ReputationPerDifficulty));
+							diff = math.max(1, math.min(activity.constants.MaxDifficulty, diff));
+
+							local text = "Sent " .. activity.constants.AssaultDifficultyTexts[diff] .. "s!";
+							activity.drawing.drawString(text, pos + Vector(33, lineOffset + 6), 270, 11, true, nil, 0, 1);
 						end
+
+						lineOffset = lineOffset + 11;
+					end
+
+					highBarLeftText = "INTELLIGENCE REPORT";
+					highBarRightText = maxPage > 1 and (self.reputationPage .. "/" .. maxPage) or "";
+					lowBarCenterText = "U/D - Next/Prev Page, L/R - Mode";
+				end
+				-----------------------------------------------------------------------
+				if self.mode == self.modes.BRAIN then
+					if activity.GS["Brain" .. player .. "Detached"] == "True" then
+						if tonumber(activity.GS["Time"]) % 2 == 0 then
+							local text;
+							text = "PLAYER " .. player + 1 .. " BRAIN DETACHED, ROBOT IN USE!"
+							.. "\n" .. activity.GS["Brain" .. player .. "SkillPoints"] .. " POINTS AVAILABLE";
+							activity.drawing.drawString(text, pos + Vector(0, 0), 270, 40, nil, nil, 1, 1);
+						end
+						lowBarCenterText = "L/R - Mode";
 					else
-						CF["DrawString"]("POINTS: " .. sklpts, pos + Vector(-62 - 71, -46), 270, 40)
-					end
+						local skills = {};
+						local selectedSkill = self.selectedSkillUpgrade;
 
-					CF["DrawString"]("Current level: " .. current, pos + Vector(10, -30), 270, 40)
-					CF["DrawString"]("Maximum level: " .. maximum, pos + Vector(10, -20), 270, 40)
-					if current < maximum then
-						CF["DrawString"](
-							"Points needed: "
-								.. self.ShipControlSkillUpgrades[self.ShipControlSelectedSkillUpgrade]["Price"],
-							pos + Vector(10, -10),
-							270,
-							40
-						)
-					end
+						do
+							local skill;
 
-					CF["DrawString"](
-						self.ShipControlSkillUpgrades[self.ShipControlSelectedSkillUpgrade]["Description"],
-						pos + Vector(10, 10),
-						130,
-						80
-					)
+							skill = {};
+							skill.Name = "Toughness";
+							skill.Variable = "Brain" .. player .. "Toughness";
+							skill.Description = "How much punishment your brain robot can take.";
+							skill.Price = (tonumber(activity.GS[skill.Variable]) + 1) * 2;
+							table.insert(skills, skill);
 
-					if cont:IsState(Controller.WEAPON_FIRE) then
-						if not self.FirePressed[player] then
-							self.FirePressed[player] = true
+							skill = {};
+							skill.Name = "Force field";
+							skill.Variable = "Brain" .. player .. "Field";
+							skill.Description = "Regeneration speed of force field.";
+							skill.Price = tonumber(activity.GS[skill.Variable]) + 1;
+							table.insert(skills, skill);
 
-							if current < maximum and price <= sklpts then
-								self.GS[self.ShipControlSkillUpgrades[self.ShipControlSelectedSkillUpgrade]["Variable"]] = current
-									+ 1
-								sklpts = sklpts - price
-								self.GS["Brain" .. player .. "SkillPoints"] = sklpts
+							skill = {};
+							skill.Name = "Telekinesis";
+							skill.Variable = "Brain" .. player .. "Telekinesis";
+							skill.Description = "Telekinesis abilities and their power.";
+							skill.Price = tonumber(activity.GS[skill.Variable]) + 1;
+							table.insert(skills, skill);
+
+							skill = {};
+							skill.Name = "Scanning";
+							skill.Variable = "Brain" .. player .. "Scanner";
+							skill.Description = "Built-in scanner range.";
+							skill.Price = tonumber(activity.GS[skill.Variable]) + 1;
+							table.insert(skills, skill);
+
+							skill = {};
+							skill.Name = "Healing";
+							skill.Variable = "Brain" .. player .. "Heal";
+							skill.Description = "The strength of automatic healing of nearby allies.";
+							skill.Price = tonumber(activity.GS[skill.Variable]) + 1;
+							table.insert(skills, skill);
+
+							skill = {};
+							skill.Name = "Self-Healing";
+							skill.Variable = "Brain" .. player .. "SelfHeal";
+							skill.Description = "How many times brain-robot can fully heal itself.";
+							skill.Price = tonumber(activity.GS[skill.Variable]) + 1;
+							table.insert(skills, skill);
+
+							skill = {};
+							skill.Name = "Engineering";
+							skill.Variable = "Brain" .. player .. "Fix";
+							skill.Description = "How many times brain-robot can fix a weapon. Every level adds 3 charges.";
+							skill.Price = tonumber(activity.GS[skill.Variable]) + 1;
+							table.insert(skills, skill);
+
+							skill = {};
+							skill.Name = "Quantum Splitter";
+							skill.Variable = "Brain" .. player .. "Splitter";
+							skill.Description = "Effectiveness of built-in quantum splitter matter processing.";
+							skill.Price = tonumber(activity.GS[skill.Variable]) + 1;
+							table.insert(skills, skill);
+						end
+
+						if tonumber(activity.GS["Brain" .. player .. "Splitter"]) > 0 then
+							local skill = {};
+							skill.Name = "Quantum Storage";
+							skill.Variable = "Brain" .. player .. "QuantumCapacity";
+							skill.Description = "Capacity of built-in quantum storage.";
+							skill.Price = tonumber(activity.GS[skill.Variable]) + 1;
+							table.insert(skills, skill);
+						end
+
+						if up then
+							selectedSkill = selectedSkill - 1;
+
+							if selectedSkill < 1 then
+								selectedSkill = #skills;
 							end
 						end
-					else
-						self.FirePressed[player] = false
+
+						if down then
+							selectedSkill = selectedSkill + 1;
+
+							if selectedSkill > #skills then
+								selectedSkill = 1;
+							end
+						end
+
+						local current = tonumber(activity.GS[skills[selectedSkill].Variable]);
+						local maximum = 5;
+						local price = skills[selectedSkill].Price;
+						local sklpts = tonumber(activity.GS["Brain" .. player .. "SkillPoints"]);
+
+						if activity.firePressState[player] == activity.pressStates.FRESH then
+							if current < maximum and price <= sklpts then
+								activity.GS[skills[selectedSkill].Variable] = current + 1;
+								activity.GS["Brain" .. player .. "SkillPoints"] = sklpts - price;
+							end
+						end
+
+						local lineOffset = topOfPage;
+						activity.drawing.drawString("LEVEL: " .. activity.GS["Brain" .. player .. "Level"], pos + Vector(-138, lineOffset), 270, 11);
+						activity.drawing.drawString(activity.GS["Brain" .. player .. "Exp"] .. " / 250 EXP", pos + Vector(-3, lineOffset), 270, 11, nil, nil, 2);
+						lineOffset = lineOffset + 16;
+
+						if price <= sklpts or tonumber(activity.GS["Time"]) % 2 == 0 then
+							activity.drawing.drawString("POINTS: " .. sklpts, pos + Vector(-70, lineOffset), 270, 11, nil, nil, 1);
+						end
+						lineOffset = lineOffset + 17;
+
+						for i = 1, #skills do
+							if i == selectedSkill then
+								activity.drawing.drawString("> " .. skills[i].Name, pos + Vector(-138, lineOffset), 130, 11);
+							else
+								activity.drawing.drawString(skills[i].Name, pos + Vector(-138, lineOffset), 130, 11);
+							end
+							lineOffset = lineOffset + 11;
+						end
+						
+						local lineOffset = topOfPage;
+						activity.drawing.drawString("Current level: ", pos + Vector(3, lineOffset), 270, 11);
+						activity.drawing.drawString(current .. " / " .. maximum, pos + Vector(138, lineOffset), 270, 11, nil, nil, 2);
+						lineOffset = lineOffset + 16;
+
+						if current < maximum then
+							activity.drawing.drawString("Skill price: " .. skills[selectedSkill].Price .. " pts", pos + Vector(70, lineOffset), 135, 11, nil, nil, 1);
+						else
+							activity.drawing.drawString("Skill already maxxed", pos + Vector(70, lineOffset), 135, 11, nil, nil, 1);
+						end
+						lineOffset = lineOffset + 17;
+						
+						local text = skills[selectedSkill].Description;
+						text = activity.drawing.splitStringToFitWidth(text, 115, false);
+						activity.drawing.drawString(text, pos + Vector(70, lineOffset), 115, 110, nil, nil, 1);
+						lineOffset = lineOffset + 11;
+
+						self.selectedSkillUpgrade = selectedSkill;
+
+						lowBarCenterText = "U/D - Select, L/R - Mode, FIRE - Upgrade";
 					end
 
-					-- Show list
-					for i = 1, #self.ShipControlSkillUpgrades do
-						if i == self.ShipControlSelectedSkillUpgrade then
-							CF["DrawString"](
-								"> " .. self.ShipControlSkillUpgrades[i]["Name"],
-								pos + Vector(-62 - 71, -40 + i * 11),
-								130,
-								12
-							)
-						else
-							CF["DrawString"](
-								self.ShipControlSkillUpgrades[i]["Name"],
-								pos + Vector(-62 - 71, -40 + i * 11),
-								130,
-								12
-							)
+					highBarRightText = "P" .. player + 1;
+					highBarLeftText = "BRAIN SKILLS";
+				end
+				-----------------------------------------------------------------------
+				if self.mode == self.modes.UPGRADE then
+					-- Create upgrades list
+					local upgrades = {};
+					local selectedUpgrade = self.selectedUpgrade;
+
+					do
+						local upgrade;
+
+						upgrade = {};
+						upgrade.Name = "Cryo-chambers";
+						upgrade.Variable = "PlayerVesselClonesCapacity";
+						upgrade.Max = activity.registry.VesselMaxClonesCapacity[activity.GS["PlayerVessel"]];
+						upgrade.Description = "How many bodies you can store.";
+						upgrade.Price = activity.constants.ClonePrice;
+						upgrade.Bundle = 1;
+						table.insert(upgrades, upgrade);
+
+						upgrade = {};
+						upgrade.Name = "Storage";
+						upgrade.Variable = "PlayerVesselStorageCapacity";
+						upgrade.Max = activity.registry.VesselMaxStorageCapacity[activity.GS["PlayerVessel"]];
+						upgrade.Description = "How many items you can store.";
+						upgrade.Price = activity.constants.StoragePrice;
+						upgrade.Bundle = 5;
+						table.insert(upgrades, upgrade);
+
+						upgrade = {};
+						upgrade.Name = "Life support";
+						upgrade.Variable = "PlayerVesselLifeSupport";
+						upgrade.Max = activity.registry.VesselMaxLifeSupport[activity.GS["PlayerVessel"]];
+						upgrade.Description = "How many bodies can be active on ship simultaneously.";
+						upgrade.Price = activity.constants.LifeSupportPrice;
+						upgrade.Bundle = 1;
+						table.insert(upgrades, upgrade);
+
+						upgrade = {};
+						upgrade.Name = "Communication";
+						upgrade.Variable = "PlayerVesselCommunication";
+						upgrade.Max = activity.registry.VesselMaxCommunication[activity.GS["PlayerVessel"]];
+						upgrade.Description = "How many bodies you can control on planet surface.";
+						upgrade.Price = activity.constants.CommunicationPrice;
+						upgrade.Bundle = 1;
+						table.insert(upgrades, upgrade);
+
+						upgrade = {};
+						upgrade.Name = "Engine";
+						upgrade.Variable = "PlayerVesselSpeed";
+						upgrade.Max = activity.registry.VesselMaxSpeed[activity.GS["PlayerVessel"]];
+						upgrade.Description = "Speed of the vessel. Faster ships are harder to intercept.";
+						upgrade.Price = activity.constants.EnginePrice;
+						upgrade.Bundle = 1;
+						table.insert(upgrades, upgrade);
+
+						upgrade = {};
+						upgrade.Name = "Turret systems";
+						upgrade.Variable = "PlayerVesselTurrets";
+						upgrade.Max = activity.registry.VesselMaxTurrets[activity.GS["PlayerVessel"]];
+						upgrade.Description = "How many turrets can be deployed inside the ship.";
+						upgrade.Price = activity.constants.TurretPrice;
+						upgrade.Bundle = 1;
+						table.insert(upgrades, upgrade);
+
+						upgrade = {};
+						upgrade.Name = "Turret storage";
+						upgrade.Variable = "PlayerVesselTurretStorage";
+						upgrade.Max = activity.registry.VesselMaxTurretStorage[activity.GS["PlayerVessel"]];
+						upgrade.Description = "How many turrets can be stored in the ship.";
+						upgrade.Price = activity.constants.TurretStoragePrice;
+						upgrade.Bundle = 1;
+						table.insert(upgrades, upgrade);
+
+						upgrade = {};
+						upgrade.Name = "Bomb bays";
+						upgrade.Variable = "PlayerVesselBombBays";
+						upgrade.Max = activity.registry.VesselMaxBombBays[activity.GS["PlayerVessel"]];
+						upgrade.Description = "How many bombs can be launched simultaneously.";
+						upgrade.Price = activity.constants.BombBayPrice;
+						upgrade.Bundle = 1;
+						table.insert(upgrades, upgrade);
+
+						upgrade = {};
+						upgrade.Name = "Bomb storage";
+						upgrade.Variable = "PlayerVesselBombStorage";
+						upgrade.Max = activity.registry.VesselMaxBombStorage[activity.GS["PlayerVessel"]];
+						upgrade.Description = "How many bombs can be stored in the ship.";
+						upgrade.Price = activity.constants.BombStoragePrice;
+						upgrade.Bundle = 1;
+						table.insert(upgrades, upgrade);
+					end
+
+					if up then
+						selectedUpgrade = selectedUpgrade - 1;
+						if selectedUpgrade < 1 then
+							selectedUpgrade = #upgrades;
 						end
 					end
 
-					CF["DrawString"]("U/D - Select, L/R - Mode, FIRE - Upgrade", pos + Vector(-62 - 71, 78), 270, 40)
-					self:PutGlow("ControlPanel_Ship_PlanetBack", pos + Vector(-71, 0))
-					self:PutGlow("ControlPanel_Ship_PlanetBack", pos + Vector(70, 0))
-				end
-
-				CF["DrawString"]("Player " .. player + 1 .. " brain robot maintenance", pos + Vector(-62 - 71, -78), 270, 40)
-
-				self:PutGlow("ControlPanel_Ship_HorizontalPanel", pos + Vector(0, -77))
-				self:PutGlow("ControlPanel_Ship_HorizontalPanel", pos + Vector(0, 78))
-			end
-			-------------------------------------------------------------------------------
-			if self.ShipControlMode == self.ShipControlPanelModes.UPGRADE then
-				-- Create upgrades list
-				self.ShipControlUpgrades = {}
-				self.ShipControlUpgrades[1] = {}
-				self.ShipControlUpgrades[1]["Name"] = "Cryo-chambers"
-				self.ShipControlUpgrades[1]["Variable"] = "Player0VesselClonesCapacity"
-				self.ShipControlUpgrades[1]["Max"] = CF["VesselMaxClonesCapacity"][self.GS["Player0Vessel"]]
-				self.ShipControlUpgrades[1]["Description"] = "How many bodies you can store"
-				self.ShipControlUpgrades[1]["Price"] = CF["ClonePrice"]
-				self.ShipControlUpgrades[1]["Bundle"] = 1
-
-				self.ShipControlUpgrades[2] = {}
-				self.ShipControlUpgrades[2]["Name"] = "Storage"
-				self.ShipControlUpgrades[2]["Variable"] = "Player0VesselStorageCapacity"
-				self.ShipControlUpgrades[2]["Max"] = CF["VesselMaxStorageCapacity"][self.GS["Player0Vessel"]]
-				self.ShipControlUpgrades[2]["Description"] = "How many items you can store"
-				self.ShipControlUpgrades[2]["Price"] = CF["StoragePrice"]
-				self.ShipControlUpgrades[2]["Bundle"] = 5
-
-				self.ShipControlUpgrades[3] = {}
-				self.ShipControlUpgrades[3]["Name"] = "Life support"
-				self.ShipControlUpgrades[3]["Variable"] = "Player0VesselLifeSupport"
-				self.ShipControlUpgrades[3]["Max"] = CF["VesselMaxLifeSupport"][self.GS["Player0Vessel"]]
-				self.ShipControlUpgrades[3]["Description"] = "How many bodies can be active on ship simultaneously"
-				self.ShipControlUpgrades[3]["Price"] = CF["LifeSupportPrice"]
-				self.ShipControlUpgrades[3]["Bundle"] = 1
-
-				self.ShipControlUpgrades[4] = {}
-				self.ShipControlUpgrades[4]["Name"] = "Communication"
-				self.ShipControlUpgrades[4]["Variable"] = "Player0VesselCommunication"
-				self.ShipControlUpgrades[4]["Max"] = CF["VesselMaxCommunication"][self.GS["Player0Vessel"]]
-				self.ShipControlUpgrades[4]["Description"] = "How many bodies you can control on planet surface"
-				self.ShipControlUpgrades[4]["Price"] = CF["CommunicationPrice"]
-				self.ShipControlUpgrades[4]["Bundle"] = 1
-
-				self.ShipControlUpgrades[5] = {}
-				self.ShipControlUpgrades[5]["Name"] = "Engine"
-				self.ShipControlUpgrades[5]["Variable"] = "Player0VesselSpeed"
-				self.ShipControlUpgrades[5]["Max"] = CF["VesselMaxSpeed"][self.GS["Player0Vessel"]]
-				self.ShipControlUpgrades[5]["Description"] =
-					"Speed of the vessel. Faster ships are harder to intercept."
-				self.ShipControlUpgrades[5]["Price"] = CF["EnginePrice"]
-				self.ShipControlUpgrades[5]["Bundle"] = 1
-
-				self.ShipControlUpgrades[6] = {}
-				self.ShipControlUpgrades[6]["Name"] = "Turret systems"
-				self.ShipControlUpgrades[6]["Variable"] = "Player0VesselTurrets"
-				self.ShipControlUpgrades[6]["Max"] = CF["VesselMaxTurrets"][self.GS["Player0Vessel"]]
-				self.ShipControlUpgrades[6]["Description"] = "How many turrets can be deployed inside the ship"
-				self.ShipControlUpgrades[6]["Price"] = CF["TurretPrice"]
-				self.ShipControlUpgrades[6]["Bundle"] = 1
-
-				self.ShipControlUpgrades[7] = {}
-				self.ShipControlUpgrades[7]["Name"] = "Turret storage"
-				self.ShipControlUpgrades[7]["Variable"] = "Player0VesselTurretStorage"
-				self.ShipControlUpgrades[7]["Max"] = CF["VesselMaxTurretStorage"][self.GS["Player0Vessel"]]
-				self.ShipControlUpgrades[7]["Description"] = "How many turrets can be stored in the ship"
-				self.ShipControlUpgrades[7]["Price"] = CF["TurretStoragePrice"]
-				self.ShipControlUpgrades[7]["Bundle"] = 1
-
-				self.ShipControlUpgrades[8] = {}
-				self.ShipControlUpgrades[8]["Name"] = "Bomb bays"
-				self.ShipControlUpgrades[8]["Variable"] = "Player0VesselBombBays"
-				self.ShipControlUpgrades[8]["Max"] = CF["VesselMaxBombBays"][self.GS["Player0Vessel"]]
-				self.ShipControlUpgrades[8]["Description"] = "How many bombs can be launched simultaneously"
-				self.ShipControlUpgrades[8]["Price"] = CF["BombBayPrice"]
-				self.ShipControlUpgrades[8]["Bundle"] = 1
-
-				self.ShipControlUpgrades[9] = {}
-				self.ShipControlUpgrades[9]["Name"] = "Bomb storage"
-				self.ShipControlUpgrades[9]["Variable"] = "Player0VesselBombStorage"
-				self.ShipControlUpgrades[9]["Max"] = CF["VesselMaxBombStorage"][self.GS["Player0Vessel"]]
-				self.ShipControlUpgrades[9]["Description"] = "How many bombs can be stored in the ship"
-				self.ShipControlUpgrades[9]["Price"] = CF["BombStoragePrice"]
-				self.ShipControlUpgrades[9]["Bundle"] = 1
-
-				local up = false
-				local down = false
-
-				if cont:IsState(Controller.PRESS_UP) then
-					self.HoldTimer:Reset()
-					up = true
-				end
-
-				if cont:IsState(Controller.PRESS_DOWN) then
-					self.HoldTimer:Reset()
-					down = true
-				end
-
-				if self.HoldTimer:IsPastSimMS(CF["KeyRepeatDelay"]) then
-					self.HoldTimer:Reset()
-
-					if cont:IsState(Controller.HOLD_UP) then
-						up = true
+					if down then
+						selectedUpgrade = selectedUpgrade + 1;
+						if selectedUpgrade > #upgrades then
+							selectedUpgrade = 1;
+						end
 					end
 
-					if cont:IsState(Controller.HOLD_DOWN) then
-						down = true
-					end
-				end
+					local current = tonumber(activity.GS[upgrades[selectedUpgrade].Variable]);
+					local maximum = upgrades[selectedUpgrade].Max;
+					local bundle = upgrades[selectedUpgrade].Bundle;
+					local amount = math.min(maximum - current, bundle);
+					local price = upgrades[selectedUpgrade].Price * amount;
 
-				if up then
-					-- Select planet
-					self.ShipControlSelectedUpgrade = self.ShipControlSelectedUpgrade - 1
-					if self.ShipControlSelectedUpgrade < 1 then
-						self.ShipControlSelectedUpgrade = #self.ShipControlUpgrades
-					end
-				end
-
-				if down then
-					-- Select planet
-					self.ShipControlSelectedUpgrade = self.ShipControlSelectedUpgrade + 1
-					if self.ShipControlSelectedUpgrade > #self.ShipControlUpgrades then
-						self.ShipControlSelectedUpgrade = 1
-					end
-				end
-
-				-- Show planet list
-				for i = 1, #self.ShipControlUpgrades do
-					if i == self.ShipControlSelectedUpgrade then
-						CF["DrawString"](
-							"> " .. self.ShipControlUpgrades[i]["Name"],
-							pos + Vector(-62 - 71, -40 + i * 11),
-							130,
-							12
-						)
-					else
-						CF["DrawString"](
-							self.ShipControlUpgrades[i]["Name"],
-							pos + Vector(-62 - 71, -40 + i * 11),
-							130,
-							12
-						)
-					end
-				end
-
-				CF["DrawString"]("SELECT UPGRADE:", pos + Vector(-62 - 71, -60), 270, 40)
-
-				local current = tonumber(self.GS[self.ShipControlUpgrades[self.ShipControlSelectedUpgrade]["Variable"]])
-				local maximum = self.ShipControlUpgrades[self.ShipControlSelectedUpgrade]["Max"]
-				local bundle = self.ShipControlUpgrades[self.ShipControlSelectedUpgrade]["Bundle"]
-				local amount = math.min(maximum - current, bundle)
-
-
-				local price = self.ShipControlUpgrades[self.ShipControlSelectedUpgrade]["Price"] * amount
-
-				if price > CF["GetPlayerGold"](self.GS, 0) then
-					if self.Time % 2 == 0 then
-						CF["DrawString"](
-							"FUNDS: " .. CF["GetPlayerGold"](self.GS, 0) .. " oz",
-							pos + Vector(-62 - 71, -46),
-							270,
-							40
-						)
-					end
-				else
-					CF["DrawString"](
-						"FUNDS: " .. CF["GetPlayerGold"](self.GS, 0) .. " oz",
-						pos + Vector(-62 - 71, -46),
-						270,
-						40
-					)
-				end
-
-				CF["DrawString"]("Current: " .. current, pos + Vector(10, -30), 270, 40)
-				CF["DrawString"]("Maximum: " .. maximum, pos + Vector(10, -20), 270, 40)
-				if current < maximum then
-					CF["DrawString"]("Upgrade price: " .. price .. " oz", pos + Vector(10, -10), 270, 40)
-				end
-
-				if amount == 1 then
-					CF["DrawString"](
-						self.ShipControlUpgrades[self.ShipControlSelectedUpgrade]["Description"],
-						pos + Vector(10, 10),
-						130,
-						80
-					)
-				else
-					CF["DrawString"](
-						self.ShipControlUpgrades[self.ShipControlSelectedUpgrade]["Description"]
-							.. " ( x"
-							.. amount
-							.. " )",
-						pos + Vector(10, 10),
-						130,
-						80
-					)
-				end
-
-				if cont:IsState(Controller.WEAPON_FIRE) then
-					if not self.FirePressed[player] then
-						self.FirePressed[player] = true
-
-						if current < maximum and price <= CF["GetPlayerGold"](self.GS, 0) then
-							self.GS[self.ShipControlUpgrades[self.ShipControlSelectedUpgrade]["Variable"]] = current
-								+ amount
-							CF["SetPlayerGold"](self.GS, 0, CF["GetPlayerGold"](self.GS, 0) - price)
+					if activity.firePressState[player] == activity.pressStates.FRESH then
+						if current < maximum and price <= activity.economy.getPlayerGold(activity, 0) then
+							activity.GS[upgrades[selectedUpgrade].Variable] = current + amount;
+							activity.economy.changePlayerGold(activity, -price);
 
 							-- Re-init turrets panels to add new turrets to ship
-							if self.ShipControlSelectedUpgrade == 6 then
-								self:InitTurretsControlPanelUI()
+							if selectedUpgrade == 6 then
+								activity.panels.turrets:Create();
 							end
 						end
 					end
-				else
-					self.FirePressed[player] = false
-				end
 
-				CF["DrawString"]("Upgrade ship", pos + Vector(-62 - 71, -78), 270, 40)
-				CF["DrawString"]("U/D - Select, L/R - Mode, FIRE - Upgrade", pos + Vector(-62 - 71, 78), 270, 40)
-				self:PutGlow("ControlPanel_Ship_PlanetBack", pos + Vector(-71, 0))
-				self:PutGlow("ControlPanel_Ship_PlanetBack", pos + Vector(70, 0))
+					local lineOffset = topOfPage;
+					activity.drawing.drawString("SELECT UPGRADE: ", pos + Vector(-138, lineOffset), 270, 11);
+					lineOffset = lineOffset + 16;
 
-				self:PutGlow("ControlPanel_Ship_HorizontalPanel", pos + Vector(0, -77))
-				self:PutGlow("ControlPanel_Ship_HorizontalPanel", pos + Vector(0, 78))
-			end
-			---------------------------------------------------------------------------------------------------
-			if self.ShipControlMode == self.ShipControlPanelModes.SHIPYARD then
-				-- Create ship list
-				self.ShipControlShips = {}
-				for i = 1, #CF["Vessel"] do
-					local id = CF["Vessel"][i]
-
-					if self.GS["Player0Vessel"] ~= id then
-						local nv = #self.ShipControlShips + 1
-
-						self.ShipControlShips[nv] = id
-					end
-				end
-
-				local up = false
-				local down = false
-
-				if cont:IsState(Controller.PRESS_UP) then
-					self.HoldTimer:Reset()
-					up = true
-				end
-
-				if cont:IsState(Controller.PRESS_DOWN) then
-					self.HoldTimer:Reset()
-					down = true
-				end
-
-				if self.HoldTimer:IsPastSimMS(CF["KeyRepeatDelay"]) then
-					self.HoldTimer:Reset()
-
-					up = cont:IsState(Controller.HOLD_UP)
-					down = cont:IsState(Controller.HOLD_DOWN)
-				end
-
-				if up then
-					-- Select planet
-					self.ShipControlSelectedShip = self.ShipControlSelectedShip - 1
-					if self.ShipControlSelectedShip < 1 then
-						self.ShipControlSelectedShip = #self.ShipControlShips
-					end
-				end
-
-				if down then
-					-- Select planet
-					self.ShipControlSelectedShip = self.ShipControlSelectedShip + 1
-					if self.ShipControlSelectedShip > #self.ShipControlShips then
-						self.ShipControlSelectedShip = 1
-					end
-				end
-
-				-- Show ship list
-				for i = 1, #self.ShipControlShips do
-					local id = self.ShipControlShips[i]
-
-					if i == self.ShipControlSelectedShip then
-						CF["DrawString"]("> " .. CF["VesselName"][id], pos + Vector(-62 - 71, -40 + i * 11), 130, 12)
+					if price > activity.economy.getPlayerGold(activity, 0) then
+						if tonumber(activity.GS["Time"]) % 2 == 0 then
+							activity.drawing.drawString("FUNDS: " .. activity.economy.getPlayerGold(activity, 0) .. " oz", pos + Vector(-70, lineOffset), 135, 11, nil, nil, 1)
+						end
 					else
-						CF["DrawString"](CF["VesselName"][id], pos + Vector(-62 - 71, -40 + i * 11), 130, 12)
+						activity.drawing.drawString("FUNDS: " .. activity.economy.getPlayerGold(activity, 0) .. " oz", pos + Vector(-70, lineOffset), 135, 11, nil, nil, 1)
 					end
-				end
+					lineOffset = lineOffset + 17;
 
-				CF["DrawString"]("SELECT SHIP:", pos + Vector(-62 - 71, -60), 140, 40)
-				CF["DrawString"]("SPECIFICATIONS:", pos + Vector(8, -60), 140, 40)
-
-				-- Show specs
-				local id = self.ShipControlShips[self.ShipControlSelectedShip]
-				local price = CF["VesselPrice"][id]
-				local bonus = CF["VesselPrice"][self.GS["Player0Vessel"]] * CF["ShipSellCoeff"]
-				local instl = 0
-
-				-- Cryo chambers
-				local newcryo = CF["VesselStartClonesCapacity"][id]
-				local oldcryo = tonumber(self.GS["Player0VesselClonesCapacity"])
-				local maxcryo = CF["VesselMaxClonesCapacity"][id]
-				local actcryo = newcryo + oldcryo
-				local exccryo = 0
-				if actcryo > maxcryo then
-					exccryo = newcryo + oldcryo - maxcryo
-					actcryo = maxcryo
-				end
-
-				local inscryo = actcryo - newcryo
-				if inscryo < 0 then
-					inscryo = 0
-				end
-
-				bonus = bonus + exccryo * CF["ClonePrice"] * CF["ShipSellCoeff"]
-				instl = instl + inscryo * CF["ClonePrice"] * CF["ShipDevInstallCoeff"]
-
-				--print (inscryo)
-				--print (instl)
-
-				CF["DrawString"]("Cryo:", pos + Vector(8, -48), 140, 40)
-				CF["DrawString"]("" .. actcryo .. "/" .. maxcryo, pos + Vector(8 + 90, -48), 140, 40)
-
-				-- Storage
-				local newstor = CF["VesselStartStorageCapacity"][id]
-				local oldstor = tonumber(self.GS["Player0VesselStorageCapacity"])
-				local maxstor = CF["VesselMaxStorageCapacity"][id]
-				local actstor = newstor + oldstor
-				local excstor = 0
-				if actstor > maxstor then
-					excstor = newstor + oldstor - maxstor
-					actstor = maxstor
-				end
-
-				local insstor = actstor - newstor
-				if insstor < 0 then
-					insstor = 0
-				end
-
-				bonus = bonus + excstor * CF["StoragePrice"] * CF["ShipSellCoeff"]
-				instl = instl + insstor * CF["StoragePrice"] * CF["ShipDevInstallCoeff"]
-
-				--print (insstor)
-				--print (instl)
-
-				CF["DrawString"]("Storage:", pos + Vector(8, -36), 140, 40)
-				CF["DrawString"]("" .. actstor .. "/" .. maxstor, pos + Vector(8 + 90, -36), 140, 40)
-
-				-- Life support
-				local newlife = CF["VesselStartLifeSupport"][id]
-				local oldlife = tonumber(self.GS["Player0VesselLifeSupport"])
-				local maxlife = CF["VesselMaxLifeSupport"][id]
-				local actlife = newlife + oldlife
-				local exclife = 0
-				if actlife > maxlife then
-					exclife = newlife + oldlife - maxlife
-					actlife = maxlife
-				end
-
-				local inslife = actlife - newlife
-				if inslife < 0 then
-					inslife = 0
-				end
-
-				bonus = bonus + exclife * CF["LifeSupportPrice"] * CF["ShipSellCoeff"]
-				instl = instl + inslife * CF["LifeSupportPrice"] * CF["ShipDevInstallCoeff"]
-
-				--print (inslife)
-				--print (instl)
-
-				CF["DrawString"]("Life support:", pos + Vector(8, -24), 140, 40)
-				CF["DrawString"]("" .. actlife .. "/" .. maxlife, pos + Vector(8 + 90, -24), 140, 40)
-
-				-- Communcation
-				local newcomm = CF["VesselStartCommunication"][id]
-				local oldcomm = tonumber(self.GS["Player0VesselCommunication"])
-				local maxcomm = CF["VesselMaxCommunication"][id]
-				local actcomm = newcomm + oldcomm
-				local exccomm = 0
-				if actcomm > maxcomm then
-					exccomm = newcomm + oldcomm - maxcomm
-					actcomm = maxcomm
-				end
-
-				local inscomm = actcomm - newcomm
-				if inscomm < 0 then
-					inscomm = 0
-				end
-				
-				bonus = bonus + exccomm * CF["CommunicationPrice"] * CF["ShipSellCoeff"]
-				instl = instl + inscomm * CF["CommunicationPrice"] * CF["ShipDevInstallCoeff"]
-
-				--print (inscomm)
-				--print (instl)
-
-				CF["DrawString"]("Communication:", pos + Vector(8, -12), 140, 40)
-				CF["DrawString"]("" .. actcomm .. "/" .. maxcomm, pos + Vector(8 + 90, -12), 140, 40)
-
-				-- Engine
-				local actengn = CF["VesselStartSpeed"][id]
-				local maxengn = CF["VesselMaxSpeed"][id]
-				local excengn = tonumber(self.GS["Player0VesselEngine"])
-
-				CF["DrawString"]("Engine:", pos + Vector(8, 0), 140, 40)
-				CF["DrawString"]("" .. actengn .. "/" .. maxengn, pos + Vector(8 + 90, 0), 140, 40)
-
-				-- Turrets
-				local newturr = CF["VesselStartTurrets"][id]
-				local oldturr = tonumber(self.GS["Player0VesselTurrets"])
-				local maxturr = CF["VesselMaxTurrets"][id]
-				local actturr = newturr + oldturr
-				local excturr = 0
-				if actturr > maxturr then
-					excturr = newturr + oldturr - maxturr
-					actturr = maxturr
-				end
-
-				local insturr = actturr - newturr
-				if insturr < 0 then
-					insturr = 0
-				end
-
-				bonus = bonus + excturr * CF["TurretPrice"] * CF["ShipSellCoeff"]
-				instl = instl + insturr * CF["TurretPrice"] * CF["ShipDevInstallCoeff"]
-
-				--print (insturr)
-				--print (instl)
-
-				CF["DrawString"]("Turrets:", pos + Vector(8, 12), 140, 40)
-				CF["DrawString"]("" .. actturr .. "/" .. maxturr, pos + Vector(8 + 90, 12), 140, 40)
-
-				-- Turrets storage
-				local newturs = CF["VesselStartTurretStorage"][id]
-				local oldturs = tonumber(self.GS["Player0VesselTurretStorage"])
-				local maxturs = CF["VesselMaxTurretStorage"][id]
-				local actturs = newturs + oldturs
-				local excturs = 0
-				if actturs > maxturs then
-					excturs = newturs + oldturs - maxturs
-					actturs = maxturs
-				end
-
-				local insturs = actturs - newturs
-				if insturs < 0 then
-					insturs = 0
-				end
-
-				bonus = bonus + excturs * CF["TurretStoragePrice"] * CF["ShipSellCoeff"]
-				instl = instl + insturs * CF["TurretStoragePrice"] * CF["ShipDevInstallCoeff"]
-
-				--print (insturs)
-				--print (instl)
-
-				CF["DrawString"]("Turret storage:", pos + Vector(8, 24), 140, 40)
-				CF["DrawString"]("" .. actturs .. "/" .. maxturs, pos + Vector(8 + 90, 24), 140, 40)
-
-				-- Bomb bays
-				local newbmbb = CF["VesselStartBombBays"][id]
-				local oldbmbb = tonumber(self.GS["Player0VesselBombBays"])
-				local maxbmbb = CF["VesselMaxBombBays"][id]
-				local actbmbb = newbmbb + oldbmbb
-				local excbmbb = 0
-				if actbmbb > maxbmbb then
-					excbmbb = newbmbb + oldbmbb - maxbmbb
-					actbmbb = maxbmbb
-				end
-
-				local insbmbb = actbmbb - newbmbb
-				if insbmbb < 0 then
-					insbmbb = 0
-				end
-
-				bonus = bonus + excbmbb * CF["BombBayPrice"] * CF["ShipSellCoeff"]
-				instl = instl + insbmbb * CF["BombBayPrice"] * CF["ShipDevInstallCoeff"]
-
-				--print (insbmbb)
-				--print (instl)
-
-				CF["DrawString"]("Bomb bays:", pos + Vector(8, 36), 140, 40)
-				CF["DrawString"]("" .. actbmbb .. "/" .. maxbmbb, pos + Vector(8 + 90, 36), 140, 40)
-
-				-- Bombs storage
-				local newbmbs = CF["VesselStartBombStorage"][id]
-				local oldbmbs = tonumber(self.GS["Player0VesselBombStorage"])
-				local maxbmbs = CF["VesselMaxBombStorage"][id]
-				local actbmbs = newbmbs + oldbmbs
-				local excbmbs = 0
-				if actbmbs > maxbmbs then
-					excbmbs = newbmbs + oldbmbs - maxbmbs
-					actbmbs = maxbmbs
-				end
-
-				local insbmbs = actbmbs - newbmbs
-				if insbmbs < 0 then
-					insbmbs = 0
-				end
-
-				bonus = bonus + excbmbs * CF["BombStoragePrice"] * CF["ShipSellCoeff"]
-				instl = instl + insbmbs * CF["BombStoragePrice"] * CF["ShipDevInstallCoeff"]
-
-				--print (insbmbs)
-				--print (instl)
-
-				CF["DrawString"]("Bomb storage:", pos + Vector(8, 48), 140, 40)
-				CF["DrawString"]("" .. actbmbs .. "/" .. maxbmbs, pos + Vector(8 + 90, 48), 140, 40)
-
-				bonus = math.floor(bonus)
-				instl = math.floor(instl)
-
-				local total = price + instl - bonus
-
-				CF["DrawString"]("BASE PRICE:", pos + Vector(8, 48) + Vector(-140, 0), 140, 40)
-				CF["DrawString"](tostring(price) .. "oz", pos + Vector(76, 48) + Vector(-140, 0), 140, 40)
-
-				--CF["DrawString"]("INSTALL:", pos + Vector(8, 36), 140, 40)
-				--CF["DrawString"](tostring(instl).."oz", pos + Vector(70, 36), 140, 40)
-
-				--CF["DrawString"]("TRADE-IN:", pos + Vector(8, 48), 140, 40)
-				--CF["DrawString"](tostring(bonus).."oz", pos + Vector(70, 48), 140, 40)
-
-				CF["DrawString"]("YOUR PRICE:", pos + Vector(8, 60) + Vector(-140, 0), 140, 40)
-				CF["DrawString"](tostring(total) .. "oz", pos + Vector(76, 60) + Vector(-140, 0), 140, 40)
-
-				if total > CF["GetPlayerGold"](self.GS, 0) then
-					if self.Time % 2 == 0 then
-						CF["DrawString"](
-							"FUNDS: " .. CF["GetPlayerGold"](self.GS, 0) .. " oz",
-							pos + Vector(-62 - 71, -46),
-							270,
-							40
-						)
+					for i = 1, #upgrades do
+						if i == selectedUpgrade then
+							activity.drawing.drawString("> " .. upgrades[i].Name, pos + Vector(-138, lineOffset), 135, 11);
+						else
+							activity.drawing.drawString(upgrades[i].Name, pos + Vector(-138, lineOffset), 135, 11);
+						end
+						lineOffset = lineOffset + 11;
 					end
-				else
-					CF["DrawString"](
-						"FUNDS: " .. CF["GetPlayerGold"](self.GS, 0) .. " oz",
-						pos + Vector(-62 - 71, -46),
-						270,
-						40
-					)
+
+					local lineOffset = topOfPage;
+					activity.drawing.drawString("Current: ", pos + Vector(3, lineOffset), 135, 11);
+					activity.drawing.drawString(current .. " / " .. maximum, pos + Vector(138, lineOffset), 135, 11, nil, nil, 2);
+					lineOffset = lineOffset + 16;
+
+					if current < maximum then
+						activity.drawing.drawString("Upgrade price: " .. price .. " oz", pos + Vector(70, lineOffset), 125, 11, nil, nil, 1)
+					else
+						activity.drawing.drawString("Upgrade already maxxed", pos + Vector(70, lineOffset), 125, 11, nil, nil, 1)
+					end
+					lineOffset = lineOffset + 17;
+
+					local text = upgrades[selectedUpgrade].Description .. (amount > 1 and " ( x" .. amount .. " )" or "");
+					text = activity.drawing.splitStringToFitWidth(text, 115, false);
+					activity.drawing.drawString(text, pos + Vector(70, lineOffset), 115, 88, nil, nil, 1);
+					lineOffset = lineOffset + 11;
+
+					self.selectedUpgrade = selectedUpgrade;
+
+					highBarLeftText = "UPGRADE SHIP";
+					highBarRightText = activity.registry.VesselName[activity.GS["PlayerVessel"]];
+					lowBarCenterText = "U/D - Select, L/R - Mode, FIRE - Upgrade";
 				end
+				-----------------------------------------------------------------------
+				if self.mode == self.modes.SHIPYARD then
+					local vessels = {};
+					local vesselSelected = self.selectedShip;
+					for i = 1, #activity.registry.Vessel do
+						table.insert(vessels, activity.registry.Vessel[i]);
+					end
 
-				if cont:IsState(Controller.WEAPON_FIRE) then
-					if not self.FirePressed[player] then
-						self.FirePressed[player] = true
+					if up then
+						vesselSelected = vesselSelected - 1;
+						if vesselSelected < 1 then
+							vesselSelected = #vessels;
+						end
+					end
 
+					if down then
+						vesselSelected = vesselSelected + 1;
+						if vesselSelected > #vessels then
+							vesselSelected = 1;
+						end
+					end
+
+					local id = vessels[vesselSelected];
+					local price = activity.registry.VesselPrice[id];
+					local tradeInDeduction = activity.registry.VesselPrice[activity.GS["PlayerVessel"]] * activity.constants.ShipSellCoeff;
+					local installFee = 0;
+					local specLines = {};
+
+					-- Procedurally index all of these values, which will look less ugly when a Vessel is an instantiated type.
+					local maximumPrefix = "VesselMax";
+					local referencePrefix = "VesselStart";
+					local playerPrefix = "PlayerVessel";
+					local upgradePostfixes = {
+						"ClonesCapacity", "StorageCapacity", "LifeSupport",
+						"Communication", "Speed", "Turrets",
+						"TurretStorage", "BombBays", "BombStorage"
+					};
+					local priceKeys = {
+						"ClonePrice", "StoragePrice", "LifeSupportPrice",
+						"CommunicationPrice", "EnginePrice", "TurretPrice",
+						"TurretStoragePrice", "BombBayPrice", "BombStoragePrice"
+					};
+					local upgradeLabels = {
+						"Cryo", "Storage", "Life support",
+						"Communication", "Engine", "Turrets",
+						"Turret storage", "Bomb bays", "Bomb Storage"
+					};
+
+					for i = 1, #upgradePostfixes do
+						local packageUnits = activity.registry[referencePrefix .. upgradePostfixes[i]][id];
+						local currentUnits = tonumber(activity.GS[playerPrefix .. upgradePostfixes[i]]);
+						local maximumUnits = activity.registry[maximumPrefix .. upgradePostfixes[i]][id];
+						local actualUnits = packageUnits + currentUnits;
+						local extraUnits = 0;
+
+						if actualUnits > maximumUnits then
+							extraUnits = actualUnits - maximumUnits;
+							actualUnits = maximumUnits;
+						end
+
+						local purchaseUnits = actualUnits - packageUnits;
+
+						if purchaseUnits < 0 then
+							purchaseUnits = 0;
+						end
+
+						tradeInDeduction = tradeInDeduction + extraUnits * activity.constants[priceKeys[i]] * activity.constants.ShipSellCoeff;
+						installFee = installFee + purchaseUnits * activity.constants[priceKeys[i]] * activity.constants.ShipDevInstallCoeff;
+
+						table.insert(specLines, actualUnits .. " / " .. maximumUnits);
+					end
+
+					local total = price + installFee - tradeInDeduction;
+
+					if activity.firePressState[player] == activity.pressStates.FRESH then
 						local ok = true
 
-						if CF["CountUsedClonesInArray"](self.Clones) > actcryo then
-							self.ShipControlLastMessageTime = self.Time
-							self.ShipControlMessageText = "Not enough storage to transfer clones"
+						if activity.storage.countUsedClonesInArray(activity.Clones) > actcryo then
+							self.messageTime = tonumber(activity.GS["Time"])
+							self.messageText = "Not enough storage to transfer clones"
 							ok = false
 						end
 
-						if CF["CountUsedStorageInArray"](self.StorageItems) > actstor then
-							self.ShipControlLastMessageTime = self.Time
-							self.ShipControlMessageText = "Not enough storage to transfer items"
+						if activity.storage.countUsedStorageInArray(activity.StorageItems) > actstor then
+							self.messageTime = tonumber(activity.GS["Time"])
+							self.messageText = "Not enough storage to transfer items"
 							ok = false
 						end
 
-						if CF["GetPlayerGold"](self.GS, 0) < total then
-							self.ShipControlLastMessageTime = self.Time
-							self.ShipControlMessageText = "Not enough gold"
+						if activity.economy.getPlayerGold(activity, 0) < total then
+							self.messageTime = tonumber(activity.GS["Time"])
+							self.messageText = "Not enough gold"
 							ok = false
 						end
 
 						if ok then
 							-- Pay
-							CF["SetPlayerGold"](self.GS, 0, CF["GetPlayerGold"](self.GS, 0) - total)
+							activity.economy.changePlayerGold(activity, -total)
 
 							-- Clear turrets pos
-							local count = tonumber(self.GS["Player0VesselTurrets"])
+							local count = tonumber(activity.GS["PlayerVesselTurrets"])
 							for i = 1, count do
-								self.GS["Actors - Turret" .. i .. "X"] = nil
-								self.GS["Actors - Turret" .. i .. "Y"] = nil
+								activity.GS["Actors - Turret" .. i .. "X"] = nil
+								activity.GS["Actors - Turret" .. i .. "Y"] = nil
 							end
 
 							-- Assign new ship
-							self.GS["Player0Vessel"] = id
+							activity.GS["PlayerVessel"] = id;
 
-							self.GS["Player0VesselStorageCapacity"] = actstor
-							self.GS["Player0VesselClonesCapacity"] = actcryo
-							self.GS["Player0VesselLifeSupport"] = actlife
-							self.GS["Player0VesselCommunication"] = actcomm
-							self.GS["Player0VesselSpeed"] = actengn
-							self.GS["Player0VesselTurrets"] = actturr
-							self.GS["Player0VesselTurretStorage"] = actturs
-							self.GS["Player0VesselBombBays"] = actbmbb
-							self.GS["Player0VesselBombStorage"] = actbmbs
+							activity.GS["PlayerVesselStorageCapacity"] = actstor;
+							activity.GS["PlayerVesselClonesCapacity"] = actcryo;
+							activity.GS["PlayerVesselLifeSupport"] = actlife;
+							activity.GS["PlayerVesselCommunication"] = actcomm;
+							activity.GS["PlayerVesselSpeed"] = actengn;
+							activity.GS["PlayerVesselTurrets"] = actturr;
+							activity.GS["PlayerVesselTurretStorage"] = actturs;
+							activity.GS["PlayerVesselBombBays"] = actbmbb;
+							activity.GS["PlayerVesselBombStorage"] = actbmbs;
+							
+							activity.GS["Scene"] = activity.registry.VesselScene[activity.GS["PlayerVessel"]];
+							for _, panel in pairs(activity.panels) do
+								panel:Destroy();
+							end
+							local actors = {};
 
-							self.GS["Scene"] = CF["VesselScene"][self.GS["Player0Vessel"]]
+							for actor in MovableMan.Actors do
+								if actor.PresetName ~= "Brain Case" and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
+									table.insert(actors, actor);
+								end
+							end
 
-							-- Save everything and restart script
-							self:SaveActors(true)
+							activity.sceneToLaunch = activity.GS["Scene"];
+							activity.modeToLaunch = "Tactics";
+							activity.onboardToSerialize = actors;
+						end
+					end
 
-							self:SaveCurrentGameState()
-							self.EnableBrainSelection = false
-							self:DestroyConsoles()
+					local lineOffset = topOfPage;
+					activity.drawing.drawString("SELECT SHIP:", pos + Vector(-138, lineOffset), 135, 11);
+					lineOffset = lineOffset + 11;
 
-							self:LoadCurrentGameState()
-							self:LaunchScript(self.GS["Scene"], "Tactics.lua")
-							return
+					for i = 1, #vessels do
+						local id = vessels[i]
+
+						if i == vesselSelected then
+							activity.drawing.drawString("> " .. activity.registry.VesselName[id], pos + Vector(-138, lineOffset), 135, 11)
+						else
+							activity.drawing.drawString(activity.registry.VesselName[id], pos + Vector(-138, lineOffset), 135, 11)
+						end
+						lineOffset = lineOffset + 11;
+					end
+					
+					local lineOffset = -topOfPage;
+					activity.drawing.drawString("BASE PRICE: ", pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0, 2)
+					activity.drawing.drawString(tostring(price) .. " oz", pos + Vector(-3, lineOffset), 135, 11, nil, nil, 2, 2)
+					lineOffset = lineOffset - 11;
+
+					activity.drawing.drawString("YOUR PRICE: ", pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0, 2)
+					activity.drawing.drawString(tostring(total) .. " oz", pos + Vector(-3, lineOffset), 135, 11, nil, nil, 2, 2)
+					lineOffset = lineOffset - 11;
+
+					activity.drawing.drawString("FUNDS: ", pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0, 2)
+					activity.drawing.drawString(activity.economy.getPlayerGold(activity, 0) .. " oz", pos + Vector(-3, lineOffset), 135, 11, nil, nil, 2, 2)
+					lineOffset = lineOffset - 11;
+					
+					local lineOffset = topOfPage;
+					activity.drawing.drawString("SPECIFICATIONS:", pos + Vector(70, lineOffset), 135, 11, nil, nil, 1)
+					lineOffset = lineOffset + 17;
+					for i = 1, #specLines do
+						activity.drawing.drawString(upgradeLabels[i] .. ": ", pos + Vector(9, lineOffset), 123, 11, nil, nil, 0)
+						activity.drawing.drawString(specLines[i], pos + Vector(132, lineOffset), 123, 11, nil, nil, 2)
+						lineOffset = lineOffset + 11;
+					end
+
+					self.selectedShip = vesselSelected;
+					
+					highBarLeftText = "PURCHASE SHIP";
+					lowBarCenterText = "U/D - Select ship, L/R - Mode, FIRE - Buy ship";
+				end
+				-----------------------------------------------------------------------
+
+				if not activity.encounter then
+					if cont:IsState(Controller.PRESS_LEFT) then
+						self.mode = self.mode - 1
+						self.selectedItem = 1
+						self.lastSelectedItem = 0
+
+						if self.mode == -1 then
+							self.mode = self.modes.REPORT
+						end
+					end
+
+					if cont:IsState(Controller.PRESS_RIGHT) then
+						self.mode = self.mode + 1
+						self.selectedItem = 1
+						self.lastSelectedItem = 0
+
+						if activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], activity.constants.LocationAttributeTypes.SHIPYARD) then
+							if self.mode == 8 then
+								self.mode = self.modes.SHIPYARD
+							end
+						else
+							if self.mode == 6 then
+								self.mode = self.modes.BRAIN
+							end
 						end
 					end
 				else
-					self.FirePressed[player] = false
+					self.mode = self.modes.REPORT
 				end
 
-				CF["DrawString"]("Buy new ship", pos + Vector(-62 - 71, -78), 270, 40)
-				self:PutGlow("ControlPanel_Ship_PlanetBack", pos + Vector(-71, 0))
-				self:PutGlow("ControlPanel_Ship_PlanetBack", pos + Vector(70, 0))
-
-				if self.Time < self.ShipControlLastMessageTime + self.ShipControlMessageIntrval then
-					self:PutGlow("ControlPanel_Ship_HorizontalPanelRed", pos + Vector(0, 78))
-					CF["DrawString"](self.ShipControlMessageText, pos + Vector(-130, 78), 300, 10)
-				else
-					CF["DrawString"]("U/D - Select ship, L/R - Mode, FIRE - Buy ship", pos + Vector(-62 - 71, 78), 270, 40)
-					self:PutGlow("ControlPanel_Ship_HorizontalPanel", pos + Vector(0, 78))
-				end
-
-				self:PutGlow("ControlPanel_Ship_HorizontalPanel", pos + Vector(0, -77))
-			end
-			---------------------------------------------------------------------------------------------------
-
-			if self.RandomEncounterID == nil then
-				if cont:IsState(Controller.PRESS_LEFT) then
-					self.ShipControlMode = self.ShipControlMode - 1
-					self.ShipSelectedItem = 1
-					self.LastShipSelectedItem = 0
-
-					if self.ShipControlMode == -1 then
-						self.ShipControlMode = self.ShipControlPanelModes.REPORT
+				if self.messageText then
+					if tonumber(activity.GS["Time"]) <= self.messageTime + self.messagePeriod then
+						lowBarPalette = activity.drawing.menuDeniedIdle;
+						lowBarCenterText = self.messageText;
 					end
 				end
 
-				if cont:IsState(Controller.PRESS_RIGHT) then
-					self.ShipControlMode = self.ShipControlMode + 1
-					self.ShipSelectedItem = 1
-					self.LastShipSelectedItem = 0
+				activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 84, pos.X + 141, pos.Y - 70, highBarPalette);
+				activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y + 71, pos.X + 141, pos.Y + 85, lowBarPalette);
 
-					if CF["IsLocationHasAttribute"](self.GS["Location"], CF["LocationAttributeTypes"].SHIPYARD) then
-						if self.ShipControlMode == 8 then
-							self.ShipControlMode = self.ShipControlPanelModes.SHIPYARD
-						end
-					else
-						if self.ShipControlMode == 6 then
-							self.ShipControlMode = self.ShipControlPanelModes.BRAIN
-						end
-					end
-				end
-			else
-				self.ShipControlMode = self.ShipControlPanelModes.REPORT
+				activity.drawing.drawString(highBarLeftText, pos + Vector(-138, -77), 276, 11, nil, nil, 0, 1);
+				activity.drawing.drawString(highBarCenterText, pos + Vector(0, -77), 276, 11, nil, nil, 1, 1);
+				activity.drawing.drawString(highBarRightText, pos + Vector(138, -77), 276, 11, nil, nil, 2, 1);
+
+				activity.drawing.drawString(lowBarCenterText, pos + Vector(0, 78), 276, 11, nil, nil, 1, 1);
 			end
 		end
 	end
 
-	if showidle and self.ShipControlPanelPos ~= nil and self.ShipControlPanelActor ~= nil then
-		self:PutGlow("ControlPanel_Ship", self.ShipControlPanelPos)
-		--CF["DrawString"]("BRIDGE",self.ShipControlPanelPos + Vector(-15,0),120,20 )
-		resetlists = true
+	if resetLists then
+		self.selectedLocation = 1;
+		self.selectedPlanet = 1;
+		self.selectedMission = 1;
+		self.reputationPage = 1;
+		self.selectedSkillUpgrade = 1;
+		self.selectedUpgrade = 1;
+		self.selectedShip = 1;
+	end
+	
+	if showIdle and panelActor and panelActor.Team == Activity.TEAM_1 then
+		local player = Activity.PLAYER_NONE;
+		local pos = panelActor.Pos;
+		local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship.png";
+		local rotation = 0;
+		local hflip = false;
+		local vflip = false;
+		PrimitiveMan.DrawPrimitives(PrimitiveMan, DrawBlendMode.NoBlend, 080, 080, 080, 080, { BitmapPrimitive(player, pos, path, rotation, hflip, vflip) });
 	end
 
-	if resetlists then
-		self.ShipControlMode = self.ShipControlPanelModes.LOCATION
-
-		self.ShipControlSelectedLocation = 1
-		self.ShipControlLocationList = nil
-		self.ShipControlLocationListStart = 1
-
-		self.ShipControlSelectedPlanet = 1
-		self.ShipControlPlanetListStart = 1
-		self.ShipControlPlanetList = nil
-	end
-
-	if MovableMan:IsActor(self.ShipControlPanelActor) then
-		self.ShipControlPanelActor.Health = 100
+	if panelActor then
+		panelActor.Health = 100;
 	end
 end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function ShipPanel:DrawDottedLine(x1, y1, x2, y2, player, interval)
+	local i = SceneMan:ShortestDistance(Vector(x1, y1), Vector(x2, y2), true).Magnitude
+
+	local ax = (x2 - x1) / i * interval
+	local ay = (y2 - y1) / i * interval
+
+	local x = x1
+	local y = y1
+
+	i = math.floor(i)
+
+	for i = 1, i, interval do
+		local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship_RouteDot.png";
+		PrimitiveMan:DrawBitmapPrimitive(player, Vector(x, y), path, 0, false, false);
+
+		x = x + ax
+		y = y + ay
+	end
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function ShipPanel:DrawWanderingDottedLine(x1, y1, x2, y2, player, interval, w, p, scale)
+	local i = SceneMan:ShortestDistance(Vector(x1, y1), Vector(x2, y2), true).Magnitude
+	local t = 0
+
+	local startOffsetX, startOffsetY = -math.cos(p) * scale, -math.sin(p) * scale
+	local endOffsetX, endOffsetY = -math.cos(p + w) * scale, -math.sin(p + w) * scale
+
+	while t < 1 do
+		local pos = Vector(
+			x1 + (x2 - x1) * t + startOffsetX + (endOffsetX - startOffsetX) * t + math.cos(p + w * t) * scale,
+			y1 + (y2 - y1) * t + startOffsetY + (endOffsetY - startOffsetY) * t + math.sin(p + w * t) * scale
+		)
+		
+		local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship_RouteDot.png";
+		PrimitiveMan:DrawBitmapPrimitive(player, pos, path, 0, false, false);
+
+		t = t + interval / math.min(math.abs(math.sqrt(
+			((x2 - x1) + (endOffsetX - startOffsetX) - math.sin(p + w * t) * w * scale) ^ 2 +
+			((y2 - y1) + (endOffsetY - startOffsetY) + math.cos(p + w * t) * w * scale) ^ 2
+		)), i)
+	end
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+return ShipPanel;

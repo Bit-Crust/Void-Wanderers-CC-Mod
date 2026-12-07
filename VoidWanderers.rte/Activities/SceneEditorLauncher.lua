@@ -1,86 +1,54 @@
+-----------------------------------------------------------------------
+-- Checks whether the mission can be started from a given scene.
+-----------------------------------------------------------------------
+function VoidWanderers:IsCompatibleScene(scene)
+	return (scene.ClassName == "Scene" and scene.PresetName == "Void Wanderers" and scene.ModuleName == "VoidWanderers.rte");
+end
+-----------------------------------------------------------------------
 function VoidWanderers:StartActivity()
-	---- -- -- self.ModuleName = "VoidWanderers.rte"
-	self.IsInitialized = false
+	print("VoidWanderersSceneEditor:StartActivity");
 
-	LAUNCH_MISSION_PACK = nil
-	STATE_CONFIG_FILE = "current.dat"
+	self.IsInitialized = false;
 
-	self.Zone = SceneMan.Scene:GetArea("VoidWanderersAntiBugZone")
+	stateConfigFileName = "current.dat";
+	basePath = self.ModuleName .. "/Activities/";
 
-	LIB_PATH = self.ModuleName .. "/Scripts/"
-	BASE_PATH = self.ModuleName .. "/Activities/"
-	
-	dofile(LIB_PATH .. "Lib_Generic.lua")
-	dofile(LIB_PATH .. "Lib_Config.lua")
-	dofile(LIB_PATH .. "Lib_ExtensionsData.lua")
+	self.constants = dofile("VoidWanderers.rte/Activities/Utility/Constants.lua");
+	self.drawing = dofile("VoidWanderers.rte/Activities/Utility/Drawing.lua");
+	self.formatting = dofile("VoidWanderers.rte/Activities/Utility/Formatting.lua");
+	self.selection = dofile("VoidWanderers.rte/Activities/Utility/Selection.lua");
+	self.dataFiles = dofile("VoidWanderers.rte/Activities/Utility/DataFiles.lua");
+	self.units = dofile("VoidWanderers.rte/Activities/Utility/Units.lua");
+	self.factions = dofile("VoidWanderers.rte/Activities/Utility/Factions.lua");
+	self.spawning = dofile("VoidWanderers.rte/Activities/Utility/Spawning.lua");
+	self.economy = dofile("VoidWanderers.rte/Activities/Utility/Economy.lua");
+	self.storage = dofile("VoidWanderers.rte/Activities/Utility/Storage.lua");
+	self.locations = dofile("VoidWanderers.rte/Activities/Utility/Locations.lua");
+	self.missionBoard = dofile("VoidWanderers.rte/Activities/Utility/MissionBoard.lua");
+	self.missionPoints = dofile("VoidWanderers.rte/Activities/Utility/MissionPoints.lua");
+	self.legacyCF = dofile("VoidWanderers.rte/Activities/Utility/LegacyCF.lua");
 
-	if TRANSFER_IN_PROGRESS == nil then
-		TRANSFER_IN_PROGRESS = false
-	end
+	FORM_TO_LOAD = basePath .. "Forms/FormSceneSelect.lua";
 
-	if not TRANSFER_IN_PROGRESS then
-		print("\n\n\n")
-		-- Reset all previouly set scenes and scripts before launch since we're starting clean
-		SCENE_TO_LAUNCH = nil
-		SCRIPT_TO_LAUNCH = nil
-	else
-		TRANSFER_IN_PROGRESS = false
-	end
-
-	print("VoidWanderers:MissionLauncher!")
-
-	if SCENE_TO_LAUNCH == nil then
-		SCENE_TO_LAUNCH = "VoidWanderers Strategy Screen"
-	end
-
-	if SCRIPT_TO_LAUNCH == nil then
-		SCRIPT_TO_LAUNCH = BASE_PATH .. "SceneEditorMain.lua"
-	end
-
-	FORM_TO_LOAD = BASE_PATH .. "Forms/FormSceneSelect.lua"
-
-	TRANSFER_IN_PROGRESS = false
-
-	print("SCRIPT: " .. SCRIPT_TO_LAUNCH)
-	print("SCENE : " .. SCENE_TO_LAUNCH)
-
-	dofile(SCRIPT_TO_LAUNCH)
-	SceneMan:LoadScene(SCENE_TO_LAUNCH, true)
+	self.mode = dofile(basePath .. "Modes/Strategy.lua");
+	self.mode.start(self, true);
 end
------------------------------------------------------------------------------------------
--- Launches new mission script without leaving current activity. Scene is case sensitive!
------------------------------------------------------------------------------------------
-function VoidWanderers:LaunchScript(scene, script)
-	print("VoidWanderers-LaunchScript: " .. scene .. " / " .. script)
-	--print(scene)
-	--print(script)
-
-	self.IsInitialized = false
-
-	MovableMan:PurgeAllMOs()
-
-	dofile(BASE_PATH .. script)
-	SceneMan:LoadScene(scene, true)
-end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 -- Pause Activity
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 function VoidWanderers:PauseActivity(pause)
-	print("PAUSE! -- VoidWanderers:PauseActivity()!")
+	print("PAUSE! -- VoidWanderersSceneEditor:PauseActivity()!");
 end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 -- End Activity
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 function VoidWanderers:EndActivity()
-	print("END! -- VoidWanderers:EndActivity()!")
-	CF.Self = nil
+	print("END! -- VoidWanderersSceneEditor:EndActivity()!");
+	self.legacyCF.uninstall(self);
 end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 -- Update Activity
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 function VoidWanderers:UpdateActivity()
-	--print("VoidWanderers::Mission launcher - Update Once!")
-	if TRANSFER_IN_PROGRESS then
-		self:StartActivity()
-	end
+	--self.mode.update(self);
 end

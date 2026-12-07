@@ -1,349 +1,318 @@
------------------------------------------------------------------------------------------
+local CloneShopPanel = {};
+-----------------------------------------------------------------------
 --
------------------------------------------------------------------------------------------
-function VoidWanderers:InitCloneShopControlPanelUI()
+-----------------------------------------------------------------------
+function CloneShopPanel:Initialize(activity)
+	self.activity = activity;
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function CloneShopPanel:Create()
+	local activity = self.activity;
+
 	-- CloneShop Control Panel
-	local x, y
+	local x, y;
 
-	x = tonumber(self.LS["CloneShopControlPanelX"])
-	y = tonumber(self.LS["CloneShopControlPanelY"])
+	x = tonumber(activity.SceneConfig["CloneShopControlPanelX"]);
+	y = tonumber(activity.SceneConfig["CloneShopControlPanelY"]);
+
 	if x ~= nil and y ~= nil then
-		self.CloneShopControlPanelPos = Vector(x, y)
+		self.pos = Vector(x, y);
 	else
-		self.CloneShopControlPanelPos = nil
+		self.pos = nil;
 	end
 
-	-- Create actor
-	if self.CloneShopControlPanelPos ~= nil then
-		if not MovableMan:IsActor(self.CloneShopControlPanelActor) then
-			self.CloneShopControlPanelActor = CreateActor("Clone Shop Control Panel")
-			if self.CloneShopControlPanelActor ~= nil then
-				self.CloneShopControlPanelActor.Pos = self.CloneShopControlPanelPos
-				self.CloneShopControlPanelActor.Team = CF["PlayerTeam"]
-				MovableMan:AddActor(self.CloneShopControlPanelActor)
+	if self.pos ~= nil then
+
+		local panelActor = nil;
+
+		for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
+			if actor.PresetName == "Clone Shop Control Panel" then
+				panelActor = actor;
+				break;
 			end
-		end
-	end
+		end end
 
-	self.CloneShopControlPanelItemsPerPage = 8
+		if not panelActor then
+			panelActor = CreateActor("Clone Shop Control Panel");
+			panelActor.Pos = self.pos;
+			panelActor.Team = activity.constants.PlayerTeam;
+			MovableMan:AddActor(panelActor);
+		end
+
+		self.actor = MOHandle(panelActor);
+	end
 
 	-- Init variables
-	self.CloneShopControlPanelModes = { EVERYTHING = -1, LIGHT = 0, HEAVY = 1, ARMOR = 2, TURRET = 3 }
-	self.CloneShopControlPanelModesTexts = {}
+	self.itemsPerPage = 10;
+	self.modes = { EVERYTHING = -1, LIGHT = 0, HEAVY = 1, ARMOR = 2, TURRET = 3 };
 
-	self.CloneShopControlPanelModesTexts[self.CloneShopControlPanelModes.EVERYTHING] = "All bodies"
-	self.CloneShopControlPanelModesTexts[self.CloneShopControlPanelModes.LIGHT] = "Light bodies"
-	self.CloneShopControlPanelModesTexts[self.CloneShopControlPanelModes.HEAVY] = "Heavy bodies"
-	self.CloneShopControlPanelModesTexts[self.CloneShopControlPanelModes.ARMOR] = "Armored bodies"
-	self.CloneShopControlPanelModesTexts[self.CloneShopControlPanelModes.TURRET] = "Turrets"
+	local texts = {};
+	texts[self.modes.EVERYTHING] = "All bodies";
+	texts[self.modes.LIGHT] = "Light bodies";
+	texts[self.modes.HEAVY] = "Heavy bodies";
+	texts[self.modes.ARMOR] = "Armored bodies";
+	texts[self.modes.TURRET] = "Turrets";
+	self.modeTexts = texts;
 
-	self.CloneShopControlMode = self.CloneShopControlPanelModes.EVERYTHING
+	self.messageTime = -1;
+	self.messagePeriod = 3;
+	self.messageText = "";
 
-	self.CloneShopTradeStar = false
-	self.CloneShopBlackMarket = false
+	self.mode = self.modes.EVERYTHING;
+	self.selectedClone = 1;
 
-	if CF["IsLocationHasAttribute"](self.GS["Location"], CF["LocationAttributeTypes"].TRADESTAR) then
-		self.CloneShopItems, self.CloneShopFilters = CF["GetCloneShopArray"](self.GS, true)
-		self.CloneShopTradeStar = true
+	self.tradeStar = activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], activity.constants.LocationAttributeTypes.TRADESTAR);
+	self.blackMarket = activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], activity.constants.LocationAttributeTypes.BLACKMARKET);
+
+	if self.tradeStar then
+		self.items, self.filters = activity.storage.getCloneShopArray(activity, true);
 	end
 
-	if CF["IsLocationHasAttribute"](self.GS["Location"], CF["LocationAttributeTypes"].BLACKMARKET) then
-		self.CloneShopItems, self.CloneShopFilters = CF["GetCloneBlackMarketArray"](self.GS, true)
-		self.CloneShopBlackMarket = true
-	end
-end
------------------------------------------------------------------------------------------
---
------------------------------------------------------------------------------------------
-function VoidWanderers:DestroyCloneShopControlPanelUI()
-	if self.CloneShopControlPanelActor ~= nil then
-		self.CloneShopControlPanelActor.ToDelete = true
-		self.CloneShopControlPanelActor = nil
+	if self.blackMarket then
+		self.items, self.filters = activity.storage.getCloneBlackMarketArray(activity, true);
 	end
 end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 --
------------------------------------------------------------------------------------------
-function VoidWanderers:ProcessCloneShopControlPanelUI()
-	local showidle = true
+-----------------------------------------------------------------------
+function CloneShopPanel:Destroy()
+	for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
+		if actor.PresetName == "Clone Shop Control Panel" then
+			actor.ToDelete = true;
+		end
+	end end
+	
+	self.actor = nil;
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function CloneShopPanel:Update()
+	local activity = self.activity;
+	local panelActor = self.actor and self.actor:actor();
+
+	local showIdle = true;
 
 	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-		local act = self:GetControlledActor(player)
+		local act = activity:GetControlledActor(player);
 
 		if act and MovableMan:IsActor(act) and act.PresetName == "Clone Shop Control Panel" then
-			showidle = false
+			showIdle = false;
+			local pos = act.Pos;
 
-			self.LastCloneShopSelectedClone = self.CloneShopSelectedClone
-
-			-- Init control panel
-			if not self.CloneShopControlPanelInitialized then
-				self.CloneShopSelectedClone = 1
-				self.LastCloneShopSelectedClone = 0
-				self.CloneShopControlPanelInitialized = true
-			end
-
-			-- Draw generic UI
-			local pos = act.Pos
-			self:PutGlow("ControlPanel_Storage_List", pos + Vector(-71, 0))
-			if self.CloneShopTradeStar then
-				self:PutGlow("ControlPanel_CloneShop_Description", pos + Vector(90, 0))
-			end
-			if self.CloneShopBlackMarket then
-				self:PutGlow("ControlPanel_CloneBlackMarket_Description", pos + Vector(90, 0))
-			end
-			self:PutGlow("ControlPanel_Storage_HorizontalPanel", pos + Vector(20, -77))
-			self:PutGlow("ControlPanel_Storage_HorizontalPanel", pos + Vector(20, 78))
-
-			-- Print help text
-			CF["DrawString"]("L/R - Change filter, U/D - Select, FIRE - Buy", pos + Vector(-130, 78), 300, 10)
-
-			-- Process controls
-			local cont = act:GetController()
-			local up = false
-			local down = false
+			local cont = act:GetController();
+			local up = false;
+			local down = false;
 
 			if cont:IsState(Controller.PRESS_UP) then
-				self.HoldTimer:Reset()
-				up = true
+				activity.HoldTimer[player + 1]:Reset();
+				up = true;
 			end
 
 			if cont:IsState(Controller.PRESS_DOWN) then
-				self.HoldTimer:Reset()
-				down = true
+				activity.HoldTimer[player + 1]:Reset();
+				down = true;
 			end
 
-			if self.HoldTimer:IsPastSimMS(CF["KeyRepeatDelay"]) then
-				self.HoldTimer:Reset()
+			if activity.HoldTimer[player + 1]:IsPastSimMS(activity.constants.KeyRepeatDelay) then
+				activity.HoldTimer[player + 1]:Reset();
 
 				if cont:IsState(Controller.HOLD_UP) then
-					up = true
+					up = true;
 				end
 
 				if cont:IsState(Controller.HOLD_DOWN) then
-					down = true
+					down = true;
 				end
 			end
 
-			if up then
-				if #self.CloneShopFilters[self.CloneShopControlMode] > 0 then
-					self.CloneShopSelectedClone = self.CloneShopSelectedClone - 1
-
-					if self.CloneShopSelectedClone < 1 then
-						self.CloneShopSelectedClone = #self.CloneShopFilters[self.CloneShopControlMode]
-					end
-				end
-			end
-
-			if down then
-				if #self.CloneShopFilters[self.CloneShopControlMode] > 0 then
-					self.CloneShopSelectedClone = self.CloneShopSelectedClone + 1
-
-					if self.CloneShopSelectedClone > #self.CloneShopFilters[self.CloneShopControlMode] then
-						self.CloneShopSelectedClone = 1
-					end
-				end
-			end
+			local itemSelected = self.selectedClone;
+			local mode = self.mode;
 
 			if cont:IsState(Controller.PRESS_LEFT) then
-				self.CloneShopControlMode = self.CloneShopControlMode - 1
-				self.CloneShopSelectedClone = 1
-				self.LastCloneShopSelectedClone = 0
-
-				if self.CloneShopControlMode == -2 then
-					self.CloneShopControlMode = self.CloneShopControlPanelModes.TURRET
-				end
+				mode = mode - 1;
+				itemSelected = 1;
 			end
 
 			if cont:IsState(Controller.PRESS_RIGHT) then
-				self.CloneShopControlMode = self.CloneShopControlMode + 1
-				self.CloneShopSelectedClone = 1
-				self.LastCloneShopSelectedClone = 0
-
-				if self.CloneShopControlMode == 4 then
-					self.CloneShopControlMode = self.CloneShopControlPanelModes.EVERYTHING
-				end
+				mode = mode + 1;
+				itemSelected = 1;
 			end
 
-			self.CloneShopControlItemsListStart = self.CloneShopSelectedClone
-				- (self.CloneShopSelectedClone - 1) % self.CloneShopControlPanelItemsPerPage
-
-			-- Get selected item info
-			if self.CloneShopSelectedClone ~= self.LastCloneShopSelectedClone then
-				local cln = self.CloneShopFilters[self.CloneShopControlMode][self.CloneShopSelectedClone]
-
-				if cln ~= nil then
-					-- Get item description
-					self.CloneShopSelectedCloneDescription = self.CloneShopItems[cln]["Description"]
-					self.CloneShopSelectedCloneManufacturer = CF["FactionNames"][self.CloneShopItems[cln]["Faction"]]
-					self.CloneShopSelectedClonePrice = self.CloneShopItems[cln]["Price"]
-				else
-					self.CloneShopSelectedCloneDescription = ""
-					self.CloneShopSelectedCloneManufacturer = ""
-					self.CloneShopSelectedClonePrice = nil
-				end
+			if mode > self.modes.TURRET then
+				mode = self.modes.EVERYTHING;
 			end
 
-			-- Dispense/sell/dump items
-			if cont:IsState(Controller.WEAPON_FIRE) then
-				if not self.FirePressed[player] then
-					self.FirePressed[player] = true
+			if mode < self.modes.EVERYTHING then
+				mode = self.modes.TURRET;
+			end
 
-					if self.CloneShopSelectedClone > 0 then
-						local cln = self.CloneShopFilters[self.CloneShopControlMode][self.CloneShopSelectedClone]
+			self.mode = mode;
 
-						if cln ~= nil then
-							if self.CloneShopItems[cln]["Type"] == CF["ActorTypes"].TURRET then
-								if
-									CF["CountUsedTurretsInArray"](self.Turrets)
-										< tonumber(self.GS["Player0VesselTurretStorage"])
-									and self.CloneShopSelectedClonePrice <= CF["GetPlayerGold"](self.GS, 0)
-								then
-									--[[local c = #self.Turrets + 1
-									
-									self.Turrets[c] = {}
-									self.Turrets[c]["Preset"] = self.CloneShopItems[cln]["Preset"]
-									self.Turrets[c]["Class"] = self.CloneShopItems[cln]["Class"]--]]
-									--
+			if up then
+				itemSelected = itemSelected - 1;
+			end
 
-									CF["PutTurretToStorageArray"](
-										self.Turrets,
-										self.CloneShopItems[cln]["Preset"],
-										self.CloneShopItems[cln]["Class"],
-										self.CloneShopItems[cln]["Module"]
-									)
+			if down then
+				itemSelected = itemSelected + 1;
+			end
 
-									CF["SetTurretsArray"](self.GS, self.Turrets)
-									CF["SetPlayerGold"](
-										self.GS,
-										0,
-										CF["GetPlayerGold"](self.GS, 0) - self.CloneShopSelectedClonePrice
-									)
-								end
-							else
-								if
-									CF["CountUsedClonesInArray"](self.Clones)
-										< tonumber(self.GS["Player0VesselClonesCapacity"])
-									and self.CloneShopSelectedClonePrice <= CF["GetPlayerGold"](self.GS, 0)
-								then
-									local c = #self.Clones + 1
-									
-									self.Clones[c] = {}
-									self.Clones[c]["Preset"] = self.CloneShopItems[cln]["Preset"]
-									self.Clones[c]["Class"] = self.CloneShopItems[cln]["Class"]
-									self.Clones[c]["Module"] = self.CloneShopItems[cln]["Module"]
-									self.Clones[c]["Items"] = {}
+			if itemSelected < 1 then
+				itemSelected = #self.filters[mode];
+			end
 
-									CF["SetClonesArray"](self.GS, self.Clones)
+			if itemSelected > #self.filters[mode] then
+				itemSelected = 1;
+			end
 
-									CF["SetPlayerGold"](
-										self.GS,
-										0,
-										CF["GetPlayerGold"](self.GS, 0) - self.CloneShopSelectedClonePrice
-									)
-								end
-							end
-						else
-							print("Error in Panel_CloneShop.lua - cln is nil")
-						end
-					end
-				end
+			self.selectedClone = itemSelected;
+
+			local menuPalette = activity.drawing.menuNormalIdle;
+				
+			local highBarLeftText = "";
+			local highBarCenterText = self.modeTexts[mode];
+			local highBarRightText = "";
+			local highBarPalette = activity.drawing.menuNormalIdle;
+
+			local lowBarCenterText = "L/R - Change filter, U/D - Select, FIRE - Buy";
+			local lowBarPalette = activity.drawing.menuNormalIdle;
+				
+			local linesPerPage = 12;
+			local topOfPage = -68;
+
+			activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 70, pos.X, pos.Y + 71, menuPalette);
+
+			if self.tradeStar then
+				local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_CloneShop_Description.png";
+				PrimitiveMan.DrawPrimitives(PrimitiveMan, DrawBlendMode.NoBlend, 080, 080, 080, 080, { BitmapPrimitive(Activity.PLAYER_NONE, pos + Vector(90, 0), path, 0, false, false) });
+			elseif self.blackMarket then
+				local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_CloneBlackMarket_Description.png";
+				PrimitiveMan.DrawPrimitives(PrimitiveMan, DrawBlendMode.NoBlend, 080, 080, 080, 080, { BitmapPrimitive(Activity.PLAYER_NONE, pos + Vector(90, 0), path, 0, false, false) });
+			end
+
+			local index = self.filters[mode][itemSelected];
+			local clone = self.items[index];
+			local isTurret = clone and clone.Type == activity.constants.ActorTypes.TURRET;
+			local category, usage, capacity;
+
+			if isTurret or mode == self.modes.TURRET then
+				category = "Turrets: ";
+				usage = activity.storage.countUsedTurretsInArray(activity.Turrets);
+				capacity = tonumber(activity.GS["PlayerVesselTurretStorage"]);
 			else
-				self.FirePressed[player] = false
+				category = "Capacity: ";
+				usage = activity.storage.countUsedClonesInArray(activity.Clones);
+				capacity = tonumber(activity.GS["PlayerVesselClonesCapacity"]);
 			end
+
+			if activity.firePressState[player] == activity.pressStates.FRESH then
+				if clone then
+					if clone.Price <= activity.economy.getPlayerGold(activity, 0) then
+						if usage < capacity then
+							if isTurret then
+								activity.storage.putTurretToStorageArray(activity.Turrets, clone.Preset, clone.Class, clone.Module);
+								activity.storage.setTurretsArray(activity, activity.Turrets);
+							else
+								local unit = {};
+								unit.Preset = clone.Preset;
+								unit.Class = clone.Class;
+								unit.Module = clone.Module;
+								unit.Items = {};
+								table.insert(activity.Clones, unit);
+
+								activity.storage.setClonesArray(activity, activity.Clones);
+							end
+
+							activity.economy.changePlayerGold(activity, -clone.Price);
+						else
+							self.messageTime = tonumber(activity.GS["Time"]);
+							self.messageText = "No space within clone storage.";
+						end
+					else
+						self.messageTime = tonumber(activity.GS["Time"]);
+						self.messageText = "Can not afford.";
+					end
+				else
+					self.messageTime = tonumber(activity.GS["Time"]);
+					self.messageText = "No clones for purchase.";
+				end
+			end
+
+			local lineOffset = topOfPage;
+
+			-- Print capacity
+			activity.drawing.drawString(category, pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0);
+			activity.drawing.drawString(usage .. " / " .. capacity, pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2);
+			lineOffset = lineOffset + 22;
+
+			local itemsPerPage = self.itemsPerPage;
+			local listStart = itemSelected - (itemSelected - 1) % itemsPerPage;
 
 			-- Draw items list
-			for i = self.CloneShopControlItemsListStart, self.CloneShopControlItemsListStart + self.CloneShopControlPanelItemsPerPage - 1 do
-				if i <= #self.CloneShopFilters[self.CloneShopControlMode] then
-					local cln = self.CloneShopFilters[self.CloneShopControlMode][i]
-					local loc = i - self.CloneShopControlItemsListStart
-
-					if i == self.CloneShopSelectedClone then
-						CF["DrawString"](
-							"> " .. self.CloneShopItems[cln]["Preset"],
-							pos + Vector(-130, -26) + Vector(0, loc * 12),
-							90,
-							10
-						)
-					else
-						CF["DrawString"](
-							self.CloneShopItems[cln]["Preset"],
-							pos + Vector(-130, -26) + Vector(0, loc * 12),
-							90,
-							10
-						)
-					end
-					local priceString = tostring(self.CloneShopItems[cln]["Price"])
-					if self.CloneShopItems[cln]["Price"] >= 1000 then
-						if self.CloneShopItems[cln]["Price"] >= 10000 then
-							priceString = tostring(math.floor(self.CloneShopItems[cln]["Price"] * 0.001)) .. "k"
-						else
-							priceString = tostring(math.floor(self.CloneShopItems[cln]["Price"] * 0.01) * 0.1) .. "k"
-						end
-					end
-					CF["DrawString"](priceString, pos + Vector(-130, -26) + Vector(110, loc * 12), 90, 10)
+			for i = listStart, listStart + itemsPerPage - 1 do
+				local clone = self.items[self.filters[mode][i]];
+				
+				if clone then
+					local prefix = i == itemSelected and "> " or "";
+					activity.drawing.drawString(prefix .. clone.Preset, pos + Vector(-138, lineOffset), 90, 11, nil, nil, 0);
+					activity.drawing.drawString("\198 " .. activity.formatting.formatLargeQuantity(clone.Price) .. " oz", pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2);
+					lineOffset = lineOffset + 11;
 				end
 			end
 
-			-- Print description
-			if self.CloneShopSelectedCloneDescription ~= nil then
-				CF["DrawString"](self.CloneShopSelectedCloneDescription, pos + Vector(10, -40), 170, 140)
+			local lineOffset = topOfPage;
+
+			if clone then
+				-- Print item name
+				local text = clone.Preset;
+				activity.drawing.drawString(text, pos + Vector(90, lineOffset), 175, 11, false, nil, 1);
+				lineOffset = lineOffset + 14;
+
+				-- Print manufacturer
+				local text = "Manufacturer: " .. (activity.registry.FactionNames[clone.Faction] or "Unknown");
+				activity.drawing.drawString(text, pos + Vector(90, lineOffset), 175, 11, true, nil, 1);
+				lineOffset = lineOffset + 8;
+
+				-- Print description
+				local text = activity.drawing.splitStringToFitWidth(clone.Description, 155, false);
+				activity.drawing.drawString(text, pos + Vector(12, lineOffset), 155, 110, nil, nil, 0, 0);
 			end
 
-			-- Print manufacturer
-			CF["DrawString"](
-				"Manufacturer: " .. (self.CloneShopSelectedCloneManufacturer or "Unknown"),
-				pos + Vector(10, -58),
-				170,
-				120
-			)
-
-			-- Print Selected mode text
-			CF["DrawString"](
-				self.CloneShopControlPanelModesTexts[self.CloneShopControlMode],
-				pos + Vector(-130, -77),
-				170,
-				10
-			)
-
-			-- Print CloneShop capacity
-			local cln = self.CloneShopFilters[self.CloneShopControlMode][self.CloneShopSelectedClone]
-
-			if cln ~= nil and self.CloneShopItems[cln]["Type"] == CF["ActorTypes"].TURRET then
-				CF["DrawString"](
-					"Turrets: "
-						.. CF["CountUsedTurretsInArray"](self.Turrets)
-						.. "/"
-						.. self.GS["Player0VesselTurretStorage"],
-					pos + Vector(-130, -60),
-					300,
-					10
-				)
-			else
-				CF["DrawString"](
-					"Capacity: "
-						.. CF["CountUsedClonesInArray"](self.Clones)
-						.. "/"
-						.. self.GS["Player0VesselClonesCapacity"],
-					pos + Vector(-130, -60),
-					300,
-					10
-				)
+			if self.messageText then
+				if tonumber(activity.GS["Time"]) <= self.messageTime + self.messagePeriod then
+					lowBarPalette = activity.drawing.menuDeniedIdle;
+					lowBarCenterText = self.messageText;
+				end
 			end
-			CF["DrawString"]("Gold: " .. CF["GetPlayerGold"](self.GS, 0) .. " oz", pos + Vector(-130, -44), 300, 10)
+
+			activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 77 - 7, pos.X + 181, pos.Y - 77 + 7, highBarPalette);
+			activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y + 78 - 7, pos.X + 181, pos.Y + 78 + 7, lowBarPalette);
+
+			activity.drawing.drawString(highBarLeftText, pos + Vector(-138, -77), 316, 11, nil, nil, 0, 1);
+			activity.drawing.drawString(highBarCenterText, pos + Vector(20, -77), 316, 11, nil, nil, 1, 1);
+			activity.drawing.drawString(highBarRightText, pos + Vector(178, -77), 316, 11, nil, nil, 2, 1);
+
+			activity.drawing.drawString(lowBarCenterText, pos + Vector(20, 78), 316, 11, nil, nil, 1, 1);
 		end
 	end
-
-	if showidle and self.CloneShopControlPanelPos ~= nil and self.CloneShopControlPanelActor ~= nil then
-		self:PutGlow("ControlPanel_CloneShop", self.CloneShopControlPanelPos)
-		--CF["DrawString"]("Body\nStore ",self.CloneShopControlPanelPos + Vector(-16,0), 120, 20)
-
-		self.CloneShopControlPanelInitialized = false
+	
+	if showIdle and panelActor and panelActor.Team == Activity.TEAM_1 then
+		local player = Activity.PLAYER_NONE;
+		local pos = panelActor.Pos;
+		local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_CloneShop.png";
+		PrimitiveMan.DrawPrimitives(PrimitiveMan, DrawBlendMode.NoBlend, 080, 080, 080, 080, { BitmapPrimitive(player, pos, path, 0, false, false) });
 	end
 
-	if MovableMan:IsActor(self.CloneShopControlPanelActor) then
-		self.CloneShopControlPanelActor.Health = 100
+	if panelActor then
+		panelActor.Health = 100;
 	end
 end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 --
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+return CloneShopPanel;

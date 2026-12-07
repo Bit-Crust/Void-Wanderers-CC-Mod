@@ -1,11 +1,9 @@
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 --	Load event. Put all UI element initialiations here.
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 function VoidWanderers:FormLoad()
-	-- Create UI elements
-	-- Clear old elements
-	local el
-	self.UI = {}
+	local el;
+	self.ui = {};
 
 	local sx = 140
 	local sy = 40
@@ -15,28 +13,28 @@ function VoidWanderers:FormLoad()
 
 	local pos = Vector(
 		(SceneMan.Scene.Width - sx) / 2,
-		((SceneMan.Scene.Height + sy) / 4) / math.max(#CF["Location"] / (wx * sy), 1)
+		((SceneMan.Scene.Height + sy) / 4) / math.max(#self.registry.Location / (wx * sy), 1)
 	)
 
 	-- Create scene buttons
-	for i = 1, #CF.Location do
+	for i = 1, #self.registry.Location do
 		local playable = true
 
-		if CF.LocationPlayable[CF.Location[i]] ~= nil and CF.LocationPlayable[CF.Location[i]] == false then
+		if self.registry.LocationPlayable[self.registry.Location[i]] ~= nil and self.registry.LocationPlayable[self.registry.Location[i]] == false then
 			playable = false
 		end
 
 		if playable then
-			for j = 1, #CF.LocationScenes[CF.Location[i]] do
+			for j = 1, #self.registry.LocationScenes[self.registry.Location[i]] do
 				el = {}
-				el["Type"] = self.ElementTypes.BUTTON
+				el["Type"] = self.drawing.elementTypes.BUTTON
 				el["Presets"] = {}
-				el["Presets"][self.ButtonStates.IDLE] = "ButtonIdle"
-				el["Presets"][self.ButtonStates.MOUSE_OVER] = "ButtonMouseOver"
-				el["Presets"][self.ButtonStates.PRESSED] = "ButtonPressed"
+				el["Presets"][self.drawing.elementStates.IDLE] = "ButtonIdle"
+				el["Presets"][self.drawing.elementStates.MOUSE_OVER] = "ButtonMouseOver"
+				el["Presets"][self.drawing.elementStates.PRESSED] = "ButtonPressed"
 				el["Pos"] = pos + Vector(-(wx * sx / 2) + x * sx, y * sy)
-				el["Text"] = CF.LocationScenes[CF.Location[i]][j]
-				el["LocationID"] = CF.LocationScenes[CF.Location[i]][j]
+				el["Text"] = self.registry.LocationScenes[self.registry.Location[i]][j]
+				el["LocationID"] = self.registry.LocationScenes[self.registry.Location[i]][j]
 				el["Width"] = sx
 				el["Height"] = sy
 
@@ -49,29 +47,28 @@ function VoidWanderers:FormLoad()
 				--el["OnHover"] = self.SaveSlots_OnHover
 				el["OnClick"] = self.SceneButton_OnClick
 
-				self.UI[#self.UI + 1] = el
+				self.ui[#self.ui + 1] = el
 			end
 		end
 	end
 end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 --
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 function VoidWanderers:FormClick()
-	local el = self.MousePressedElement
+	local el = self.pressHoldIndex
 
 	if el then
 	end
 end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 --
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 function VoidWanderers:SceneButton_OnClick()
-	--CF["StopUIProcessing"] = true
-	local el = self.MousePressedElement
+	local el = self.pressHoldIndex
 
 	self:FormClose()
-	SceneMan:LoadScene(self.UI[el]["Text"], true)
+	SceneMan:LoadScene(self.ui[el]["Text"], true)
 
 	--[[for actor in MovableMan.AddedActors do
 		--print (actor.PresetName)
@@ -85,23 +82,23 @@ function VoidWanderers:SceneButton_OnClick()
 		self:SetPlayerBrain(nil, player)
 	end
 
-	self.SelectedLocationID = self.UI[el]["LocationID"]
-	dofile(BASE_PATH .. "Forms/FormSceneEditor.lua")
+	self.SelectedLocationID = self.ui[el]["LocationID"]
+	dofile(basePath .. "Forms/FormSceneEditor.lua")
 	self:FormLoad()
 end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 --
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 function VoidWanderers:FormUpdate() end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 --
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 function VoidWanderers:FormDraw() end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 --
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 
 function VoidWanderers:FormClose() end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 --
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------

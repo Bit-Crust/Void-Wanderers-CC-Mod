@@ -1,137 +1,73 @@
------------------------------------------------------------------------------------------
---	Load event. Put all UI element initialiations here.
------------------------------------------------------------------------------------------
-function VoidWanderers:FormLoad()
-	-- Create UI elements
-	-- Clear old elements
-	local el
-	self.UI = {}
-
-	if false and CF.IsFileExists(self.ModuleName, STATE_CONFIG_FILE) then
-		el = {}
-		el["Type"] = self.ElementTypes.BUTTON
-		el["Presets"] = {}
-		el["Presets"][self.ButtonStates.IDLE] = "SideMenuButtonIdle"
-		el["Presets"][self.ButtonStates.MOUSE_OVER] = "SideMenuButtonMouseOver"
-		el["Presets"][self.ButtonStates.PRESSED] = "SideMenuButtonPressed"
-		el["Pos"] = self.Mid + Vector(0,-60)
-		el["Text"] = "Continue game"
-		el["Width"] = 140
-		el["Height"] = 40
-		
-		el["OnClick"] = self.BtnContinueGame_OnClick
-		
-		self.UI[#self.UI + 1] = el
-	end
-
-	el = {}
-	el["Type"] = self.ElementTypes.BUTTON
-	el["Presets"] = {}
-	el["Presets"][self.ButtonStates.IDLE] = "SideMenuButtonIdle"
-	el["Presets"][self.ButtonStates.MOUSE_OVER] = "SideMenuButtonMouseOver"
-	el["Presets"][self.ButtonStates.PRESSED] = "SideMenuButtonPressed"
-	el["Pos"] = self.Mid + Vector(0, -20)
-	el["Text"] = "New game"
-	el["Width"] = 140
-	el["Height"] = 40
-
-	el["OnClick"] = self.BtnNewGame_OnClick
-
-	self.UI[#self.UI + 1] = el
-
-	el = {}
-	el["Type"] = self.ElementTypes.BUTTON
-	el["Presets"] = {}
-	el["Presets"][self.ButtonStates.IDLE] = "SideMenuButtonIdle"
-	el["Presets"][self.ButtonStates.MOUSE_OVER] = "SideMenuButtonMouseOver"
-	el["Presets"][self.ButtonStates.PRESSED] = "SideMenuButtonPressed"
-	el["Pos"] = self.Mid + Vector(0, 20)
-	el["Text"] = "Load game"
-	el["Width"] = 140
-	el["Height"] = 40
-
-	el["OnClick"] = self.BtnLoadGame_OnClick
-
-	self.UI[#self.UI + 1] = el
+local StartForm = {};
+-----------------------------------------------------------------------
+--	
+-----------------------------------------------------------------------
+local function newGameButtonOnClick(element, form, activity)
+	activity.formToLoad = "FormNewGame.lua";
+end
+-----------------------------------------------------------------------
+--	
+-----------------------------------------------------------------------
+local function loadGameButtonOnClick(element, form, activity)
+	activity.formToLoad = "FormLoad.lua";
+end
+-----------------------------------------------------------------------
+--	Load event. Put all UI element initializations here.
+-----------------------------------------------------------------------
+function StartForm:Load(document, activity)
+	local ui = {};
 	
-	if CF.DebugEnableRandomActivity then
-		el = {}
-		el["Type"] = self.ElementTypes.BUTTON
-		el["Presets"] = {}
-		el["Presets"][self.ButtonStates.IDLE] = "SideMenuButtonIdle"
-		el["Presets"][self.ButtonStates.MOUSE_OVER] = "SideMenuButtonMouseOver"
-		el["Presets"][self.ButtonStates.PRESSED] = "SideMenuButtonPressed"
-		el["Pos"] = self.Mid + Vector(0, 120)
-		el["Text"] = "Launch Random Activity"
-		el["Width"] = 140
-		el["Height"] = 40
+	table.insert(ui, {
+		Type = activity.drawing.elementTypes.BUTTON,
+		Pos = document.center + Vector(0, -20),
+		Text = "New game",
+		Width = 140,
+		Height = 40,
+		OnClick = newGameButtonOnClick,
+	});
 
-		el["OnClick"] = self.BtnLaunchRandomActivity_OnClick
-
-		self.UI[#self.UI + 1] = el
-	end
+	table.insert(ui, {
+		Type = activity.drawing.elementTypes.BUTTON,
+		Pos = document.center + Vector(0, 20),
+		Text = "Load game",
+		Width = 140,
+		Height = 40,
+		OnClick = loadGameButtonOnClick,
+	});
 	
-	AudioMan:ClearMusicQueue()
-	AudioMan:PlayMusic("Base.rte/Music/Hubnester/ccmenu.ogg", -1, -1)
-end
------------------------------------------------------------------------------------------
---
------------------------------------------------------------------------------------------
-function VoidWanderers:BtnLaunchRandomActivity_OnClick()
-	self:SaveCurrentGameState()
-	CF.LaunchMission(scene, script)
-end
------------------------------------------------------------------------------------------
---
------------------------------------------------------------------------------------------
-function VoidWanderers:BtnContinueGame_OnClick()
-	local config = CF.ReadConfigFile(self.ModuleName, STATE_CONFIG_FILE)
-	self:LaunchScript(config["Scene"], "Tactics.lua")
+	document.scrollingScreen = { X = false, Y = false };
+	document.bound.Corner = document.center * 1;
+	document.bound.Height = 0;
+	document.bound.Width = 0;
+	MusicMan:PlayDynamicSong("Main Menu Music DynamicSong", "Default", false, true, true);
 
-	--self:FormClose()
-	--dofile(BASE_PATH.."FormDefault.lua")
-	--self:LoadCurrentGameState()
-	--self:FormLoad()
+	return ui;
 end
------------------------------------------------------------------------------------------
---
------------------------------------------------------------------------------------------
-function VoidWanderers:BtnNewGame_OnClick()
-	self:FormClose()
-	dofile(BASE_PATH .. "Forms/FormNewGame.lua")
-	self:FormLoad()
+-----------------------------------------------------------------------
+-- When a click occurs anywhere without catching in an element
+-----------------------------------------------------------------------
+function StartForm:Click()
+	--print("Default form click handling.");
 end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 --
------------------------------------------------------------------------------------------
-function VoidWanderers:BtnLoadGame_OnClick()
-	self:FormClose()
-	dofile(BASE_PATH .. "Forms/FormLoad.lua")
-	self.ReturnToStart = true
-	self:FormLoad()
+-----------------------------------------------------------------------
+function StartForm:Update()
+	--print("Default form update handling.");
 end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 --
------------------------------------------------------------------------------------------
-function VoidWanderers:FormClick()
-	local el = self.MousePressedElement
-
-	if el then
-	end
+-----------------------------------------------------------------------
+function StartForm:Draw()
+	--print("Default form draw handling.");
 end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 --
------------------------------------------------------------------------------------------
-function VoidWanderers:FormUpdate() end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
+function StartForm:Close()
+	--print("Default form close handling.");
+end
+-----------------------------------------------------------------------
 --
------------------------------------------------------------------------------------------
-function VoidWanderers:FormDraw() end
------------------------------------------------------------------------------------------
---
------------------------------------------------------------------------------------------
-
-function VoidWanderers:FormClose() end
------------------------------------------------------------------------------------------
---
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
+return StartForm;

@@ -1,187 +1,186 @@
------------------------------------------------------------------------------------------
+local mission = {};
+
+-----------------------------------------------------------------------
 --	Objective: 	Destroy all clone vats
 --	Set used: 	Deploy, Zombies
 --	Events: 	AI might call in reinforcemtnes. If AI device is damaged then all nearby units are switched in
 --				brainhunt mode
 --
------------------------------------------------------------------------------------------
-function VoidWanderers:MissionCreate()
+-----------------------------------------------------------------------
+function mission:create(activity)
 	print("DESTROY CREATE")
+	
 	-- Mission difficulty settings
-	local setts
+	local diff = self.difficulty
 
-	setts = {}
-	setts[1] = {}
-	setts[1]["DeviceCount"] = 3
-	setts[1]["SpawnRate"] = 0.50
-	setts[1]["Reinforcements"] = 0
-	setts[1]["Interval"] = 0
+	if diff == 1 then
+		self.deviceCount = 3
+		self.spawnRate = 0.50
+		self.reinforcements = 0
+		self.interval = 0
+	elseif diff == 2 then
+		self.deviceCount = 4
+		self.spawnRate = 0.60
+		self.reinforcements = 0
+		self.interval = 0
+	elseif diff == 3 then
+		self.deviceCount = 5
+		self.spawnRate = 0.70
+		self.reinforcements = 0
+		self.interval = 0
+	elseif diff == 4 then
+		self.deviceCount = 6
+		self.spawnRate = 0.80
+		self.reinforcements = 1
+		self.interval = 30
+	elseif diff == 5 then
+		self.deviceCount = 7
+		self.spawnRate = 0.90
+		self.reinforcements = 2
+		self.interval = 30
+	elseif diff == 6 then
+		self.deviceCount = 8
+		self.spawnRate = 1
+		self.reinforcements = 3
+		self.interval = 30
+	end
 
-	setts[2] = {}
-	setts[2]["DeviceCount"] = 4
-	setts[2]["SpawnRate"] = 0.60
-	setts[2]["Reinforcements"] = 0
-	setts[2]["Interval"] = 0
-
-	setts[3] = {}
-	setts[3]["DeviceCount"] = 5
-	setts[3]["SpawnRate"] = 0.70
-	setts[3]["Reinforcements"] = 0
-	setts[3]["Interval"] = 0
-
-	setts[4] = {}
-	setts[4]["DeviceCount"] = 6
-	setts[4]["SpawnRate"] = 0.80
-	setts[4]["Reinforcements"] = 1
-	setts[4]["Interval"] = 30
-
-	setts[5] = {}
-	setts[5]["DeviceCount"] = 7
-	setts[5]["SpawnRate"] = 0.90
-	setts[5]["Reinforcements"] = 2
-	setts[5]["Interval"] = 30
-
-	setts[6] = {}
-	setts[6]["DeviceCount"] = 8
-	setts[6]["SpawnRate"] = 1
-	setts[6]["Reinforcements"] = 3
-	setts[6]["Interval"] = 30
-
-	self.MissionSettings = setts[self.MissionDifficulty]
-	self.MissionStart = self.Time
+	for actor in MovableMan.AddedActors do
+		if actor.ClassName == "ADoor" then
+			actor.Team = activity.constants.CPUTeam;
+		end
+	end
 
 	-- Spawn enemies
-	local enmset = CF["GetRandomMissionPointsSet"](self.Pts, "Deploy")
-	local enm = CF["GetPointsArray"](self.Pts, "Deploy", enmset, "AmbientEnemy")
-	local enmpos = CF["SelectRandomPoints"](enm, math.floor(self.MissionSettings["SpawnRate"] * #enm))
-	self.MissionLZs = CF["GetPointsArray"](self.Pts, "Deploy", enmset, "EnemyLZ")
+	local enmset = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Deploy")
+	local enm = activity.missionPoints.getPointsArray(activity.Pts, "Deploy", enmset, "AmbientEnemy")
+	local enmpos = activity.selection.randomSampleOfList(enm, math.floor(self.spawnRate * #enm))
+	self.enemyLandingZones = activity.missionPoints.getPointsArray(activity.Pts, "Deploy", enmset, "EnemyLZ")
 
 	for i = 1, #enmpos do
-		local pre = math.random(CF["PresetTypes"].ENGINEER)
+		local pre = math.random(activity.constants.PresetTypes.ENGINEER)
 		local nw = {}
 		nw["Preset"] = pre
-		nw["Team"] = CF["CPUTeam"]
-		nw["Player"] = self.MissionTargetPlayer
+		nw["Team"] = activity.constants.CPUTeam
+		nw["Player"] = self.missionTarget
 		nw["AIMode"] = Actor.AIMODE_SENTRY
 		nw["Pos"] = enmpos[i]
 
-		table.insert(self.SpawnTable, nw)
+		activity.missionHandler:SpawnViaTable(nw)
 	end
 
-	local amount = math.ceil(CF["AmbientEnemyRate"] * #enm)
+	local amount = math.ceil(activity.constants.AmbientEnemyRate * #enm)
 	--print ("Crates: "..amount)
-	local enmpos = CF["SelectRandomPoints"](enm, amount)
+	local enmpos = activity.selection.randomSampleOfList(enm, amount)
 
 	-- Select set
-	local set = CF["GetRandomMissionPointsSet"](self.Pts, "Zombies")
+	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Zombies")
 
 	-- Get LZs
-	self.MissionDevicesPos = CF["GetPointsArray"](self.Pts, "Zombies", set, "Vat")
-	if self.MissionSettings["DeviceCount"] < 8 then
-		self.MissionDevicesPos = CF["SelectRandomPoints"](self.MissionDevicesPos, self.MissionSettings["DeviceCount"])
-	end
+	local missionDevicePos = activity.missionPoints.getPointsArray(activity.Pts, "Zombies", set, "Vat")
+	missionDevicePos = activity.selection.randomSampleOfList(missionDevicePos, self.deviceCount)
 
-	self.MissionDevices = {}
-	self.MissionAlertTriggered = {}
+	self.devices = {}
+	self.alertsTrigged = {}
 
 	-- Spawn vats
-	for i = 1, self.MissionSettings["DeviceCount"] do
-		--self.MissionDevices[i] = CreateActor("Factory Actor", self.ModuleName)
-		--self.MissionDevices[i].Pos = self.MissionDevicesPos[i] + Vector(0,42)
-		self.MissionDevices[i] = CreateActor("Computer Actor", self.ModuleName)
-		self.MissionDevices[i].Pos = self.MissionDevicesPos[i] + Vector(0, 30)
-		self.MissionDevices[i].Team = CF["CPUTeam"]
-		MovableMan:AddActor(self.MissionDevices[i])
-		self.MissionAlertTriggered[i] = false
+	for i = 1, self.deviceCount do
+		--self.devices[i] = CreateActor("Factory Actor", activity.ModuleName)
+		--self.devices[i].Pos = missionDevicePos[i] + Vector(0,42)
+		local device = CreateActor("Computer Actor", activity.ModuleName);
+		device.Pos = missionDevicePos[i] + Vector(0, 30);
+		device.Team = activity.constants.CPUTeam;
+		MovableMan:AddActor(device);
+		self.devices[i] = MOHandle(device);
+		self.alertsTrigged[i] = false
 	end
 
-	self.MissionStages = { ACTIVE = 0, COMPLETED = 1 }
-	self.MissionStage = self.MissionStages.ACTIVE
-	self.MissionCompleteCountdownStart = 0
-	self.MissionLastReinforcements = 0
+	self.reinforcementsTriggered = false
+	self.reinforcementsLast = 0
 
-	self.MissionAlertRange = 450
-
-	self.MissionReinforcementsTriggered = false
-	self.LastAlertTriggered = false
+	self.alertRange = 450
+	self.alertTriggered = false
 end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 --
------------------------------------------------------------------------------------------
-function VoidWanderers:MissionUpdate()
-	if self.MissionStage == self.MissionStages.ACTIVE then
+-----------------------------------------------------------------------
+function mission:update(activity)
+	if self.stage == activity.constants.MissionStages.ACTIVE then
 		local vats = 0
 
 		-- Count vats
-		for i = 1, self.MissionSettings["DeviceCount"] do
-			if MovableMan:IsActor(self.MissionDevices[i]) then
+		for i = 1, self.deviceCount do
+			local device = self.devices[i] and self.devices[i]:actor();
+
+			if device then
 				vats = vats + 1
 
-				if not SceneMan:IsUnseen(self.MissionDevicesPos[i].X, self.MissionDevicesPos[i].Y, CF["PlayerTeam"]) then
-					self:AddObjectivePoint(
+				if not SceneMan:IsUnseen(device.Pos.X, device.Pos.Y, activity.constants.PlayerTeam) then
+					activity:AddObjectivePoint(
 						"DESTROY",
-						self.MissionDevicesPos[i] + Vector(0, -10),
-						CF["PlayerTeam"],
+						device.Pos + Vector(0, -10),
+						activity.constants.PlayerTeam,
 						GameActivity.ARROWDOWN
 					)
 				end
 
-				if self.MissionDevices[i].Health < 100 and self.MissionAlertTriggered[i] == false then
-					self.MissionAlertTriggered[i] = true
-					if not self.MissionReinforcementsTriggered then
-						self.MissionReinforcementsTriggered = true
-						self.MissionLastReinforcements = self.Time
+				if device.Health < 100 and self.alertsTrigged[i] == false then
+					self.alertsTrigged[i] = true
+					if not self.reinforcementsTriggered then
+						self.reinforcementsTriggered = true
+						self.reinforcementsLast = tonumber(activity.GS["Time"])
 					end
 
 					for actor in MovableMan.Actors do
 						if
-							actor.Team == CF["CPUTeam"]
+							actor.Team == activity.constants.CPUTeam
 							and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab")
-							and CF["DistUnder"](self.MissionDevicesPos[i], actor.Pos, self.MissionAlertRange)
+							and SceneMan:ShortestDistance(device.Pos, actor.Pos, true).Magnitude < self.alertRange
 						then
-							CF["HuntForActors"](actor, CF["PlayerTeam"])
+							activity.units.huntForActors(actor, activity.constants.PlayerTeam)
 						end
 					end
 				end
 			else
-				self.MissionDevices[i] = nil
+				self.devices[i] = nil
 			end
 		end
 
-		if self.LastAlertTriggered == false and vats == 1 then
-			self.LastAlertTriggered = true
+		if self.alertTriggered == false and vats == 1 then
+			self.alertTriggered = true
 
 			for actor in MovableMan.Actors do
-				if actor.Team == CF["CPUTeam"] and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
-					CF["HuntForActors"](actor)
+				if actor.Team == activity.constants.CPUTeam and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
+					activity.units.huntForActors(actor)
 				end
 			end
 		end
 
-		self.MissionStatus = "DEVICES: " .. vats
+		self.missionStatus = "DEVICES: " .. vats
 
 		if
-			self.MissionReinforcementsTriggered
-			and #self.MissionLZs > 0
-			and self.MissionSettings["Reinforcements"] > 0
-			and self.Time >= self.MissionLastReinforcements + self.MissionSettings["Interval"]
+			self.reinforcementsTriggered
+			and #self.enemyLandingZones > 0
+			and self.reinforcements > 0
+			and tonumber(activity.GS["Time"]) >= self.reinforcementsLast + self.interval
 		then
-			if MovableMan:GetMOIDCount() < CF["MOIDLimit"] then
-				self.MissionLastReinforcements = self.Time
-				self.MissionSettings["Reinforcements"] = self.MissionSettings["Reinforcements"] - 1
+			if MovableMan:GetMOIDCount() < activity.constants.MOIDLimit then
+				self.reinforcementsLast = tonumber(activity.GS["Time"])
+				self.reinforcements = self.reinforcements - 1
 
 				local count = 3
-				local f = CF["GetPlayerFaction"](self.GS, self.MissionTargetPlayer)
-				local ship = CF["MakeActor"](CF["Crafts"][f], CF["CraftClasses"][f], CF["CraftModules"][f])
+				local f = activity.factions.getPlayerFaction(activity, self.missionTarget)
+				local ship = activity.spawning.makeActor(activity, activity.registry.CraftClasses[f], activity.registry.CraftPresets[f], activity.registry.CraftModules[f])
 				if ship then
 					for i = 1, count do
-						local actor = CF["SpawnAIUnit"](self.GS, self.MissionTargetPlayer, CF["CPUTeam"], nil, nil)
+						local actor = activity.spawning.makeUnit(activity, self.missionTarget);
 						if actor then
-							ship:AddInventoryItem(actor)
+							actor.Team = activity.constants.CPUTeam;
+							ship:AddInventoryItem(actor);
 						end
 					end
-					ship.Team = CF["CPUTeam"]
-					ship.Pos = Vector(self.MissionLZs[math.random(#self.MissionLZs)].X, -10)
+					ship.Team = activity.constants.CPUTeam
+					ship.Pos = Vector(self.enemyLandingZones[math.random(#self.enemyLandingZones)].X, -10)
 					ship.AIMode = Actor.AIMODE_DELIVER
 					MovableMan:AddActor(ship)
 				end
@@ -190,28 +189,45 @@ function VoidWanderers:MissionUpdate()
 
 		-- Check wining conditions
 		if vats == 0 then
-			self:GiveMissionRewards()
-			self.MissionStage = self.MissionStages.COMPLETED
+			activity.missionHandler:GiveMissionRewards()
+			self.stage = activity.constants.MissionStages.COMPLETED
 
 			-- Remember when we started showing misison status messageaaa
-			self.MissionStatusShowStart = self.Time
+			self.statusShowStart = tonumber(activity.GS["Time"])
 		end
-	elseif self.MissionStage == self.MissionStages.COMPLETED then
-		self.MissionStatus = "MISSION COMPLETED"
-		if not self.MissionEndMusicPlayed then
-			self:StartMusic(CF["MusicTypes"].VICTORY)
-			self.MissionEndMusicPlayed = true
+	elseif self.stage == activity.constants.MissionStages.COMPLETED then
+		self.missionStatus = "MISSION COMPLETED"
+		if not self.endMusicPlayed then
+			activity.soundHandler:StartMusic(activity.constants.MusicTypes.VICTORY)
+			self.endMusicPlayed = true
 		end
 
-		if self.Time < self.MissionStatusShowStart + CF["MissionResultShowInterval"] then
+		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
 			for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 				FrameMan:ClearScreenText(player)
-				FrameMan:SetScreenText(self.MissionStatus, player, 0, 1000, true)
+				FrameMan:SetScreenText(self.missionStatus, player, 0, 1000, true)
 			end
 		end
 	end
 	--]]--
 end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 --
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
+function mission:save(activity, saved)
+	saved.devices = {};
+
+	for i, device in pairs(self.devices) do
+		saved.devices[i] = device.tag;
+	end
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function mission:hydrate(activity)
+	for i, tag in pairs(self.devices) do
+		self.devices[i] = MOHandle(tag);
+	end
+end
+
+return mission;

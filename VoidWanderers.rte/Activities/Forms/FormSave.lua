@@ -1,246 +1,156 @@
------------------------------------------------------------------------------------------
---	Load event. Put all UI element initialiations here.
------------------------------------------------------------------------------------------
-function VoidWanderers:FormLoad()
-	local el
+local SaveForm = {};
+-----------------------------------------------------------------------
+--	
+-----------------------------------------------------------------------
+local function saveSlotOnClick(element, form, activity)
+	activity.dataFiles.writeDataFile(activity.GS, "Mods/VoidWanderers.rte/CampaignData/savegame" .. element.Metadata.slotId .. ".dat");
+	activity.sceneToLaunch = activity.GS["Scene"];
+	activity.modeToLaunch = "Tactics";
+end
+-----------------------------------------------------------------------
+--	
+-----------------------------------------------------------------------
+local function backButtonOnClick(element, form, activity)
+	activity.sceneToLaunch = activity.GS["Scene"];
+	activity.modeToLaunch = "Tactics";
+end
+-----------------------------------------------------------------------
+--	Load event. Put all UI element initializations here.
+-----------------------------------------------------------------------
+function SaveForm:Load(document, activity)
+	local ui = {};
 
-	-- Clear old elements
-	self.UI = {}
+	local saveSlotWidth = 180;
+	local saveSlotHeight = 70;
+	local columns = math.min(4, activity.constants.MaxSaveGames);
+	local rows = math.floor(activity.constants.MaxSaveGames / columns);
+	local columnsInLastRow = activity.constants.MaxSaveGames % columns;
+	local xtile = 1;
+	local ytile = 1;
 
-	-- Create save slots-buttons
-	self.Slots = {}
-	for i = 1, CF["MaxSaveGames"] do
-		el = {}
-		el["Type"] = self.ElementTypes.BUTTON
-		el["Presets"] = {}
-		el["Presets"][self.ButtonStates.IDLE] = "SlotWideIdle"
-		el["Presets"][self.ButtonStates.MOUSE_OVER] = "SlotWideMouseOver"
-		el["Presets"][self.ButtonStates.PRESSED] = "SlotWidePressed"
-		el["Pos"] = Vector(0, 0) -- Will be calculated later
-		el["Text"] = nil
-		el["Width"] = 180
-		el["Height"] = 70
+	for i = 1, activity.constants.MaxSaveGames do
+		local text = "EMPTY";
+		local gameState = activity.dataFiles.readDataFile("Mods/VoidWanderers.rte/CampaignData/savegame" .. i .. ".dat");
+		
+		if gameState then
+			local isbroken = false;
+			local reason = "";
 
-		el["OnHover"] = self.SaveSlots_OnHover
-		el["OnClick"] = self.SaveSlots_OnClick
-
-		self.UI[#self.UI + 1] = el
-
-		self.Slots[i] = {}
-		self.Slots[i]["Empty"] = true
-
-		if CF["IsFileExists"](self.ModuleName, "savegame" .. i .. ".dat") then
-			local config = {}
-
-			config = CF["ReadConfigFile"](self.ModuleName, "savegame" .. i .. ".dat")
-
-			if config["Player0Faction"] ~= nil then
-				self.Slots[i]["Faction"] = CF["FactionNames"][config["Player0Faction"]]
-				self.Slots[i]["Gold"] = config["Player0Gold"]
-
-				local tm = tonumber(config["Time"])
-				local hrs
-				local mins
-
-				hrs = math.floor(tm / 3600)
-				mins = math.floor((tm - hrs * 3600) / 60)
-
-				if mins < 10 then
-					mins = "0" .. mins
-				end
-
-				tm = tostring(hrs) .. ":" .. mins
-
-				self.Slots[i]["Time"] = tm
-				self.Slots[i]["Planet"] = CF["PlanetName"][config["Planet"]]
-				self.Slots[i]["Empty"] = false
-			else
-				self.Slots[i]["Faction"] = "Empty/Broken slot #" .. i .. "\n"
+			if not gameState["PlayerGold"] then
+				isbroken = true;
 			end
-		else
-			self.Slots[i]["Faction"] = "EMPTY"
+
+			-- Check that all used factions are installed
+			for j = 1, activity.constants.MaxCPUPlayers do
+				if gameState["Participant" .. j .. "Active"] == "True" then
+					local f = gameState["Participant" .. j .. "Faction"];
+
+					if f == nil then
+						isbroken = true;
+						break;
+					else
+						if activity.registry.FactionNames[f] == nil then
+							isbroken = true;
+							reason = "NO " .. f;
+						elseif activity.registry.FactionPlayable[f] == false then
+							isbroken = true;
+							reason = f .. " NOT PLAYABLE";
+						end
+					end
+				end
+			end
+
+			if not isbroken then
+				text = activity.registry.FactionNames[gameState["PlayerFaction"]];
+			else
+				text = "Broken slot #" .. i .. "";
+			end
+			
+			text = text .. "\n" .. reason;
+			text = text .. "\n" .. activity.registry.PlanetName[gameState["Planet"] or ""] or "N/A";
+			text = text .. "\n" .. activity.formatting.convertTimeToString(tonumber(gameState.Time) or 0);
+			text = text .. "\n" .. "\198 " .. (gameState["PlayerGold"] or "NaN") .. " oz";
+		end
+
+		local columnsThisRow = columns;
+
+		if i > activity.constants.MaxSaveGames - columnsInLastRow then
+			columnsThisRow = columnsInLastRow;
+		end
+		
+		local offset = Vector(xtile * 178 - 89 - columnsThisRow * 89, ytile * 68 - 34 - rows * 34);
+
+		table.insert(ui, {
+			Type = activity.drawing.elementTypes.BUTTON,
+			Pos = document.center + offset,
+			Text = text,
+			Width = saveSlotWidth - 4,
+			Height = saveSlotHeight - 4,
+			OnClick = saveSlotOnClick,
+			Metadata = {
+				slotId = #ui + 1,
+			}
+		});
+
+		xtile = xtile + 1;
+
+		if xtile > columns then
+			xtile = 1;
+			ytile = ytile + 1;
 		end
 	end
-
-	-- Place elements
-	self.SaveSlotsPerRow = 4 -- Plates per row
-
-	if CF["MaxSaveGames"] < self.SaveSlotsPerRow then
-		self.SaveSlotsPerRow = CF["MaxSaveGames"]
-	end
-
-	self.Rows = math.floor(CF["MaxSaveGames"] / self.SaveSlotsPerRow + 1)
-
-	local xtile = 1
-	local ytile = 1
-	local tilesperrow = 0
-
-	-- Init factions UI
-	for i = 1, CF["MaxSaveGames"] do
-		if i <= CF["MaxSaveGames"] - CF["MaxSaveGames"] % self.SaveSlotsPerRow then
-			tilesperrow = self.SaveSlotsPerRow
-		else
-			tilesperrow = CF["MaxSaveGames"] % self.SaveSlotsPerRow
-		end
-
-		self.UI[i]["Pos"] = Vector(
-			self.MidX - ((tilesperrow * (180 - 2)) / 2) + (xtile * (180 - 2)) - ((180 - 2) / 2),
-			self.MidY - ((self.Rows * 68) / 2) + (ytile * 68) + (68 / 2)
-		)
-
-		xtile = xtile + 1
-		if xtile > self.SaveSlotsPerRow then
-			xtile = 1
-			ytile = ytile + 1
-		end
-	end
-
-	-- Create description labels
-	for i = 1, CF["MaxSaveGames"] do
-		el = {}
-		el["Type"] = self.ElementTypes.LABEL
-		el["Preset"] = nil
-		el["Pos"] = self.UI[i]["Pos"] + Vector(0, -25)
-		el["Text"] = self.Slots[i]["Faction"]
-		el["Width"] = 180
-		el["Height"] = 70
-
-		self.UI[#self.UI + 1] = el
-
-		el = {}
-		el["Type"] = self.ElementTypes.LABEL
-		el["Preset"] = nil
-		el["Pos"] = self.UI[i]["Pos"] + Vector(0, -5)
-		el["Text"] = self.Slots[i]["Planet"]
-		el["Width"] = 180
-		el["Height"] = 70
-
-		self.UI[#self.UI + 1] = el
-
-		--print(self.Slots[i]["Empty"])
-
-		if not self.Slots[i]["Empty"] then
-			el = {}
-			el["Type"] = self.ElementTypes.LABEL
-			el["Preset"] = nil
-			el["Pos"] = self.UI[i]["Pos"] + Vector(0, -15)
-			el["Text"] = ""
-			el["Width"] = 180
-			el["Height"] = 70
-
-			self.UI[#self.UI + 1] = el
-
-			el = {}
-			el["Type"] = self.ElementTypes.LABEL
-			el["Preset"] = nil
-			el["Pos"] = self.UI[i]["Pos"] + Vector(0, 10)
-			el["Text"] = self.Slots[i]["Time"]
-			el["Width"] = 180
-			el["Height"] = 70
-
-			self.UI[#self.UI + 1] = el
-
-			el = {}
-			el["Type"] = self.ElementTypes.LABEL
-			el["Preset"] = nil
-			el["Pos"] = self.UI[i]["Pos"] + Vector(0, 24)
-			el["Text"] = self.Slots[i]["Gold"] .. " oz"
-			el["Width"] = 180
-			el["Height"] = 70
-
-			self.UI[#self.UI + 1] = el
-		end
-	end
-
-	el = {}
-	el["Type"] = self.ElementTypes.LABEL
-	el["Preset"] = nil
-	el["Pos"] = self.Mid + Vector(0, -self.ResY2 + 33)
-	el["Text"] = "SAVE GAME"
-	el["Width"] = 800
-	el["Height"] = 100
-
-	self.UI[#self.UI + 1] = el
-
-	el = {}
-	el["Type"] = self.ElementTypes.BUTTON
-	el["Presets"] = {}
-	el["Presets"][self.ButtonStates.IDLE] = "SideMenuButtonSmallIdle"
-	el["Presets"][self.ButtonStates.MOUSE_OVER] = "SideMenuButtonSmallMouseOver"
-	el["Presets"][self.ButtonStates.PRESSED] = "SideMenuButtonSmallPressed"
-	el["Pos"] = self.Mid + Vector(self.ResX2 - 70 - 20, -self.ResY2 + 12 + 20)
-	el["Text"] = "Back"
-	el["Width"] = 140
-	el["Height"] = 40
-
-	el["OnClick"] = self.BtnBack_OnClick
-
-	self.UI[#self.UI + 1] = el
-
-	el = {}
-	el["Type"] = self.ElementTypes.LABEL
-	el["Preset"] = nil
-	el["Pos"] = self.Mid + Vector(0, -self.ResY2 + 58)
-	el["Text"] = ""
-	el["Width"] = 800
-	el["Height"] = 100
-
-	self.UI[#self.UI + 1] = el
-	self.LblSlotDescription = el
 	
-	AudioMan:ClearMusicQueue()
-	AudioMan:PlayMusic("Base.rte/Music/Hubnester/ccmenu.ogg", -1, -1)
+	table.insert(ui, {
+		Type = activity.drawing.elementTypes.LABEL,
+		Pos = document.center + Vector(0, -document.resolution.Y / 2 + 33),
+		Text = "SAVE GAME",
+		Centered = 1,
+		Width = 800,
+		Height = 100,
+	});
+	
+	table.insert(ui, {
+		Type = activity.drawing.elementTypes.BUTTON,
+		Pos = document.center + Vector(document.resolution.X / 2 - 70 - 20, -document.resolution.Y / 2 + 12 + 20),
+		Text = "Back",
+		Width = 140,
+		Height = 40,
+		OnClick = backButtonOnClick,
+	});
+	
+	document.scrollingScreen = { X = false, Y = false };
+	document.bound.Corner = document.center * 1;
+	document.bound.Height = 0;
+	document.bound.Width = 0;
+	MusicMan:PlayDynamicSong("Main Menu Music DynamicSong", "Default", false, true, true);
+	
+	return ui;
 end
------------------------------------------------------------------------------------------
---
------------------------------------------------------------------------------------------
-function VoidWanderers:SaveSlots_OnHover()
-	if self.Slots[self.MouseOverElement]["Empty"] ~= true then
-		self.LblSlotDescription["Text"] = "!!! WARNING, YOUR SAVED GAME WILL BE OVERWRITTEN !!!"
-	else
-		self.LblSlotDescription["Text"] = ""
-	end
+-----------------------------------------------------------------------
+-- When a click occurs anywhere without catching in an element
+-----------------------------------------------------------------------
+function SaveForm:Click()
+	--print("Default form click handling.");
 end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 --
------------------------------------------------------------------------------------------
-function VoidWanderers:SaveSlots_OnClick()
-	CF["WriteConfigFile"](self.GS, self.ModuleName, "savegame" .. self.MouseOverElement .. ".dat")
-
-	self:FormClose()
-	self:LoadCurrentGameState()
-	self:LaunchScript(self.GS["Scene"], "Tactics.lua")
+-----------------------------------------------------------------------
+function SaveForm:Update()
+	--print("Default form update handling.");
 end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 --
------------------------------------------------------------------------------------------
-function VoidWanderers:BtnBack_OnClick()
-	self:FormClose()
-	self:LoadCurrentGameState()
-	self:LaunchScript(self.GS["Scene"], "Tactics.lua")
+-----------------------------------------------------------------------
+function SaveForm:Draw()
+	--print("Default form draw handling.");
 end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 --
------------------------------------------------------------------------------------------
-function VoidWanderers:FormClick()
-	local el = self.MousePressedElement
-
-	if el then
-	end
+-----------------------------------------------------------------------
+function SaveForm:Close()
+	--print("Default form close handling.");
 end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 --
------------------------------------------------------------------------------------------
-function VoidWanderers:FormUpdate() end
------------------------------------------------------------------------------------------
---
------------------------------------------------------------------------------------------
-function VoidWanderers:FormDraw() end
------------------------------------------------------------------------------------------
---
------------------------------------------------------------------------------------------
-
-function VoidWanderers:FormClose() end
------------------------------------------------------------------------------------------
---
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
+return SaveForm;

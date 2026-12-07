@@ -1,107 +1,123 @@
------------------------------------------------------------------------------------------
------------------------------------------------------------------------------------------
+local mission = {};
 
------------------------------------------------------------------------------------------
-function VoidWanderers:MissionCreate()
-	print("ABANDONED VESSEL FACTION CREATE")
+-----------------------------------------------------------------------
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+function mission:create(activity)
+	print("ABANDONED VESSEL FACTION CREATE");
+
+	self.advanceMissions = false;
 
 	-- Spawn random wandering enemies
-	local set = CF["GetRandomMissionPointsSet"](self.Pts, "Deploy")
+	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Deploy")
 
-	local enm = CF["GetPointsArray"](self.Pts, "Deploy", set, "AmbientEnemy")
-	local amount = math.ceil(CF["AmbientEnemyRate"] * #enm)
-	local enmpos = CF["SelectRandomPoints"](enm, amount)
+	local enm = activity.missionPoints.getPointsArray(activity.Pts, "Deploy", set, "AmbientEnemy")
+	local amount = math.ceil(activity.constants.AmbientEnemyRate * #enm)
+	local enmpos = activity.selection.randomSampleOfList(enm, amount)
 
-	self.MissionLZs = CF["GetPointsArray"](self.Pts, "Deploy", set, "EnemyLZ")
+	self.landingZones = activity.missionPoints.getPointsArray(activity.Pts, "Deploy", set, "EnemyLZ")
 
-	-- Select faction
-	local ok = false
-
-	while not ok do
-		self.MissionSelectedFaction = CF["Factions"][math.random(#CF["Factions"])]
-		if CF["FactionPlayable"][self.MissionSelectedFaction] then
-			ok = true
-		end
-	end
-
-	local diff = CF["GetLocationDifficulty"](self.GS, self.GS["Location"])
-	self.MissionDifficulty = diff
+	self.selectedFaction = activity.factions.getPlayerFaction(activity, math.random(tonumber(activity.GS["ActiveCPUs"])));
+	
+	local difficulty = self.difficulty;
 
 	-- Create fake player for this random faction
-	self.MissionFakePlayer = CF["MaxCPUPlayers"] + 1
-	self.GS["Player" .. self.MissionFakePlayer .. "Faction"] = self.MissionSelectedFaction
-	CF["CreateAIUnitPresets"](
-		self.GS,
-		self.MissionFakePlayer,
-		CF["GetTechLevelFromDifficulty"](self.GS, self.MissionFakePlayer, diff, CF["MaxDifficulty"])
+	self.fakePlayer = activity.constants.MaxCPUPlayers + 1
+	activity.GS["Participant" .. self.fakePlayer .. "Faction"] = self.selectedFaction
+	activity.spawning.createAIUnitPresets(activity,
+		self.fakePlayer,
+		activity.factions.getTechLevelFromDifficulty(activity, activity.factions.getPlayerFaction(activity, self.fakePlayer), difficulty)
 	)
-
-	--print ("DIFF: "..self.MissionDifficulty)
 
 	for i = 1, #enmpos do
 		local plr, tm
 
-		local pre = math.random(CF["PresetTypes"].ENGINEER)
+		local pre = math.random(activity.constants.PresetTypes.ENGINEER)
 		local nw = {}
-		nw["Preset"] = pre
+		nw.Preset = pre
 
-		if math.random() < 0.175 then
-			tm = CF["PlayerTeam"]
-			if self.GS["BrainsOnMission"] ~= "True" then
-				nw["Ally"] = 1
-			end
-		elseif math.random() < 0.275 then
+		if math.random() < 1/7 then
+			tm = Activity.TEAM_1
+			nw.Ally = 1
+		elseif math.random() < 3/7 then
+			tm = Activity.TEAM_4
+		elseif math.random() < 5/7 then
 			tm = Activity.TEAM_3
 		else
-			tm = CF["CPUTeam"]
+			tm = Activity.TEAM_2
 		end
 
-		nw["Team"] = tm
-		nw["Player"] = self.MissionFakePlayer
+		nw.Team = tm
+		nw.Player = self.fakePlayer
 		local rand = math.random()
-		if tm == CF["CPUTeam"] and rand < 0.5 then
+		if tm == Activity.TEAM_2 and rand < 0.5 then
 			if rand < 0.1 then
-				nw["AIMode"] = Actor.AIMODE_BRAINHUNT
+				nw.AIMode = Actor.AIMODE_BRAINHUNT
 			else
-				nw["AIMode"] = Actor.AIMODE_PATROL
+				nw.AIMode = Actor.AIMODE_PATROL
 			end
 		else
-			nw["AIMode"] = Actor.AIMODE_SENTRY
+			nw.AIMode = Actor.AIMODE_SENTRY
 		end
-		nw["Pos"] = enmpos[i]
+		nw.Pos = enmpos[i]
 
-		table.insert(self.SpawnTable, nw)
-
+		activity.missionHandler:SpawnViaTable(nw);
+		
 		-- Spawn another engineer
-		if math.random() < CF["AmbientEnemyDoubleSpawn"] then
-			local pre = CF["PresetTypes"].HEAVY2
+		if math.random() < activity.constants.AmbientEnemyDoubleSpawn then
+			local pre = activity.constants.PresetTypes.HEAVY2
+
 			local nw = {}
-			nw["Preset"] = pre
-			nw["Team"] = tm
-			nw["Player"] = self.MissionFakePlayer
-			nw["AIMode"] = Actor.AIMODE_SENTRY
-			nw["Pos"] = enmpos[i]
+			nw.Preset = pre
+			nw.Team = tm
+			nw.Ally = tm == Activity.TEAM_1;
+			nw.Player = self.fakePlayer
+			nw.AIMode = Actor.AIMODE_SENTRY
+			nw.Pos = enmpos[i]
 
-			table.insert(self.SpawnTable, nw)
+			activity.missionHandler:SpawnViaTable(nw);
 		end
 	end
+
 	for actor in MovableMan.Actors do
-		if actor.ClassName == "ADoor" and math.random() < 0.33 then
-			actor.GibSound = nil
-			actor:GibThis()
+		if actor.ClassName == "ADoor" then
+			actor.Team = Activity.NOTEAM;
+
+			if math.random() < 0.33 then
+				for attachable in actor.Attachables do
+					actor:RemoveAttachable(attachable, false, false);
+				end
+				
+				actor.BodyHitSound = nil;
+				actor.AlarmSound = nil;
+				actor.PainSound = nil;
+				actor.DeathSound = nil;
+				actor.GibSound = nil;
+				actor:GibThis();
+			end
 		end
 	end
 
-	self:InitExplorationPoints()
+	activity.missionHandler:InitExplorationPoints()
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function mission:update(activity)
+	activity.missionHandler:ProcessExplorationPoints()
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function mission:save(activity, saved)
+	saved.explorationHologram = self.explorationHologram and self.explorationHologram.tag;
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function mission:hydrate(activity)
+	self.explorationHologram = self.explorationHologram and MOHandle(self.explorationHologram);
+end
 
-	self.MissionStart = self.Time
-end
------------------------------------------------------------------------------------------
---
------------------------------------------------------------------------------------------
-function VoidWanderers:MissionUpdate()
-	self:ProcessExplorationPoints()
-end
------------------------------------------------------------------------------------------
---
------------------------------------------------------------------------------------------
+return mission;

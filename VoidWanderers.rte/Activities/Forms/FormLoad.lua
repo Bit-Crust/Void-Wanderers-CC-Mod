@@ -1,308 +1,163 @@
------------------------------------------------------------------------------------------
+local LoadForm = {};
+-----------------------------------------------------------------------
+--	
+-----------------------------------------------------------------------
+local function saveSlotOnClick(element, form, activity)
+	local gameState = element.Metadata.gameState;
+
+	if gameState and not element.Metadata.isBroken then
+		activity.GS = gameState;
+		activity:updateGameState();
+		activity.sceneToLaunch = activity.GS["Scene"];
+		activity.modeToLaunch = "Tactics";
+	end
+end
+-----------------------------------------------------------------------
+--	
+-----------------------------------------------------------------------
+local function backButtonOnClick(element, form, activity)
+	activity.formToLoad = "FormStart.lua";
+end
+-----------------------------------------------------------------------
 --	Load event. Put all UI element initialiations here.
------------------------------------------------------------------------------------------
-function VoidWanderers:FormLoad()
-	local el
+-----------------------------------------------------------------------
+function LoadForm:Load(document, activity)
+	local ui = {};
 
-	-- Clear old elements
-	self.UI = {}
+	local saveSlotWidth = 180;
+	local saveSlotHeight = 70;
+	local columns = math.min(4, activity.constants.MaxSaveGames);
+	local rows = math.ceil(activity.constants.MaxSaveGames / columns);
+	local columnsInLastRow = activity.constants.MaxSaveGames % columns;
+	local xTile = 1;
+	local yTile = 1;
 
-	-- Create save slots-buttons
-	self.Slots = {}
-	local saveSlotWidth = 180
-	local saveSlotHeight = 70
-	for i = 1, CF.MaxSaveGames do
-		el = {}
-		el["Type"] = self.ElementTypes.BUTTON
-		el["Presets"] = {}
-		el["Presets"][self.ButtonStates.IDLE] = "SlotWideIdle"
-		el["Presets"][self.ButtonStates.MOUSE_OVER] = "SlotWideMouseOver"
-		el["Presets"][self.ButtonStates.PRESSED] = "SlotWidePressed"
-		el["Pos"] = Vector(0, 0) -- Will be calculated later
-		el["Text"] = nil
-		el["Width"] = saveSlotWidth
-		el["Height"] = saveSlotHeight
+	for i = 1, activity.constants.MaxSaveGames do
+		local text = "EMPTY";
+		local gameState = activity.dataFiles.readDataFile("Mods/VoidWanderers.rte/CampaignData/savegame" .. i .. ".dat");
+		local isBroken = false;
+		local reason = "";
 
-		el["OnHover"] = self.SaveSlots_OnHover
-		el["OnClick"] = self.SaveSlots_OnClick
-
-		self.UI[#self.UI + 1] = el
-
-		self.Slots[i] = {}
-		self.Slots[i]["Empty"] = true
-
-		if CF.IsFileExists(self.ModuleName, "savegame" .. i .. ".dat") then
-			local config = {}
-
-			config = CF.ReadConfigFile(self.ModuleName, "savegame" .. i .. ".dat")
-
-			local isbroken = false
-			local reason = ""
+		if gameState then
+			if not gameState["PlayerGold"] then
+				isBroken = true;
+			end
 
 			-- Check that all used factions are installed
-			for j = 0, CF.MaxCPUPlayers do
-				if config["Player" .. j .. "Active"] == "True" then
-					local f = config["Player" .. j .. "Faction"]
+			for j = 1, activity.constants.MaxCPUPlayers do
+				if gameState["Participant" .. j .. "Active"] == "True" then
+					local f = gameState["Participant" .. j .. "Faction"];
 
 					if f == nil then
-						isbroken = true
-						break
+						isBroken = true;
+						break;
 					else
-						if CF.FactionNames[f] == nil or CF.FactionPlayable[f] == false then
-							isbroken = true
-							reason = "NO " .. f
+						if activity.registry.FactionNames[f] == nil then
+							isBroken = true;
+							reason = "NO " .. f;
+						elseif activity.registry.FactionPlayable[f] == false then
+							isBroken = true;
+							reason = f .. " NOT PLAYABLE";
 						end
 					end
 				end
 			end
 
-			if not isbroken then
-				self.Slots[i]["Faction"] = CF.FactionNames[config["Player0Faction"]]
-				self.Slots[i]["Gold"] = config["Player0Gold"]
-
-				local tm = tonumber(config["Time"])
-				local hrs
-				local mins
-
-				hrs = math.floor(tm / 3600)
-				mins = math.floor((tm - hrs * 3600) / 60)
-
-				if mins < 10 then
-					mins = "0" .. mins
-				end
-
-				tm = tostring(hrs) .. ":" .. mins
-
-				self.Slots[i]["Time"] = tm
-				self.Slots[i]["Reason"] = reason
-				self.Slots[i]["Planet"] = CF.PlanetName[config["Planet"]]
-				self.Slots[i]["Empty"] = false
+			if not isBroken then
+				text = activity.registry.FactionNames[gameState["PlayerFaction"]];
 			else
-				self.Slots[i]["Faction"] = "Broken slot #" .. i .. ""
-				self.Slots[i]["Reason"] = reason
+				text = "Broken slot #" .. i .. "";
 			end
-		else
-			self.Slots[i]["Faction"] = "EMPTY"
-		end
-	end
-
-	-- Place elements
-	self.SaveSlotsPerRow = 4 -- Plates per row
-
-	if CF.MaxSaveGames < self.SaveSlotsPerRow then
-		self.SaveSlotsPerRow = CF.MaxSaveGames
-	end
-
-	self.Rows = math.floor(CF.MaxSaveGames / self.SaveSlotsPerRow + 1)
-
-	local xtile = 1
-	local ytile = 1
-	local tilesThisRow = 0
-
-	-- Init factions UI
-	for i = 1, CF.MaxSaveGames do
-		if i <= CF.MaxSaveGames - CF.MaxSaveGames % self.SaveSlotsPerRow then
-			tilesThisRow = self.SaveSlotsPerRow
-		else
-			tilesThisRow = CF.MaxSaveGames % self.SaveSlotsPerRow
+			
+			text = text .. "\n" .. reason;
+			text = text .. "\n" .. activity.registry.PlanetName[gameState["Planet"] or ""] or "N/A";
+			text = text .. "\n" .. activity.formatting.convertTimeToString(tonumber(gameState.Time) or 0);
+			text = text .. "\n" .. "\198 " .. (gameState["PlayerGold"] or "NaN") .. " oz";
 		end
 
-		self.UI[i]["Pos"] = Vector(
-			self.MidX - ((tilesThisRow * (saveSlotWidth - 2)) / 2) + (xtile * (saveSlotWidth - 2)) - ((saveSlotWidth - 2) / 2),
-			self.MidY - ((self.Rows * (saveSlotHeight - 2)) / 2) + (ytile * (saveSlotHeight - 2)) + ((saveSlotHeight - 2)/ 2)
-		)
+		local columnsThisRow = columns;
 
-		xtile = xtile + 1
-		if xtile > self.SaveSlotsPerRow then
-			xtile = 1
-			ytile = ytile + 1
+		if i > activity.constants.MaxSaveGames - columnsInLastRow then
+			columnsThisRow = columnsInLastRow;
+		end
+
+		local offset = Vector(
+			xTile * (saveSlotWidth - 2) - (saveSlotWidth / 2 - 1) - columnsThisRow * (saveSlotWidth / 2 - 1), 
+			yTile * (saveSlotHeight - 2) - (saveSlotHeight / 2 - 1) - rows * (saveSlotHeight / 2 - 1)
+		);
+
+		table.insert(ui, {
+			Type = activity.drawing.elementTypes.BUTTON,
+			Pos = document.center + offset,
+			Text = text,
+			Width = saveSlotWidth - 4,
+			Height = saveSlotHeight - 4,
+			Backdrop = true,
+			OnClick = saveSlotOnClick,
+			Metadata = {
+				gameState = gameState,
+				isBroken = isBroken,
+			},
+		});
+
+		xTile = xTile + 1;
+
+		if xTile > columns then
+			xTile = 1;
+			yTile = yTile + 1;
 		end
 	end
+	
+	table.insert(ui, {
+		Type = activity.drawing.elementTypes.LABEL,
+		Pos = document.center + Vector(0, -document.resolution.Y / 2 + 33),
+		Centered = 1,
+		Text = "LOAD GAME",
+		Width = 800,
+		Height = 100,
+	});
+	
+	table.insert(ui, {
+		Type = activity.drawing.elementTypes.BUTTON,
+		Pos = document.center + Vector(document.resolution.X / 2 - 70 - 20, -document.resolution.Y / 2 + 12 + 20),
+		Text = "Back",
+		Width = 140,
+		Height = 40,
+		OnClick = backButtonOnClick,
+	});
+	
+	document.scrollingScreen = { X = false, Y = false };
+	document.bound.Corner = document.center * 1;
+	document.bound.Height = 0;
+	document.bound.Width = 0;
 
-	-- Create description labels
-	for i = 1, CF.MaxSaveGames do
-		el = {}
-		el["Type"] = self.ElementTypes.LABEL
-		el["Preset"] = nil
-		el["Pos"] = self.UI[i]["Pos"] + Vector(0, -25)
-		el["Text"] = self.Slots[i]["Faction"]
-		el["Width"] = saveSlotWidth
-		el["Height"] = saveSlotHeight
-
-		self.UI[#self.UI + 1] = el
-
-		el = {}
-		el["Type"] = self.ElementTypes.LABEL
-		el["Preset"] = nil
-		el["Pos"] = self.UI[i]["Pos"] + Vector(0, -15)
-		el["Text"] = self.Slots[i]["Reason"]
-		el["Width"] = saveSlotWidth
-		el["Height"] = saveSlotHeight
-
-		self.UI[#self.UI + 1] = el
-
-		el = {}
-		el["Type"] = self.ElementTypes.LABEL
-		el["Preset"] = nil
-		el["Pos"] = self.UI[i]["Pos"] + Vector(0, -5)
-		el["Text"] = self.Slots[i]["Planet"]
-		el["Width"] = saveSlotWidth
-		el["Height"] = saveSlotHeight
-
-		self.UI[#self.UI + 1] = el
-
-		if not self.Slots[i]["Empty"] then
-			el = {}
-			el["Type"] = self.ElementTypes.LABEL
-			el["Preset"] = nil
-			el["Pos"] = self.UI[i]["Pos"] + Vector(0, 10)
-			el["Text"] = self.Slots[i]["Time"]
-			el["Width"] = saveSlotWidth
-			el["Height"] = saveSlotHeight
-
-			self.UI[#self.UI + 1] = el
-
-			el = {}
-			el["Type"] = self.ElementTypes.LABEL
-			el["Preset"] = nil
-			el["Pos"] = self.UI[i]["Pos"] + Vector(0, 24)
-			el["Text"] = self.Slots[i]["Gold"] .. " oz"
-			el["Width"] = saveSlotWidth
-			el["Height"] = saveSlotHeight
-
-			self.UI[#self.UI + 1] = el
-		end
-	end
-
-	el = {}
-	el["Type"] = self.ElementTypes.LABEL
-	el["Preset"] = nil
-	el["Pos"] = self.Mid + Vector(0, -self.ResY2 + 33)
-	el["Text"] = "LOAD GAME"
-	el["Width"] = 800
-	el["Height"] = 100
-
-	self.UI[#self.UI + 1] = el
-
-	el = {}
-	el["Type"] = self.ElementTypes.BUTTON
-	el["Presets"] = {}
-	el["Presets"][self.ButtonStates.IDLE] = "SideMenuButtonSmallIdle"
-	el["Presets"][self.ButtonStates.MOUSE_OVER] = "SideMenuButtonSmallMouseOver"
-	el["Presets"][self.ButtonStates.PRESSED] = "SideMenuButtonSmallPressed"
-	el["Pos"] = self.Mid + Vector(self.ResX2 - 70 - 20, -self.ResY2 + 12 + 20)
-	el["Text"] = "Back"
-	el["Width"] = 140
-	el["Height"] = 40
-
-	el["OnClick"] = self.BtnBack_OnClick
-
-	self.UI[#self.UI + 1] = el
-
-	el = {}
-	el["Type"] = self.ElementTypes.LABEL
-	el["Preset"] = nil
-	el["Pos"] = self.Mid + Vector(0, -self.ResY2 + 28)
-	el["Text"] = ""
-	el["Width"] = 800
-	el["Height"] = 100
-
-	self.UI[#self.UI + 1] = el
-	self.LblSlotDescription = el
+	return ui;
 end
------------------------------------------------------------------------------------------
---
------------------------------------------------------------------------------------------
-function VoidWanderers:SaveSlots_OnHover()
-	if self.Slots[self.MouseOverElement]["Empty"] ~= true then
-		self.LblSlotDescription["Text"] = ""
-	else
-		self.LblSlotDescription["Text"] = ""
-	end
+-----------------------------------------------------------------------
+-- When a click occurs anywhere without catching in an element
+-----------------------------------------------------------------------
+function LoadForm:Click()
+	--print("Default form click handling.");
 end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 --
------------------------------------------------------------------------------------------
-function VoidWanderers:SaveSlots_OnClick()
-	if not self.Slots[self.MouseOverElement]["Empty"] then
-		local config = CF.ReadConfigFile(self.ModuleName, "savegame" .. self.MouseOverElement .. ".dat")
-		-- Reset mission listing if they are not correct
-		for j = 1, CF.MaxMissions do
-			local resetMissions = true
-			if
-				config["Mission" .. j .. "Location"]
-				and config["Mission" .. j .. "Type"]
-				and CF.LocationMissions[config["Mission" .. j .. "Location"]]
-			then
-				for lm = 1, #CF.LocationMissions[config["Mission" .. j .. "Location"]] do
-					if
-						config["Mission" .. j .. "Type"] == CF.LocationMissions[config["Mission" .. j .. "Location"]][lm]
-					then
-						resetMissions = false
-						break
-					end
-				end
-				if resetMissions then
-					print("Mission location mismatch detected!! Mission listing has been reset!")
-					CF.GenerateRandomMissions(config)
-					break
-				end
-			end
-		end
-		-- Completion streak will be reset, so make sure that the mission report gets fixed
-		CF.MissionCombo = nil
-		for i = 1, CF.MaxMissionReportLines do
-			if config["MissionReport" .. i] then
-				if string.find(config["MissionReport" .. i], "Completion streak") then
-					config["MissionReport" .. i] = "Completion streak: 0"
-					break
-				end
-			else
-				break
-			end
-		end
-		CF.WriteConfigFile(config, self.ModuleName, STATE_CONFIG_FILE)
-		self:FormClose()
-
-		self:LoadCurrentGameState()
-		self:LaunchScript(self.GS["Scene"], "Tactics.lua")
-	end
+-----------------------------------------------------------------------
+function LoadForm:Update()
+	--print("Default form update handling.");
 end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 --
------------------------------------------------------------------------------------------
-function VoidWanderers:BtnBack_OnClick()
-	self:FormClose()
-	if self.ReturnToStart then
-		dofile(BASE_PATH .. "Forms/FormStart.lua")
-	else
-		dofile(BASE_PATH .. "Forms/FormDefault.lua")
-	end
-	self.ReturnToStart = false
-	self:FormLoad()
+-----------------------------------------------------------------------
+function LoadForm:Draw()
+	--print("Default form draw handling.");
 end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 --
------------------------------------------------------------------------------------------
-function VoidWanderers:FormClick()
-	local el = self.MousePressedElement
-
-	if el then
-	end
+-----------------------------------------------------------------------
+function LoadForm:Close()
+	--print("Default form close handling.");
 end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 --
------------------------------------------------------------------------------------------
-function VoidWanderers:FormUpdate() end
------------------------------------------------------------------------------------------
---
------------------------------------------------------------------------------------------
-function VoidWanderers:FormDraw() end
------------------------------------------------------------------------------------------
---
------------------------------------------------------------------------------------------
-
-function VoidWanderers:FormClose() end
------------------------------------------------------------------------------------------
---
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
+return LoadForm;

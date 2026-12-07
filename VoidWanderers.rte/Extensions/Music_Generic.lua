@@ -1,15 +1,7 @@
-local n = #CF.Music[CF.MusicTypes.SHIP_CALM] + 1
-CF.Music[CF.MusicTypes.SHIP_CALM][n] = "Base.rte/Music/dBSoundworks/thisworld5.ogg"
-
-local n = #CF.Music[CF.MusicTypes.SHIP_INTENSE] + 1
-CF.Music[CF.MusicTypes.SHIP_INTENSE][n] = "Base.rte/Music/dBSoundworks/ruinexploration.ogg"
-
-local n = #CF.Music[CF.MusicTypes.MISSION_CALM] + 1
-CF.Music[CF.MusicTypes.MISSION_CALM][n] = "Base.rte/Music/dBSoundworks/cc2g.ogg"
-local n = #CF.Music[CF.MusicTypes.MISSION_CALM] + 1
-CF.Music[CF.MusicTypes.MISSION_CALM][n] = "Base.rte/Music/dBSoundworks/ccambient4.ogg"
-local n = #CF.Music[CF.MusicTypes.MISSION_CALM] + 1
-CF.Music[CF.MusicTypes.MISSION_CALM][n] = "Base.rte/Music/dBSoundworks/ccambient4.ogg"
-
-local n = #CF.Music[CF.MusicTypes.MISSION_INTENSE] + 1
-CF.Music[CF.MusicTypes.MISSION_INTENSE][n] = "Base.rte/Music/dBSoundworks/bossfight.ogg"
+CF.Music[CF.MusicTypes.SHIP_CALM] = "Void Wanderers Ship Calm"
+CF.Music[CF.MusicTypes.SHIP_INTENSE] = "Void Wanderers Ship Intense"
+CF.Music[CF.MusicTypes.MISSION_CALM] = "Void Wanderers Mission Calm"
+CF.Music[CF.MusicTypes.MISSION_INTENSE] = "Void Wanderers Mission Intense"
+CF.Music[CF.MusicTypes.VICTORY] = "Void Wanderers Victory"
+CF.Music[CF.MusicTypes.DEFEAT] = "Void Wanderers Defeat"
+CF.Music[CF.MusicTypes.COMMERCE] = "Void Wanderers Commerce"

@@ -1,306 +1,259 @@
------------------------------------------------------------------------------------------
+local BeamPanel = {};
+-----------------------------------------------------------------------
 --
------------------------------------------------------------------------------------------
-function VoidWanderers:InitBeamControlPanelUI()
-	-- Beam Control Panel
-	local x, y
+-----------------------------------------------------------------------
+function BeamPanel:Initialize(activity)
+	self.activity = activity;
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function BeamPanel:Create()
+	local activity = self.activity;
+	local x, y;
 
-	x = tonumber(self.LS["BeamControlPanelX"])
-	y = tonumber(self.LS["BeamControlPanelY"])
+	x = tonumber(activity.SceneConfig["BeamControlPanelX"]);
+	y = tonumber(activity.SceneConfig["BeamControlPanelY"]);
 	if x ~= nil and y ~= nil then
-		self.BeamControlPanelPos = Vector(x, y)
+		self.pos = Vector(x, y);
 	else
-		self.BeamControlPanelPos = nil
+		self.pos = nil;
 	end
 
-	local x1, y1, x2, y2
+	if self.pos ~= nil then
+		local panelActor = nil;
 
-	x1 = tonumber(self.LS["BeamBoxX1"])
-	y1 = tonumber(self.LS["BeamBoxY1"])
-	x2 = tonumber(self.LS["BeamBoxX2"])
-	y2 = tonumber(self.LS["BeamBoxY2"])
+		for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
+			if actor.PresetName == "Beam Control Panel" then
+				panelActor = actor;
+				break;
+			end
+		end end
+
+		if not panelActor then
+			panelActor = CreateActor("Beam Control Panel");
+			panelActor.Pos = self.pos;
+			panelActor.Team = activity.constants.PlayerTeam;
+			MovableMan:AddActor(panelActor);
+		end
+
+		self.actor = MOHandle(panelActor);
+	end
+
+	-- Init variables
+	local x1, y1, x2, y2;
+
+	x1 = tonumber(activity.SceneConfig["BeamBoxX1"]);
+	y1 = tonumber(activity.SceneConfig["BeamBoxY1"]);
+	x2 = tonumber(activity.SceneConfig["BeamBoxX2"]);
+	y2 = tonumber(activity.SceneConfig["BeamBoxY2"]);
 
 	if x1 ~= nil and y1 ~= nil and x2 ~= nil and y2 ~= nil then
-		self.BeamControlPanelBox = Box(x1, y1, x2, y2)
+		self.box = Box(x1, y1, x2, y2);
 	else
-		self.BeamControlPanelBox = nil
+		self.box = nil;
 	end
-
-	-- Create actor
-	-- Ship
-	if self.BeamControlPanelPos ~= nil then
-		if not MovableMan:IsActor(self.BeamControlPanelActor) then
-			self.BeamControlPanelActor = CreateActor("Beam Control Panel")
-			if self.BeamControlPanelActor ~= nil then
-				self.BeamControlPanelActor.Pos = self.BeamControlPanelPos
-				self.BeamControlPanelActor.Team = CF.PlayerTeam
-				MovableMan:AddActor(self.BeamControlPanelActor)
-			end
-		else
-			--print (self.BeamControlPanelActor)
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function BeamPanel:Destroy()
+	for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
+		if actor.PresetName == "Beam Control Panel" then
+			actor.ToDelete = true;
 		end
-	end
+	end end
+	
+	self.actor = nil;
 end
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 --
------------------------------------------------------------------------------------------
-function VoidWanderers:DestroyBeamControlPanelUI()
-	if self.BeamControlPanelActor ~= nil then
-		self.BeamControlPanelActor.ToDelete = true
-		self.BeamControlPanelActor = nil
-	end
-end
------------------------------------------------------------------------------------------
---
------------------------------------------------------------------------------------------
-function VoidWanderers:ProcessBeamControlPanelUI()
-	local showidle = true
+-----------------------------------------------------------------------
+function BeamPanel:Update()
+	local activity = self.activity;
+	local panelActor = self.actor and self.actor:actor();
 
-	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-		local act = self:GetControlledActor(player)
+	local showIdle = true;
 
-		if act and MovableMan:IsActor(act) and act.PresetName == "Beam Control Panel" then
-			showidle = false
+	if panelActor then
+		local pos = self.pos;
 
-			local pos = self.BeamControlPanelPos
-			local cont = act:GetController()
-			local canbeam = false
+		for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
+			local act = activity:GetControlledActor(player);
 
-			local braincount = 0
+			if act and act.PresetName == panelActor.PresetName then
+				showIdle = false;
+				local pos = self.pos;
+				local cont = act:GetController();
+				local canbeam = false;
+				local beamText = "";
 
-			local count = 0
-			for actor in MovableMan.Actors do
-				if actor.GetsHitByMOs and self.BeamControlPanelBox:IsWithinBox(actor.Pos) then
-					-- Create particle effect around actors
-					local part = CreateMOSParticle("Tiny Blue Glow", self.ModuleName)
-					part.Pos = actor.Pos
-						+ Vector(0, actor.IndividualRadius * 0.5)
-						+ Vector(actor.IndividualRadius * RangeRand(0, 1.25), 0):RadRotate(RangeRand(-math.pi, math.pi))
-					MovableMan:AddParticle(part)
+				local brainCount = 0;
 
-					count = count + 1
+				local count = 0;
+				for actor in MovableMan.Actors do
+					if actor.GetsHitByMOs and self.box:IsWithinBox(actor.Pos) then
+						-- Create particle effect around actors
+						local part = CreateMOSParticle("Tiny Blue Glow", activity.ModuleName);
+						part.Pos = actor.Pos
+							+ Vector(0, actor.IndividualRadius * 0.5)
+							+ Vector(actor.IndividualRadius * RangeRand(0, 1.25), 0):RadRotate(RangeRand(-math.pi, math.pi))
+						MovableMan:AddParticle(part);
 
-					if CF["IsBrain"](actor) then
-						braincount = braincount + 1
+						count = count + 1;
+
+						if activity.units.isBrain(actor) then
+							brainCount = brainCount + 1;
+						end
 					end
 				end
-			end
 
-			-- Create teleport effects
-			--if self.TeleportEffectTimer:IsPastSimMS(50) then
-			-- Create particle
-			local p = CreateMOSParticle("Tiny Blue Glow", self.ModuleName)
-			p.Pos = self.BeamControlPanelBox:GetRandomPoint()
-			p.Vel = p.Vel * 0.5
-			MovableMan:AddParticle(p)
-			--	self.TeleportEffectTimer:Reset()
-			--end
+				-- Create teleport effects
+				--if activity.TeleportEffectTimer:IsPastSimMS(50) then
+				-- Create particle
+				local p = CreateMOSParticle("Tiny Blue Glow", activity.ModuleName);
+				p.Pos = self.box:GetRandomPoint();
+				p.Vel = p.Vel * 0.5;
+				MovableMan:AddParticle(p);
+				--	activity.TeleportEffectTimer:Reset()
+				--end
 
-			--print (CF["LocationName"][ self.GS["Location"] ])
+				local locationID = activity.GS["Location"];
+				--print (CF.LocationName[ locationID ])
 
-			-- Search for detached brains
-			local anybraindetached = false
+				-- Search for detached brains
+				local anybraindetached = false;
 
-			for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-				if self.GS["Brain" .. player .. "Detached"] == "True" then
-					anybraindetached = true
+				for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
+					if activity.GS["Brain" .. player .. "Detached"] == "True" then
+						anybraindetached = true;
+					end
 				end
-			end
 
-			local limit = tonumber(self.GS["Player0VesselCommunication"])
-			if anybraindetached then
-				limit = 1000
-			end
+				local limit = tonumber(activity.GS["PlayerVesselCommunication"]);
 
-			if braincount > 0 and braincount < self.PlayerCount then
-				CF.DrawString("All brains must be on the landing deck", pos + Vector(-54, -6), 124, 36)
-				canbeam = false
-			else
-				local locname = CF.LocationName[self.GS["Location"]]
-				if locname ~= nil then
-					if
-						CF.LocationPlayable[self.GS["Location"]] == nil
-						or CF.LocationPlayable[self.GS["Location"]] == true
-					then
-						if count <= limit then
-							if count > 0 then
-								CF.DrawString(
-									"Deploy away team on " .. CF.LocationName[self.GS["Location"]],
-									pos + Vector(-55, -6),
-									120,
-									36
-								)
-								canbeam = true
+				if brainCount > 0 and brainCount < activity.PlayerCount then
+					beamText = "All brains must be on the landing deck";
+					canbeam = false;
+				else
+					local locname = activity.registry.LocationName[locationID];
+					if locname ~= nil then
+						if
+							activity.registry.LocationPlayable[locationID] == nil
+							or activity.registry.LocationPlayable[locationID] == true
+						then
+							if count <= limit or anybraindetached then
+								if count > 0 then
+									beamText = "Deploy away team on\n" .. activity.registry.LocationName[locationID];
+									canbeam = true;
+								else
+									beamText = "No units on the landing deck";
+									canbeam = false
+								end
 							else
-								CF.DrawString("No units on the landing deck", pos + Vector(-50, -6), 120, 36)
-								canbeam = false
+								beamText = "Too many units!";
+								canbeam = false;
 							end
 						else
-							CF.DrawString("Too many units!", pos + Vector(-35, -6), 120, 36)
-							canbeam = false
+							beamText = "Can't deploy to\n" .. activity.registry.LocationName[locationID];
+							canbeam = false;
 						end
 					else
-						CF.DrawString(
-							"Can't deploy to " .. CF.LocationName[self.GS["Location"]],
-							pos + Vector(-50, -6),
-							120,
-							36
-						)
-						canbeam = false
+						beamText = "Can't deploy units into space";
+						canbeam = false;
 					end
-				else
-					CF.DrawString("Can't deploy units into space", pos + Vector(-50, 0), 120, 36)
-					canbeam = false
 				end
-			end
 
-			if not anybraindetached then
-				CF.DrawString(
-					"DEPLOY [ " .. tostring(count) .. "/" .. self.GS["Player0VesselCommunication"] .. " ]",
-					pos + Vector(-30, -16),
-					130,
-					36
-				)
-			else
-				CF.DrawString("DEPLOY", pos + Vector(-16, -16), 130, 36)
-			end
-
-			-- Deploy units
-			if cont:IsState(Controller.WEAPON_FIRE) and canbeam then
-				if not self.FirePressed[player] then
-					self.FirePressed[player] = true
-
-					local savedactor = 1
-
-					-- Save all items
+				-- Deploy units
+				if activity.firePressState[player] == activity.pressStates.FRESH and canbeam then
+					-- Save ground items
+					local storageCapacity = tonumber(activity.GS["PlayerVesselStorageCapacity"]);
 					for item in MovableMan.Items do
 						if IsHeldDevice(item) and not ToHeldDevice(item).UnPickupable then
-							local count = CF.CountUsedStorageInArray(self.StorageItems)
+							local count = activity.storage.countUsedStorageInArray(activity.StorageItems);
 
-							if count < tonumber(self.GS["Player0VesselStorageCapacity"]) then
-								CF.PutItemToStorageArray(
-									self.StorageItems,
-									item.PresetName,
-									item.ClassName,
-									item.ModuleName
-								)
+							if count < storageCapacity then
+								activity.storage.putItemToStorageArray(activity.StorageItems, item.PresetName, item.ClassName, item.ModuleName);
 							else
-								break
+								break;
 							end
 						end
 					end
 
-					CF.SetStorageArray(self.GS, self.StorageItems)
+					activity.storage.setStorageArray(activity, activity.StorageItems);
 
 					-- Clean previously saved actors and inventories in config
-					self:ClearActors()
+					activity.storage.clearDeployed(activity);
+					activity.storage.clearOnboard(activity);
 
-					self.DeployedActors = {}
+					local deployed = {};
+					local onboard = {};
 
 					-- Save actors to config and transfer them to scene
-					for actor in MovableMan.Actors do
-						if
-							actor.GetsHitByMOs
-							and actor.PresetName ~= "Brain Case"
-							and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab")
-						then
-							local pre, cls, mdl = CF["GetInventory"](actor)
-
-							-- These actors must be deployed
-							if self.BeamControlPanelBox:IsWithinBox(actor.Pos) then
-								local n = #self.DeployedActors + 1
-								self.DeployedActors[n] = {}
-								self.DeployedActors[n]["Preset"] = actor.PresetName
-								self.DeployedActors[n]["Class"] = actor.ClassName
-								self.DeployedActors[n]["Module"] = actor.ModuleName
-								self.DeployedActors[n]["XP"] = actor:GetNumberValue("VW_XP")
-								self.DeployedActors[n]["Identity"] = actor:GetNumberValue("Identity")
-								self.DeployedActors[n]["Player"] = actor:GetNumberValue("VW_BrainOfPlayer")
-								self.DeployedActors[n]["Prestige"] = actor:GetNumberValue("VW_Prestige")
-								self.DeployedActors[n]["Name"] = actor:GetStringValue("VW_Name")
-								self.DeployedActors[n]["InventoryPresets"] = pre
-								self.DeployedActors[n]["InventoryClasses"] = cls
-								self.DeployedActors[n]["InventoryModules"] = mdl
-								for j = 1, #CF["LimbID"] do
-									self.DeployedActors[n][CF["LimbID"][j]] = CF["GetLimbData"](actor, j)
+					for _, set in pairs{MovableMan.Actors, MovableMan.Particles} do
+						for actor in set do
+							if
+								actor.GetsHitByMOs
+								and actor.PresetName ~= "Brain Case"
+								and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab")
+								and actor.Team == Activity.TEAM_1
+							then
+								if self.box:IsWithinBox(actor.Pos) then
+									table.insert(deployed, actor);
+								else
+									table.insert(onboard, actor);
 								end
-								--[[
-								local attCount = 0
-								for att in actor.Attachables do
-									attCount = attCount + 1
-									self.DeployedActors[n]["Attachable"..attCount] = att.PresetName
-								end
-								]]
-								--
-							else
-								-- Save actors to config
-								self.GS["Actor" .. savedactor .. "Preset"] = actor.PresetName
-								self.GS["Actor" .. savedactor .. "Class"] = actor.ClassName
-								self.GS["Actor" .. savedactor .. "Module"] = actor.ModuleName
-								self.GS["Actor" .. savedactor .. "XP"] = actor:GetNumberValue("VW_XP")
-								self.GS["Actor" .. savedactor .. "Identity"] = actor:GetNumberValue("Identity")
-								self.GS["Actor" .. savedactor .. "Player"] = actor:GetNumberValue("VW_BrainOfPlayer")
-								self.GS["Actor" .. savedactor .. "Prestige"] = actor:GetNumberValue("VW_Prestige")
-								self.GS["Actor" .. savedactor .. "Name"] = actor:GetStringValue("VW_Name")
-								self.GS["Actor" .. savedactor .. "X"] = math.floor(actor.Pos.X)
-								self.GS["Actor" .. savedactor .. "Y"] = math.floor(actor.Pos.Y)
-								for j = 1, #CF["LimbID"] do
-									self.GS["Actor" .. savedactor .. CF["LimbID"][j]] = CF["GetLimbData"](actor, j)
-								end
-
-								for j = 1, #pre do
-									self.GS["Actor" .. savedactor .. "Item" .. j .. "Preset"] = pre[j]
-									self.GS["Actor" .. savedactor .. "Item" .. j .. "Class"] = cls[j]
-									self.GS["Actor" .. savedactor .. "Item" .. j .. "Module"] = mdl[j]
-								end
-
-								savedactor = savedactor + 1
 							end
 						end
 					end
 
-					-- Prepare for transfer
-					-- Select scene
-					local r = math.random(#CF.LocationScenes[self.GS["Location"]])
-					local scene = CF.LocationScenes[self.GS["Location"]][r]
-
-					if braincount == self.PlayerCount then
-						self.GS["BrainsOnMission"] = "True"
-					else
-						self.GS["BrainsOnMission"] = "False"
-					end
-
-					--print (self.GS["Location"])
-					--print (scene)
+					activity.deploymentToSerialize = deployed;
+					activity.onboardToSerialize = onboard;
+					local locationScenes = activity.registry.LocationScenes[locationID];
+					local scene = locationScenes[math.random(#locationScenes)];
 
 					-- Set new operating mode
-					self.GS["Mode"] = "Mission"
-					self.GS["SceneType"] = "Mission"
-					self:SaveCurrentGameState()
-
-					self:LaunchScript(scene, "Tactics.lua")
-					self.EnableBrainSelection = false
-					self:DestroyConsoles() --]]--
-					return
+					activity.GS["BrainsOnMission"] = brainCount == activity.PlayerCount and "True" or "False";
+					activity.GS["Mode"] = "Mission";
+					activity.GS["Scene"] = scene;
+					for _, panel in pairs(activity.panels) do
+						panel:Destroy();
+					end
+					
+					activity.sceneToLaunch = activity.GS["Scene"];
+					activity.modeToLaunch = "Tactics";
 				end
-			else
-				self.FirePressed[player] = false
-			end
 
-			-- Draw background
-			if canbeam then
-				self:PutGlow("ControlPanel_Beam_Button", pos)
-			else
-				self:PutGlow("ControlPanel_Beam_ButtonRed", pos)
+				-- Draw background
+				local player = Activity.PLAYER_NONE;
+				activity.drawing.drawMenuBox(player, pos.X - 70, pos.Y - 24, pos.X + 70, pos.Y + 24, canbeam and activity.drawing.menuNormalIdle or activity.drawing.menuDeniedIdle);
+
+				local text = "DEPLOY";
+				if not anybraindetached then
+					text = "DEPLOY [ " .. tostring(count) .. "/" .. activity.GS["PlayerVesselCommunication"] .. " ]";
+				end
+				activity.drawing.drawString(text, pos + Vector(0, -20), 130, 36, nil, nil, 1, nil, nil, player);
+
+				activity.drawing.drawString(beamText, pos + Vector(0, 6), 124, 36, nil, nil, 1, 1, nil, player)
 			end
 		end
 	end
-
-	if showidle and self.BeamControlPanelPos ~= nil and self.BeamControlPanelActor ~= nil then
-		self:PutGlow("ControlPanel_Beam", self.BeamControlPanelPos)
+	
+	if showIdle and panelActor and panelActor.Team == Activity.TEAM_1 then
+		local player = Activity.PLAYER_NONE;
+		local pos = panelActor.Pos;
+		local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Beam.png";
+		local rotation = 0;
+		local hflip = false;
+		local vflip = false;
+		PrimitiveMan.DrawPrimitives(PrimitiveMan, DrawBlendMode.NoBlend, 080, 080, 080, 080, { BitmapPrimitive(player, pos, path, rotation, hflip, vflip) });
 	end
 
-	if MovableMan:IsActor(self.BeamControlPanelActor) then
-		self.BeamControlPanelActor.Health = 100
+	if panelActor then
+		panelActor.Health = 100
 	end
 end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+return BeamPanel;

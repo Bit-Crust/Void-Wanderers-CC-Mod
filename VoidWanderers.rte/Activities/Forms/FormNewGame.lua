@@ -1,537 +1,450 @@
------------------------------------------------------------------------------------------
---	Load event. Put all UI element initialiations here.
------------------------------------------------------------------------------------------
-function VoidWanderers:FormLoad()
-	local el
+local NewGameForm = {};
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function NewGameForm:spawnDisplayActor(activity, faction, pos)
+	local actor = activity.spawning.spawnRandomInfantry(activity, Activity.NOTEAM, pos, faction, Actor.AIMODE_SENTRY);
 
-	self.TileW = 60
-	self.TileH = 70
+	if actor then
+		local function recursiveDisableScripts(mosRotating)
+			for attachable in mosRotating.Attachables do
+				recursiveDisableScripts(attachable);
+			end
 
-	-- Load factions
-	self.PlayableFactionCount = 0
+			mosRotating:EnableOrDisableAllScripts(false);
+		end
 
-	self.FactionButtons = {}
-	self.LargestFactionDescriptionHeight = 0
+		recursiveDisableScripts(actor);
+		actor:SetControllerMode(Controller.CIM_DISABLED, -1);
+		actor.ToSettle = true;
+		actor.HUDVisible = false;
+		actor.IgnoreTerrain = true;
+		actor.IgnoresActorHits = true;
+		actor.HFlipped = false;
+		actor.SimUpdatesBetweenScriptedUpdates = 0;
+		actor.HitsMOs = false;
+		actor.GetsHitByMOs = false;
+		actor.PlayerControllable = false;
+		actor:ClearForces();
 
-	for i = 1, #CF.Factions do
-		if CF.FactionPlayable[CF.Factions[i]] then
-			self.PlayableFactionCount = self.PlayableFactionCount + 1
-			self.FactionButtons[self.PlayableFactionCount] = {}
+		if actor.Height > self.factionTileHeight then
+			actor.Scale = self.factionTileHeight / actor.Height;
+		end
+	end
 
-			self.FactionButtons[self.PlayableFactionCount]["Description"] = CF.FactionDescriptions[CF.Factions[i]]
-			self.LargestFactionDescriptionHeight = math.max(CF.GetStringPixelWidth(CF.FactionDescriptions[CF.Factions[i]]) / 400, self.LargestFactionDescriptionHeight)
-			
-			self.FactionButtons[self.PlayableFactionCount]["FactionName"] = CF.FactionNames[CF.Factions[i]]
-			self.FactionButtons[self.PlayableFactionCount]["FactionId"] = CF.Factions[i]
-			self.FactionButtons[self.PlayableFactionCount]["Width"] = self.TileW
-			self.FactionButtons[self.PlayableFactionCount]["Height"] = self.TileH
-			self.FactionButtons[self.PlayableFactionCount]["Selected"] = false
-			self.FactionButtons[self.PlayableFactionCount]["IsPlayer"] = false
+	return actor;
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+local function okButtonOnClick(element, form, activity)
+	local cpu = {};
+	
+	for index = 1, form.playableFactionCount do
+		local factionInSlot = form.selectedParticipants[index];
+
+		if factionInSlot ~= 0 then
+			table.insert(cpu, form.playableFactions[factionInSlot]);
 		end
 	end
 	
-	self.LargestFactionDescriptionHeight = math.ceil(self.LargestFactionDescriptionHeight) * 10 + 20
-
-	self.MaxCPUPlayersSelectable = #CF.Factions
-
-	self.FactionButtonsPerRow = math.floor(FrameMan.PlayerScreenWidth / (self.TileW + 1)) -- Plates per row
-
-	if self.PlayableFactionCount < self.FactionButtonsPerRow then
-		self.FactionButtonsPerRow = self.PlayableFactionCount
+	for index = 1, #form.factionsStatic do
+		table.insert(cpu, form.factionsStatic[index]);
 	end
 
-	self.Rows = math.ceil(self.PlayableFactionCount / self.FactionButtonsPerRow)
+	activity.GS = activity:makeFreshGameState(cpu[1], cpu);
+	activity.sceneToLaunch = activity.GS["Scene"];
+	activity.modeToLaunch = "Tactics";
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+local function backButtonOnClick(element, form, activity)
+	activity.formToLoad = "FormStart.lua";
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+local function factionButtonOnClick(element, form, activity)
+	local meta = element.Metadata;
+	local faction = meta.factionId;
+	local factionIndex = meta.index;
 
-	-- Clear old elements
-	self.UI = {}
-
-	el = {}
-	el["Type"] = self.ElementTypes.LABEL
-	el["Preset"] = nil
-	el["Pos"] = self.Mid + Vector(0, -self.Rows * self.TileH - self.LargestFactionDescriptionHeight)
-	el["Text"] = "START NEW GAME"
-	el["Width"] = 800
-	el["Height"] = 100
-
-	self.UI[#self.UI + 1] = el
-	self.LblHeader = el
-
-	el = {}
-	el["Type"] = self.ElementTypes.LABEL
-	el["Preset"] = nil
-	el["Pos"] = self.Mid + Vector(0, -self.Rows * self.TileH - self.LargestFactionDescriptionHeight + 10)
-	el["Text"] = "SELECT STARTING FACTION"
-	el["Width"] = 800
-	el["Height"] = 100
-
-	self.UI[#self.UI + 1] = el
-	self.LblPhase = el
-
-	el = {}
-	el["Type"] = self.ElementTypes.LABEL
-	el["Preset"] = nil
-	el["Pos"] = self.Mid + Vector(0, -self.Rows * self.TileH - self.LargestFactionDescriptionHeight + 30)
-	el["Text"] = ""
-	el["Width"] = 400
-	el["Height"] = 100
-
-	self.UI[#self.UI + 1] = el
-	self.LblFactionName = el
-
-	el = {}
-	el["Type"] = self.ElementTypes.LABEL
-	el["Preset"] = nil
-	el["Pos"] = self.Mid + Vector(-190, -self.Rows * self.TileH - self.LargestFactionDescriptionHeight + 40)
-	el["Text"] = " - "
-	el["Width"] = 400
-	el["Height"] = 100
-	el["Centered"] = false
-
-	self.UI[#self.UI + 1] = el
-	self.LblFactionDescription = el
-
-	el = {}
-	el["Type"] = self.ElementTypes.BUTTON
-	el["Presets"] = {}
-	el["Presets"][self.ButtonStates.IDLE] = "SideMenuButtonIdle"
-	el["Presets"][self.ButtonStates.MOUSE_OVER] = "SideMenuButtonMouseOver"
-	el["Presets"][self.ButtonStates.PRESSED] = "SideMenuButtonPressed"
-	el["Pos"] = self.Mid + Vector(0, 60)
-	el["Text"] = "OK"
-	el["Width"] = 140
-	el["Height"] = 40
-	el["Visible"] = false
-
-	el["OnClick"] = self.BtnOk_OnClick
-
-	self.UI[#self.UI + 1] = el
-	self.BtnOk = el
-
-	if CF["IsFileExists"](self.ModuleName, STATE_CONFIG_FILE) then
-		el = {}
-		el["Type"] = self.ElementTypes.LABEL
-		el["Preset"] = nil
-		el["Pos"] = self.Mid + Vector(0, 95)
-		el["Text"] = "!!! WARNING, YOUR EXISTING GAME WILL BE DELETED !!!"
-		el["Width"] = 800
-		el["Height"] = 100
-
-		self.UI[#self.UI + 1] = el
-		self.LblHeader = el
-	end
-
-	local xtile = 1
-	local ytile = 0
-	local tilesperrow = 0
-	local tileH2 = 80
-
-	-- Init factions UI
-	for i = 1, self.PlayableFactionCount do
-		if i <= self.PlayableFactionCount - self.PlayableFactionCount % self.FactionButtonsPerRow then
-			tilesperrow = self.FactionButtonsPerRow
+	local removing = false;
+	local relevantIndex = 0;
+	
+	for index = 1, form.playableFactionCount do
+		local factionInSlot = form.selectedParticipants[index];
+		
+		if factionInSlot == 0 then
+			if relevantIndex == 0 then
+				relevantIndex = index;
+			end
 		else
-			tilesperrow = self.PlayableFactionCount % self.FactionButtonsPerRow
-		end
-
-		self.FactionButtons[i]["Pos"] = Vector(
-			self.MidX - ((tilesperrow * self.TileW) / 2) + (xtile * self.TileW) - (self.TileW / 2),
-			self.MidY - (ytile * 70)
-		)
-
-		xtile = xtile + 1
-		if (xtile > self.FactionButtonsPerRow) then
-			xtile = 1
-			ytile = ytile + 1
+			if factionInSlot == factionIndex then
+				removing = true;
+				relevantIndex = index;
+				break;
+			end
 		end
 	end
 
-	self:RedrawFactionButtons()
+	if not removing then
+		local slot = form.participantSlots[relevantIndex];
+		slot.Metadata.actor = form:spawnDisplayActor(activity, faction, slot.Pos);
 
-	for i = 1, self.PlayableFactionCount do
-		local actor = CF["SpawnRandomInfantry"](
-			-1,
-			self.FactionButtons[i]["Pos"],
-			self.FactionButtons[i]["FactionId"],
-			Actor.AIMODE_SENTRY
-		)
+		form.selectedParticipants[relevantIndex] = factionIndex;
+		form.factionButtons[factionIndex].Palettes = activity.drawing.menuDeniedPalette;
+
+		form.addSoundContainer:Play();
+	else
+		local slotMeta = form.participantSlots[relevantIndex].Metadata;
+		local actor = slotMeta.actor;
+
 		if actor ~= nil then
-			actor:EnableOrDisableAllScripts(false)
-			actor:SetControllerMode(Controller.CIM_DISABLED, -1)
-			actor.ToSettle = true
-			actor.IgnoreTerrain = true
-			actor.IgnoresActorHits = true
-			actor.HFlipped = false
-			actor.SimUpdatesBetweenScriptedUpdates = 0
-			actor.HitsMOs = false
-			actor.GetsHitByMOs = false
-			actor:ClearForces()
-			if (actor.Height > self.TileH) then
-				actor.Scale = self.TileH / actor.Height
-			end
-		end
-	end
+			actor.ToDelete = true;
 
-
-
-	self.NoMOIDPlaceholders = {}
-
-	-- Interface logic
-	self.Phases = {}
-	for i = 1, (self.MaxCPUPlayersSelectable + 1) do
-		self.Phases[i] = "player"
-	end
-	self.Phase = 0
-
-	-- Selections
-	self.SelectedPlayerFaction = 0
-	self.SelectedPlayerAlly = 0
-	self.SelectedCPUFactions = {}
-	self.NoMOIDPlaceholders[0] = false
-	for i = 1, self.MaxCPUPlayersSelectable do
-		self.SelectedCPUFactions[i] = 0
-		self.NoMOIDPlaceholders[i] = false
-	end
-
-	-- Draw selection plates
-	self.SelectionButtons = {}
-	local xtile = 1
-	local ytile = 0
-	local tilesperrow = self.FactionButtonsPerRow
-
-
-	for i = 1, self.MaxCPUPlayersSelectable do
-		self.SelectionButtons[i] = {}
-		self.SelectionButtons[i]["Pos"] = Vector(
-			self.MidX - ((tilesperrow * self.TileW) / 2) + (xtile * self.TileW) - (self.TileW / 2),
-			self.MidY + 90 + (ytile * tileH2) + 60
-		)
-		-- print(self.SelectionButtons[i]["Pos"])
-		self:RedrawFactionButton(self.SelectionButtons[i], self.ButtonStates.IDLE)
-		xtile = xtile + 1
-
-		if (xtile > tilesperrow) then
-			xtile = 1
-			ytile = ytile + 1
-		end
-
-		-- Add labels
-		el = {}
-		el["Type"] = self.ElementTypes.LABEL
-		el["Preset"] = nil
-		if i == 1 then
-			el["Pos"] = self.SelectionButtons[i]["Pos"] + Vector(10, -50)
-			el["Text"] = "PLAYER FACTION"
-		else
-			el["Pos"] = self.SelectionButtons[i]["Pos"] + Vector(0, -40)
-			el["Text"] = "FACT. " .. i
-		end
-		el["Width"] = self.TileW
-		el["Height"] = 100
-
-		self.UI[#self.UI + 1] = el
-	end
-end
-
------------------------------------------------------------------------------------------
--- Redraw new campaign dialog mission plate
------------------------------------------------------------------------------------------
-function VoidWanderers:RedrawFactionButton(el, state)
-	-- print ("RedrawNewGamePlate")
-	if el and el["State"] ~= state then
-		el["State"] = state
-
-		if MovableMan:IsParticle(el["Particle"]) then
-			el["Particle"].ToDelete = true
-			el["Particle"] = nil
-		end
-
-		local preset = "FactionBannerIdle"
-
-		if el["IsPlayer"] then
-			preset = "ButtonActorLockedIdle"
-		elseif el["Selected"] then
-			preset = "ButtonActorDeniedIdle"
-		elseif state == self.ButtonStates.MOUSE_OVER then
-			preset = "FactionBannerMouseOver"
-		end
-
-		-- print(el.Selected)
-		el["Particle"] = CreateMOSRotating(preset, self.ModuleName)
-
-		el["Particle"].Pos = el["Pos"]
-		MovableMan:AddParticle(el["Particle"])
-	end
-end
-
------------------------------------------------------------------------------------------
---
------------------------------------------------------------------------------------------
-function VoidWanderers:RedrawFactionButtons()
-	for i = 1, #self.FactionButtons do
-		self:RedrawFactionButton(self.FactionButtons[i], self.ButtonStates.IDLE)
-	end
-end
-
------------------------------------------------------------------------------------------
---
------------------------------------------------------------------------------------------
-function VoidWanderers:BtnOk_OnClick()
-	--CF["StopUIProcessing"] = true
-
-	-- Create new game file
-	local config = {}
-
-	local player
-	local ally
-	local cpu = {}
-
-	player = self.FactionButtons[self.SelectedPlayerFaction]["FactionId"]
-	local j = 0
-
-	-- Close any gaps left by deselected factions so the chosen ones fill consecutive slots
-	local selectedCPUFactions = {}
-	for i = 1, self.MaxCPUPlayersSelectable do
-		if self.SelectedCPUFactions[i] ~= 0 then
-			selectedCPUFactions[#selectedCPUFactions + 1] = self.SelectedCPUFactions[i]
-		end
-	end
-	for i = 1, self.MaxCPUPlayersSelectable do
-		self.SelectedCPUFactions[i] = selectedCPUFactions[i] or 0
-	end
-
-	cpu[1] = player
-
-	for i = 1, self.MaxCPUPlayersSelectable do
-		if self.SelectedCPUFactions[i] ~= 0 then
-			cpu[i+1] = self.FactionButtons[self.SelectedCPUFactions[i]]["FactionId"]
-		else
-			cpu[i+1] = nil
-		end
-	end
-
-	print(#cpu)
-
-	-- Create new game data
-	dofile(LIB_PATH .. "Lib_NewGameData.lua")
-	config = CF["MakeNewConfig"](CHOSEN_DIFFICULTY, CHOSEN_AISKILLPLAYER, CHOSEN_AISKILLCPU, player, cpu, self)
-	CF["MakeNewConfig"] = nil
-
-	CF["WriteConfigFile"](config, self.ModuleName, STATE_CONFIG_FILE)
-
-	self:FormClose()
-
-	--CF["LaunchMission"](config["Scene"], "Tactics.lua")
-	self:LaunchScript(config["Scene"], "Tactics.lua")
-end
-
------------------------------------------------------------------------------------------
---
------------------------------------------------------------------------------------------
-function VoidWanderers:GetFactionButtonUnderMouse(pos)
-	for i = 1, #self.FactionButtons do
-		local elpos = self.FactionButtons[i]["Pos"]
-		local wx = self.FactionButtons[i]["Width"]
-		local wy = self.FactionButtons[i]["Height"]
-		-- print(pos.X .. " - " .. pos.Y)
-		-- print(elpos.X .. " - " .. elpos.Y)
-		-- print(wx .. " - " .. wy)
-		if
-				pos.X > elpos.X - (wx / 2)
-				and pos.X < elpos.X + (wx / 2)
-				and pos.Y > elpos.Y - (wy / 2)
-				and pos.Y < elpos.Y + (wy / 2)
-		then
-			return i
-		end
-	end
-
-	return nil
-end
-
------------------------------------------------------------------------------------------
---
------------------------------------------------------------------------------------------
-local addSoundContainer = CreateSoundContainer("Confirm")
--- addSoundContainer.BusRouting = 1
-local removeSoundContainer = CreateSoundContainer("Error")
--- removeSoundContainer.BusRouting = 1
-
-local selectedActors = {}
-local freeSpots = {}
-function VoidWanderers:FormClick()
-	local f = self:GetFactionButtonUnderMouse(self.Mouse)
-
-	if f ~= nil then
-		-- If a faction is already in the list, note where so we can remove it on click
-		local removeIndex = 0
-		local isPlayerFaction = f == self.SelectedPlayerFaction
-
-		if not isPlayerFaction then
-			for i = 1, #self.Phases do
-				if self.SelectedCPUFactions[i] == f then
-					removeIndex = i
-					break
-				end
-			end
-		end
-
-		if not (isPlayerFaction or removeIndex > 0) then
-			-- If we're clear, add a unit and a faction to the list
-			local actor = CF["SpawnRandomInfantry"](
-				-1,
-				self.SelectionButtons[self.Phase + 1]["Pos"],
-				self.FactionButtons[f]["FactionId"],
-				Actor.AIMODE_SENTRY
-			)
-
-			if not actor then
-				self.NoMOIDPlaceholders[self.Phase] = true
-			else
-				actor.HFlipped = false
-				actor:SetControllerMode(Controller.CIM_DISABLED, -1)
-				actor.HitsMOs = false
-				actor.GetsHitByMOs = false
-				actor.IgnoresTerrain = true
-				selectedActors[self.Phase] = actor
-			end
-
-			if self.Phase == 0 then
-				self.SelectedPlayerFaction = f
-				self.FactionButtons[f].IsPlayer = true
-				self.FactionButtons[f].Selected = true
-			elseif self.Phase > 0 then
-				self.SelectedCPUFactions[self.Phase] = f
-				self.FactionButtons[f].Selected = true
-			end
-
-			addSoundContainer:Play()
-		else
-			-- If we're removing a faction, remove it and their guy
-			if isPlayerFaction then
-				self.SelectedPlayerFaction = 0
-			else
-				self.SelectedCPUFactions[removeIndex] = 0
-			end
-
-			local actor = selectedActors[removeIndex]
-			if actor ~= nil then
-				actor.ToDelete = true
-			end
-			selectedActors[removeIndex] = nil
-			self.FactionButtons[f].IsPlayer = false
-			self.FactionButtons[f].Selected = false
-
-			removeSoundContainer:Play()
-		end
-			
-		self:RedrawFactionButton(self.FactionButtons[f], self.ButtonStates.PRESS)
-
-		-- Find the first open slot for a faction
-		self.Phase = 0
-		
-		if self.SelectedPlayerFaction ~= 0 then
-			for i = 1, #self.Phases do
-				self.Phase = self.Phase + 1
-				if self.SelectedCPUFactions[i] == 0 then
-					break
-				end
-			end
+			slotMeta.actor = nil;
 		end
 		
-		self.LblPhase["Text"] = (self.Phase == #self.Phases) and "ALL FACTIONS SELECTED, REARRANGE OR CONTINUE" or ("SELECT " .. (self.Phase > 0 and ("CPU " .. self.Phase) or "STARTING") .. " FACTION")
+		form.selectedParticipants[relevantIndex] = 0;
+		form.factionButtons[factionIndex].Palettes = activity.drawing.menuNormalPalette;
 
-		-- Allow continuing only with at least 5 factions selected, and only if player faction is selected
-		local validFactions = 0
+		form.removeSoundContainer:Play();
+	end
+	
+	local validParticipants = 0;
+	local firstHole = 0;
 
-		if self.SelectedPlayerFaction ~= 0 then
-			validFactions = 1
-			for i = 1, #self.Phases do
-				if self.SelectedCPUFactions[i] ~= 0 then
-					validFactions = validFactions + 1
-				end
+	for index = 1, form.playableFactionCount do
+		if form.selectedParticipants[index] == 0 then
+			if firstHole == 0 then
+				firstHole = index;
 			end
-		end
-		
-		self.BtnOk["Visible"] = validFactions > 5
-	end
-end
-
------------------------------------------------------------------------------------------
---
------------------------------------------------------------------------------------------
-function VoidWanderers:FormUpdate()
-	-- Redraw plates on hover or press
-	local f = self:GetFactionButtonUnderMouse(self.Mouse)
-
-	if self.LastMouseOver and self.LastMouseOver ~= f then
-		self:RedrawFactionButton(self.FactionButtons[self.LastMouseOver], self.ButtonStates.IDLE)
-
-		-- Clear faction description
-		self.LblFactionDescription["Text"] = ""
-		self.LblFactionName["Text"] = ""
-	end
-
-	if f ~= nil then
-		if self.MouseButtonHeld then
-			self:RedrawFactionButton(self.FactionButtons[f], self.ButtonStates.PRESS)
 		else
-			self:RedrawFactionButton(self.FactionButtons[f], self.ButtonStates.MOUSE_OVER)
-
-			-- Update faction description
-			self.LblFactionDescription["Text"] = self.FactionButtons[f]["Description"]
-			self.LblFactionName["Text"] = string.upper(self.FactionButtons[f]["FactionName"])
+			validParticipants = validParticipants + 1;
 		end
-		self.LastMouseOver = f
 	end
 
-	-- Print out of MOID warning
-	for i = 0, self.MaxCPUPlayersSelectable do
-		if self.NoMOIDPlaceholders[i] then
-			local s = "No MOIDs"
-			local l = CF["GetStringPixelWidth"](s)
+	local playerSelected = firstHole ~= 1;
 
-			CF["DrawString"](s, self.SelectionButtons[i + 1]["Pos"] + Vector(-l / 2, 0), 100, 100)
+	if firstHole == 0 then
+		form.phaseLabel.Text = "ALL FACTIONS SELECTED, REARRANGE OR CONTINUE";
+	elseif playerSelected then
+		form.phaseLabel.Text = "SELECT CPU " .. (firstHole - 1) .. " FACTION";
+	else
+		form.phaseLabel.Text = "SELECT PLAYER FACTION";
+	end
+
+	form.okButton.Visible = validParticipants >= 5 and playerSelected;
+end
+-----------------------------------------------------------------------
+--	Load event. Put all UI element initialiations here.
+-----------------------------------------------------------------------
+function NewGameForm:Load(document, activity)
+	local ui = {};
+
+	self.addSoundContainer = CreateSoundContainer("Confirm", "Base.rte");
+	self.removeSoundContainer = CreateSoundContainer("Error", "Base.rte");
+
+	self.playableFactions = {};
+	self.factionsStatic = {};
+
+	for i = 1, #activity.registry.Factions do
+		local faction = activity.registry.Factions[i];	
+
+		if activity.registry.FactionStaticInvolvement[faction] then
+			table.insert(self.factionsStatic, faction);
+		elseif activity.registry.FactionPlayable[faction] then
+			table.insert(self.playableFactions, faction);
+		end
+	end
+
+	self.playableFactionCount = #self.playableFactions;
+	self.selectedParticipants = {};
+
+	for i = 1, self.playableFactionCount do
+		self.selectedParticipants[i] = 0;
+	end
+	
+	self.factionButtons = {};
+	self.participantSlots = {};
+	self.participantLabels = {};
+	
+	local factionTileWidth = 60;
+	local factionTileHeight = 70;
+	self.factionTileHeight = factionTileHeight;
+	local participantsTileHeight = 83;
+	local columns = math.floor(FrameMan.PlayerScreenWidth / (factionTileWidth + 1));
+	local rows = math.ceil(self.playableFactionCount / columns);
+	local columnsInLastRow = self.playableFactionCount % columns;
+	local xTile = 0;
+	local yTile = 0;
+	local maxDescriptionLines = 0;
+
+	for i = 1, self.playableFactionCount do
+		local faction = self.playableFactions[i];
+		local columnsThisRow = columns;
+
+		if i > self.playableFactionCount - columnsInLastRow then
+			columnsThisRow = columnsInLastRow;
+		end
+
+		local factionSlotOffset = document.center + Vector(
+			xTile * (factionTileWidth) + (factionTileWidth / 2) - columnsThisRow * (factionTileWidth / 2), 
+			-40 - (factionTileHeight / 2) - yTile * (factionTileHeight)
+		);
+
+		local participantSlotOffset = document.center + Vector(
+			xTile * (factionTileWidth) + (factionTileWidth / 2) - columnsThisRow * (factionTileWidth / 2), 
+			40 + (participantsTileHeight / 2) + yTile * (participantsTileHeight)
+		);
+
+		local textContent = activity.registry.FactionDescriptions[faction];
+		maxDescriptionLines = math.max(maxDescriptionLines, activity.drawing.getStringPixelWidth(textContent, nil, true) / (document.resolution.X - 40));
+
+		self:spawnDisplayActor(activity, faction, factionSlotOffset);
+
+		local factionButton = {
+			Type = activity.drawing.elementTypes.BUTTON,
+			Pos = factionSlotOffset,
+			Text = "",
+			Width = factionTileWidth,
+			Height = factionTileHeight,
+			Backdrop = false,
+			Palettes = activity.drawing.menuNormalPalette,
+			OnClick = factionButtonOnClick,
+			Metadata = {
+				index = i,
+				factionId = faction,
+				factionName = activity.registry.FactionNames[faction],
+				description = activity.drawing.splitStringToFitWidth(textContent, document.resolution.X - 40, true),
+			},
+		};
+
+		table.insert(self.factionButtons, factionButton);
+		table.insert(ui, factionButton);
+
+		local participantSlot = {
+			Type = activity.drawing.elementTypes.LABEL,
+			Pos = participantSlotOffset + Vector(0, 7),
+			Text = "",
+			Width = factionTileWidth,
+			Height = factionTileHeight,
+			Backdrop = false,
+			Metadata = {
+				actor = nil,
+			},
+		};
+
+		table.insert(self.participantSlots, participantSlot);
+		table.insert(ui, participantSlot);
+
+		local participantLabel = {
+			Type = activity.drawing.elementTypes.LABEL,
+			Pos = participantSlotOffset + Vector(0, -34),
+			Text = i == 1 and "PLAYER" or ("FACTION " .. i),
+			Centered = true,
+			Width = factionTileWidth,
+			Height = 14,
+			Backdrop = true,
+			Palettes = i == 1 and activity.drawing.menuSelectPalette or activity.drawing.menuNormalPalette,
+			State = i == 1 and activity.drawing.elementStates.IDLE or activity.drawing.elementStates.MOUSE_OVER,
+		};
+		
+		table.insert(self.participantLabels, participantLabel);
+		table.insert(ui, participantLabel);
+
+		xTile = xTile + 1;
+
+		if (xTile >= columns) then
+			xTile = 0;
+			yTile = yTile + 1;
+		end
+	end
+
+	local maxDescriptionHeight = math.ceil(maxDescriptionLines) * 11;
+	local vertOffset = Vector(0, 0);
+
+	local okButton = {
+		Type = activity.drawing.elementTypes.BUTTON,
+		Pos = document.center + vertOffset,
+		Text = "OK",
+		Width = 140,
+		Height = 40,
+		Visible = false,
+		OnClick = okButtonOnClick,
+	};
+
+	table.insert(ui, okButton);
+	self.okButton = okButton;
+
+	local factionInfoBackdrop = {
+		Type = activity.drawing.elementTypes.LABEL,
+		Preset = nil,
+		Pos = document.scroll + Vector(0, -document.resolution.Y / 2 + 8 + 40),
+		Text = "",
+		Centered = true,
+		Width = document.resolution.X + 8,
+		Height = maxDescriptionHeight + 80,
+		Backdrop = true,
+	};
+
+	table.insert(ui, factionInfoBackdrop);
+	self.factionInfoBackdrop = factionInfoBackdrop;
+
+	vertOffset.Y = -(40 + rows * factionTileHeight + 22);
+
+	local phaseLabel = {
+		Type = activity.drawing.elementTypes.LABEL,
+		Preset = nil,
+		Pos = document.center + vertOffset,
+		Text = "SELECT STARTING FACTION",
+		Centered = true,
+		Width = 800,
+		Height = 11,
+	};
+	
+	table.insert(ui, phaseLabel);
+	self.phaseLabel = phaseLabel;
+
+	vertOffset.Y = vertOffset.Y - (maxDescriptionHeight / 2 + 22);
+
+	local factionDescriptionLabel = {
+		Type = activity.drawing.elementTypes.LABEL,
+		Preset = nil,
+		Pos = document.center + vertOffset,
+		Text = "",
+		SmallFont = true,
+		Centered = true,
+		Width = document.resolution.X - 40,
+		Height = 100,
+	};
+
+	table.insert(ui, factionDescriptionLabel);
+	self.factionDescriptionLabel = factionDescriptionLabel;
+
+	vertOffset.Y = vertOffset.Y - (maxDescriptionHeight / 2 + 22);
+
+	local factionNameLabel = {
+		Type = activity.drawing.elementTypes.LABEL,
+		Preset = nil,
+		Pos = document.center + vertOffset,
+		Text = "",
+		Centered = true,
+		Width = 400,
+		Height = 100,
+	};
+
+	table.insert(ui, factionNameLabel);
+	self.factionNameLabel = factionNameLabel;
+
+	vertOffset.Y = vertOffset.Y - 22;
+
+	local headerLabel = {
+		Type = activity.drawing.elementTypes.LABEL,
+		Preset = nil,
+		Pos = document.scroll - Vector(0, document.resolution.Y / 2 - 8),
+		Text = "START NEW GAME",
+		Centered = true,
+		Width = document.resolution.X,
+		Height = 16,
+	};
+
+	table.insert(ui, headerLabel);
+	self.headerLabel = headerLabel;
+
+	vertOffset.X = document.resolution.X / 2 - 70 - 20;
+
+	local backButton = {
+		Type = activity.drawing.elementTypes.BUTTON,
+		Pos = document.center + vertOffset,
+		Text = "Back",
+		Width = activity.drawing.getStringPixelWidth("Back", nil, false) + 6,
+		Height = 14,
+		Visible = true,
+		OnClick = backButtonOnClick,
+	};
+
+	table.insert(ui, backButton);
+	self.backButton = backButton;
+
+	vertOffset.Y = vertOffset.Y - 40 + document.resolution.Y / 2;
+
+	document.scrollingScreen = { X = false, Y = true };
+	document.bound.Corner = document.center + Vector(0, vertOffset.Y);
+	document.bound.Height = 40 + rows * participantsTileHeight + 20 - document.resolution.Y / 2 - vertOffset.Y;
+	document.bound.Width = 0;
+
+	return ui;
+end
+-----------------------------------------------------------------------
+-- When a click occurs anywhere without catching in an element
+-----------------------------------------------------------------------
+function NewGameForm:Click()
+	--print("Default form click handling.");
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function NewGameForm:Update(document, activity)
+	local hoverIndex = document.hoverOverIndex;
+
+	self.factionDescriptionLabel.Text = "";
+	self.factionNameLabel.Text = "";
+
+	-- Update positions to track screen scroll
+	self.headerLabel.Pos = document.scroll + Vector(0, -document.resolution.Y / 2 + 8);
+	self.backButton.Pos = document.scroll + Vector(document.resolution.X / 2 - 40 - self.backButton.Width / 2 - 1, -document.resolution.Y / 2 + 8);
+	self.factionInfoBackdrop.Pos = document.scroll + Vector(0, -document.resolution.Y / 2 + 8 + 40);
+	self.factionNameLabel.Pos = document.scroll + Vector(0, -document.resolution.Y / 2 + 8 + 16);
+	self.factionDescriptionLabel.Pos = document.scroll + Vector(0, -document.resolution.Y / 2 + 8 + 30);
+	self.phaseLabel.Pos = document.scroll + Vector(0, -document.resolution.Y / 2 + 8 + self.factionInfoBackdrop.Height);
+
+	if hoverIndex ~= 0 then
+		local button = document.ui[hoverIndex];
+
+		if not button or button.Type ~= activity.drawing.elementTypes.BUTTON then
+			return;
+		end
+
+		local meta = button.Metadata;
+
+		if not meta or not meta.description or not meta.factionName then
+			return;
+		end
+
+		self.factionDescriptionLabel.Text = meta.description;
+		self.factionNameLabel.Text = string.upper(meta.factionName);
+	end
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function NewGameForm:Draw()
+	--print("Default form draw handling.");
+end
+-----------------------------------------------------------------------
+--
+-----------------------------------------------------------------------
+function NewGameForm:Close()
+	for _, set in pairs{MovableMan.Actors, MovableMan.AddedActors} do
+		for actor in set do
+			actor.ToDelete = true;
+		end
+	end
+	for _, set in pairs{MovableMan.Particles, MovableMan.AddedParticles} do
+		for particle in set do
+			particle.ToDelete = true;
+		end
+	end
+	for _, set in pairs{MovableMan.Items, MovableMan.AddedItems} do
+		for item in set do
+			item.ToDelete = true;
 		end
 	end
 end
-
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
 --
------------------------------------------------------------------------------------------
-function VoidWanderers:FormDraw() end
-
------------------------------------------------------------------------------------------
---
------------------------------------------------------------------------------------------
-function VoidWanderers:FormClose()
-	print("FormNewGame:Close")
-
-	-- Destroy actors
-	for actor in MovableMan.Actors do
-		if actor.PresetName ~= "Brain Case" then
-			actor.ToDelete = true
-		end
-	end
-
-	-- Destroy plates
-	for i = 1, #self.FactionButtons do
-		if MovableMan:IsParticle(self.FactionButtons[i]["Particle"]) then
-			self.FactionButtons[i]["Particle"].ToDelete = true
-			self.FactionButtons[i]["Particle"] = nil
-		end
-	end
-
-	for i = 1, #self.SelectionButtons do
-		if MovableMan:IsParticle(self.SelectionButtons[i]["Particle"]) then
-			self.SelectionButtons[i]["Particle"].ToDelete = true
-			self.SelectionButtons[i]["Particle"] = nil
-		end
-	end
-
-	self.FactionButtons = {}
-	self.SelectionButtons = {}
-end
-
------------------------------------------------------------------------------------------
---
------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------
+return NewGameForm;

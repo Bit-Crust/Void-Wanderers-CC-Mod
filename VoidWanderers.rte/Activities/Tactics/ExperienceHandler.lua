@@ -63,11 +63,7 @@ function ExperienceHandler:LevelUp(actor)
 				self.levelUpSound:Play(actor.Pos);
 			end
 
-			local prestige = actor:GetNumberValue("VW_Prestige");
-			local oldRank = actor:GetNumberValue("VW_Rank");
-			self.activity.units.buffActor(actor, 1 / (1 + (oldRank + math.sqrt(prestige)) * 0.1 * math.sqrt(prestige * 0.1 + 1)));
-			actor:SetNumberValue("VW_Rank", rank);
-			self.activity.units.buffActor(actor, 1 + (rank + math.sqrt(prestige)) * 0.1 * math.sqrt(prestige * 0.1 + 1));
+			self:SetRank(actor, rank);
 			actor:FlashWhite(50);
 			actor.Health = math.min(actor.Health * 1.5, actor.MaxHealth);
 			return true;
@@ -75,6 +71,59 @@ function ExperienceHandler:LevelUp(actor)
 	end
 
 	return false;
+end
+-----------------------------------------------------------------------
+-- Set an actor's rank and prestige, rescaling their buff to match
+-----------------------------------------------------------------------
+function ExperienceHandler:SetRank(actor, rank, prestige)
+	prestige = prestige or actor:GetNumberValue("VW_Prestige");
+	local rankFactor = 1 + (rank + math.sqrt(prestige)) * 0.1 * math.sqrt(prestige * 0.1 + 1);
+	local factor = rankFactor / (actor:NumberValueExists("VW_RankFactor") and actor:GetNumberValue("VW_RankFactor") or 1);
+	local sqrtFactor = math.sqrt(factor);
+	actor:SetNumberValue("VW_Rank", rank);
+	actor:SetNumberValue("VW_Prestige", prestige);
+	actor:SetNumberValue("VW_RankFactor", rankFactor);
+
+	actor.Perceptiveness = actor.Perceptiveness * factor;
+	actor.ImpulseDamageThreshold = actor.ImpulseDamageThreshold * factor;
+	actor.GibImpulseLimit = actor.GibImpulseLimit * factor;
+	actor.GibWoundLimit = actor.GibWoundLimit * factor;
+	actor.DamageMultiplier = actor.DamageMultiplier / factor;
+
+	for attachable in actor.Attachables do
+		attachable.GibImpulseLimit = attachable.GibImpulseLimit * factor;
+		attachable.GibWoundLimit = attachable.GibWoundLimit * factor;
+		attachable.DamageMultiplier = attachable.DamageMultiplier / factor;
+		attachable.JointStrength = attachable.JointStrength * factor;
+	end
+
+	local human = IsAHuman(actor) and ToAHuman(actor) or nil;
+
+	if human then
+		for _, armName in ipairs{ "FGArm", "BGArm" } do
+			local arm = human[armName];
+
+			if arm then
+				arm.GripStrength = arm.GripStrength * factor;
+				arm.ThrowStrength = arm.ThrowStrength * sqrtFactor;
+			end
+		end
+	end
+
+	local crab = IsACrab(actor) and ToACrab(actor) or nil;
+	local commonActor = human or crab;
+
+	if commonActor then
+		-- SetLimbPathSpeed writes whichever speed preset the walk path last used rather than the one given, so this only scales normal walking speed if the actor wasn't last sprinting.
+		-- TODO: For the next release, SetLimbPathSpeed should write the preset it is given.
+		commonActor:SetLimbPathSpeed(1, commonActor:GetLimbPathSpeed(1) * sqrtFactor);
+		commonActor.LimbPathPushForce = commonActor.LimbPathPushForce * sqrtFactor;
+		local jetpack = commonActor.Jetpack;
+
+		if jetpack then
+			jetpack.JetTimeTotal = jetpack.JetTimeTotal * factor;
+		end
+	end
 end
 -----------------------------------------------------------------------
 --

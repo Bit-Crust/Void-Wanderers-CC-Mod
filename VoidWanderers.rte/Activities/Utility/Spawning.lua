@@ -443,10 +443,7 @@ function Spawning.makeActor(activity, class, preset, module, xp, identity, playe
 
 		if xp then
 			actor:SetNumberValue("VW_XP", xp);
-			local rank = activity.units.getRankFromXP(xp);
-			actor:SetNumberValue("VW_Rank", rank);
-			local prestige = actor:GetNumberValue("VW_Prestige");
-			activity.units.buffActor(actor, 1 + (rank + math.sqrt(prestige)) * 0.1 * math.sqrt(prestige * 0.1 + 1));
+			activity.experienceHandler:SetRank(actor, activity.units.getRankFromXP(xp));
 		end
 	end
 

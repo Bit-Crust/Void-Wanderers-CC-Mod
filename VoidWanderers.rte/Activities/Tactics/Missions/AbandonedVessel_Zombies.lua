@@ -94,7 +94,7 @@ function mission:create(activity)
 			zombie.Team = Activity.NOTEAM;
 			zombie.HUDVisible = false;
 			zombie.AIMode = Actor.AIMODE_GOTO;
-			activity.units.buffActor(zombie, math.random(math.min(difficulty, #activity.units.ranks)), 0);
+			activity.experienceHandler:SetRank(zombie, math.random(math.min(difficulty, #activity.units.ranks)));
 			local target = activity.vesselData["ship"]:GetRandomPoint();
 			zombie:AddAISceneWaypoint(target);
 
@@ -143,7 +143,7 @@ function mission:update(activity)
 				zombie.Team = Activity.NOTEAM;
 				zombie.HUDVisible = false;
 				zombie.AIMode = Actor.AIMODE_GOTO;
-				activity.units.buffActor(zombie, math.random(math.min(self.difficulty, #activity.units.ranks)), 0);
+				activity.experienceHandler:SetRank(zombie, math.random(math.min(self.difficulty, #activity.units.ranks)));
 				local target = activity.vesselData["ship"]:GetRandomPoint();
 				zombie:AddAISceneWaypoint(target);
 

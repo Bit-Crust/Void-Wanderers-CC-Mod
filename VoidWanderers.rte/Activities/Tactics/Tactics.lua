@@ -1192,15 +1192,8 @@ function tactics.update(self)
 			actor:RemoveWounds(actor.WoundCount);
 			actor.Health = actor.MaxHealth;
 
-			local prestige = actor:GetNumberValue("VW_Prestige");
-			local oldRank = actor:GetNumberValue("VW_Rank");
-			self.units.buffActor(actor, 1 / (1 + (oldRank + math.sqrt(prestige)) * 0.1 * math.sqrt(prestige * 0.1 + 1)));
-
-			local prestige = prestige + 1;
 			actor:SetNumberValue("VW_XP", 0);
-			actor:SetNumberValue("VW_Rank", 0);
-			actor:SetNumberValue("VW_Prestige", prestige);
-			self.units.buffActor(actor, 1 + math.sqrt(prestige) * 0.1 * math.sqrt(prestige * 0.1 + 1));
+			self.experienceHandler:SetRank(actor, 0, actor:GetNumberValue("VW_Prestige") + 1);
 
 			local cont = actor:GetController();
 

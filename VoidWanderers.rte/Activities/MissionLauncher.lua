@@ -98,7 +98,7 @@ function VoidWanderers:UpdateActivity()
 		local returningUnits = 0;
 
 		for _, actor in ipairs(deploymentToSerialize) do
-			if actor and actor.Team == self.constants.PlayerTeam and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
+			if MovableMan:ValidMO(actor) and actor.Team == self.constants.PlayerTeam and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
 				returningUnits = returningUnits + 1;
 				self.GS["Deployed" .. returningUnits .. "Preset"] = actor.PresetName;
 				self.GS["Deployed" .. returningUnits .. "Class"] = actor.ClassName;
@@ -122,7 +122,7 @@ function VoidWanderers:UpdateActivity()
 					self.GS["Deployed" .. returningUnits .. "Item" .. j .. "Module"] = mdl[j];
 				end
 
-				self.deployedActors[returningUnits] = actor:Clone();
+				self.deployedActors[returningUnits] = self:takeOutOfScene(actor);
 			end
 		end
 
@@ -134,10 +134,11 @@ function VoidWanderers:UpdateActivity()
 
 	if onboardToSerialize then
 		self.storage.clearOnboard(self);
+		self.onboardActors = {};
 		local returningUnits = 0;
 
 		for _, actor in ipairs(onboardToSerialize) do
-			if actor.Team == self.constants.PlayerTeam and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
+			if MovableMan:ValidMO(actor) and actor.Team == self.constants.PlayerTeam and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
 				returningUnits = returningUnits + 1;
 				self.GS["Onboard" .. returningUnits .. "Preset"] = actor.PresetName;
 				self.GS["Onboard" .. returningUnits .. "Class"] = actor.ClassName;
@@ -162,6 +163,8 @@ function VoidWanderers:UpdateActivity()
 					self.GS["Onboard" .. returningUnits .. "Item" .. j .. "Class"] = cls[j];
 					self.GS["Onboard" .. returningUnits .. "Item" .. j .. "Module"] = mdl[j];
 				end
+
+				self.onboardActors[returningUnits] = self:takeOutOfScene(actor);
 			end
 		end
 
@@ -353,6 +356,8 @@ function VoidWanderers:loadObject(name)
 end
 -----------------------------------------------------------------------
 -- Scene is case sensitive!
+-- TODO: For the next release, loading a scene should wait for the pathing requests still being worked on, which go on using the
+-- old scene's pathfinders after they are deleted. Lua can see only the requests of the engine's own, by IsWaitingOnNewMovePath.
 -----------------------------------------------------------------------
 function VoidWanderers:launchScene(scene)
 	print("VoidWanderers:launchScene: " .. scene);
@@ -363,6 +368,53 @@ function VoidWanderers:launchScene(scene)
 	for actor in MovableMan.AddedActors do
 		if actor.ClassName ~= "ADoor" then
 			actor.ToDelete = true;
+		end
+	end
+end
+-----------------------------------------------------------------------
+-- Takes whoever goes to another scene out of this one, as the same object or a clone of it as the constants say.
+-- The same object's scripts are told to let go of what they hold of this scene before the next scene's objects take that memory,
+-- which MovableMan:IsActor would accept as the same object.
+-- TODO: For the next release, Clone should give the original's scripts OnSave first, so a clone keeps what they would save.
+-----------------------------------------------------------------------
+function VoidWanderers:takeOutOfScene(actor)
+	--The dead are among the particles, which Lua can take out only as a MovableObject, which can't be added as an actor.
+	--TODO: For the next release, the To casts should hand over Lua's ownership when the reference they are given has it.
+	if not (self.constants.MoveUnitsAcrossScenes and MovableMan:IsActor(actor)) then
+		return ToActor(actor):Clone();
+	end
+
+	actor:AddScript("VoidWanderers.rte/Actors/Shared/Transfer.lua");
+	actor:SendMessage("VW_LeavingScene");
+
+	return MovableMan:RemoveActor(actor);
+end
+-----------------------------------------------------------------------
+-- Puts in the scene whoever was taken out of another.
+-----------------------------------------------------------------------
+function VoidWanderers:putIntoScene(actor)
+	if IsAHuman(actor) and ToAHuman(actor).Head == nil then
+		actor.DeathSound = nil;
+		actor.Status = Actor.DEAD;
+	end
+
+	--Both the same object and a clone point at the objects their way led to, and the one they kept from hitting, of the scene left.
+	actor:ClearAIWaypoints();
+	actor:ClearMovePath();
+	actor:SetWhichMOToNotHit(nil, -1);
+	actor.AIMode = Actor.AIMODE_SENTRY;
+	actor.Vel = actor.Vel * 0;
+	actor.AngularVel = actor.AngularVel * 0;
+	MovableMan:AddActor(actor);
+
+	--The engine lets go of a controlled actor that is out of the scene without handing it to the AI, and a clone is made under
+	--the same control, so either would go on taking its player's input. One brought back in the update it left is still theirs.
+	--What the engine still has as controlled may be of the scene left, so it is looked up before it is read.
+	if actor:IsPlayerControlled() then
+		local controlled = self:GetControlledActor(actor:GetController().Player);
+
+		if not (MovableMan:IsActor(controlled) and controlled.UniqueID == actor.UniqueID) then
+			actor:SetControllerMode(Controller.CIM_AI, Activity.PLAYER_NONE);
 		end
 	end
 end

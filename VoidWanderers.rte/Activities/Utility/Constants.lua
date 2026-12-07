@@ -36,6 +36,11 @@ Constants.BombUnseenRange = 400
 
 Constants.KeyRepeatDelay = 100
 
+-- Units go to another scene as the same objects, or else as clones. A clone's scripts start over without having been given
+-- OnSave, which the engine runs only for a saved game; the same object's go on, and a script VW can't tell to let go of the
+-- scene left behind reads freed memory.
+Constants.MoveUnitsAcrossScenes = true
+
 Constants.MaxLevel = 150
 Constants.ExpPerLevel = 250
 

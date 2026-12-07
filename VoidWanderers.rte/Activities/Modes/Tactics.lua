@@ -192,7 +192,7 @@ function tactics.start(self, isNewGame)
 		if tonumber(self.GS["Onboard#"]) ~= 0 then
 			for i = 1, tonumber(self.GS["Onboard#"]) or self.constants.MaxSavedActors do
 				if self.onboardActors and self.onboardActors[i] then
-					local actor = self.onboardActors[i]:Clone();
+					local actor = self.onboardActors[i];
 					self.onboardActors[i] = nil;
 
 					local x = self.GS["Onboard" .. i .. "X"];
@@ -209,16 +209,7 @@ function tactics.start(self, isNewGame)
 						end
 					end
 
-					if IsAHuman(actor) and ToAHuman(actor).Head == nil then
-						actor.DeathSound = nil;
-						actor.Status = Actor.DEAD;
-					end
-
-					actor.AIMode = Actor.AIMODE_SENTRY;
-					actor:ClearMovePath();
-					actor.Vel = actor.Vel * 0;
-					actor.AngularVel = actor.AngularVel * 0;
-					MovableMan:AddActor(actor);
+					self:putIntoScene(actor);
 				elseif self.GS["Onboard" .. i .. "Preset"] then
 					local limbData = {};
 
@@ -290,7 +281,7 @@ function tactics.start(self, isNewGame)
 		if tonumber(self.GS["Deployed#"]) ~= 0 then
 			for i = 1, tonumber(self.GS["Deployed#"]) or self.constants.MaxSavedActors do
 				if self.deployedActors and self.deployedActors[i] then
-					local actor = self.deployedActors[i]:Clone();
+					local actor = self.deployedActors[i];
 					self.deployedActors[i] = nil;
 
 					local x = self.GS["Deployed" .. i .. "X"]
@@ -307,16 +298,7 @@ function tactics.start(self, isNewGame)
 						end
 					end
 
-					if IsAHuman(actor) and ToAHuman(actor).Head == nil then
-						actor.DeathSound = nil
-						actor.Status = Actor.DEAD
-					end
-					
-					actor.AIMode = Actor.AIMODE_SENTRY
-					actor:ClearMovePath()
-					actor.Vel = actor.Vel * 0
-					actor.AngularVel = actor.AngularVel * 0
-					MovableMan:AddActor(actor)
+					self:putIntoScene(actor);
 				elseif self.GS["Deployed" .. i .. "Preset"] then
 					local limbData = {}
 
@@ -427,7 +409,7 @@ function tactics.start(self, isNewGame)
 
 			for i = 1, tonumber(self.GS["Deployed#"]) or self.constants.MaxSavedActors do
 				if self.deployedActors and self.deployedActors[i] then
-					local actor = self.deployedActors[i]:Clone();
+					local actor = self.deployedActors[i];
 					self.deployedActors[i] = nil;
 
 					local x = self.GS["Deployed" .. i .. "X"];
@@ -444,16 +426,7 @@ function tactics.start(self, isNewGame)
 						end
 					end
 
-					if IsAHuman(actor) and ToAHuman(actor).Head == nil then
-						actor.DeathSound = nil;
-						actor.Status = Actor.DEAD;
-					end
-
-					actor.AIMode = Actor.AIMODE_SENTRY;
-					actor:ClearMovePath();
-					actor.Vel = actor.Vel * 0;
-					actor.AngularVel = actor.AngularVel * 0;
-					MovableMan:AddActor(actor);
+					self:putIntoScene(actor);
 					self.GS["MissionDeployedTroops"] = tonumber(self.GS["MissionDeployedTroops"]) + 1;
 				elseif self.GS["Deployed" .. i .. "Preset"] then
 					local limbData = {};

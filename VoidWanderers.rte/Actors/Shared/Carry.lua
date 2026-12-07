@@ -1,3 +1,22 @@
+local function letGo(self)
+	if self.standinPresetName then
+		if self.pickedUpObject and IsMOSRotating(self.pickedUpObject) then
+			self.pickedUpObject.Team = self.pickedUpObject:GetNumberValue("VW_CarryingTeam");
+		end
+
+		self:RemoveInventoryItem(self.standinPresetName);
+
+		if self.EquippedItem and self.EquippedItem.PresetName == self.standinPresetName then
+			self.EquippedItem.ToDelete = true;
+		end
+
+		self.standinPresetName = nil;
+		self:SetWhichMOToNotHit(nil, -1);
+	end
+
+	self.pickedUpObject = nil;
+end
+
 function Create(self)
 	-- These are all the things which persist between frames
 	-- listed so that it's a little easier to make certain nothing stupid slips through
@@ -19,6 +38,16 @@ function Create(self)
 
 
 	self.tossVec = nil;
+end
+
+--What is carried or in reach stays in the scene being left, whose objects the next scene's may take the memory of.
+function OnMessage(self, message)
+	if message == "VW_LeavingScene" then
+		letGo(self);
+		self.objectInReach = nil;
+		self.tempItem = nil;
+		self.tempObject = nil;
+	end
 end
 
 function Update(self)
@@ -69,22 +98,7 @@ function Update(self)
 			self:RemoveInventoryItem(self.standinPresetName);
 		end
 	else
-		if self.standinPresetName then
-			if self.pickedUpObject and IsMOSRotating(self.pickedUpObject) then
-				self.pickedUpObject.Team = self.pickedUpObject:GetNumberValue("VW_CarryingTeam");
-			end
-
-			self:RemoveInventoryItem(self.standinPresetName);
-
-			if self.EquippedItem and self.EquippedItem.PresetName == self.standinPresetName then
-				self.EquippedItem.ToDelete = true;
-			end
-
-			self.standinPresetName = nil;
-			self:SetWhichMOToNotHit(nil, -1);
-		end
-
-		self.pickedUpObject = nil;
+		letGo(self);
 
 		if self:IsPlayerControlled() and self.Status == Actor.STABLE then
 			if self.ItemInReach then

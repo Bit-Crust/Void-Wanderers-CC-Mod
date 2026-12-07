@@ -26,6 +26,8 @@ do
 	function OnMessage(self, message, context)
 		if message == "return_from_activity" then
 			tempvar = context;
+		elseif message == "VW_LeavingScene" then
+			LeaveScene(self);
 		end
 	end
 end
@@ -1503,6 +1505,31 @@ function ProcessActiveHealing(self)
 			self.healingSwarm = nil;
 		end
 	end
+end
+
+--Every other target stays in the scene being left, whose objects the next scene's may take the memory of, which
+--MovableMan:IsActor then accepts as the same object. A swarm's wasps are of that scene too.
+function LeaveScene(self)
+	if self.aimDistortSwarm then
+		SwarmDestroy(self.aimDistortSwarm);
+	end
+
+	if self.healingSwarm then
+		SwarmDestroy(self.healingSwarm);
+		self.healingSwarm.WaspRoster = {};
+	end
+
+	if not (MovableMan:IsActor(self.healTarget) and self.healTarget.UniqueID == self.UniqueID) then
+		self.healTarget = nil;
+		self.healingSwarm = nil;
+	end
+
+	self.aimDistortSwarm = nil;
+	self.aimDistortTarget = nil;
+	self.damageThreat = nil;
+	self.affectedActors = {};
+	self.telekineticTargets = {};
+	self.healTargets = {};
 end
 
 function SwarmCreate(self, target)

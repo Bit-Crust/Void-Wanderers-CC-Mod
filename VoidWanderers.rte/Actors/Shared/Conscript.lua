@@ -1,3 +1,14 @@
+local function unregisterAll(self)
+	for _, actor in ipairs(self.registeredActors) do
+		if MovableMan:IsActor(actor) then
+			actor.PieMenu:RemovePieSlicesByPresetName(self.pieSliceToAdd.PresetName);
+		end
+	end
+
+	self.registeredActors = {};
+	self.registeredFlags = {};
+end
+
 function Create(self)
 	self.units = dofile("VoidWanderers.rte/Activities/Utility/Units.lua");
 	if not self:NumberValueExists("VW_ConscriptPrice") then
@@ -13,6 +24,13 @@ function Create(self)
 
 	self.registeredActors = {};
 	self.registeredFlags = {};
+end
+
+--Whoever it offered itself to stays in the scene being left, whose objects the next scene's may take the memory of.
+function OnMessage(self, message)
+	if message == "VW_LeavingScene" then
+		unregisterAll(self);
+	end
 end
 
 function Update(self)
@@ -67,11 +85,7 @@ function Update(self)
 
 					actor:RemoveNumberValue("VW_AttemptAccess");
 
-					for i, actor in ipairs(self.registeredActors) do
-						if actor and MovableMan:IsActor(actor) then
-							actor.PieMenu:RemovePieSlicesByPresetName(self.pieSliceToAdd.PresetName);
-						end
-					end
+					unregisterAll(self);
 
 					self:ClearAIWaypoints();
 					self.units.setAlly(self, false);

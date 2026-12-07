@@ -11,6 +11,8 @@ Constants.KmPerPixel = 100
 
 Constants.BlackMarketRefreshInterval = 1200
 Constants.BlackMarketPriceMultiplier = 3
+Constants.BlackMarketItemVariety = 1
+Constants.BlackMarketCloneVariety = 1
 
 Constants.MissionResultShowInterval = 10
 Constants.MissionStages = { ACTIVE = 0, COMPLETED = 1, FAILED = 2 }
@@ -215,6 +217,21 @@ Constants.WeaponTypes = {
 	GRENADE = 7,
 	TOOL = 8,
 	BOMB = 9,
+}
+
+-- When an item is in several of these groups, the last one decides its type.
+Constants.WeaponGroups = {
+	{ "Weapons - Light", Constants.WeaponTypes.RIFLE },
+	{ "Weapons - Heavy", Constants.WeaponTypes.HEAVY },
+	{ "Weapons - Sniper", Constants.WeaponTypes.SNIPER },
+	{ "Weapons - Shotguns", Constants.WeaponTypes.SHOTGUN },
+	{ "Weapons - Secondary", Constants.WeaponTypes.PISTOL },
+	{ "Weapons - Melee", Constants.WeaponTypes.PISTOL }, -- Force melee weapons as "Secondary" but not as starter secondary
+	{ "Tools", Constants.WeaponTypes.TOOL },
+	{ "Tools - Diggers", Constants.WeaponTypes.DIGGER },
+	{ "Shields", Constants.WeaponTypes.SHIELD },
+	{ "Bombs", Constants.WeaponTypes.GRENADE },
+	{ "Bombs - Grenades", Constants.WeaponTypes.GRENADE },
 }
 
 Constants.ActorTypes = {

@@ -496,7 +496,9 @@ function Storage.refreshBlackMarketItems(activity, location)
 				end
 			end
 
-			if not isduplicate and preset and math.random() < (1 / count) then
+			local power = activity.registry.ItmPowers[faction][index];
+
+			if not isduplicate and preset and (power == 0 or power > math.random(4, 6)) and math.random() < (activity.constants.BlackMarketItemVariety / count) then
 				activity.GS["BlackMarket" .. location .. "Item" .. count .. "Faction"] = faction;
 				activity.GS["BlackMarket" .. location .. "Item" .. count .. "Index"] = index;
 				registeredCharacteristics[count] = characteristic;
@@ -556,7 +558,7 @@ function Storage.refreshBlackMarketActors(activity, location)
 				end
 			end
 
-			if preset and math.random() < (1 / i) and not isduplicate then
+			if preset and math.random() < (activity.constants.BlackMarketCloneVariety / count) and not isduplicate then
 				activity.GS["BlackMarket" .. location .. "Actor" .. count .. "Class"] = class;
 				activity.GS["BlackMarket" .. location .. "Actor" .. count .. "Preset"] = preset;
 				activity.GS["BlackMarket" .. location .. "Actor" .. count .. "Module"] = module;
@@ -585,7 +587,13 @@ function Storage.refreshBlackMarketActors(activity, location)
 				end
 			end
 
-			if not isduplicate and activity.registry.ActTypes[faction][index] ~= activity.constants.ActorTypes.TURRET and preset and math.random() < (1 / count) then
+			if
+				not isduplicate
+				and preset
+				and activity.registry.ActTypes[faction][index] ~= activity.constants.ActorTypes.TURRET
+				and activity.registry.ActPowers[faction][index] > math.random(4, 6)
+				and math.random() < (activity.constants.BlackMarketCloneVariety / count)
+			then
 				activity.GS["BlackMarket" .. location .. "Actor" .. count .. "Faction"] = faction;
 				activity.GS["BlackMarket" .. location .. "Actor" .. count .. "Index"] = index;
 				registeredCharacteristics[count] = characteristic;
@@ -630,7 +638,7 @@ function Storage.getItemBlackMarketArray(activity, makefilters)
 			item.Preset = activity.registry.ItmPresets[faction][index];
 			item.Module = activity.registry.ItmModules[faction][index];
 			item.Description = activity.registry.ItmDescriptions[faction][index] or "DESCRIPTION UNAVAILABLE";
-			item.Price = math.max(activity.formatting.truncateNumber(activity.registry.ItmPrices[faction][index] + fundFactor, 1), activity.constants.UnknownItemPrice);
+			item.Price = math.max(activity.formatting.truncateNumber(activity.registry.ItmPrices[faction][index] * activity.constants.BlackMarketPriceMultiplier + fundFactor, 1), activity.constants.UnknownItemPrice);
 			item.Type = activity.registry.ItmTypes[faction][index];
 
 			table.insert(items, item);
@@ -641,7 +649,7 @@ function Storage.getItemBlackMarketArray(activity, makefilters)
 			item.Preset = activity.registry.BlackMarketItmPresets[index];
 			item.Module = activity.registry.BlackMarketItmModules[index];
 			item.Description = activity.registry.BlackMarketItmDescriptions[index] or "DESCRIPTION UNAVAILABLE";
-			item.Price = math.max(activity.formatting.truncateNumber(activity.registry.BlackMarketItmPrices[index] + fundFactor, 1), activity.constants.UnknownItemPrice);
+			item.Price = math.max(activity.formatting.truncateNumber(activity.registry.BlackMarketItmPrices[index] * activity.constants.BlackMarketPriceMultiplier + fundFactor, 1), activity.constants.UnknownItemPrice);
 			item.Type = activity.registry.BlackMarketItmTypes[index];
 
 			table.insert(items, item);
@@ -660,9 +668,20 @@ function Storage.getItemBlackMarketArray(activity, makefilters)
 				item.Module = module;
 				item.Description = tempEntity.Description or "DESCRIPTION UNAVAILABLE";
 				local multiplier = activity.factions.isEntityUnlocked(activity, "Blackprint", class, preset, module) and 0.5 or 1;
-				local truncatedPrice = activity.formatting.truncateNumber(tempEntity:GetGoldValue(0, 1, 1) + fundFactor, 1);
+				local truncatedPrice = activity.formatting.truncateNumber(tempEntity:GetGoldValue(0, 1, 1) * activity.constants.BlackMarketPriceMultiplier + fundFactor, 1);
 				item.Price = math.floor(math.max(truncatedPrice, activity.constants.UnknownItemPrice) * multiplier);
-				item.Type = activity.constants.WeaponTypes.TOOL;
+
+				if class == "TDExplosive" then
+					item.Type = activity.constants.WeaponTypes.GRENADE;
+				else
+					item.Type = tempEntity:IsInGroup("Weapons") and activity.constants.WeaponTypes.RIFLE or nil;
+
+					for _, group in ipairs(activity.constants.WeaponGroups) do
+						if tempEntity:IsInGroup(group[1]) then
+							item.Type = group[2];
+						end
+					end
+				end
 
 				table.insert(items, item);
 			end
@@ -739,7 +758,7 @@ function Storage.getCloneBlackMarketArray(activity, makefilters)
 			actor["Preset"] = activity.registry.ActPresets[faction][index];
 			actor["Module"] = activity.registry.ActModules[faction][index];
 			actor["Description"] = activity.registry.ActDescriptions[faction][index] or "DESCRIPTION UNAVAILABLE";
-			actor["Price"] = math.max(activity.formatting.truncateNumber(activity.registry.ActPrices[faction][index] + fundFactor, 1), activity.constants.UnknownActorPrice);
+			actor["Price"] = math.max(activity.formatting.truncateNumber(activity.registry.ActPrices[faction][index] * activity.constants.BlackMarketPriceMultiplier + fundFactor, 1), activity.constants.UnknownActorPrice);
 			actor["Type"] = activity.registry.ActTypes[faction][index];
 
 			table.insert(actors, actor);
@@ -759,7 +778,7 @@ function Storage.getCloneBlackMarketArray(activity, makefilters)
 				actor["Module"] = module;
 				actor["Description"] = tempEntity.Description or "DESCRIPTION UNAVAILABLE";
 				local multiplier = activity.factions.isEntityUnlocked(activity, "Blackprint", class, preset, module) and 0.5 or 1;
-				local truncatedPrice = activity.formatting.truncateNumber(tempEntity:GetGoldValue(0, 1, 1) + fundFactor, 1);
+				local truncatedPrice = activity.formatting.truncateNumber(tempEntity:GetGoldValue(0, 1, 1) * activity.constants.BlackMarketPriceMultiplier + fundFactor, 1);
 				actor["Price"] = math.floor(math.max(truncatedPrice, activity.constants.UnknownActorPrice) * multiplier);
 				--actor["Type"] = CF.ActorTypes.ANY;
 

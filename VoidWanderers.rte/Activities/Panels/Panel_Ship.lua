@@ -1123,6 +1123,7 @@ function ShipPanel:Update()
 					local tradeInDeduction = activity.registry.VesselPrice[activity.GS["PlayerVessel"]] * activity.constants.ShipSellCoeff;
 					local installFee = 0;
 					local specLines = {};
+					local newUnits = {};
 
 					-- Procedurally index all of these values, which will look less ugly when a Vessel is an instantiated type.
 					local maximumPrefix = "VesselMax";
@@ -1165,6 +1166,7 @@ function ShipPanel:Update()
 						tradeInDeduction = tradeInDeduction + extraUnits * activity.constants[priceKeys[i]] * activity.constants.ShipSellCoeff;
 						installFee = installFee + purchaseUnits * activity.constants[priceKeys[i]] * activity.constants.ShipDevInstallCoeff;
 
+						newUnits[upgradePostfixes[i]] = actualUnits;
 						table.insert(specLines, actualUnits .. " / " .. maximumUnits);
 					end
 
@@ -1173,13 +1175,13 @@ function ShipPanel:Update()
 					if activity.firePressState[player] == activity.pressStates.FRESH then
 						local ok = true
 
-						if activity.storage.countUsedClonesInArray(activity.Clones) > actcryo then
+						if activity.storage.countUsedClonesInArray(activity.Clones) > newUnits.ClonesCapacity then
 							self.messageTime = tonumber(activity.GS["Time"])
 							self.messageText = "Not enough storage to transfer clones"
 							ok = false
 						end
 
-						if activity.storage.countUsedStorageInArray(activity.StorageItems) > actstor then
+						if activity.storage.countUsedStorageInArray(activity.StorageItems) > newUnits.StorageCapacity then
 							self.messageTime = tonumber(activity.GS["Time"])
 							self.messageText = "Not enough storage to transfer items"
 							ok = false
@@ -1205,15 +1207,9 @@ function ShipPanel:Update()
 							-- Assign new ship
 							activity.GS["PlayerVessel"] = id;
 
-							activity.GS["PlayerVesselStorageCapacity"] = actstor;
-							activity.GS["PlayerVesselClonesCapacity"] = actcryo;
-							activity.GS["PlayerVesselLifeSupport"] = actlife;
-							activity.GS["PlayerVesselCommunication"] = actcomm;
-							activity.GS["PlayerVesselSpeed"] = actengn;
-							activity.GS["PlayerVesselTurrets"] = actturr;
-							activity.GS["PlayerVesselTurretStorage"] = actturs;
-							activity.GS["PlayerVesselBombBays"] = actbmbb;
-							activity.GS["PlayerVesselBombStorage"] = actbmbs;
+							for postfix, units in pairs(newUnits) do
+								activity.GS[playerPrefix .. postfix] = units;
+							end
 							
 							activity.GS["Scene"] = activity.registry.VesselScene[activity.GS["PlayerVessel"]];
 							for _, panel in pairs(activity.panels) do

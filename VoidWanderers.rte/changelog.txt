@@ -125,3 +125,8 @@
 	- miranda zone reavers is now its own module, MirandaZoneReavers.rte, shipped alongside void wanderers, and so it is a selectable faction
 	- the reaver encounter moved into the reavers module and is skipped if that module is not installed
 	- black market lists more clones, so a game with only void wanderers installed generally shows at least two
+12/2026
+	- fixed conscript, crate and case purchase options staying on a unit after leaving the scene, or after whatever offered them died or broke open
+	- fixed buying from one offer sometimes buying from another one nearby instead
+	- dead allies no longer offer to be conscripted
+	- fixed carrying erroring or moving some other object once the carried object was destroyed

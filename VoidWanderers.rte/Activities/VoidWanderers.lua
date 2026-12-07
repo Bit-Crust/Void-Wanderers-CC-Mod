@@ -2,8 +2,19 @@
 -----------------------------------------------------------------------
 -- Checks whether the mission can be started from a given scene.
 -----------------------------------------------------------------------
-function VoidWanderers:IsCompatibleScene(scene)
+function VoidWanderers:isCompatibleScene(scene)
 	return (scene.PresetName == "Void Wanderers" and scene.ModuleName == "VoidWanderers.rte");
+end
+
+function VoidWanderers:IsCompatibleScene(scene)
+	return self:isCompatibleScene(scene);
+end
+
+--v6.2.2 has no IsCompatibleScene; it calls SceneTest with the scene in the global TestScene, and clearing that rejects the scene.
+function VoidWanderers:SceneTest()
+	if not self:isCompatibleScene(TestScene) then
+		TestScene = nil;
+	end
 end
 -----------------------------------------------------------------------
 -- This starts the whole deal.

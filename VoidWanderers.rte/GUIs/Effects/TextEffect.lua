@@ -3,7 +3,7 @@ function Create(self)
 end
 
 function OnSave(self)
-	self:SetStringValue("Text", self:GetStringValue("VW_Text"):gsub("([^\\]?)\n", "%1\\n") .. "");
+	self:SetStringValue("VW_Text", self:GetStringValue("VW_Text"):gsub("\n", "\\n") .. "");
 end
 
 function Update(self)

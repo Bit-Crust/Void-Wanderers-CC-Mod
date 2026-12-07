@@ -5,6 +5,7 @@ local SoundHandler = {};
 function SoundHandler:Initialize(activity)
 	self.activity = activity;
 	self.alarmTimer = Timer();
+	self.alarmSound = CreateSoundContainer("Alarm", activity.constants.ModuleName);
 end
 -----------------------------------------------------------------------
 --
@@ -30,10 +31,8 @@ function SoundHandler:MakeAlertSound(volume)
 			end
 		end
 
-		local alarm = CreateAEmitter("Alarm Effect", activity.constants.ModuleName)
-		alarm.Pos = pos
-		alarm.BurstSound.Volume = volume
-		MovableMan:AddParticle(alarm)
+		self.alarmSound.Volume = volume;
+		self.alarmSound:Play(pos);
 	end
 end
 -----------------------------------------------------------------------

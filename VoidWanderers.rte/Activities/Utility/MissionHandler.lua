@@ -24,31 +24,13 @@ function MissionHandler:Update()
 	end
 
 	local human = ToAHuman(actor);
-	local count = 0;
 
 	if human.EquippedItem and human.EquippedItem.PresetName == itemPreset then
 		human.EquippedItem.ToDelete = true;
-		count = 1;
-	end
-
-	human:UnequipBGArm();
-
-	if not actor:IsInventoryEmpty() then
-		actor:AddInventoryItem(CreateTDExplosive("VoidWanderersInventoryMarker", self.activity.ModuleName));
-
-		for _ = 1, 20 do
-			local item = actor:Inventory();
-
-			if item.PresetName == "VoidWanderersInventoryMarker" then
-				actor:SwapNextInventory(nil, true);
-				break;
-			elseif item.PresetName == itemPreset and count < 1 then
-				actor:SwapNextInventory(nil, true);
-				count = count + 1;
-			else
-				actor:SwapNextInventory(item, true);
-			end
-		end
+	elseif human.EquippedBGItem and human.EquippedBGItem.PresetName == itemPreset then
+		human.EquippedBGItem.ToDelete = true;
+	else
+		actor:RemoveInventoryItem(itemPreset);
 	end
 end
 -----------------------------------------------------------------------

@@ -26,6 +26,7 @@ function NewGameForm:spawnDisplayActor(activity, faction, pos)
 		actor.GetsHitByMOs = false;
 		actor.PlayerControllable = false;
 		actor:ClearForces();
+		table.insert(self.displayActorIDs, actor.UniqueID);
 
 		if actor.Height > self.factionTileHeight then
 			actor.Scale = self.factionTileHeight / actor.Height;
@@ -147,6 +148,7 @@ function NewGameForm:Load(document, activity)
 	self.addSoundContainer = CreateSoundContainer("Confirm", "Base.rte");
 	self.removeSoundContainer = CreateSoundContainer("Error", "Base.rte");
 
+	self.displayActorIDs = {};
 	self.playableFactions = {};
 	self.factionsStatic = {};
 
@@ -428,19 +430,12 @@ end
 --
 -----------------------------------------------------------------------
 function NewGameForm:Close()
-	for _, set in pairs{MovableMan.Actors, MovableMan.AddedActors} do
-		for actor in set do
+	--A new game's scene has purged these by now, and a kept reference would accept whatever object took their memory.
+	for _, id in ipairs(self.displayActorIDs) do
+		local actor = MovableMan:FindObjectByUniqueID(id);
+
+		if actor then
 			actor.ToDelete = true;
-		end
-	end
-	for _, set in pairs{MovableMan.Particles, MovableMan.AddedParticles} do
-		for particle in set do
-			particle.ToDelete = true;
-		end
-	end
-	for _, set in pairs{MovableMan.Items, MovableMan.AddedItems} do
-		for item in set do
-			item.ToDelete = true;
 		end
 	end
 end

@@ -37,7 +37,7 @@ table.insert(CF.PirateBands, {
 	Interval = 10,
 }); -- Generic mid-heavy robot pirates
 
-CF.RandomEncounterScripts[id] = "VoidWanderers.rte/Activities/Encounters/Pirates.lua";
+CF.RandomEncounterScripts[id] = "VoidWanderers.rte/Activities/Tactics/Encounters/Pirates.lua";
 CF.RandomEncounterEligibilityTests[id] = function(self)
 	local validPlanet = self.GS["Planet"] ~= "TradeStar";
 	return validPlanet and #self.registry.PirateBands > 0;
@@ -48,7 +48,7 @@ end
 -- Abandoned ship exploration
 local id = "ABANDONED_VESSEL_GENERIC";
 CF.RandomEncounters[#CF.RandomEncounters + 1] = id;
-CF.RandomEncounterScripts[id] = "VoidWanderers.rte/Activities/Encounters/AbandonedVessel.lua";
+CF.RandomEncounterScripts[id] = "VoidWanderers.rte/Activities/Tactics/Encounters/AbandonedVessel.lua";
 CF.RandomEncounterEligibilityTests[id] = function(self)
 	for i = 1, #self.registry.Location do
 		local id = self.registry.Location[i];
@@ -66,7 +66,7 @@ end
 -- Hostile drone
 local id = "HOSTILE_DRONE";
 CF.RandomEncounters[#CF.RandomEncounters + 1] = id;
-CF.RandomEncounterScripts[id] = "VoidWanderers.rte/Activities/Encounters/HostileDrone.lua";
+CF.RandomEncounterScripts[id] = "VoidWanderers.rte/Activities/Tactics/Encounters/HostileDrone.lua";
 CF.RandomEncounterEligibilityTests[id] = function(self)
 	return self.GS["Planet"] == "MapPack-Space"
 		or self.GS["Planet"] == "MapPack-City"
@@ -79,7 +79,7 @@ end
 -- Asteroid field
 local id = "ASTEROIDS";
 CF.RandomEncounters[#CF.RandomEncounters + 1] = id;
-CF.RandomEncounterScripts[id] = "VoidWanderers.rte/Activities/Encounters/AsteroidField.lua";
+CF.RandomEncounterScripts[id] = "VoidWanderers.rte/Activities/Tactics/Encounters/AsteroidField.lua";
 CF.RandomEncounterEligibilityTests[id] = function(self)
 	return self.GS["Planet"] == "MapPack-Space"
 		or self.GS["Planet"] == "CC-11Y";
@@ -90,7 +90,7 @@ end;
 -- Faction assault
 local id = "AMBUSH";
 CF.RandomEncounters[#CF.RandomEncounters + 1] = id;
-CF.RandomEncounterScripts[id] = "VoidWanderers.rte/Activities/Encounters/FactionAmbush.lua";
+CF.RandomEncounterScripts[id] = "VoidWanderers.rte/Activities/Tactics/Encounters/FactionAmbush.lua";
 CF.RandomEncounterEligibilityTests[id] = function(self)
 	for i = 1, tonumber(self.GS["ActiveCPUs"]) do
 		local rep = tonumber(self.GS["Participant" .. i .. "Reputation"]);

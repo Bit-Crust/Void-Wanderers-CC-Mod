@@ -1,4 +1,6 @@
 function Create(self)
+	self.units = dofile("VoidWanderers.rte/Activities/Utility/Units.lua");
+	self.spawning = dofile("VoidWanderers.rte/Activities/Utility/Spawning.lua");
 	self.attachSound = CreateSoundContainer(self:StringValueExists("AttachSound") and self:GetStringValue("AttachSound") or "Robot Stride");
 	self.errorSound = CreateSoundContainer("Error");
 end
@@ -22,7 +24,11 @@ function Update(self)
 					if IsAHuman(rootParent) then
 						local human = ToAHuman(rootParent);
 
-						if human:IsDead() and (human.Team ~= parent.Team or (human:NumberValueExists("VW_CarryingTeam") and human:GetNumberValue("VW_CarryingTeam") ~= parent.Team)) then
+						if self.units.isAnyBrain(human) then
+							local effect = self.spawning.createTextEffect("Are you crazy?");
+							effect.Pos = parent.AboveHUDPos + Vector(0, -8);
+							MovableMan:AddParticle(effect);
+						elseif human:IsDead() and human.Head and (human.Team ~= parent.Team or (human:NumberValueExists("VW_CarryingTeam") and human:GetNumberValue("VW_CarryingTeam") ~= parent.Team)) then
 							human:FlashWhite(50);
 							self.attachSound:Play(human.Pos);
 							self:GetParent():RemoveAttachable(self, false, false);

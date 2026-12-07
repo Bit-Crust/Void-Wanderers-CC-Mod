@@ -214,7 +214,8 @@ function Units.attemptReplaceLimb(actor, limb)
 		j = not actor.FGArm and 1 or (not actor.BGArm and 2 or j);
 	elseif isLeg then
 		j = not actor.FGLeg and 3 or (not actor.BGLeg and 4 or j);
-	elseif isHead and actor.Head == nil then
+	elseif isHead and actor.Head == nil and not Units.isAnyBrain(actor) then
+		-- A brain's head is the brain, so losing it is the end. No replacing that.
 		j = 5;
 	end
 

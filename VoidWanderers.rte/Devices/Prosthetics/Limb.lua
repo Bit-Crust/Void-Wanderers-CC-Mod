@@ -1,5 +1,6 @@
 function Create(self)
 	self.units = dofile("VoidWanderers.rte/Activities/Utility/Units.lua")
+	self.spawning = dofile("VoidWanderers.rte/Activities/Utility/Spawning.lua")
 	self.attachSound = CreateSoundContainer(self:StringValueExists("AttachSound") and self:GetStringValue("AttachSound") or "Robot Stride")
 	self.errorSound = CreateSoundContainer("Error")
 end
@@ -21,12 +22,22 @@ function Update(self)
 				4
 			)
 			local actor = moCheck == rte.NoMOID and parent or MovableMan:GetMOFromID(moCheck)
-			if
-				actor
-				and IsAHuman(actor:GetRootParent())
-				and self.units.attemptReplaceLimb(ToAHuman(actor:GetRootParent()), self)
-			then
-				ToAHuman(actor:GetRootParent()):FlashWhite(50)
+			local human = actor and IsAHuman(actor:GetRootParent()) and ToAHuman(actor:GetRootParent())
+			local isHead = string.find(self.PresetName, " Head")
+			if human and isHead and human.UniqueID ~= parent.UniqueID and self.units.isAnyBrain(human) then
+				local effect = self.spawning.createTextEffect("Are you crazy?")
+				effect.Pos = parent.AboveHUDPos + Vector(0, -8)
+				MovableMan:AddParticle(effect)
+				self.errorSound:Play(self.Pos)
+			elseif human and self.units.attemptReplaceLimb(human, self) then
+				-- Allegiance lives in the head, so a dead unit belongs to whoever gives it a new one
+				if isHead and human:IsDead() then
+					human.Team = parent.Team
+					if human:NumberValueExists("VW_CarryingTeam") then
+						human:SetNumberValue("VW_CarryingTeam", parent.Team)
+					end
+				end
+				human:FlashWhite(50)
 				self.attachSound:Play(self.Pos)
 				self:GetParent():RemoveAttachable(self, false, false)
 			else

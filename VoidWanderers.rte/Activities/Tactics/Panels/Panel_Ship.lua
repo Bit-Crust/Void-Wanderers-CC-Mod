@@ -121,7 +121,7 @@ function ShipPanel:Update()
 				resetLists = false;
 				showIdle = false;
 
-				local cont = act:GetController();
+				local cont = activity:GetPlayerController(player);
 				local up = false;
 				local down = false;
 

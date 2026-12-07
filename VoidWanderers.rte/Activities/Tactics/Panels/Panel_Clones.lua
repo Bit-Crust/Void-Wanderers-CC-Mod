@@ -131,7 +131,7 @@ function ClonesPanel:Update()
 			local mode = self.mode;
 
 			-- Process direct input
-			local cont = act:GetController();
+			local cont = activity:GetPlayerController(player);
 			
 			local up = false;
 			local down = false;

@@ -118,7 +118,7 @@ function ItemShopPanel:Update()
 			showIdle = false;
 			local pos = act.Pos;
 
-			local cont = act:GetController();
+			local cont = activity:GetPlayerController(player);
 			local up = false;
 			local down = false;
 

@@ -140,7 +140,7 @@ function StoragePanel:Update()
 			if act and act.PresetName == "Storage Control Panel" then
 				showIdle = false;
 
-				local cont = act:GetController();
+				local cont = activity:GetPlayerController(player);
 				local up = false;
 				local down = false;
 

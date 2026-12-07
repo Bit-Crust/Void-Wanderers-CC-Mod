@@ -84,7 +84,7 @@ function BeamPanel:Update()
 			if act and act.PresetName == panelActor.PresetName then
 				showIdle = false;
 				local pos = self.pos;
-				local cont = act:GetController();
+				local cont = activity:GetPlayerController(player);
 				local canbeam = false;
 				local beamText = "";
 

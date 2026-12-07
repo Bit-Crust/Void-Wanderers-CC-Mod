@@ -141,7 +141,7 @@ function LZPanel:Update()
 		local act = activity:GetControlledActor(player);
 
 		if act and MovableMan:IsActor(act) and act.PresetName == "LZ Control Panel" then
-			local cont = act:GetController()
+			local cont = activity:GetPlayerController(player);
 			local pos = act.Pos
 			local selectedpanel = 1
 			anypanelselected = true

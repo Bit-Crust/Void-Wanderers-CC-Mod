@@ -90,7 +90,7 @@ function TurretsPanel:Update()
 					showIdle = false
 
 					local pos = self.positions[turr]
-					local cont = act:GetController()
+					local cont = activity:GetPlayerController(player);
 
 					if self.editMode[turr] then
 						if not self.initialized[turr] then

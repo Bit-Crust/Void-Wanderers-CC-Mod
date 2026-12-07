@@ -53,7 +53,7 @@ function BombsPanel:Update()
 				self.inBombMode = true
 				isactive = true
 				local pos = panelActor.Pos
-				local cont = act:GetController()
+				local cont = activity:GetPlayerController(player);
 
 				local left = false
 				local right = false

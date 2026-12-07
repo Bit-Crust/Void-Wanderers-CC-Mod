@@ -64,14 +64,22 @@ function Units.buffActor(actor, factor)
 	local commonActor = human or crab;
 
 	if commonActor then
-		-- SetLimbPathSpeed writes whichever speed preset the walk path last used rather than the one given, so this only scales normal walking speed if the actor wasn't last sprinting.
-		-- TODO: For the next release, SetLimbPathSpeed should write the preset it is given.
-		commonActor:SetLimbPathSpeed(1, commonActor:GetLimbPathSpeed(1) * sqrtFactor);
-		commonActor.LimbPathPushForce = commonActor.LimbPathPushForce * sqrtFactor;
+		-- AHuman's SetLimbPathTravelSpeed only writes the foreground leg's path.
+		-- TODO: For the next release, AHuman's SetLimbPathTravelSpeed should write the background leg's path too.
+		for _, movementState in ipairs{ Actor.WALK, Actor.RUN } do
+			commonActor:SetLimbPathTravelSpeed(movementState, commonActor:GetLimbPathTravelSpeed(movementState) * sqrtFactor);
+			commonActor:SetLimbPathPushForce(movementState, commonActor:GetLimbPathPushForce(movementState) * sqrtFactor);
+		end
+
 		local jetpack = commonActor.Jetpack;
 
 		if jetpack then
 			jetpack.JetTimeTotal = jetpack.JetTimeTotal * factor;
+
+			for emission in jetpack.Emissions do
+				emission.ParticlesPerMinute = emission.ParticlesPerMinute * sqrtFactor;
+				emission.BurstSize = emission.BurstSize * sqrtFactor;
+			end
 		end
 	end
 end

@@ -121,22 +121,9 @@ function mission:update(activity)
 					friends = friends + 1
 
 					activity:AddObjectivePoint("PROTECT", actor.AboveHUDPos, activity.constants.PlayerTeam, GameActivity.ARROWDOWN)
-					if actor.AIMode ~= Actor.AIMODE_GOLDDIG and not (actor.ClassName == "ACDropShip" or actor.ClassName == "ACRocket") then
-						actor.AIMode = Actor.AIMODE_GOLDDIG
-					end
-				end
 
-				-- Don't let the player take over allied crafts
-				if
-					(actor.ClassName == "ACDropShip" or actor.ClassName == "ACRocket") and actor:IsPlayerControlled()
-				then
-					local cont = actor:GetController()
-					actor = ToACraft(actor)
-					if actor:IsInventoryEmpty() then
-						actor:CloseHatch()
-						actor.Vel.Y = math.min(actor.Vel.Y, -activity.gravityPerFrame.Y - 1)
-					else
-						actor.Vel.Y = math.max(actor.Vel.Y, activity.gravityPerFrame.Y + 1)
+					if not IsACraft(actor) then
+						actor.AIMode = Actor.AIMODE_GOLDDIG
 					end
 				end
 			elseif actor.Team == activity.constants.CPUTeam then

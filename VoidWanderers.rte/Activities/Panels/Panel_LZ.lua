@@ -203,7 +203,7 @@ function LZPanel:Update()
 								safeUnits[#safeUnits + 1] = actor
 							else
 								unsafeUnits[#unsafeUnits + 1] = actor
-								if activity.units.isBrain(actor) then
+								if activity.units.isAnyBrain(actor) then
 									brainUnsafe = brainUnsafe + 1
 								end
 							end

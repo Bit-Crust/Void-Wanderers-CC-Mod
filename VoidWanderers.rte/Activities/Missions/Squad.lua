@@ -189,7 +189,7 @@ function mission:update(activity)
 
 			-- Attempt to find another commander
 			for actor in MovableMan.Actors do
-				if actor.Team == activity.constants.CPUTeam and activity.units.isBrain(actor) then
+				if actor.Team == activity.constants.CPUTeam and activity.units.isAnyBrain(actor) then
 					self.brain = MOHandle(actor);
 					brain = actor;
 					brainwasfound = true

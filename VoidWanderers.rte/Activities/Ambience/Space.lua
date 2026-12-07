@@ -23,7 +23,7 @@ function ambience:update(activity)
 					if tonumber(activity.GS["Time"]) >= self.nextHealthDamage then
 						self.nextHealthDamage = tonumber(activity.GS["Time"]) + 1
 
-						if IsActor(mo) and not actor:IsInGroup("Brains") then
+						if IsActor(mo) then
 							local actor = ToActor(mo)
 							actor.Health = actor.Health - math.ceil(50 / math.sqrt(1 + math.abs(actor.Mass + actor.Material.StructuralIntegrity)))
 							-- Push actor outwards from the ship

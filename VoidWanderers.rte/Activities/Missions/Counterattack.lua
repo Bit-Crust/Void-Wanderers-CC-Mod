@@ -216,7 +216,7 @@ function mission:update(activity)
 			local count = 0
 
 			for actor in MovableMan.Actors do
-				if actor.Team == activity.constants.CPUTeam and not activity.units.isBrain(actor) then
+				if actor.Team == activity.constants.CPUTeam and not activity.units.isAnyBrain(actor) then
 					activity.units.huntForActors(actor, activity.constants.PlayerTeam)
 				end
 			end

@@ -603,6 +603,12 @@ function Units.isBrain(actor)
 	return actor:NumberValueExists("VW_Brain");
 end
 -----------------------------------------------------------------------
+-- Whether an actor is a VW brain or a mission's brain
+-----------------------------------------------------------------------
+function Units.isAnyBrain(actor)
+	return Units.isBrain(actor) or actor:IsInGroup("MissionBrain");
+end
+-----------------------------------------------------------------------
 -- Whether an actor is the brain or otherwise prestigious
 -----------------------------------------------------------------------
 function Units.isCommander(actor)
@@ -612,7 +618,7 @@ end
 -- Whether an actor is a generic unit
 -----------------------------------------------------------------------
 function Units.isCommonUnit(actor)
-	return (IsAHuman(actor) or IsACrab(actor)) and not (Units.isBrain(actor) or Units.isAlly(actor));
+	return (IsAHuman(actor) or IsACrab(actor)) and not (Units.isAnyBrain(actor) or Units.isAlly(actor));
 end
 
 return Units;

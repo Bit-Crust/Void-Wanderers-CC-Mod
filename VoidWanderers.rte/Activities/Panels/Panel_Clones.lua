@@ -963,7 +963,7 @@ function ClonesPanel:Update()
 						moving = false;
 					end
 
-					if not moving and actor.PresetName ~= "Clones Control Panel" and not activity.units.isBrain(actor) then
+					if not moving and actor.PresetName ~= "Clones Control Panel" and not activity.units.isAnyBrain(actor) then
 						toResetTimer = false
 
 						if actorDead then

@@ -102,7 +102,7 @@ function BeamPanel:Update()
 
 						count = count + 1;
 
-						if activity.units.isBrain(actor) then
+						if activity.units.isAnyBrain(actor) then
 							brainCount = brainCount + 1;
 						end
 					end

@@ -1863,7 +1863,7 @@ function tactics.onMessage(self, message, context)
 						else
 							unsafeUnits[#unsafeUnits + 1] = actor;
 
-							if self.units.isBrain(actor) then
+							if self.units.isAnyBrain(actor) then
 								brainUnsafe = brainUnsafe + 1;
 							end
 						end

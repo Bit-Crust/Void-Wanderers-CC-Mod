@@ -546,11 +546,20 @@ function VoidWanderers:updateGameState()
 		gameState["Location"] = nil;
 	end
 
+	--A board can hold fewer missions than the maximum when locations run out, so only an empty board or an unknown location is outdated.
+	local missionsOutdated = gameState["Mission1Location"] == nil;
+
 	for i = 1, self.constants.MaxMissions do
-		if registry.LocationName[gameState["Mission" .. i .. "Location"]] == nil then
-			self.missionBoard.generateRandomMissions(self);
+		local location = gameState["Mission" .. i .. "Location"];
+
+		if location ~= nil and registry.LocationName[location] == nil then
+			missionsOutdated = true;
 			break;
 		end
+	end
+
+	if missionsOutdated then
+		self.missionBoard.generateRandomMissions(self);
 	end
 
 	local brainDataIndices = {

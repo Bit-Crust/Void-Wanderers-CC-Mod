@@ -179,13 +179,14 @@ function MissionBoard.generateRandomMissions(activity)
 		table.insert(usedLocations, missions[i].Location);
 	end
 
-	-- Put missions to activity.GS
-	for i = 1, #missions do
-		activity.GS["Mission" .. i .. "SourcePlayer"] = missions[i].SourcePlayer;
-		activity.GS["Mission" .. i .. "TargetPlayer"] = missions[i].TargetPlayer;
-		activity.GS["Mission" .. i .. "Type"] = missions[i].Type;
-		activity.GS["Mission" .. i .. "Location"] = missions[i].Location;
-		activity.GS["Mission" .. i .. "Difficulty"] = missions[i].Difficulty;
+	-- Put missions to activity.GS, clearing the slots of an earlier, longer board
+	for i = 1, maxMissions do
+		local mission = missions[i] or {};
+		activity.GS["Mission" .. i .. "SourcePlayer"] = mission.SourcePlayer;
+		activity.GS["Mission" .. i .. "TargetPlayer"] = mission.TargetPlayer;
+		activity.GS["Mission" .. i .. "Type"] = mission.Type;
+		activity.GS["Mission" .. i .. "Location"] = mission.Location;
+		activity.GS["Mission" .. i .. "Difficulty"] = mission.Difficulty;
 	end
 end
 

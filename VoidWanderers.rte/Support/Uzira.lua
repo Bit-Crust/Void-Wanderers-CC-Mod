@@ -12,7 +12,7 @@ do
 	CF.FactionDescriptions[factionid] =
 		"Uzira, one of the early explorers and ruler of the undead, has awoken from her cryo-sleep. Clad in powerful armour, she commands an endless army of skeletons with antique guns."
 	-- Set true if faction is selectable by player or AI
-	CF.FactionPlayable[factionid] = true
+	CF.FactionPlayable[factionid] = false
 	-- Available values ORGANIC, SYNTHETIC
 	CF.FactionNatures[factionid] = CF.FactionNatureTypes.ORGANIC
 

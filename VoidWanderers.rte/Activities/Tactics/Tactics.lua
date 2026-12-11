@@ -783,6 +783,24 @@ function tactics.start(self, isNewGame)
 			if type(actor) == "userdata" and IsActor(actor) then
 				self:SwitchToActor(actor, player, self.constants.PlayerTeam);
 			end
+
+			--The engine leaves a screen wherever the last activity had it, the scene's top left corner at first. The scroll target is
+			--walked over in steps short enough that the engine does not take any for a jump across the seam of a wrapping scene, which
+			--it would answer by shifting the screen a scene's width away.
+			local controlled = self:PlayerActive(player) and self:GetControlledActor(player);
+			local screen = self:ScreenOfPlayer(player);
+
+			if controlled and screen >= 0 then
+				local from = CameraMan:GetScrollTarget(screen);
+				local leap = controlled.Pos - from;
+				local steps = math.max(1, math.ceil(4 * math.max(math.abs(leap.X) / SceneMan.SceneWidth, math.abs(leap.Y) / SceneMan.SceneHeight)));
+
+				for step = 1, steps do
+					CameraMan:SetScrollTarget(from + leap * (step / steps), 1, screen);
+				end
+
+				CameraMan:SetOffset(Vector(controlled.Pos.X - FrameMan.PlayerScreenWidth / 2, controlled.Pos.Y - FrameMan.PlayerScreenHeight / 2), screen);
+			end
 		end
 	end
 

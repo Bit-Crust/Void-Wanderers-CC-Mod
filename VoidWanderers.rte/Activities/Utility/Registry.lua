@@ -410,7 +410,7 @@ function Registry.verifyFaction(registry, id)
 	end
 end
 -----------------------------------------------------------------------
--- Read the extension list, following mods' own support files
+-- Read the extension list, then every loaded module's own support file
 -----------------------------------------------------------------------
 function Registry.readExtensionsList(activity, filename, defaultpath)
 	local config = {};
@@ -420,42 +420,35 @@ function Registry.readExtensionsList(activity, filename, defaultpath)
 		local line = LuaMan:FileReadLine(fileid);
 		local s = string.gsub(line, "\n", "");
 		s = string.gsub(s, "\r", "");
-		local enabled = false;
 
 		if string.find(s, "*") == nil then
-			enabled = true;
-		end
-
-		if enabled then
-			if activity.dataFiles.stringEnds(s, ".rte") then
-				local supportpath = s .. "/Support/VoidWanderers.lua";
-
-				if LuaMan:FileExists(supportpath) then
-					print("EXTENSION SUPPORT " .. supportpath .. " FOUND, EXECUTING");
-					local paths;
-					local f = loadfile(supportpath);
-
-					if f ~= nil then
-						paths = f();
-
-						if paths ~= nil then
-							for i = 1, #paths do
-								config[#config + 1] = paths[i];
-							end
-						end
-					else
-						print("ERR: CAN'T LOAD " .. supportpath .. " SUPPORT, EXTENSIONS DISABLED");
-					end
-				else
-					print("ERR: FILE " .. supportpath .. " NOT FOUND, EXTENSION NOT AUTOLOADED");
-				end
-			else
-				config[#config + 1] = defaultpath .. s;
-			end
+			config[#config + 1] = defaultpath .. s;
 		end
 	end
 
 	LuaMan:FileClose(fileid);
+
+	for module in PresetMan.Modules do
+		local supportpath = module.FileName .. "/Support/VoidWanderers.lua";
+
+		if LuaMan:FileExists(supportpath) then
+			print("EXTENSION SUPPORT " .. supportpath .. " FOUND, EXECUTING");
+			local f = loadfile(supportpath);
+
+			if f ~= nil then
+				local paths = f();
+
+				if paths ~= nil then
+					for i = 1, #paths do
+						config[#config + 1] = paths[i];
+					end
+				end
+			else
+				print("ERR: CAN'T LOAD " .. supportpath .. " SUPPORT, EXTENSIONS DISABLED");
+			end
+		end
+	end
+
 	return config;
 end
 

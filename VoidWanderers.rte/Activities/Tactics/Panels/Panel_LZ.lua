@@ -65,10 +65,10 @@ function LZPanel:Create()
 		self.selectedModes[player + 1] = self.modes.RETURN;
 	end
 	
-	local zoneLeft = Vector(math.min(self.positions[1].X, self.positions[4].X), math.min(self.positions[1].Y, self.positions[4].Y))
-	local zoneRight = Vector(math.max(self.positions[1].X, self.positions[4].X), math.max(self.positions[1].Y, self.positions[4].Y))
-	local screenDim = Vector(FrameMan.PlayerScreenWidth, FrameMan.PlayerScreenHeight)
-	self.box = Box(zoneLeft + screenDim * -0.5, zoneRight + screenDim * 0.5)
+	local zoneLeft = Vector(math.min(self.positions[1].X, self.positions[4].X), math.min(self.positions[1].Y, self.positions[4].Y));
+	local zoneRight = Vector(math.max(self.positions[1].X, self.positions[4].X), math.max(self.positions[1].Y, self.positions[4].Y));
+	local screenDim = Vector(FrameMan.PlayerScreenWidth, FrameMan.PlayerScreenHeight);
+	self.box = Box(zoneLeft + screenDim * -0.5, zoneRight + screenDim * 0.5);
 end
 -----------------------------------------------------------------------
 --
@@ -111,10 +111,10 @@ function LZPanel:Update()
 	local bombs = activity.panels.bombs;
 
 	if self.actors == nil or activity.ActivityState == Activity.OVER then
-		return
+		return;
 	end
 
-	bombs:Update()
+	bombs:Update();
 
 	local controlled = { false, false, false, false };
 
@@ -134,24 +134,24 @@ function LZPanel:Update()
 		end
 	end
 	
-	local anypanelselected = false
-	local totalGoldCarried = 0
+	local anypanelselected = false;
+	local totalGoldCarried = 0;
 
 	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 		local act = activity:GetControlledActor(player);
 
 		if act and MovableMan:IsActor(act) and act.PresetName == "LZ Control Panel" then
 			local cont = activity:GetPlayerController(player);
-			local pos = act.Pos
-			local selectedpanel = 1
-			anypanelselected = true
+			local pos = act.Pos;
+			local selectedpanel = 1;
+			anypanelselected = true;
 
 			if cont:IsState(Controller.PRESS_LEFT) then
 				self.selectedModes[selectedpanel] = self.selectedModes[selectedpanel]
-					- 1
+					- 1;
 
 				if self.selectedModes[selectedpanel] < self.modes.RETURN then
-					self.selectedModes[selectedpanel] = self.modes.BOMB
+					self.selectedModes[selectedpanel] = self.modes.BOMB;
 				end
 
 				if self.selectedModes[selectedpanel] == self.modes.BOMB then
@@ -160,14 +160,14 @@ function LZPanel:Update()
 						or activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], activity.constants.LocationAttributeTypes.NOBOMBS)
 					then
 						self.selectedModes[selectedpanel] = self.selectedModes[selectedpanel]
-							- 1
+							- 1;
 					end
 				end
 			end
 
 			if cont:IsState(Controller.PRESS_RIGHT) then
 				self.selectedModes[selectedpanel] = self.selectedModes[selectedpanel]
-					+ 1
+					+ 1;
 
 				if self.selectedModes[selectedpanel] == self.modes.BOMB then
 					if
@@ -175,21 +175,21 @@ function LZPanel:Update()
 						or activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], activity.constants.LocationAttributeTypes.NOBOMBS)
 					then
 						self.selectedModes[selectedpanel] = self.selectedModes[selectedpanel]
-							+ 1
+							+ 1;
 					end
 				end
 
 				if self.selectedModes[selectedpanel] > self.modes.BOMB then
-					self.selectedModes[selectedpanel] = self.modes.RETURN
+					self.selectedModes[selectedpanel] = self.modes.RETURN;
 				end
 			end
 
 			if self.selectedModes[selectedpanel] == self.modes.RETURN then
-				local safeUnits = {}
-				local unsafeUnits = {}
-				local enemyPos = {}
-				local brainUnsafe = 0
-				local isSafe = false
+				local safeUnits = {};
+				local unsafeUnits = {};
+				local enemyPos = {};
+				local brainUnsafe = 0;
+				local isSafe = false;
 
 				for actor in MovableMan.Actors do
 					if
@@ -197,14 +197,14 @@ function LZPanel:Update()
 						and actor.Team ~= Activity.NOTEAM
 					then
 						if actor.Team ~= activity.constants.PlayerTeam then
-							enemyPos[#enemyPos + 1] = actor.Pos
+							enemyPos[#enemyPos + 1] = actor.Pos;
 						elseif not activity.units.isAlly(actor) and actor.PresetName ~= "LZ Control Panel" then
 							if self:IsInProximity(actor.Pos) then
-								safeUnits[#safeUnits + 1] = actor
+								safeUnits[#safeUnits + 1] = actor;
 							else
-								unsafeUnits[#unsafeUnits + 1] = actor
+								unsafeUnits[#unsafeUnits + 1] = actor;
 								if activity.units.isAnyBrain(actor) then
-									brainUnsafe = brainUnsafe + 1
+									brainUnsafe = brainUnsafe + 1;
 								end
 							end
 						end
@@ -219,11 +219,11 @@ function LZPanel:Update()
 						and not activity.units.isAlly(ToActor(actor))
 						and self:IsInProximity(actor.Pos)
 					then
-						safeUnits[#safeUnits + 1] = ToActor(actor)
+						safeUnits[#safeUnits + 1] = ToActor(actor);
 					end
 				end
 
-				local items = {}
+				local items = {};
 
 				for item in MovableMan.Items do
 					if
@@ -231,66 +231,66 @@ function LZPanel:Update()
 						and IsHeldDevice(item)
 						and not ToHeldDevice(item).UnPickupable
 					then
-						items[#items + 1] = item
+						items[#items + 1] = item;
 					end
 				end
 
-				local friends = #safeUnits + #unsafeUnits
+				local friends = #safeUnits + #unsafeUnits;
 
 				if #enemyPos == 0 or friends / 4 > #enemyPos then
-					isSafe = true
+					isSafe = true;
 				end
 
 				for returningUnits = 1, #safeUnits do
-					local part = CreateMOSParticle("Tiny Blue Glow", activity.ModuleName)
+					local part = CreateMOSParticle("Tiny Blue Glow", activity.ModuleName);
 					part.Pos = safeUnits[returningUnits].Pos
 						+ Vector(0, safeUnits[returningUnits].IndividualRadius * 0.5)
 						+ Vector(safeUnits[returningUnits].IndividualRadius * RangeRand(0, 1.25), 0):RadRotate(
 							RangeRand(-math.pi, math.pi)
-						)
-					MovableMan:AddParticle(part)
+						);
+					MovableMan:AddParticle(part);
 					if math.floor(safeUnits[returningUnits].Age / TimerMan.DeltaTimeMS) % 60 == 0 then
-						safeUnits[returningUnits]:FlashWhite(50)
+						safeUnits[returningUnits]:FlashWhite(50);
 					end
 				end
 
 				if isSafe then
 					activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 80, pos.Y - 24, pos.X + 80, pos.Y + 24, activity.drawing.menuNormalIdle);
 					local storageCapacity = tonumber(activity.GS["PlayerVesselStorageCapacity"])
-						- activity.storage.countUsedStorageInArray(activity.storage.getStorageArray(activity, false))
+						- activity.storage.countUsedStorageInArray(activity.storage.getStorageArray(activity, false));
 
 					for returningUnits = 1, #items do
 						if returningUnits <= storageCapacity then
-							local part = CreateMOSParticle("Tiny Blue Glow", activity.ModuleName)
+							local part = CreateMOSParticle("Tiny Blue Glow", activity.ModuleName);
 							part.Pos = items[returningUnits].Pos
-								+ Vector(items[returningUnits].Radius * math.random(), 0):RadRotate(RangeRand(-math.pi, math.pi))
-							MovableMan:AddParticle(part)
+								+ Vector(items[returningUnits].Radius * math.random(), 0):RadRotate(RangeRand(-math.pi, math.pi));
+							MovableMan:AddParticle(part);
 						else
-							break
+							break;
 						end
 					end
 
 					for returningUnits = 1, #unsafeUnits do
-						local part = CreateMOSParticle("Tiny Blue Glow", activity.ModuleName)
+						local part = CreateMOSParticle("Tiny Blue Glow", activity.ModuleName);
 						part.Pos = unsafeUnits[returningUnits].Pos
 							+ Vector(0, unsafeUnits[returningUnits].IndividualRadius)
 							+ Vector(unsafeUnits[returningUnits].IndividualRadius * RangeRand(0, 1.25), 0):RadRotate(
 								RangeRand(-math.pi, math.pi)
-							)
-						MovableMan:AddParticle(part)
+							);
+						MovableMan:AddParticle(part);
 						if math.floor(unsafeUnits[returningUnits].Age / TimerMan.DeltaTimeMS) % 60 == 0 then
-							unsafeUnits[returningUnits]:FlashWhite(50)
+							unsafeUnits[returningUnits]:FlashWhite(50);
 						end
 					end
 				else
 					activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 80, pos.Y - 24, pos.X + 80, pos.Y + 24, activity.drawing.menuDeniedIdle);
 					if tonumber(activity.GS["Time"]) % 2 == 0 then
 						for returningUnits = 1, #enemyPos do
-							activity:AddObjectivePoint("HOSTILE", enemyPos[returningUnits] + Vector(0, -30), activity.constants.PlayerTeam, GameActivity.ARROWDOWN)
+							activity:AddObjectivePoint("HOSTILE", enemyPos[returningUnits] + Vector(0, -30), activity.constants.PlayerTeam, GameActivity.ARROWDOWN);
 						end
 					else
 						for returningUnits = 1, #unsafeUnits do
-							activity:AddObjectivePoint("ABANDONED", unsafeUnits[returningUnits].Pos + Vector(0, -40), activity.constants.PlayerTeam, GameActivity.ARROWDOWN)
+							activity:AddObjectivePoint("ABANDONED", unsafeUnits[returningUnits].Pos + Vector(0, -40), activity.constants.PlayerTeam, GameActivity.ARROWDOWN);
 						end
 					end
 				end
@@ -300,7 +300,7 @@ function LZPanel:Update()
 				if brainUnsafe <= 0 or isSafe then
 					if cont:IsState(Controller.WEAPON_FIRE) then
 						if self.pressTimes[player + 1] == nil then
-							self.pressTimes[player + 1] = tonumber(activity.GS["Time"])
+							self.pressTimes[player + 1] = tonumber(activity.GS["Time"]);
 						end
 
 						text = text .. "RETURN IN T-" .. tostring(self.pressTimes[player + 1] + activity.constants.TeamReturnDelay - tonumber(activity.GS["Time"]));
@@ -472,37 +472,37 @@ function LZPanel:Update()
 				bomb.Count = 0;
 				table.insert(bombStock, bomb);
 
-				bombs.inBombMode = true
+				bombs.inBombMode = true;
 
 				if cont:IsState(Controller.PRESS_UP) then
 					if selectedItem > 1 then
-						selectedItem = selectedItem - 1
+						selectedItem = selectedItem - 1;
 					end
 				end
 
 				if cont:IsState(Controller.PRESS_DOWN) then
 					if selectedItem < #bombStock then
-						selectedItem = selectedItem + 1
+						selectedItem = selectedItem + 1;
 					end
 				end
 
 				if cont:IsState(Controller.PRESS_LEFT) then
-					bombs.inBombMode = false
+					bombs.inBombMode = false;
 					self.selectedModes[selectedpanel] = self.selectedModes[selectedpanel]
-						- 1
+						- 1;
 
 					if self.selectedModes[selectedpanel] < self.modes.RETURN then
-						self.selectedModes[selectedpanel] = self.modes.BOMB
+						self.selectedModes[selectedpanel] = self.modes.BOMB;
 					end
 				end
 
 				if cont:IsState(Controller.PRESS_RIGHT) then
-					bombs.inBombMode = false
+					bombs.inBombMode = false;
 					self.selectedModes[selectedpanel] = self.selectedModes[selectedpanel]
-						+ 1
+						+ 1;
 
 					if self.selectedModes[selectedpanel] > self.modes.BOMB then
-						self.selectedModes[selectedpanel] = self.modes.RETURN
+						self.selectedModes[selectedpanel] = self.modes.RETURN;
 					end
 				end
 
@@ -529,7 +529,7 @@ function LZPanel:Update()
 							end
 						else
 							if selectedBomb.Count > 0 and #bombs.payload < tonumber(activity.GS["PlayerVesselBombBays"]) * activity.constants.BombsPerBay then
-								bombStock[selectedItem].Count = bombStock[selectedItem].Count - 1
+								bombStock[selectedItem].Count = bombStock[selectedItem].Count - 1;
 
 								local payload = {};
 								payload.Preset = selectedBomb.Preset;
@@ -575,7 +575,7 @@ function LZPanel:Update()
 		bombs.inBombMode = false;
 
 		for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-			self.selectedModes[player + 1] = self.modes.RETURN
+			self.selectedModes[player + 1] = self.modes.RETURN;
 		end
 
 		self.selectedItem = 1;

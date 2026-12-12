@@ -167,7 +167,7 @@ function mission:update(activity)
 			and self.counterAttackDelay > 0
 			and tonumber(activity.GS["Time"]) >= self.reinforcementsFirst + self.counterAttackDelay
 		then
-			self.reinforcementsTriggered = true
+			self.reinforcementsTriggered = true;
 		end
 	elseif self.stage == activity.constants.MissionStages.COMPLETED then
 		self.missionStatus = "MISSION COMPLETED";

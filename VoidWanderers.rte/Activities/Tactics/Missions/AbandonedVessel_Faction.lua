@@ -10,71 +10,71 @@ function mission:create(activity)
 	self.advanceMissions = false;
 
 	-- Spawn random wandering enemies
-	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Deploy")
+	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Deploy");
 
-	local enm = activity.missionPoints.getPointsArray(activity.Pts, "Deploy", set, "AmbientEnemy")
-	local amount = math.ceil(activity.constants.AmbientEnemyRate * #enm)
-	local enmpos = activity.selection.randomSampleOfList(enm, amount)
+	local enm = activity.missionPoints.getPointsArray(activity.Pts, "Deploy", set, "AmbientEnemy");
+	local amount = math.ceil(activity.constants.AmbientEnemyRate * #enm);
+	local enmpos = activity.selection.randomSampleOfList(enm, amount);
 
-	self.landingZones = activity.missionPoints.getPointsArray(activity.Pts, "Deploy", set, "EnemyLZ")
+	self.landingZones = activity.missionPoints.getPointsArray(activity.Pts, "Deploy", set, "EnemyLZ");
 
 	self.selectedFaction = activity.factions.getPlayerFaction(activity, math.random(tonumber(activity.GS["ActiveCPUs"])));
 	
 	local difficulty = self.difficulty;
 
 	-- Create fake player for this random faction
-	self.fakePlayer = activity.constants.MaxCPUPlayers + 1
-	activity.GS["Participant" .. self.fakePlayer .. "Faction"] = self.selectedFaction
+	self.fakePlayer = activity.constants.MaxCPUPlayers + 1;
+	activity.GS["Participant" .. self.fakePlayer .. "Faction"] = self.selectedFaction;
 	activity.spawning.createAIUnitPresets(activity,
 		self.fakePlayer,
 		activity.factions.getTechLevelFromDifficulty(activity, activity.factions.getPlayerFaction(activity, self.fakePlayer), difficulty)
-	)
+	);
 
 	for i = 1, #enmpos do
-		local plr, tm
+		local plr, tm;
 
-		local pre = math.random(activity.constants.PresetTypes.ENGINEER)
-		local nw = {}
-		nw.Preset = pre
+		local pre = math.random(activity.constants.PresetTypes.ENGINEER);
+		local nw = {};
+		nw.Preset = pre;
 
 		if math.random() < 1/7 then
-			tm = Activity.TEAM_1
-			nw.Ally = 1
+			tm = Activity.TEAM_1;
+			nw.Ally = 1;
 		elseif math.random() < 3/7 then
-			tm = Activity.TEAM_4
+			tm = Activity.TEAM_4;
 		elseif math.random() < 5/7 then
-			tm = Activity.TEAM_3
+			tm = Activity.TEAM_3;
 		else
-			tm = Activity.TEAM_2
+			tm = Activity.TEAM_2;
 		end
 
-		nw.Team = tm
-		nw.Player = self.fakePlayer
-		local rand = math.random()
+		nw.Team = tm;
+		nw.Player = self.fakePlayer;
+		local rand = math.random();
 		if tm == Activity.TEAM_2 and rand < 0.5 then
 			if rand < 0.1 then
-				nw.AIMode = Actor.AIMODE_BRAINHUNT
+				nw.AIMode = Actor.AIMODE_BRAINHUNT;
 			else
-				nw.AIMode = Actor.AIMODE_PATROL
+				nw.AIMode = Actor.AIMODE_PATROL;
 			end
 		else
-			nw.AIMode = Actor.AIMODE_SENTRY
+			nw.AIMode = Actor.AIMODE_SENTRY;
 		end
-		nw.Pos = enmpos[i]
+		nw.Pos = enmpos[i];
 
 		activity.missionHandler:SpawnViaTable(nw);
 		
 		-- Spawn another engineer
 		if math.random() < activity.constants.AmbientEnemyDoubleSpawn then
-			local pre = activity.constants.PresetTypes.HEAVY2
+			local pre = activity.constants.PresetTypes.HEAVY2;
 
-			local nw = {}
-			nw.Preset = pre
-			nw.Team = tm
+			local nw = {};
+			nw.Preset = pre;
+			nw.Team = tm;
 			nw.Ally = tm == Activity.TEAM_1;
-			nw.Player = self.fakePlayer
-			nw.AIMode = Actor.AIMODE_SENTRY
-			nw.Pos = enmpos[i]
+			nw.Player = self.fakePlayer;
+			nw.AIMode = Actor.AIMODE_SENTRY;
+			nw.Pos = enmpos[i];
 
 			activity.missionHandler:SpawnViaTable(nw);
 		end
@@ -99,13 +99,13 @@ function mission:create(activity)
 		end
 	end
 
-	activity.missionHandler:InitExplorationPoints()
+	activity.missionHandler:InitExplorationPoints();
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
 function mission:update(activity)
-	activity.missionHandler:ProcessExplorationPoints()
+	activity.missionHandler:ProcessExplorationPoints();
 end
 -----------------------------------------------------------------------
 --

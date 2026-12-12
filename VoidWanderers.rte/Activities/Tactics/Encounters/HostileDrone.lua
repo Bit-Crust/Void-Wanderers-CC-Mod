@@ -92,19 +92,19 @@ function encounter:update(activity)
 			t = activity.vesselData["ship"]:GetRandomPoint();
 		end
 		
-		self.droneTargetPos = Vector(t.X, t.Y)
-		self.droneTargetAngle = (t - self.droneSourcePos).AbsRadAngle
-		self.droneTargetImpactZone = Vector()
+		self.droneTargetPos = Vector(t.X, t.Y);
+		self.droneTargetAngle = (t - self.droneSourcePos).AbsRadAngle;
+		self.droneTargetImpactZone = Vector();
 		
-		local lastgood = Vector()
-		local pos = Vector()
+		local lastgood = Vector();
+		local pos = Vector();
 		
 		for rds = 1, 5000, 50 do
-			pos = self.droneTargetPos + Vector(-math.cos(self.droneTargetAngle) * rds, -math.sin(self.droneTargetAngle) * rds)
+			pos = self.droneTargetPos + Vector(-math.cos(self.droneTargetAngle) * rds, -math.sin(self.droneTargetAngle) * rds);
 			if pos.X < 10 or pos.Y < 10 or pos.X > SceneMan.Scene.Width - 10 or pos.Y > SceneMan.Scene.Height - 10 then
-				break
+				break;
 			else
-				self.fireOrigin = pos
+				self.fireOrigin = pos;
 			end
 		end
 		
@@ -113,34 +113,34 @@ function encounter:update(activity)
 	end
 	
 	if self.droneAlerted then
-		self.droneSourcePos = self.droneSourcePos + self.droneInitialVelocity	
-		self.droneTargetAngle = (self.droneTargetPos - self.droneSourcePos).AbsRadAngle
+		self.droneSourcePos = self.droneSourcePos + self.droneInitialVelocity;	
+		self.droneTargetAngle = (self.droneTargetPos - self.droneSourcePos).AbsRadAngle;
 
 		if tonumber(activity.GS["Time"]) > self.droneNextShot - self.droneChargeInterval then
 			for i = self.droneShotsFired , 2 do
-				local a = self.droneTargetAngle
-				activity:AddObjectivePoint("DANGER!!!", self.droneTargetImpactZone + Vector(-math.cos(a + math.pi) * (i * 50), -math.sin(a + math.pi) * (i * 50)) , activity.constants.PlayerTeam, GameActivity.ARROWDOWN)
+				local a = self.droneTargetAngle;
+				activity:AddObjectivePoint("DANGER!!!", self.droneTargetImpactZone + Vector(-math.cos(a + math.pi) * (i * 50), -math.sin(a + math.pi) * (i * 50)) , activity.constants.PlayerTeam, GameActivity.ARROWDOWN);
 			end
 		end
 		
 		if tonumber(activity.GS["Time"]) >= self.droneNextShot then
-			local a = self.droneTargetAngle
+			local a = self.droneTargetAngle;
 	
 			for i = 1, 25 do
-				local expl = CreateAEmitter("Destroyer Cannon Shot")
-				expl.Pos = self.fireOrigin + Vector(-math.cos(a + math.pi) * (i * 10), -math.sin(a + math.pi) * (i * 10))
+				local expl = CreateAEmitter("Destroyer Cannon Shot");
+				expl.Pos = self.fireOrigin + Vector(-math.cos(a + math.pi) * (i * 10), -math.sin(a + math.pi) * (i * 10));
 				
-				expl.Vel = Vector(-math.cos(a + math.pi) * 150, -math.sin(a + math.pi) * 150)
-				expl.Mass = 1000000
-				MovableMan:AddParticle(expl)
+				expl.Vel = Vector(-math.cos(a + math.pi) * 150, -math.sin(a + math.pi) * 150);
+				expl.Mass = 1000000;
+				MovableMan:AddParticle(expl);
 			end
 			
-			self.droneShotsFired = self.droneShotsFired + 1
+			self.droneShotsFired = self.droneShotsFired + 1;
 			
 			if self.droneShotsFired == 1 then
-				self.droneShotsFired = 0
-				self.droneNoTarget = true
-				self.droneCharges = self.droneCharges - 1
+				self.droneShotsFired = 0;
+				self.droneNoTarget = true;
+				self.droneCharges = self.droneCharges - 1;
 				
 				if self.droneCharges == 0 then
 					activity.experienceHandler:GiveRandomExperienceReward();
@@ -148,9 +148,9 @@ function encounter:update(activity)
 					conclusionMessage = "The drone overloaded its reactor and exploded.";
 				end
 				
-				self.droneNextShot = tonumber(activity.GS["Time"]) + self.droneChargeInterval
+				self.droneNextShot = tonumber(activity.GS["Time"]) + self.droneChargeInterval;
 			else
-				self.droneNextShot = tonumber(activity.GS["Time"])
+				self.droneNextShot = tonumber(activity.GS["Time"]);
 			end
 		end
 	end

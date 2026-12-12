@@ -4,7 +4,7 @@ local Storage = {};
 --	it will also return additional array with filtered items
 -----------------------------------------------------------------------
 function Storage.getStorageArray(activity, makefilters)
-	local arr = {}
+	local arr = {};
 
 	for item in Storage.getItemStore(activity).Inventory do
 		Storage.putItemToStorageArray(arr, item.PresetName, item.ClassName, item.ModuleName);
@@ -14,54 +14,54 @@ function Storage.getStorageArray(activity, makefilters)
 	for i = 1, #arr do
 		for j = 1, #arr - 1 do
 			if arr[j].Preset > arr[j + 1].Preset then
-				local c = arr[j + 1]
-				arr[j + 1] = arr[j]
-				arr[j] = c
+				local c = arr[j + 1];
+				arr[j + 1] = arr[j];
+				arr[j] = c;
 			end
 		end
 	end
 
-	local arr2
+	local arr2;
 	if makefilters then
-		arr2 = {}
+		arr2 = {};
 
 		-- Array for all items
-		arr2[-1] = {}
+		arr2[-1] = {};
 		-- Array for unknown items
-		arr2[-2] = {}
+		arr2[-2] = {};
 		-- Array for sell items
-		arr2[-3] = {}
+		arr2[-3] = {};
 		-- Arrays for items by types
-		arr2[activity.constants.WeaponTypes.PISTOL] = {}
-		arr2[activity.constants.WeaponTypes.RIFLE] = {}
-		arr2[activity.constants.WeaponTypes.SHOTGUN] = {}
-		arr2[activity.constants.WeaponTypes.SNIPER] = {}
-		arr2[activity.constants.WeaponTypes.HEAVY] = {}
-		arr2[activity.constants.WeaponTypes.SHIELD] = {}
-		arr2[activity.constants.WeaponTypes.DIGGER] = {}
-		arr2[activity.constants.WeaponTypes.GRENADE] = {}
-		arr2[activity.constants.WeaponTypes.TOOL] = {}
-		arr2[activity.constants.WeaponTypes.BOMB] = {}
+		arr2[activity.constants.WeaponTypes.PISTOL] = {};
+		arr2[activity.constants.WeaponTypes.RIFLE] = {};
+		arr2[activity.constants.WeaponTypes.SHOTGUN] = {};
+		arr2[activity.constants.WeaponTypes.SNIPER] = {};
+		arr2[activity.constants.WeaponTypes.HEAVY] = {};
+		arr2[activity.constants.WeaponTypes.SHIELD] = {};
+		arr2[activity.constants.WeaponTypes.DIGGER] = {};
+		arr2[activity.constants.WeaponTypes.GRENADE] = {};
+		arr2[activity.constants.WeaponTypes.TOOL] = {};
+		arr2[activity.constants.WeaponTypes.BOMB] = {};
 
 		for itm = 1, #arr do
-			local f, i = activity.factions.findItemInFactions(activity, arr[itm].Preset, arr[itm].Class, arr[itm].Module)
+			local f, i = activity.factions.findItemInFactions(activity, arr[itm].Preset, arr[itm].Class, arr[itm].Module);
 
 			-- Add item to 'all' list
-			local indx = #arr2[-1] + 1
-			arr2[-1][indx] = itm
+			local indx = #arr2[-1] + 1;
+			arr2[-1][indx] = itm;
 
 			-- Add item to 'sell' list
-			local indx = #arr2[-3] + 1
-			arr2[-3][indx] = itm
+			local indx = #arr2[-3] + 1;
+			arr2[-3][indx] = itm;
 
 			if f and i then
 				-- Add item to specific list
-				local indx = #arr2[activity.registry.ItmTypes[f][i]] + 1
-				arr2[activity.registry.ItmTypes[f][i]][indx] = itm
+				local indx = #arr2[activity.registry.ItmTypes[f][i]] + 1;
+				arr2[activity.registry.ItmTypes[f][i]][indx] = itm;
 			else
 				-- Add item to unknown list
-				local indx = #arr2[-2] + 1
-				arr2[-2][indx] = itm
+				local indx = #arr2[-2] + 1;
+				arr2[-2][indx] = itm;
 			end
 		end
 	end
@@ -70,7 +70,7 @@ function Storage.getStorageArray(activity, makefilters)
 	--	print (arr[i].Preset)
 	--end
 
-	return arr, arr2
+	return arr, arr2;
 end
 -----------------------------------------------------------------------
 --	Returns the actor whose inventory is a panel's storage, the panel itself, in the scene or held off-scene; or nil.
@@ -192,22 +192,22 @@ end
 function Storage.setStorageArray(activity, arr)
 	-- Clear stored array data
 	for i = 1, activity.constants.MaxStorageItems do
-		activity.GS["ItemStorage" .. i .. "Preset"] = nil
-		activity.GS["ItemStorage" .. i .. "Module"] = nil
-		activity.GS["ItemStorage" .. i .. "Class"] = nil
-		activity.GS["ItemStorage" .. i .. "Count"] = nil
+		activity.GS["ItemStorage" .. i .. "Preset"] = nil;
+		activity.GS["ItemStorage" .. i .. "Module"] = nil;
+		activity.GS["ItemStorage" .. i .. "Class"] = nil;
+		activity.GS["ItemStorage" .. i .. "Count"] = nil;
 	end
 
 	-- Copy items
-	local itm = 1
+	local itm = 1;
 
 	for i = 1, #arr do
 		if arr[i].Count > 0 then
-			activity.GS["ItemStorage" .. itm .. "Preset"] = arr[i].Preset
-			activity.GS["ItemStorage" .. itm .. "Module"] = arr[i].Module
-			activity.GS["ItemStorage" .. itm .. "Class"] = arr[i].Class
-			activity.GS["ItemStorage" .. itm .. "Count"] = arr[i].Count
-			itm = itm + 1
+			activity.GS["ItemStorage" .. itm .. "Preset"] = arr[i].Preset;
+			activity.GS["ItemStorage" .. itm .. "Module"] = arr[i].Module;
+			activity.GS["ItemStorage" .. itm .. "Class"] = arr[i].Class;
+			activity.GS["ItemStorage" .. itm .. "Count"] = arr[i].Count;
+			itm = itm + 1;
 		end
 	end
 end
@@ -215,25 +215,25 @@ end
 --
 -----------------------------------------------------------------------
 function Storage.getItemShopArray(activity, makefilters)
-	local arr = {}
+	local arr = {};
 
 	for i = 1, tonumber(activity.GS["ActiveCPUs"]) do
-		local f = activity.factions.getPlayerFaction(activity, i)
+		local f = activity.factions.getPlayerFaction(activity, i);
 
 		-- Add generic items
 		for itm = 1, #activity.registry.ItmNames[f] do
-			local applicable = false
+			local applicable = false;
 
 			if
 				tonumber(activity.GS["Participant" .. i .. "Reputation"]) > 0
 				and tonumber(activity.GS["Participant" .. i .. "Reputation"]) >= activity.registry.ItmUnlockData[f][itm]
 			then
-				applicable = true
+				applicable = true;
 			end
 
 			if not applicable then
 				if activity.factions.isEntityUnlocked(activity, "Blueprint", activity.registry.ItmClasses[f][itm] or "HDFirearm", activity.registry.ItmPresets[f][itm], activity.registry.ItmModules[f][itm]) then
-					applicable = true
+					applicable = true;
 				end
 			end
 
@@ -242,29 +242,29 @@ function Storage.getItemShopArray(activity, makefilters)
 					activity.registry.ItmDescriptions[f][itm] == arr[j]["Description"]
 					and activity.registry.ItmPresets[f][itm] == arr[j]["Preset"]
 				then
-					applicable = false
-					break
+					applicable = false;
+					break;
 				end
 			end
 
 			if applicable then
-				local ii = #arr + 1
-				arr[ii] = {}
-				arr[ii]["Preset"] = activity.registry.ItmPresets[f][itm]
-				arr[ii]["Module"] = activity.registry.ItmModules[f][itm]
+				local ii = #arr + 1;
+				arr[ii] = {};
+				arr[ii]["Preset"] = activity.registry.ItmPresets[f][itm];
+				arr[ii]["Module"] = activity.registry.ItmModules[f][itm];
 				if activity.registry.ItmClasses[f][itm] ~= nil then
-					arr[ii]["Class"] = activity.registry.ItmClasses[f][itm]
+					arr[ii]["Class"] = activity.registry.ItmClasses[f][itm];
 				else
-					arr[ii]["Class"] = "HDFirearm"
+					arr[ii]["Class"] = "HDFirearm";
 				end
-				arr[ii]["Faction"] = f
-				arr[ii]["Index"] = itm
-				arr[ii]["Description"] = activity.registry.ItmDescriptions[f][itm]
+				arr[ii]["Faction"] = f;
+				arr[ii]["Index"] = itm;
+				arr[ii]["Description"] = activity.registry.ItmDescriptions[f][itm];
 				local price = math.floor(
 					activity.registry.ItmPrices[f][itm]
 							* (tonumber(activity.GS["Participant" .. i .. "Reputation"]) >= activity.registry.ItmUnlockData[f][itm] and 1 or activity.constants.TechPriceMultiplier)
 						+ 0.5
-				)
+				);
 				--[[
 				local repRatio = math.max((CF.ItmUnlockData[f][itm] * CF.TechPriceMultiplier)/tonumber(activity.GS["Player"..i.."Reputation"]), 1)
 				if repRatio == 1 then
@@ -277,14 +277,14 @@ function Storage.getItemShopArray(activity, makefilters)
 				--
 				if price >= 1000 then
 					if price >= 10000 then
-						price = math.floor(price * 0.001) * 1000
+						price = math.floor(price * 0.001) * 1000;
 					else
-						price = math.floor(price * 0.01) * 100
+						price = math.floor(price * 0.01) * 100;
 					end
 				end
 
-				arr[ii]["Price"] = math.floor(price)
-				arr[ii]["Type"] = activity.registry.ItmTypes[f][itm]
+				arr[ii]["Price"] = math.floor(price);
+				arr[ii]["Type"] = activity.registry.ItmTypes[f][itm];
 
 				--print(arr[ii]["Preset"])
 				--print(arr[ii]["Class"])
@@ -293,11 +293,11 @@ function Storage.getItemShopArray(activity, makefilters)
 
 		-- Add bombs
 		for itm = 1, #activity.registry.BombNames do
-			local allowed = true
-			local owner = ""
+			local allowed = true;
+			local owner = "";
 
 			if #activity.registry.BombOwnerFactions[itm] > 0 then
-				allowed = false
+				allowed = false;
 				for of = 1, #activity.registry.BombOwnerFactions[itm] do
 					--print(CF.BombOwnerFactions[itm][of])
 					if activity.registry.BombOwnerFactions[itm][of] == f then
@@ -305,44 +305,44 @@ function Storage.getItemShopArray(activity, makefilters)
 						--print (tonumber(activity.GS["Player"..i.."Reputation"]))
 						--print (CF.BombUnlockData[itm])
 						if tonumber(activity.GS["Participant" .. i .. "Reputation"]) >= activity.registry.BombUnlockData[itm] then
-							allowed = true
-							owner = f
+							allowed = true;
+							owner = f;
 						end
 					end
 				end
 			end
 
-			local isduplicate = false
+			local isduplicate = false;
 
 			for j = 1, #arr do
 				if activity.registry.BombDescriptions[itm] == arr[j]["Description"] and activity.registry.BombPresets[itm] == arr[j]["Preset"] then
-					isduplicate = true
+					isduplicate = true;
 				end
 			end
 
 			if allowed and not isduplicate then
-				local ii = #arr + 1
-				arr[ii] = {}
-				arr[ii]["Preset"] = activity.registry.BombPresets[itm]
-				arr[ii]["Module"] = activity.registry.BombModules[itm]
+				local ii = #arr + 1;
+				arr[ii] = {};
+				arr[ii]["Preset"] = activity.registry.BombPresets[itm];
+				arr[ii]["Module"] = activity.registry.BombModules[itm];
 				if activity.registry.BombClasses[itm] ~= nil then
-					arr[ii]["Class"] = activity.registry.BombClasses[itm]
+					arr[ii]["Class"] = activity.registry.BombClasses[itm];
 				else
-					arr[ii]["Class"] = "TDExplosive"
+					arr[ii]["Class"] = "TDExplosive";
 				end
-				arr[ii]["Faction"] = owner
-				arr[ii]["Index"] = itm
-				arr[ii]["Description"] = activity.registry.BombDescriptions[itm]
-				local price = activity.registry.BombPrices[itm]
+				arr[ii]["Faction"] = owner;
+				arr[ii]["Index"] = itm;
+				arr[ii]["Description"] = activity.registry.BombDescriptions[itm];
+				local price = activity.registry.BombPrices[itm];
 				if price >= 1000 then
 					if price >= 10000 then
-						price = math.floor(price * 0.001) * 1000
+						price = math.floor(price * 0.001) * 1000;
 					else
-						price = math.floor(price * 0.01) * 100
+						price = math.floor(price * 0.01) * 100;
 					end
 				end
-				arr[ii]["Price"] = price
-				arr[ii]["Type"] = activity.constants.WeaponTypes.BOMB
+				arr[ii]["Price"] = price;
+				arr[ii]["Type"] = activity.constants.WeaponTypes.BOMB;
 			end
 		end
 	end
@@ -351,9 +351,9 @@ function Storage.getItemShopArray(activity, makefilters)
 	for i = 1, #arr do
 		for j = 1, #arr - 1 do
 			if arr[j]["Preset"] > arr[j + 1]["Preset"] then
-				local a = arr[j]
-				arr[j] = arr[j + 1]
-				arr[j + 1] = a
+				local a = arr[j];
+				arr[j] = arr[j + 1];
+				arr[j + 1] = a;
 			end
 		end
 	end
@@ -363,23 +363,23 @@ function Storage.getItemShopArray(activity, makefilters)
 	--	print(arr[i]["Class"])
 	--end
 
-	local arr2
+	local arr2;
 	if makefilters then
-		arr2 = {}
+		arr2 = {};
 
 		-- Array for all items
-		arr2[-1] = {}
+		arr2[-1] = {};
 		-- Arrays for items by types
-		arr2[activity.constants.WeaponTypes.PISTOL] = {}
-		arr2[activity.constants.WeaponTypes.RIFLE] = {}
-		arr2[activity.constants.WeaponTypes.SHOTGUN] = {}
-		arr2[activity.constants.WeaponTypes.SNIPER] = {}
-		arr2[activity.constants.WeaponTypes.HEAVY] = {}
-		arr2[activity.constants.WeaponTypes.SHIELD] = {}
-		arr2[activity.constants.WeaponTypes.DIGGER] = {}
-		arr2[activity.constants.WeaponTypes.GRENADE] = {}
-		arr2[activity.constants.WeaponTypes.TOOL] = {}
-		arr2[activity.constants.WeaponTypes.BOMB] = {} -- Bombs
+		arr2[activity.constants.WeaponTypes.PISTOL] = {};
+		arr2[activity.constants.WeaponTypes.RIFLE] = {};
+		arr2[activity.constants.WeaponTypes.SHOTGUN] = {};
+		arr2[activity.constants.WeaponTypes.SNIPER] = {};
+		arr2[activity.constants.WeaponTypes.HEAVY] = {};
+		arr2[activity.constants.WeaponTypes.SHIELD] = {};
+		arr2[activity.constants.WeaponTypes.DIGGER] = {};
+		arr2[activity.constants.WeaponTypes.GRENADE] = {};
+		arr2[activity.constants.WeaponTypes.TOOL] = {};
+		arr2[activity.constants.WeaponTypes.BOMB] = {}; -- Bombs
 
 		for itm = 1, #arr do
 			-- Add item to 'all' list
@@ -389,13 +389,13 @@ function Storage.getItemShopArray(activity, makefilters)
 			end
 
 			-- Add item to specific list
-			local tp = arr[itm].Type
-			local indx = #arr2[tp] + 1
-			arr2[tp][indx] = itm
+			local tp = arr[itm].Type;
+			local indx = #arr2[tp] + 1;
+			arr2[tp][indx] = itm;
 		end
 	end
 
-	return arr, arr2
+	return arr, arr2;
 end
 -----------------------------------------------------------------------
 --
@@ -407,20 +407,20 @@ function Storage.getCloneShopArray(activity, makefilters)
 		local faction = activity.factions.getPlayerFaction(activity, i);
 
 		for index = 1, #activity.registry.ActNames[faction] do
-			local applicable = false
+			local applicable = false;
 
 			if not applicable then
 				if
 					tonumber(activity.GS["Participant" .. i .. "Reputation"]) > 0
 					and tonumber(activity.GS["Participant" .. i .. "Reputation"]) >= activity.registry.ActUnlockData[faction][index]
 				then
-					applicable = true
+					applicable = true;
 				end
 			end
 
 			if not applicable then
 				if activity.factions.isEntityUnlocked(activity, "Blueprint", activity.registry.ActClasses[faction][index] or "AHuman", activity.registry.ActPresets[faction][index], activity.registry.ActModules[faction][index]) then
-					applicable = true
+					applicable = true;
 				end
 			end
 
@@ -429,38 +429,38 @@ function Storage.getCloneShopArray(activity, makefilters)
 					activity.registry.ActDescriptions[faction][index] == clones[j].Description
 					and activity.registry.ActPresets[faction][index] == clones[j].Preset
 				then
-					applicable = false
-					break
+					applicable = false;
+					break;
 				end
 			end
 
 			if applicable then
-				local ii = #clones + 1
-				clones[ii] = {}
-				clones[ii].Preset = activity.registry.ActPresets[faction][index]
-				clones[ii].Class = activity.registry.ActClasses[faction][index] or "AHuman"
+				local ii = #clones + 1;
+				clones[ii] = {};
+				clones[ii].Preset = activity.registry.ActPresets[faction][index];
+				clones[ii].Class = activity.registry.ActClasses[faction][index] or "AHuman";
 
-				clones[ii].Faction = faction
-				clones[ii].Index = index
-				clones[ii].Description = activity.registry.ActDescriptions[faction][index]
+				clones[ii].Faction = faction;
+				clones[ii].Index = index;
+				clones[ii].Description = activity.registry.ActDescriptions[faction][index];
 				local price = math.floor(
 					activity.registry.ActPrices[faction][index]
 							* (tonumber(activity.GS["Participant" .. i .. "Reputation"]) >= activity.registry.ActUnlockData[faction][index] and 1 or activity.constants.TechPriceMultiplier)
 						+ 0.5
-				)
+				);
 				if price >= 100 then
 					if price >= 1000 then
 						if price >= 10000 then
-							price = math.floor(price * 0.001) * 1000
+							price = math.floor(price * 0.001) * 1000;
 						else
-							price = math.floor(price * 0.01) * 100
+							price = math.floor(price * 0.01) * 100;
 						end
 					else
-						price = math.floor(price * 0.1) * 10
+						price = math.floor(price * 0.1) * 10;
 					end
 				end
-				clones[ii].Price = math.floor(price)
-				clones[ii].Type = activity.registry.ActTypes[faction][index]
+				clones[ii].Price = math.floor(price);
+				clones[ii].Type = activity.registry.ActTypes[faction][index];
 			end
 		end
 	end
@@ -949,32 +949,32 @@ end
 -----------------------------------------------------------------------
 function Storage.putItemToStorageArray(arr, preset, class, module)
 	-- Find item in storage array
-	local found = 0
-	local isnew = false
+	local found = 0;
+	local isnew = false;
 
 	--print (preset)
 	--print (class)
 
 	for j = 1, #arr do
 		if arr[j].Preset == preset and arr[j].Module == module then
-			found = j
+			found = j;
 		end
 	end
 
 	if found == 0 then
-		found = #arr + 1
-		arr[found] = {}
-		arr[found].Count = 1
-		arr[found].Preset = preset
-		arr[found].Module = module
-		arr[found].Class = class or "HDFirearm"
+		found = #arr + 1;
+		arr[found] = {};
+		arr[found].Count = 1;
+		arr[found].Preset = preset;
+		arr[found].Module = module;
+		arr[found].Class = class or "HDFirearm";
 
-		isnew = true
+		isnew = true;
 	else
-		arr[found].Count = arr[found].Count + 1
+		arr[found].Count = arr[found].Count + 1;
 	end
 
-	return isnew
+	return isnew;
 end
 -----------------------------------------------------------------------
 --	Returns a sorted array of the stored clones' records, each with the UniqueID of the clone it describes.
@@ -1187,7 +1187,7 @@ end
 --	Counts used clones in clone array
 -----------------------------------------------------------------------
 function Storage.countUsedClonesInArray(arr)
-	return #arr
+	return #arr;
 end
 -----------------------------------------------------------------------
 --	Saves array of stored items to game state
@@ -1312,48 +1312,48 @@ end
 -----------------------------------------------------------------------
 function Storage.putTurretToStorageArray(arr, preset, class, module)
 	-- Find item in storage array
-	local found = 0
-	local isnew = false
+	local found = 0;
+	local isnew = false;
 
 	--print (preset)
 	--print (class)
 
 	for j = 1, #arr do
 		if arr[j].Preset == preset then
-			found = j
+			found = j;
 		end
 	end
 
 	if found == 0 then
-		found = #arr + 1
-		arr[found] = {}
-		arr[found].Count = 1
-		arr[found].Preset = preset
-		arr[found].Class = class or "AHuman"
-		arr[found].Module = module
-		isnew = true
+		found = #arr + 1;
+		arr[found] = {};
+		arr[found].Count = 1;
+		arr[found].Preset = preset;
+		arr[found].Class = class or "AHuman";
+		arr[found].Module = module;
+		isnew = true;
 	else
-		arr[found].Count = arr[found].Count + 1
+		arr[found].Count = arr[found].Count + 1;
 	end
 
-	return isnew
+	return isnew;
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
 function Storage.getTurretsArray(activity)
-	local arr = {}
+	local arr = {};
 
 	-- Copy
 	for i = 1, activity.constants.MaxTurrets do
 		if activity.GS["TurretsStorage" .. i .. "Preset"] ~= nil then
-			arr[i] = {}
-			arr[i].Preset = activity.GS["TurretsStorage" .. i .. "Preset"]
-			arr[i].Class = activity.GS["TurretsStorage" .. i .. "Class"]
-			arr[i].Module = activity.GS["TurretsStorage" .. i .. "Module"]
-			arr[i].Count = tonumber(activity.GS["TurretsStorage" .. i .. "Count"])
+			arr[i] = {};
+			arr[i].Preset = activity.GS["TurretsStorage" .. i .. "Preset"];
+			arr[i].Class = activity.GS["TurretsStorage" .. i .. "Class"];
+			arr[i].Module = activity.GS["TurretsStorage" .. i .. "Module"];
+			arr[i].Count = tonumber(activity.GS["TurretsStorage" .. i .. "Count"]);
 		else
-			break
+			break;
 		end
 	end
 
@@ -1361,26 +1361,26 @@ function Storage.getTurretsArray(activity)
 	for i = 1, #arr do
 		for j = 1, #arr - 1 do
 			if arr[j].Preset > arr[j + 1].Preset then
-				local c = arr[j]
-				arr[j] = arr[j + 1]
-				arr[j + 1] = c
+				local c = arr[j];
+				arr[j] = arr[j + 1];
+				arr[j + 1] = c;
 			end
 		end
 	end
 
-	return arr
+	return arr;
 end
 -----------------------------------------------------------------------
 --	Counts used clones in clone array
 -----------------------------------------------------------------------
 function Storage.countUsedTurretsInArray(arr)
-	local count = 0
+	local count = 0;
 
 	for i = 1, #arr do
-		count = count + arr[i].Count
+		count = count + arr[i].Count;
 	end
 
-	return count
+	return count;
 end
 -----------------------------------------------------------------------
 --	Saves array of stored items to game state
@@ -1388,21 +1388,21 @@ end
 function Storage.setTurretsArray(activity, arr)
 	-- Clean clones
 	for i = 1, activity.constants.MaxTurrets do
-		activity.GS["TurretsStorage" .. i .. "Preset"] = nil
-		activity.GS["TurretsStorage" .. i .. "Class"] = nil
-		activity.GS["TurretsStorage" .. i .. "Module"] = nil
-		activity.GS["TurretsStorage" .. i .. "Count"] = nil
+		activity.GS["TurretsStorage" .. i .. "Preset"] = nil;
+		activity.GS["TurretsStorage" .. i .. "Class"] = nil;
+		activity.GS["TurretsStorage" .. i .. "Module"] = nil;
+		activity.GS["TurretsStorage" .. i .. "Count"] = nil;
 	end
 
 	-- Save
 	for i = 1, #arr do
 		if activity.GS["TurretsStorage" .. i .. "Preset"] == "Remove turret" then
-			break
+			break;
 		else
-			activity.GS["TurretsStorage" .. i .. "Preset"] = arr[i].Preset
-			activity.GS["TurretsStorage" .. i .. "Class"] = arr[i].Class
-			activity.GS["TurretsStorage" .. i .. "Module"] = arr[i].Module
-			activity.GS["TurretsStorage" .. i .. "Count"] = arr[i].Count
+			activity.GS["TurretsStorage" .. i .. "Preset"] = arr[i].Preset;
+			activity.GS["TurretsStorage" .. i .. "Class"] = arr[i].Class;
+			activity.GS["TurretsStorage" .. i .. "Module"] = arr[i].Module;
+			activity.GS["TurretsStorage" .. i .. "Count"] = arr[i].Count;
 		end
 	end
 end
@@ -1411,49 +1411,49 @@ end
 -----------------------------------------------------------------------
 function Storage.putBombToStorageArray(arr, preset, class, module)
 	-- Find item in storage array
-	local found = 0
-	local isnew = false
+	local found = 0;
+	local isnew = false;
 
 	--print (preset)
 	--print (class)
 
 	for j = 1, #arr do
 		if arr[j].Preset == preset then
-			found = j
+			found = j;
 		end
 	end
 
 	if found == 0 then
-		found = #arr + 1
-		arr[found] = {}
-		arr[found].Count = 1
-		arr[found].Preset = preset
-		arr[found].Class = class or "AHuman"
+		found = #arr + 1;
+		arr[found] = {};
+		arr[found].Count = 1;
+		arr[found].Preset = preset;
+		arr[found].Class = class or "AHuman";
 
-		arr[found].Module = module
-		isnew = true
+		arr[found].Module = module;
+		isnew = true;
 	else
-		arr[found].Count = arr[found].Count + 1
+		arr[found].Count = arr[found].Count + 1;
 	end
 
-	return isnew
+	return isnew;
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
 function Storage.getBombsArray(activity)
-	local arr = {}
+	local arr = {};
 
 	-- Copy
 	for i = 1, activity.constants.MaxBombs do
 		if activity.GS["BombsStorage" .. i .. "Preset"] ~= nil then
-			arr[i] = {}
-			arr[i].Preset = activity.GS["BombsStorage" .. i .. "Preset"]
-			arr[i].Class = activity.GS["BombsStorage" .. i .. "Class"]
-			arr[i].Module = activity.GS["BombsStorage" .. i .. "Module"]
-			arr[i].Count = tonumber(activity.GS["BombsStorage" .. i .. "Count"])
+			arr[i] = {};
+			arr[i].Preset = activity.GS["BombsStorage" .. i .. "Preset"];
+			arr[i].Class = activity.GS["BombsStorage" .. i .. "Class"];
+			arr[i].Module = activity.GS["BombsStorage" .. i .. "Module"];
+			arr[i].Count = tonumber(activity.GS["BombsStorage" .. i .. "Count"]);
 		else
-			break
+			break;
 		end
 	end
 
@@ -1461,26 +1461,26 @@ function Storage.getBombsArray(activity)
 	for i = 1, #arr do
 		for j = 1, #arr - 1 do
 			if arr[j].Preset > arr[j + 1].Preset then
-				local c = arr[j]
-				arr[j] = arr[j + 1]
-				arr[j + 1] = c
+				local c = arr[j];
+				arr[j] = arr[j + 1];
+				arr[j + 1] = c;
 			end
 		end
 	end
 
-	return arr
+	return arr;
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
 function Storage.countUsedBombsInArray(arr)
-	local count = 0
+	local count = 0;
 
 	for i = 1, #arr do
-		count = count + arr[i].Count
+		count = count + arr[i].Count;
 	end
 
-	return count
+	return count;
 end
 -----------------------------------------------------------------------
 --
@@ -1488,21 +1488,21 @@ end
 function Storage.setBombsArray(activity, arr)
 	-- Clean clones
 	for i = 1, activity.constants.MaxBombs do
-		activity.GS["BombsStorage" .. i .. "Preset"] = nil
-		activity.GS["BombsStorage" .. i .. "Class"] = nil
-		activity.GS["BombsStorage" .. i .. "Module"] = nil
-		activity.GS["BombsStorage" .. i .. "Count"] = nil
+		activity.GS["BombsStorage" .. i .. "Preset"] = nil;
+		activity.GS["BombsStorage" .. i .. "Class"] = nil;
+		activity.GS["BombsStorage" .. i .. "Module"] = nil;
+		activity.GS["BombsStorage" .. i .. "Count"] = nil;
 	end
 
 	-- Save
 	for i = 1, #arr do
 		if activity.GS["BombsStorage" .. i .. "Preset"] == "Remove Bomb" then
-			break
+			break;
 		else
-			activity.GS["BombsStorage" .. i .. "Preset"] = arr[i].Preset
-			activity.GS["BombsStorage" .. i .. "Class"] = arr[i].Class
-			activity.GS["BombsStorage" .. i .. "Module"] = arr[i].Module
-			activity.GS["BombsStorage" .. i .. "Count"] = arr[i].Count
+			activity.GS["BombsStorage" .. i .. "Preset"] = arr[i].Preset;
+			activity.GS["BombsStorage" .. i .. "Class"] = arr[i].Class;
+			activity.GS["BombsStorage" .. i .. "Module"] = arr[i].Module;
+			activity.GS["BombsStorage" .. i .. "Count"] = arr[i].Count;
 		end
 	end
 end

@@ -84,28 +84,28 @@ function BrainPanel:Update()
 				local cont = activity:GetPlayerController(player);
 
 				if cont:IsState(Controller.PRESS_UP) and readytoattach then
-					local brain = CreateActor("Brain Case", "Base.rte")
+					local brain = CreateActor("Brain Case", "Base.rte");
 
 					if brain then
-						brain.Team = activity.constants.PlayerTeam
-						brain.Pos = activity.BrainPos[player + 1] + Vector(0, 8)
-						brain.Health = actor.Health/actor.MaxHealth * brain.MaxHealth
-						brain:SetNumberValue("VW_BrainOfPlayer", player + 1)
+						brain.Team = activity.constants.PlayerTeam;
+						brain.Pos = activity.BrainPos[player + 1] + Vector(0, 8);
+						brain.Health = actor.Health/actor.MaxHealth * brain.MaxHealth;
+						brain:SetNumberValue("VW_BrainOfPlayer", player + 1);
 						-- Clear inventory
 						for j = 1, activity.constants.MaxSavedItemsPerActor do
-							activity.GS["Brain" .. player .. "Item" .. j .. "Preset"] = nil
-							activity.GS["Brain" .. player .. "Item" .. j .. "Class"] = nil
-							activity.GS["Brain" .. player .. "Item" .. j .. "Module"] = nil
+							activity.GS["Brain" .. player .. "Item" .. j .. "Preset"] = nil;
+							activity.GS["Brain" .. player .. "Item" .. j .. "Class"] = nil;
+							activity.GS["Brain" .. player .. "Item" .. j .. "Module"] = nil;
 						end
 						-- Save inventory
-						local pre, cls, mdl = activity.units.getInventory(activity, actor)
+						local pre, cls, mdl = activity.units.getInventory(activity, actor);
 						for j = 1, #pre do
-							activity.GS["Brain" .. player .. "Item" .. j .. "Preset"] = pre[j]
-							activity.GS["Brain" .. player .. "Item" .. j .. "Class"] = cls[j]
-							activity.GS["Brain" .. player .. "Item" .. j .. "Module"] = mdl[j]
+							activity.GS["Brain" .. player .. "Item" .. j .. "Preset"] = pre[j];
+							activity.GS["Brain" .. player .. "Item" .. j .. "Class"] = cls[j];
+							activity.GS["Brain" .. player .. "Item" .. j .. "Module"] = mdl[j];
 						end
-						activity.GS["Brain" .. player .. "Detached"] = "False"
-						activity.createdBrainCases[player] = brain
+						activity.GS["Brain" .. player .. "Detached"] = "False";
+						activity.createdBrainCases[player] = brain;
 
 						if actor.GoldCarried > 0 then
 							activity.economy.changePlayerGold(activity, actor.GoldCarried);

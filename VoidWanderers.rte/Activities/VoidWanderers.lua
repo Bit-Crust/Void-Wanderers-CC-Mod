@@ -568,7 +568,7 @@ end
 --
 -----------------------------------------------------------------------
 function VoidWanderers:loadSaveData()
-	local gsRead = self.saveLoadHandler:ReadSavedStringAsTable("gameState")
+	local gsRead = self.saveLoadHandler:ReadSavedStringAsTable("gameState");
 
 	if next(gsRead) ~= nil then
 		self.GS = gsRead;
@@ -826,7 +826,7 @@ function VoidWanderers:makeFreshGameState(playerFaction, cpus)
 			-- coin flip
 			elseif snipers and (math.random(2) == 1) then
 				list = snipers;
-				goto insert
+				goto insert;
 			-- last chance
 			elseif pistols then
 				list = pistols;

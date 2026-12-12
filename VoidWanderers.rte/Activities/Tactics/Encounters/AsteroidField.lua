@@ -77,9 +77,9 @@ function encounter:update(activity)
 					local asteroid;
 
 					if math.random() < 0.01 then
-						asteroid = CreateMOSRotating("Golden Asteroid " .. math.random(0, 2), activity.ModuleName)
+						asteroid = CreateMOSRotating("Golden Asteroid " .. math.random(0, 2), activity.ModuleName);
 					else
-						asteroid = CreateMOSRotating("Asteroid " .. math.random(0, 37), activity.ModuleName)
+						asteroid = CreateMOSRotating("Asteroid " .. math.random(0, 37), activity.ModuleName);
 					end
 
 					if asteroid then
@@ -90,7 +90,7 @@ function encounter:update(activity)
 					end
 
 					self.asteroidCount = self.asteroidCount - 1;
-					self.asteroidNextTime = tonumber(activity.GS["Time"]) + self.asteroidInterval
+					self.asteroidNextTime = tonumber(activity.GS["Time"]) + self.asteroidInterval;
 				end
 			end
 		end

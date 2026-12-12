@@ -22,7 +22,7 @@ function StoragePanel:Create()
 
 	local left, top, right, bottom;
 	left = tonumber(activity.SceneConfig["StorageInputLeft"]);
-	top = tonumber(activity.SceneConfig["StorageInputTop"])
+	top = tonumber(activity.SceneConfig["StorageInputTop"]);
 	right = tonumber(activity.SceneConfig["StorageInputRight"]);
 	bottom = tonumber(activity.SceneConfig["StorageInputBottom"]);
 
@@ -76,9 +76,9 @@ function StoragePanel:Create()
 	--]]
 
 	-- Init variables
-	self.itemsPerPage = 10
-	self.inputRange = 150
-	self.inputDelay = 3
+	self.itemsPerPage = 10;
+	self.inputRange = 150;
+	self.inputDelay = 3;
 	self.modes = {
 		SELL = -3,
 		UNKNOWN = -2,
@@ -92,29 +92,29 @@ function StoragePanel:Create()
 		DIGGER = 6,
 		GRENADE = 7,
 		TOOL = 8,
-	}
-	self.modeTexts = {}
+	};
+	self.modeTexts = {};
 
-	self.modeTexts[self.modes.SELL] = "SELL ITEMS"
-	self.modeTexts[self.modes.UNKNOWN] = "Unknown items"
-	self.modeTexts[self.modes.EVERYTHING] = "All items"
-	self.modeTexts[self.modes.PISTOL] = "Secondary"
-	self.modeTexts[self.modes.RIFLE] = "Primary"
-	self.modeTexts[self.modes.SHOTGUN] = "Shotguns"
-	self.modeTexts[self.modes.SNIPER] = "Sniper rifles"
-	self.modeTexts[self.modes.HEAVY] = "Heavy weapons"
-	self.modeTexts[self.modes.SHIELD] = "Shields"
-	self.modeTexts[self.modes.DIGGER] = "Tools - Diggers"
-	self.modeTexts[self.modes.GRENADE] = "Explosives"
-	self.modeTexts[self.modes.TOOL] = "Tools"
+	self.modeTexts[self.modes.SELL] = "SELL ITEMS";
+	self.modeTexts[self.modes.UNKNOWN] = "Unknown items";
+	self.modeTexts[self.modes.EVERYTHING] = "All items";
+	self.modeTexts[self.modes.PISTOL] = "Secondary";
+	self.modeTexts[self.modes.RIFLE] = "Primary";
+	self.modeTexts[self.modes.SHOTGUN] = "Shotguns";
+	self.modeTexts[self.modes.SNIPER] = "Sniper rifles";
+	self.modeTexts[self.modes.HEAVY] = "Heavy weapons";
+	self.modeTexts[self.modes.SHIELD] = "Shields";
+	self.modeTexts[self.modes.DIGGER] = "Tools - Diggers";
+	self.modeTexts[self.modes.GRENADE] = "Explosives";
+	self.modeTexts[self.modes.TOOL] = "Tools";
 	
 	self.messagePeriod = 3;
 
 	self.mode = self.modes.EVERYTHING;
 	self.selectedItem = 1;
 
-	activity.StorageItems, activity.StorageFilters = activity.storage.getStorageArray(activity, true)
-	activity.Bombs = activity.storage.getBombsArray(activity)
+	activity.StorageItems, activity.StorageFilters = activity.storage.getStorageArray(activity, true);
+	activity.Bombs = activity.storage.getBombsArray(activity);
 end
 -----------------------------------------------------------------------
 --
@@ -182,20 +182,20 @@ function StoragePanel:Update()
 				local mode = self.mode;
 
 				if cont:IsState(Controller.PRESS_LEFT) then
-					mode = mode - 1
-					itemSelected = 1
+					mode = mode - 1;
+					itemSelected = 1;
 
 					if mode == self.modes.SELL - 1 then
-						mode = self.modes.TOOL
+						mode = self.modes.TOOL;
 					end
 				end
 
 				if cont:IsState(Controller.PRESS_RIGHT) then
-					mode = mode + 1
-					itemSelected = 1
+					mode = mode + 1;
+					itemSelected = 1;
 
 					if mode == self.modes.TOOL + 1 then
-						mode = self.modes.SELL
+						mode = self.modes.SELL;
 					end
 				end
 
@@ -211,10 +211,10 @@ function StoragePanel:Update()
 
 				if down then
 					if #activity.StorageFilters[mode] > 0 then
-						itemSelected = itemSelected + 1
+						itemSelected = itemSelected + 1;
 
 						if itemSelected > #activity.StorageFilters[mode] then
-							itemSelected = 1
+							itemSelected = 1;
 						end
 					end
 				end
@@ -261,7 +261,7 @@ function StoragePanel:Update()
 
 				-- Because StorageFilters may change outside of this panel by other players always check for out-of-bounds
 				if itemSelected > #activity.StorageFilters[mode] and #activity.StorageFilters[mode] > 0 then
-					itemSelected = #activity.StorageFilters[mode]
+					itemSelected = #activity.StorageFilters[mode];
 				end
 
 				-- Dispense/sell/dump items
@@ -327,22 +327,22 @@ function StoragePanel:Update()
 				local lineOffset = topOfPage;
 
 				local text = "Capacity: " .. activity.storage.countUsedStorageInArray(activity.StorageItems) .. "/" .. activity.GS["PlayerVesselStorageCapacity"];
-				activity.drawing.drawString(text, pos + Vector(-138, topOfPage), 135, 11)
+				activity.drawing.drawString(text, pos + Vector(-138, topOfPage), 135, 11);
 				lineOffset = lineOffset + 22;
 
-				local itemsPerPage = self.itemsPerPage
-				local listStart = itemSelected - (itemSelected - 1) % itemsPerPage
+				local itemsPerPage = self.itemsPerPage;
+				local listStart = itemSelected - (itemSelected - 1) % itemsPerPage;
 
 				for i = listStart, listStart + itemsPerPage - 1 do
 					if i <= #activity.StorageFilters[mode] then
-						local index = activity.StorageFilters[mode][i]
-						local loc = i - listStart
+						local index = activity.StorageFilters[mode][i];
+						local loc = i - listStart;
 						local preset = activity.StorageItems[index].Preset;
 						local count = tostring(activity.StorageItems[index].Count);
 						local prefix = i == itemSelected and "> " or "";
 
-						activity.drawing.drawString(count, pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2)
-						activity.drawing.drawString(prefix .. preset, pos + Vector(-138, lineOffset), 120, 11)
+						activity.drawing.drawString(count, pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2);
+						activity.drawing.drawString(prefix .. preset, pos + Vector(-138, lineOffset), 120, 11);
 						lineOffset = lineOffset + 11;
 					end
 				end
@@ -397,7 +397,7 @@ function StoragePanel:Update()
 
 					-- Print description
 					local text = description or "--Description Unavailable--";
-					text = activity.drawing.splitStringToFitWidth(text, 165, false)
+					text = activity.drawing.splitStringToFitWidth(text, 165, false);
 					activity.drawing.drawString(text, pos + Vector(92, (lineOffset - topOfPage) / 2), 175, 88, nil, nil, 1, 1);
 				end
 

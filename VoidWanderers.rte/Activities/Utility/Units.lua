@@ -121,7 +121,7 @@ function Units.replaceLimbs(actor, limbs)
 					local newLimb = nil;
 					
 					if limbName == "Actors - Turret" then
-						newLimb = CreateTurret(limbString)
+						newLimb = CreateTurret(limbString);
 					elseif limbName == "Jetpack" then	
 						-- Create the jetpack which the parent has if they are the same model, because, for some reason, it is standard practice to not specify the behavior of the jetpack in it's own preset
 						local presetLimb = preset[limbName];

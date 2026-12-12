@@ -8,7 +8,7 @@ local encounter = {};
 --
 -----------------------------------------------------------------------
 function encounter:create(activity)
-	print("FACTION AMBUSH CREATE")
+	print("FACTION AMBUSH CREATE");
 
 	self.assaultDelay = 15;
 	self.assaultStartTime = tonumber(activity.GS["Time"]) + self.assaultDelay;
@@ -83,7 +83,7 @@ function encounter:update(activity)
 
 	if timeLeft > 0 then
 		if tonumber(activity.GS["Time"]) % 2 == 0 then
-			activity.soundHandler:MakeAlertSound(1 / math.max(timeLeft / 3, 1))
+			activity.soundHandler:MakeAlertSound(1 / math.max(timeLeft / 3, 1));
 		end
 
 		local message = activity.factions.getPlayerFaction(activity, self.ambushAssailant) .. " "
@@ -138,7 +138,7 @@ function encounter:update(activity)
 					actor:FlashWhite(math.random(200, 300));
 						
 					if not engineer and math.random() < 0.1 then
-						actor:AddInventoryItem(math.random() < 0.5 and CreateHDFirearm("Heavy Digger", "Base.rte") or CreateTDExplosive("Timed Explosive", "Coalition.rte"))
+						actor:AddInventoryItem(math.random() < 0.5 and CreateHDFirearm("Heavy Digger", "Base.rte") or CreateTDExplosive("Timed Explosive", "Coalition.rte"));
 						engineer = true;
 					end
 

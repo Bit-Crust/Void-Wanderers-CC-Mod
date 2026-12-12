@@ -6,10 +6,10 @@
 --
 
 if PresetMan:GetModuleID("Deployable Turret.rte") ~= -1 then
-	local id = #CF.ArtItmPresets + 1
-	CF.ArtItmPresets[id] = "Deployable Turret"
-	CF.ArtItmModules[id] = "Deployable Turret.rte"
-	CF.ArtItmClasses[id] = "TDExplosive"
+	local id = #CF.ArtItmPresets + 1;
+	CF.ArtItmPresets[id] = "Deployable Turret";
+	CF.ArtItmModules[id] = "Deployable Turret.rte";
+	CF.ArtItmClasses[id] = "TDExplosive";
 end
 
 -----------------------------------------------------------------------
@@ -22,10 +22,10 @@ end
 --
 
 if PresetMan:GetModuleID("HIWS.rte") ~= -1 then
-	local id = #CF.ArtItmPresets + 1
-	CF.ArtItmPresets[id] = "HIWS"
-	CF.ArtItmModules[id] = "HIWS.rte"
-	CF.ArtItmClasses[id] = "HDFirearm"
+	local id = #CF.ArtItmPresets + 1;
+	CF.ArtItmPresets[id] = "HIWS";
+	CF.ArtItmModules[id] = "HIWS.rte";
+	CF.ArtItmClasses[id] = "HDFirearm";
 end
 
 -----------------------------------------------------------------------
@@ -38,10 +38,10 @@ end
 --
 
 if PresetMan:GetModuleID("HEPP.rte") ~= -1 then
-	local id = #CF.ArtItmPresets + 1
-	CF.ArtItmPresets[id] = "HEPP"
-	CF.ArtItmModules[id] = "HEPP.rte"
-	CF.ArtItmClasses[id] = "HDFirearm"
+	local id = #CF.ArtItmPresets + 1;
+	CF.ArtItmPresets[id] = "HEPP";
+	CF.ArtItmModules[id] = "HEPP.rte";
+	CF.ArtItmClasses[id] = "HDFirearm";
 end
 
 -----------------------------------------------------------------------
@@ -55,17 +55,17 @@ end
 
 -- Add items
 if PresetMan:GetModuleID("DummyAPRL.rte") ~= -1 then
-	local id = #CF.ArtItmPresets + 1
-	CF.ArtItmPresets[id] = "Dummy APR Launcher"
-	CF.ArtItmModules[id] = "DummyAPRL.rte"
-	CF.ArtItmClasses[id] = "HDFirearm"
+	local id = #CF.ArtItmPresets + 1;
+	CF.ArtItmPresets[id] = "Dummy APR Launcher";
+	CF.ArtItmModules[id] = "DummyAPRL.rte";
+	CF.ArtItmClasses[id] = "HDFirearm";
 end
 
 if PresetMan:GetModuleID("DummyMRlauncher.rte") ~= -1 then
-	local id = #CF.ArtItmPresets + 1
-	CF.ArtItmPresets[id] = "Dummy MR Launcher"
-	CF.ArtItmModules[id] = "DummyMRlauncher.rte"
-	CF.ArtItmClasses[id] = "HDFirearm"
+	local id = #CF.ArtItmPresets + 1;
+	CF.ArtItmPresets[id] = "Dummy MR Launcher";
+	CF.ArtItmModules[id] = "DummyMRlauncher.rte";
+	CF.ArtItmClasses[id] = "HDFirearm";
 end
 -----------------------------------------------------------------------
 
@@ -77,20 +77,20 @@ end
 --
 
 if PresetMan:GetModuleID("ATech.rte") ~= -1 then
-	local id = #CF.ArtItmPresets + 1
-	CF.ArtItmPresets[id] = "Rail Sniper Rifle"
-	CF.ArtItmModules[id] = "ATech.rte"
-	CF.ArtItmClasses[id] = "HDFirearm"
+	local id = #CF.ArtItmPresets + 1;
+	CF.ArtItmPresets[id] = "Rail Sniper Rifle";
+	CF.ArtItmModules[id] = "ATech.rte";
+	CF.ArtItmClasses[id] = "HDFirearm";
 
-	local id = #CF.ArtItmPresets + 1
-	CF.ArtItmPresets[id] = "Pacifier Battle Rifle"
-	CF.ArtItmModules[id] = "ATech.rte"
-	CF.ArtItmClasses[id] = "HDFirearm"
+	local id = #CF.ArtItmPresets + 1;
+	CF.ArtItmPresets[id] = "Pacifier Battle Rifle";
+	CF.ArtItmModules[id] = "ATech.rte";
+	CF.ArtItmClasses[id] = "HDFirearm";
 
-	local id = #CF.ArtItmPresets + 1
-	CF.ArtItmPresets[id] = "Jotun Grenade Launcher"
-	CF.ArtItmModules[id] = "ATech.rte"
-	CF.ArtItmClasses[id] = "HDFirearm"
+	local id = #CF.ArtItmPresets + 1;
+	CF.ArtItmPresets[id] = "Jotun Grenade Launcher";
+	CF.ArtItmModules[id] = "ATech.rte";
+	CF.ArtItmClasses[id] = "HDFirearm";
 end
 -----------------------------------------------------------------------
 
@@ -103,60 +103,60 @@ end
 
 -- Add items
 if PresetMan:GetModuleID("Khandari.rte") ~= -1 then
-	local id = #CF.ArtItmPresets + 1
-	CF.ArtItmPresets[id] = "Jia Z-KK"
-	CF.ArtItmModules[id] = "Khandari.rte"
-	CF.ArtItmClasses[id] = "HDFirearm"
+	local id = #CF.ArtItmPresets + 1;
+	CF.ArtItmPresets[id] = "Jia Z-KK";
+	CF.ArtItmModules[id] = "Khandari.rte";
+	CF.ArtItmClasses[id] = "HDFirearm";
 
-	local id = #CF.ArtItmPresets + 1
-	CF.ArtItmPresets[id] = "SKorpion"
-	CF.ArtItmModules[id] = "Khandari.rte"
-	CF.ArtItmClasses[id] = "HDFirearm"
+	local id = #CF.ArtItmPresets + 1;
+	CF.ArtItmPresets[id] = "SKorpion";
+	CF.ArtItmModules[id] = "Khandari.rte";
+	CF.ArtItmClasses[id] = "HDFirearm";
 
-	local id = #CF.ArtItmPresets + 1
-	CF.ArtItmPresets[id] = "Dune Spider"
-	CF.ArtItmModules[id] = "Khandari.rte"
-	CF.ArtItmClasses[id] = "HDFirearm"
+	local id = #CF.ArtItmPresets + 1;
+	CF.ArtItmPresets[id] = "Dune Spider";
+	CF.ArtItmModules[id] = "Khandari.rte";
+	CF.ArtItmClasses[id] = "HDFirearm";
 
-	local id = #CF.ArtItmPresets + 1
-	CF.ArtItmPresets[id] = "Talon KV"
-	CF.ArtItmModules[id] = "Khandari.rte"
-	CF.ArtItmClasses[id] = "HDFirearm"
+	local id = #CF.ArtItmPresets + 1;
+	CF.ArtItmPresets[id] = "Talon KV";
+	CF.ArtItmModules[id] = "Khandari.rte";
+	CF.ArtItmClasses[id] = "HDFirearm";
 
-	local id = #CF.ArtItmPresets + 1
-	CF.ArtItmPresets[id] = "Aurochs T52"
-	CF.ArtItmModules[id] = "Khandari.rte"
-	CF.ArtItmClasses[id] = "HDFirearm"
+	local id = #CF.ArtItmPresets + 1;
+	CF.ArtItmPresets[id] = "Aurochs T52";
+	CF.ArtItmModules[id] = "Khandari.rte";
+	CF.ArtItmClasses[id] = "HDFirearm";
 
-	local id = #CF.ArtItmPresets + 1
-	CF.ArtItmPresets[id] = "RAM T98"
-	CF.ArtItmModules[id] = "Khandari.rte"
-	CF.ArtItmClasses[id] = "HDFirearm"
+	local id = #CF.ArtItmPresets + 1;
+	CF.ArtItmPresets[id] = "RAM T98";
+	CF.ArtItmModules[id] = "Khandari.rte";
+	CF.ArtItmClasses[id] = "HDFirearm";
 
 	-- Add actors
-	local id = #CF.ArtActPresets + 1
-	CF.ArtActPresets[id] = "Khandastar Medium Infantry"
-	CF.ArtActModules[id] = "Khandari.rte"
-	CF.ArtActClasses[id] = "AHuman"
+	local id = #CF.ArtActPresets + 1;
+	CF.ArtActPresets[id] = "Khandastar Medium Infantry";
+	CF.ArtActModules[id] = "Khandari.rte";
+	CF.ArtActClasses[id] = "AHuman";
 
 	-- Add pirates only if pirate encounters are loaded
 	if CF.RandomEncountersInitialTexts["PIRATE_GENERIC"] ~= nil then
-		local pid = #CF.PirateBands + 1
-		CF.PirateBands[pid] = {}
-		CF.PirateBands[pid]["Captain"] = "Major"
-		CF.PirateBands[pid]["Ship"] = "Jizzrah"
-		CF.PirateBands[pid]["Org"] = "The Continent-Republic of Khandastar"
-		CF.PirateBands[pid]["FeeInc"] = 650
+		local pid = #CF.PirateBands + 1;
+		CF.PirateBands[pid] = {};
+		CF.PirateBands[pid]["Captain"] = "Major";
+		CF.PirateBands[pid]["Ship"] = "Jizzrah";
+		CF.PirateBands[pid]["Org"] = "The Continent-Republic of Khandastar";
+		CF.PirateBands[pid]["FeeInc"] = 650;
 
-		CF.PirateBands[pid]["Act"] = { "Khandastar Medium Infantry" }
-		CF.PirateBands[pid]["ActMod"] = { "Khandari.rte" }
+		CF.PirateBands[pid]["Act"] = { "Khandastar Medium Infantry" };
+		CF.PirateBands[pid]["ActMod"] = { "Khandari.rte" };
 
-		CF.PirateBands[pid]["Itm"] = { "RAM T98", "Talon KV" }
-		CF.PirateBands[pid]["ItmMod"] = { "Khandari.rte", "Khandari.rte" }
+		CF.PirateBands[pid]["Itm"] = { "RAM T98", "Talon KV" };
+		CF.PirateBands[pid]["ItmMod"] = { "Khandari.rte", "Khandari.rte" };
 
-		CF.PirateBands[pid]["Units"] = 5
-		CF.PirateBands[pid]["Burst"] = 1
-		CF.PirateBands[pid]["Interval"] = 16
+		CF.PirateBands[pid]["Units"] = 5;
+		CF.PirateBands[pid]["Burst"] = 1;
+		CF.PirateBands[pid]["Interval"] = 16;
 	end
 end
 
@@ -241,8 +241,8 @@ end--]]
 --
 
 if PresetMan:GetModuleID("Dummy Particle Accelerator.rte") ~= -1 then
-	local id = #CF.ArtItmPresets + 1
-	CF.ArtItmPresets[id] = "Dummy Particle Accelerator"
-	CF.ArtItmModules[id] = "Dummy Particle Accelerator.rte"
-	CF.ArtItmClasses[id] = "HDFirearm"
+	local id = #CF.ArtItmPresets + 1;
+	CF.ArtItmPresets[id] = "Dummy Particle Accelerator";
+	CF.ArtItmModules[id] = "Dummy Particle Accelerator.rte";
+	CF.ArtItmClasses[id] = "HDFirearm";
 end

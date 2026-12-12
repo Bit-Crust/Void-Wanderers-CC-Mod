@@ -189,66 +189,66 @@ function encounter:update(activity)
 						if bandEncountered.Captain == "Apone" then
 							if math.random() < 0.3 then
 								if math.random() < 0.5 then
-									local arm = CreateArm("Prosthetic Arm FG")
+									local arm = CreateArm("Prosthetic Arm FG");
 
 									if actor.FGArm then
-										arm.ParentOffset = actor.FGArm.ParentOffset
+										arm.ParentOffset = actor.FGArm.ParentOffset;
 									end
 
-									arm:AddScript("VoidWanderers.rte/Devices/Prosthetics/Salvage.lua")
-									actor.FGArm = arm
+									arm:AddScript("VoidWanderers.rte/Devices/Prosthetics/Salvage.lua");
+									actor.FGArm = arm;
 								else
-									local arm = CreateArm("Prosthetic Arm BG")
+									local arm = CreateArm("Prosthetic Arm BG");
 
 									if actor.BGArm then
-										arm.ParentOffset = actor.BGArm.ParentOffset
+										arm.ParentOffset = actor.BGArm.ParentOffset;
 									end
 
-									arm:AddScript("VoidWanderers.rte/Devices/Prosthetics/Salvage.lua")
-									actor.BGArm = arm
+									arm:AddScript("VoidWanderers.rte/Devices/Prosthetics/Salvage.lua");
+									actor.BGArm = arm;
 								end
 							end
 							if math.random() < 0.3 then
 								if math.random() < 0.5 then
-									local leg = CreateLeg("Prosthetic Leg FG")
+									local leg = CreateLeg("Prosthetic Leg FG");
 
 									if actor.FGLeg then
-										leg.ParentOffset = actor.FGLeg.ParentOffset
+										leg.ParentOffset = actor.FGLeg.ParentOffset;
 									end
 
-									leg:AddScript("VoidWanderers.rte/Devices/Prosthetics/Salvage.lua")
-									actor.FGLeg = leg
+									leg:AddScript("VoidWanderers.rte/Devices/Prosthetics/Salvage.lua");
+									actor.FGLeg = leg;
 								else
-									local leg = CreateLeg("Prosthetic Leg BG")
+									local leg = CreateLeg("Prosthetic Leg BG");
 
 									if actor.BGLeg then
-										leg.ParentOffset = actor.BGLeg.ParentOffset
+										leg.ParentOffset = actor.BGLeg.ParentOffset;
 									end
 
-									leg:AddScript("VoidWanderers.rte/Devices/Prosthetics/Salvage.lua")
-									actor.BGLeg = leg
+									leg:AddScript("VoidWanderers.rte/Devices/Prosthetics/Salvage.lua");
+									actor.BGLeg = leg;
 								end
 							end
 						elseif bandEncountered.Captain == "SHODAN" then
 							if math.random() < 0.3 then
-								local head = CreateHeldDevice("Replacement Head")
+								local head = CreateHeldDevice("Replacement Head");
 
 								if actor.Head then
-									head.ParentOffset = actor.Head.ParentOffset
+									head.ParentOffset = actor.Head.ParentOffset;
 								end
 
-								head:AddScript("VoidWanderers.rte/Devices/Prosthetics/Salvage.lua")
-								actor.Head = head
+								head:AddScript("VoidWanderers.rte/Devices/Prosthetics/Salvage.lua");
+								actor.Head = head;
 							end
 						end
 
-						actor.HFlipped = cnt == 1 and math.random() < 0.5 or i % 2 == 0
-						actor.Pos = self.attackNextSpawnPos + Vector(math.random(-4, 4), math.random(-2, 2))
-						actor.Team = Activity.TEAM_2
-						actor.AIMode = Actor.AIMODE_BRAINHUNT
-						MovableMan:AddActor(actor)
+						actor.HFlipped = cnt == 1 and math.random() < 0.5 or i % 2 == 0;
+						actor.Pos = self.attackNextSpawnPos + Vector(math.random(-4, 4), math.random(-2, 2));
+						actor.Team = Activity.TEAM_2;
+						actor.AIMode = Actor.AIMODE_BRAINHUNT;
+						MovableMan:AddActor(actor);
 
-						actor:FlashWhite(math.random(200, 300))
+						actor:FlashWhite(math.random(200, 300));
 					end
 				end
 			end

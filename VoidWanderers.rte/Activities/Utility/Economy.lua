@@ -68,7 +68,7 @@ function Economy.randomLockedQuantumItems(activity, count)
 	local returnItems = {};
 
 	for i = 1, count do
-		table.insert(returnItems, table.remove(lockedItems, math.random(#lockedItems)))
+		table.insert(returnItems, table.remove(lockedItems, math.random(#lockedItems)));
 	end
 
 	return returnItems;

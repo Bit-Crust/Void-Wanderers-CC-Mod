@@ -80,7 +80,7 @@ function encounter:update(activity)
 
 				activity.GS["PlayerVesselClonesCapacity"] = math.max(tonumber(activity.GS["PlayerVesselClonesCapacity"]) - 1, 1);
 
-				losstext = "and destroyed one of our cryo-chambers."
+				losstext = "and destroyed one of our cryo-chambers.";
 			elseif r == 2 then
 				-- Destroy storage cells
 				local items = activity.storage.getStorageArray(activity, false);
@@ -124,48 +124,48 @@ function encounter:update(activity)
 
 				activity.StorageItems, activity.StorageFilters = activity.storage.getStorageArray(activity, true);
 
-				losstext = "and destroyed some of our storage cells."
+				losstext = "and destroyed some of our storage cells.";
 			elseif r == 3 then
 				-- Destroy life support
-				activity.GS["PlayerVesselLifeSupport"] = tonumber(activity.GS["PlayerVesselLifeSupport"]) - 1
+				activity.GS["PlayerVesselLifeSupport"] = tonumber(activity.GS["PlayerVesselLifeSupport"]) - 1;
 
 				if activity.GS["PlayerVesselLifeSupport"] <= 0 then
-					activity.GS["PlayerVesselLifeSupport"] = 1
+					activity.GS["PlayerVesselLifeSupport"] = 1;
 				end
 
-				losstext = "and destroyed our oxygen regeneration tank. Our life support system degraded."
+				losstext = "and destroyed our oxygen regeneration tank. Our life support system degraded.";
 			elseif r == 4 then
 				-- Destroy life support
-				activity.GS["PlayerVesselCommunication"] = tonumber(activity.GS["PlayerVesselCommunication"]) - 1
+				activity.GS["PlayerVesselCommunication"] = tonumber(activity.GS["PlayerVesselCommunication"]) - 1;
 
 				if activity.GS["PlayerVesselCommunication"] <= 0 then
-					activity.GS["PlayerVesselCommunication"] = 1
+					activity.GS["PlayerVesselCommunication"] = 1;
 				end
 
-				losstext = "and destroyed one of our antennas. Communications to ground will suffer."
+				losstext = "and destroyed one of our antennas. Communications to ground will suffer.";
 			elseif r == 5 then
 				-- Destroy engine
 				activity.GS["PlayerVesselSpeed"] = math.floor(tonumber(activity.GS["PlayerVesselSpeed"]) * 0.9 + 0.5)
-					- math.random(5)
+					- math.random(5);
 
 				if activity.GS["PlayerVesselSpeed"] <= 5 then
-					activity.GS["PlayerVesselSpeed"] = 5
+					activity.GS["PlayerVesselSpeed"] = 5;
 				end
 
-				losstext = "and damaged our engine. We've lost some speed."
+				losstext = "and damaged our engine. We've lost some speed.";
 			end
 
-			activity.reportData = {}
+			activity.reportData = {};
 			activity.reportData[#activity.reportData + 1] = "We tried to cut off "
 				.. devices[math.random(#devices)]
 				.. ", but it exploded "
-				.. losstext
-			activity.missionBoard.saveMissionReport(activity, activity.reportData)
+				.. losstext;
+			activity.missionBoard.saveMissionReport(activity, activity.reportData);
 		else
-			local gold = math.random(1000 - activity.GS["Difficulty"] * 5)
+			local gold = math.random(1000 - activity.GS["Difficulty"] * 5);
 			activity.economy.changePlayerGold(activity, gold);
 
-			activity.reportData = {}
+			activity.reportData = {};
 			activity.reportData[#activity.reportData + 1] = "We managed to find some intact parts of "
 				.. devices[math.random(#devices)]
 				.. " worth "
@@ -176,24 +176,24 @@ function encounter:update(activity)
 		end
 
 		-- Finish encounter
-		self.encounterConcluded = true
-		activity.vesselData["flightDisabled"] = false
-		activity.vesselData["flightAimless"] = false
-		activity.vesselData["dialog"] = nil
-		activity.panels.turrets:RemoveDeployedTurrets()
+		self.encounterConcluded = true;
+		activity.vesselData["flightDisabled"] = false;
+		activity.vesselData["flightAimless"] = false;
+		activity.vesselData["dialog"] = nil;
+		activity.panels.turrets:RemoveDeployedTurrets();
 	end
 
 	if variant == 2 then
-		activity.reportData = {}
-		activity.reportData[#activity.reportData + 1] = "Farewell, silent wanderer of the void." --"Adios, lone nomad of the unknown."
-		activity.missionBoard.saveMissionReport(activity, activity.reportData)
+		activity.reportData = {};
+		activity.reportData[#activity.reportData + 1] = "Farewell, silent wanderer of the void."; --"Adios, lone nomad of the unknown."
+		activity.missionBoard.saveMissionReport(activity, activity.reportData);
 
 		-- Finish encounter
-		self.encounterConcluded = true
-		activity.vesselData["flightDisabled"] = false
-		activity.vesselData["flightAimless"] = false
-		activity.vesselData["dialog"] = nil
-		activity.panels.turrets:RemoveDeployedTurrets()
+		self.encounterConcluded = true;
+		activity.vesselData["flightDisabled"] = false;
+		activity.vesselData["flightAimless"] = false;
+		activity.vesselData["dialog"] = nil;
+		activity.panels.turrets:RemoveDeployedTurrets();
 	end
 end
 

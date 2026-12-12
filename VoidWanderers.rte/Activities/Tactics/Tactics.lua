@@ -92,7 +92,7 @@ function tactics.start(self, isNewGame)
 	self.PlayerFaction = self.GS["PlayerFaction"];
 	
 	-- Load generic level data
-	self.SceneConfig = self.dataFiles.readDataFile("Mods/VoidWanderers.rte/Scenes/Data/" .. SceneMan.Scene.PresetName .. ".dat")
+	self.SceneConfig = self.dataFiles.readDataFile("Mods/VoidWanderers.rte/Scenes/Data/" .. SceneMan.Scene.PresetName .. ".dat");
 	local vesselArea = SceneMan.Scene:GetArea("Vessel");
 	
 	if vesselArea then
@@ -180,40 +180,40 @@ function tactics.start(self, isNewGame)
 
 	-- Read brain location data
 	if self.GS["Mode"] == "Vessel" then
-		print("VoidWanderers:Tactics:StartActivity:Vessel")
+		print("VoidWanderers:Tactics:StartActivity:Vessel");
 
 		--self.dialog = {message="This is a test, heed my warning!This is a test, heed my warning!This is a test, heed my warning!", options={"This is option 1.This is option 1.This is option 1.This is option 1.This is option 1." , "This is OPTIONS"}}
 
 		if self.GS["Location"] ~= "Station Ypsilon-2" then
-			local newLoc = Vector(48, 48):DegRotate(tonumber(self.GS["Time"]) * 0.01)
-			newLoc = Vector(math.floor(newLoc.X), math.floor(newLoc.Y))
-			self.registry.LocationPos["Station Ypsilon-2"] = newLoc
+			local newLoc = Vector(48, 48):DegRotate(tonumber(self.GS["Time"]) * 0.01);
+			newLoc = Vector(math.floor(newLoc.X), math.floor(newLoc.Y));
+			self.registry.LocationPos["Station Ypsilon-2"] = newLoc;
 		end
 
-		self.soundHandler:StartMusic(self.constants.MusicTypes.SHIP_CALM)
+		self.soundHandler:StartMusic(self.constants.MusicTypes.SHIP_CALM);
 
-		self.BrainPos = {}
+		self.BrainPos = {};
 		for i = 1, 4 do
-			local x = tonumber(self.SceneConfig["BrainSpawn" .. i .. "X"])
-			local y = tonumber(self.SceneConfig["BrainSpawn" .. i .. "Y"])
-			self.BrainPos[i] = Vector(x, y)
+			local x = tonumber(self.SceneConfig["BrainSpawn" .. i .. "X"]);
+			local y = tonumber(self.SceneConfig["BrainSpawn" .. i .. "Y"]);
+			self.BrainPos[i] = Vector(x, y);
 		end
 
-		self.AwayTeamPos = {}
+		self.AwayTeamPos = {};
 		for i = 1, 16 do
-			local x, y
+			local x, y;
 
-			x = tonumber(self.SceneConfig["AwayTeamSpawn" .. i .. "X"])
-			y = tonumber(self.SceneConfig["AwayTeamSpawn" .. i .. "Y"])
+			x = tonumber(self.SceneConfig["AwayTeamSpawn" .. i .. "X"]);
+			y = tonumber(self.SceneConfig["AwayTeamSpawn" .. i .. "Y"]);
 
 			if x and y then
-				self.AwayTeamPos[i] = Vector(x, y)
+				self.AwayTeamPos[i] = Vector(x, y);
 			else
-				break
+				break;
 			end
 		end
 
-		local dest = 1
+		local dest = 1;
 
 		-- Spawn previously saved actors
 		if tonumber(self.GS["Onboard#"]) ~= 0 then
@@ -227,7 +227,7 @@ function tactics.start(self, isNewGame)
 					local y = self.GS["Onboard" .. i .. "Y"];
 
 					if x and y then
-						actor.Pos = Vector(tonumber(x), tonumber(y))
+						actor.Pos = Vector(tonumber(x), tonumber(y));
 					else
 						actor.Pos = self.AwayTeamPos[dest];
 						dest = dest + 1;
@@ -268,9 +268,9 @@ function tactics.start(self, isNewGame)
 									self.GS["Onboard" .. i .. "Item" .. j .. "Class"],
 									self.GS["Onboard" .. i .. "Item" .. j .. "Preset"],
 									self.GS["Onboard" .. i .. "Item" .. j .. "Module"]
-								)
+								);
 								if itm then
-									actor:AddInventoryItem(itm)
+									actor:AddInventoryItem(itm);
 								end
 							end
 						end
@@ -312,23 +312,23 @@ function tactics.start(self, isNewGame)
 					local actor = self.deployedActors[i];
 					self.deployedActors[i] = nil;
 
-					local x = self.GS["Deployed" .. i .. "X"]
-					local y = self.GS["Deployed" .. i .. "Y"]
+					local x = self.GS["Deployed" .. i .. "X"];
+					local y = self.GS["Deployed" .. i .. "Y"];
 
 					if x and y then
-						actor.Pos = Vector(tonumber(x), tonumber(y))
+						actor.Pos = Vector(tonumber(x), tonumber(y));
 					else
-						actor.Pos = self.AwayTeamPos[dest]
-						dest = dest + 1
+						actor.Pos = self.AwayTeamPos[dest];
+						dest = dest + 1;
 
 						if dest > #self.AwayTeamPos then
-							dest = 1
+							dest = 1;
 						end
 					end
 
 					self:putIntoScene(actor);
 				elseif self.GS["Deployed" .. i .. "Preset"] then
-					local limbData = {}
+					local limbData = {};
 
 					for _, limbName in ipairs(self.units.limbIDs[self.GS["Deployed" .. i .. "Class"]]) do
 						limbData[limbName] = self.GS["Deployed" .. i .. limbName];
@@ -344,51 +344,51 @@ function tactics.start(self, isNewGame)
 						self.GS["Deployed" .. i .. "Prestige"],
 						self.GS["Deployed" .. i .. "Name"],
 						limbData
-					)
+					);
 
 					if actor then
-						actor.AIMode = Actor.AIMODE_SENTRY
-						actor:ClearAIWaypoints()
+						actor.AIMode = Actor.AIMODE_SENTRY;
+						actor:ClearAIWaypoints();
 
-						actor.Team = self.constants.PlayerTeam
+						actor.Team = self.constants.PlayerTeam;
 						for j = 1, self.constants.MaxSavedItemsPerActor do
 							if self.GS["Deployed" .. i .. "Item" .. j .. "Preset"] then
 								local itm = self.spawning.makeItem(
 									self.GS["Deployed" .. i .. "Item" .. j .. "Class"],
 									self.GS["Deployed" .. i .. "Item" .. j .. "Preset"],
 									self.GS["Deployed" .. i .. "Item" .. j .. "Module"]
-								)
+								);
 								if itm then
-									actor:AddInventoryItem(itm)
+									actor:AddInventoryItem(itm);
 								end
 							end
 						end
-						local x = self.GS["Deployed" .. i .. "X"]
-						local y = self.GS["Deployed" .. i .. "Y"]
+						local x = self.GS["Deployed" .. i .. "X"];
+						local y = self.GS["Deployed" .. i .. "Y"];
 
 						if x and y then
-							actor.Pos = Vector(tonumber(x), tonumber(y))
+							actor.Pos = Vector(tonumber(x), tonumber(y));
 						else
-							actor.Pos = self.AwayTeamPos[dest]
-							dest = dest + 1
+							actor.Pos = self.AwayTeamPos[dest];
+							dest = dest + 1;
 
 							if dest > #self.AwayTeamPos then
-								dest = 1
+								dest = 1;
 							end
 						end
 
 						if IsAHuman(actor) and ToAHuman(actor).Head == nil then
-							actor.DeathSound = nil
-							actor.Status = Actor.DEAD
+							actor.DeathSound = nil;
+							actor.Status = Actor.DEAD;
 						end
 
 						if IsActor(actor) then
-							MovableMan:AddActor(actor)
-							self.missionHandler:AddPreEquippedItemsToRemovalQueue(actor)
+							MovableMan:AddActor(actor);
+							self.missionHandler:AddPreEquippedItemsToRemovalQueue(actor);
 						end
 					end
 				else
-					break
+					break;
 				end
 			end
 
@@ -639,7 +639,7 @@ function tactics.start(self, isNewGame)
 						end
 
 						if terrCheck ~= rte.airID then
-							surroundingStrength = surroundingStrength + SceneMan:GetMaterialFromID(terrCheck).StructuralIntegrity
+							surroundingStrength = surroundingStrength + SceneMan:GetMaterialFromID(terrCheck).StructuralIntegrity;
 							local radius = cache.Radius;
 							local dots = 5;
 
@@ -1083,65 +1083,65 @@ function tactics.update(self)
 				local rankToDisplay = not self.units.isBrain(actor) and (actor.Team == self.constants.PlayerTeam or rank > 0 or prestige > 0);
 
 				if (not nameToDisplay) and isFriendly then
-					local icons = {}
+					local icons = {};
 					if self.units.isAlly(actor) then
 						if not pieMenuOpen then
-							drawIcon(self, 0, actor.Pos + velOffset + Vector(-8, -math.ceil(actor.Height * 0.5) + 8))
+							drawIcon(self, 0, actor.Pos + velOffset + Vector(-8, -math.ceil(actor.Height * 0.5) + 8));
 						end
 					else
-						local skip = {}
+						local skip = {};
 						for i = 1, #self.IconFrame do
-							local skipThis = false
+							local skipThis = false;
 							for s = 1, #skip do
 								if skip[s] == i then
-									skipThis = true
-									break
+									skipThis = true;
+									break;
 								end
 							end
 							if skipThis == false then
 								if self.IconFrame[i].comboOf then
 									while true do
-										local iconFound = true
+										local iconFound = true;
 										if self.IconFrame[i].findByGroup then
 											for _, group in pairs(self.IconFrame[i].findByGroup) do
 												if not actor:HasObjectInGroup(group) then
-													iconFound = false
+													iconFound = false;
 												end
 											end
 											if iconFound == false then
-												break
+												break;
 											end
 										end
 										if self.IconFrame[i].findByName then
 											for _, name in pairs(self.IconFrame[i].findByName) do
 												if actor:HasObject(name) then
-													iconFound = true
-													break
+													iconFound = true;
+													break;
 												else
-													iconFound = false
+													iconFound = false;
 												end
 											end
 										end
 										if iconFound then
-											icons[#icons + 1] = i
+											icons[#icons + 1] = i;
 											for _, omit in pairs(self.IconFrame[i].comboOf) do
-												table.insert(skip, omit)
+												table.insert(skip, omit);
 											end
 										end
-										break
+										break;
 									end
 								elseif self.IconFrame[i].findByGroup then
 									for _, group in pairs(self.IconFrame[i].findByGroup) do
 										if actor:HasObjectInGroup(group) then
-											icons[#icons + 1] = i
-											break
+											icons[#icons + 1] = i;
+											break;
 										end
 									end
 								elseif self.IconFrame[i].findByName then
 									for _, name in pairs(self.IconFrame[i].findByName) do
 										if actor:HasObject(name) then
-											icons[#icons + 1] = i
-											break
+											icons[#icons + 1] = i;
+											break;
 										end
 									end
 								end
@@ -1153,14 +1153,14 @@ function tactics.update(self)
 								drawIcon(self, 
 									self.Icon.FrameCount - 1,
 									actor.AboveHUDPos + velOffset + Vector(0, offsetY)
-								)
+								);
 							else
 								local pos = actor.AboveHUDPos
 									+ velOffset
-									+ Vector(-(13 * #icons * 0.5) + 7, offsetY)
+									+ Vector(-(13 * #icons * 0.5) + 7, offsetY);
 								for _, frame in pairs(icons) do
-									drawIcon(self, frame, pos)
-									pos = pos + Vector(13, 0)
+									drawIcon(self, frame, pos);
+									pos = pos + Vector(13, 0);
 								end
 							end
 						end
@@ -1312,7 +1312,7 @@ function tactics.update(self)
 						end
 
 						if cont:IsState(Controller.MOVE_LEFT) then
-							cont:SetState(Controller.MOVE_LEFT, false)
+							cont:SetState(Controller.MOVE_LEFT, false);
 							cont:SetState(Controller.MOVE_RIGHT, true);
 						elseif cont:IsState(Controller.MOVE_RIGHT) then
 							cont:SetState(Controller.MOVE_RIGHT, false);
@@ -1348,7 +1348,7 @@ function tactics.update(self)
 	-- Clear the banner if there are brains
 	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT do
 		if self:GetPlayerBrain(player) then
-			self:GetBanner(GUIBanner.RED, player):ClearText()
+			self:GetBanner(GUIBanner.RED, player):ClearText();
 		end
 	end
 	
@@ -1427,30 +1427,30 @@ function tactics.update(self)
 			end
 		end
 
-		local flightSpeed = tonumber(self.GS["PlayerVesselSpeed"])
-		local engineBurst = false
-		local engineBoost = 0
+		local flightSpeed = tonumber(self.GS["PlayerVesselSpeed"]);
+		local engineBurst = false;
+		local engineBoost = 0;
 		local isUserVessel = self.vesselData["team"] == 0;
 
 		-- Fly to new location
 		if isUserVessel and self.GS["Destination"] ~= nil and not self.vesselData["flightDisabled"] then
-			local dx = tonumber(self.GS["DestX"])
-			local dy = tonumber(self.GS["DestY"])
+			local dx = tonumber(self.GS["DestX"]);
+			local dy = tonumber(self.GS["DestY"]);
 
-			local sx = tonumber(self.GS["ShipX"])
-			local sy = tonumber(self.GS["ShipY"])
+			local sx = tonumber(self.GS["ShipX"]);
+			local sy = tonumber(self.GS["ShipY"]);
 
-			local i = SceneMan:ShortestDistance(Vector(sx, sy), Vector(dx, dy), true).Magnitude
-			self.GS["Distance"] = i
+			local i = SceneMan:ShortestDistance(Vector(sx, sy), Vector(dx, dy), true).Magnitude;
+			self.GS["Distance"] = i;
 
 			if i <= 0.5 then
-				self.GS["Location"] = self.GS["Destination"]
-				self.GS["Destination"] = nil
+				self.GS["Location"] = self.GS["Destination"];
+				self.GS["Destination"] = nil;
 
-				local locpos = self.registry.LocationPos[self.GS["Location"]] or Vector()
+				local locpos = self.registry.LocationPos[self.GS["Location"]] or Vector();
 
-				self.GS["ShipX"] = locpos.X
-				self.GS["ShipY"] = locpos.Y
+				self.GS["ShipX"] = locpos.X;
+				self.GS["ShipY"] = locpos.Y;
 			else
 				engineBurst = true;
 				engineBoost = flightSpeed;
@@ -1491,16 +1491,16 @@ function tactics.update(self)
 			local engine = handle();
 
 			if engine then
-				engine:EnableEmission(engineBurst)
-				engine.Throttle = self.vesselData["throttle"]
+				engine:EnableEmission(engineBurst);
+				engine.Throttle = self.vesselData["throttle"];
 			end
 		end
 
-		local acceleration = 0.1
-		local targetVel = -math.ceil(engineBoost/5) + 0.2
+		local acceleration = 0.1;
+		local targetVel = -math.ceil(engineBoost/5) + 0.2;
 		for background in SceneMan.Scene.BackgroundLayers do
-			local scroll = background.AutoScrollStepX * (isUserVessel and 1 or 0)
-			background.AutoScrollStepX = scroll + math.min(acceleration, math.max(-acceleration, targetVel - scroll))
+			local scroll = background.AutoScrollStepX * (isUserVessel and 1 or 0);
+			background.AutoScrollStepX = scroll + math.min(acceleration, math.max(-acceleration, targetVel - scroll));
 		end
 
 		-- Auto heal all actors when not in combat or random encounter
@@ -1540,7 +1540,7 @@ function tactics.update(self)
 			end
 		end
 
-		local coll = { MovableMan.Actors, MovableMan.Items }
+		local coll = { MovableMan.Actors, MovableMan.Items };
 		for i = 1, #coll do
 			for mo in coll[i] do
 				if mo.PinStrength == 0 then
@@ -1550,9 +1550,9 @@ function tactics.update(self)
 
 					if artGrav then
 						if inShip then
-							mo.Vel = mo.Vel + artGrav
+							mo.Vel = mo.Vel + artGrav;
 						elseif onDeck then
-							mo.Vel = mo.Vel + artGrav / 2
+							mo.Vel = mo.Vel + artGrav / 2;
 						end
 					end
 
@@ -1574,20 +1574,20 @@ function tactics.update(self)
 							end
 						end--]]
 						if false and IsAHuman(mo) then
-							local actor = ToAHuman(mo)
-							local stillness = 1 / (1 + (actor.Vel.Magnitude + math.abs(actor.AngularVel) * 0.1) * 0.1)
+							local actor = ToAHuman(mo);
+							local stillness = 1 / (1 + (actor.Vel.Magnitude + math.abs(actor.AngularVel) * 0.1) * 0.1);
 							if actor.Team ~= self.constants.PlayerTeam then
 								if actor.Status == Actor.STABLE then
-									actor.Vel = actor.Vel + Vector(0, 0.1 * stillness)
+									actor.Vel = actor.Vel + Vector(0, 0.1 * stillness);
 								end
 							elseif actor.Status < Actor.INACTIVE and actor.Radius < 1000 and actor.Mass > 0 then
-								local controller = actor:GetController()
-								local aimAngle = actor:GetAimAngle(false)
-								local playerControlled = actor:IsPlayerControlled()
-								actor.Status = Actor.UNSTABLE
+								local controller = actor:GetController();
+								local aimAngle = actor:GetAimAngle(false);
+								local playerControlled = actor:IsPlayerControlled();
+								actor.Status = Actor.UNSTABLE;
 
-								local targetAngle = 0
-								local moveSpeed = 0.001
+								local targetAngle = 0;
+								local moveSpeed = 0.001;
 
 								if playerControlled then
 									if actor.FGArm then
@@ -1604,45 +1604,45 @@ function tactics.update(self)
 											rte.grassID,
 											true,
 											3
-										)
+										);
 										if moID == rte.NoMOID then
-											moID = actor.HitWhatMOID
+											moID = actor.HitWhatMOID;
 										end
 										if moID ~= rte.NoMOID then
-											local item = MovableMan:GetMOFromID(moID)
+											local item = MovableMan:GetMOFromID(moID);
 											if item and IsMOSRotating(item) then
-												item = ToMOSRotating(item):GetRootParent()
+												item = ToMOSRotating(item):GetRootParent();
 												if IsHeldDevice(item) then
-													actor.ItemInReach = ToHeldDevice(item)
+													actor.ItemInReach = ToHeldDevice(item);
 												end
 											end
 										end
 									end
-									local limbs = { actor.FGArm, actor.BGArm, actor.FGFoot, actor.BGFoot }
+									local limbs = { actor.FGArm, actor.BGArm, actor.FGFoot, actor.BGFoot };
 									for _, limb in pairs(limbs) do
 										if limb then
-											local checkPos = limb.HandPos or limb.Pos
+											local checkPos = limb.HandPos or limb.Pos;
 											if checkPos then
 												checkPos = checkPos
 													+ Vector(0, 1)
 													+ SceneMan
 														:ShortestDistance(actor.Pos, checkPos, true)
-														:SetMagnitude(1)
-												local terrCheck = SceneMan:GetTerrMatter(checkPos.X, checkPos.Y)
+														:SetMagnitude(1);
+												local terrCheck = SceneMan:GetTerrMatter(checkPos.X, checkPos.Y);
 												if terrCheck ~= rte.airID then
 													moveSpeed = math.min(
 														SceneMan:GetMaterialFromID(terrCheck).Friction * 0.1,
 														1
-													)
-													break
+													);
+													break;
 												end
 											end
 										end
 									end
-									moveSpeed = moveSpeed * stillness
+									moveSpeed = moveSpeed * stillness;
 
 									if actor.Status == Actor.UNSTABLE then
-										targetAngle = math.pi * 0.5 -- + (actor.Jetpack and (actor.Jetpack.EmitAngle - math.pi * 1.5) or 0)
+										targetAngle = math.pi * 0.5; -- + (actor.Jetpack and (actor.Jetpack.EmitAngle - math.pi * 1.5) or 0)
 									end
 									--actor.Status = math.abs(aimAngle) > 1 and Actor.UNSTABLE or actor.Status
 
@@ -1650,26 +1650,26 @@ function tactics.update(self)
 										--controller:SetState(Controller.BODY_JUMP, false)
 										actor.Vel = actor.Vel
 											+ Vector(0, -moveSpeed * 0.5)
-											+ Vector(moveSpeed * 0.5, 0):RadRotate(actor:GetAimAngle(true))
+											+ Vector(moveSpeed * 0.5, 0):RadRotate(actor:GetAimAngle(true));
 									elseif controller:IsState(Controller.BODY_CROUCH) then
 										--controller:SetState(Controller.BODY_CROUCH, false)
 										actor.Vel = actor.Vel
 											+ Vector(0, moveSpeed * 0.5)
-											- Vector(moveSpeed * 0.5, 0):RadRotate(actor:GetAimAngle(true))
+											- Vector(moveSpeed * 0.5, 0):RadRotate(actor:GetAimAngle(true));
 									elseif
 										controller:IsState(Controller.AIM_UP) or controller:IsState(Controller.AIM_DOWN)
 									then
-										actor.Vel = actor.Vel + Vector(0, -moveSpeed * math.sin(aimAngle))
+										actor.Vel = actor.Vel + Vector(0, -moveSpeed * math.sin(aimAngle));
 									else
 										if controller:IsState(Controller.MOVE_RIGHT) then
 											actor.Vel = actor.Vel
 												+ Vector(moveSpeed * 0.5, 0)
-												+ Vector(moveSpeed * 0.5, 0):RadRotate(actor:GetAimAngle(true))
+												+ Vector(moveSpeed * 0.5, 0):RadRotate(actor:GetAimAngle(true));
 										end
 										if controller:IsState(Controller.MOVE_LEFT) then
 											actor.Vel = actor.Vel
 												+ Vector(-moveSpeed * 0.5, 0)
-												+ Vector(moveSpeed * 0.5, 0):RadRotate(actor:GetAimAngle(true))
+												+ Vector(moveSpeed * 0.5, 0):RadRotate(actor:GetAimAngle(true));
 										end
 									end
 								end
@@ -1678,7 +1678,7 @@ function tactics.update(self)
 									- (actor.RotAngle - (aimAngle - targetAngle) * actor.FlipFactor)
 										/ (1 + actor.TravelImpulse.Magnitude / actor.Mass)
 										* 4
-										* stillness
+										* stillness;
 							end
 						end
 					end
@@ -1693,37 +1693,37 @@ function tactics.update(self)
 				local dir = Vector(
 					phase[1].Pos.X - SceneMan.SceneWidth * 0.5,
 					phase[1].Pos.Y - SceneMan.SceneHeight * 0.5
-				)
+				);
 				if self.vesselData["ship"]:IsInside(phase[1].Pos) then
 					if #phase == 5 and dir.X * phase[2] > 0 then
 						if phase[1]:NumberValueExists("VW_Rank") then
-							phase[1].GoldCarried = phase[1].GoldCarried + math.floor(phase[1].Health)
+							phase[1].GoldCarried = phase[1].GoldCarried + math.floor(phase[1].Health);
 						else
-							self.experienceHandler:GiveXP(phase[1], self.units.ranks[1])
+							self.experienceHandler:GiveXP(phase[1], self.units.ranks[1]);
 						end
-						phase = nil
+						phase = nil;
 					else
-						phase = nil
+						phase = nil;
 					end
 				elseif #phase < 5 then
 					if #phase == 4 then
 						if dir.X * phase[2] > 0 and dir.Y * phase[3] < 0 then
-							phase[#phase + 1] = true
+							phase[#phase + 1] = true;
 						end
 					elseif #phase > 1 then
 						if dir.X * phase[2] < 0 then
 							if #phase == 2 then
-								phase[#phase + 1] = dir.Y > 0 and 1 or -1
+								phase[#phase + 1] = dir.Y > 0 and 1 or -1;
 							elseif dir.Y * phase[3] < 0 then
-								phase[#phase + 1] = dir.Y > 0 and 1 or -1
+								phase[#phase + 1] = dir.Y > 0 and 1 or -1;
 							end
 						end
 					else
-						phase[#phase + 1] = dir.X > 0 and 1 or -1
+						phase[#phase + 1] = dir.X > 0 and 1 or -1;
 					end
 				end
 			else
-				self.flyPhase[i] = nil
+				self.flyPhase[i] = nil;
 			end
 		end
 	end
@@ -1736,8 +1736,8 @@ function tactics.update(self)
 		-- Give passive experience points for non-brain actors
 		for actor in MovableMan.Actors do
 			if self.units.isCommonUnit(actor) and actor.Team == self.constants.PlayerTeam then
-				local damage = (actor.PrevHealth - actor.Health) / actor.MaxHealth
-				local gains = damage * math.sqrt(25 + (actor.Vel + actor.PrevVel).Magnitude)
+				local damage = (actor.PrevHealth - actor.Health) / actor.MaxHealth;
+				local gains = damage * math.sqrt(25 + (actor.Vel + actor.PrevVel).Magnitude);
 
 				if gains >= 1 then
 					self.experienceHandler:GiveXP(actor, gains);
@@ -1820,9 +1820,9 @@ function tactics.update(self)
 		if self.units.isCommonUnit(actor) and actor.Team == self.constants.PlayerTeam then
 			if actor:GetNumberValue("VW_Prestige") ~= 0 then
 				if actor:HasScript("Base.rte/Actors/Shared/Scripts/SelfHeal.lua") then
-					actor:EnableScript("Base.rte/Actors/Shared/Scripts/SelfHeal.lua")
+					actor:EnableScript("Base.rte/Actors/Shared/Scripts/SelfHeal.lua");
 				else
-					actor:AddScript("Base.rte/Actors/Shared/Scripts/SelfHeal.lua")
+					actor:AddScript("Base.rte/Actors/Shared/Scripts/SelfHeal.lua");
 				end
 			end
 		end

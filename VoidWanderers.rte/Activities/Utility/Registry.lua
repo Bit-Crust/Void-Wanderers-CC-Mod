@@ -5,54 +5,54 @@ local Registry = {};
 function Registry.create(activity)
 	local registry = {};
 
-	registry.Factions = {}
+	registry.Factions = {};
 
-	registry.FactionIds = {}
-	registry.FactionNames = {}
-	registry.FactionDescriptions = {}
-	registry.FactionPlayable = {}
+	registry.FactionIds = {};
+	registry.FactionNames = {};
+	registry.FactionDescriptions = {};
+	registry.FactionPlayable = {};
 
-	registry.ScanBonuses = {}
-	registry.RelationsBonuses = {}
-	registry.ExpansionBonuses = {}
+	registry.ScanBonuses = {};
+	registry.RelationsBonuses = {};
+	registry.ExpansionBonuses = {};
 
-	registry.MineBonuses = {}
-	registry.LabBonuses = {}
-	registry.AirfieldBonuses = {}
-	registry.SuperWeaponBonuses = {}
-	registry.FactoryBonuses = {}
-	registry.CloneBonuses = {}
-	registry.HospitalBonuses = {}
+	registry.MineBonuses = {};
+	registry.LabBonuses = {};
+	registry.AirfieldBonuses = {};
+	registry.SuperWeaponBonuses = {};
+	registry.FactoryBonuses = {};
+	registry.CloneBonuses = {};
+	registry.HospitalBonuses = {};
 
-	registry.HackTimeBonuses = {}
-	registry.HackRewardBonuses = {}
+	registry.HackTimeBonuses = {};
+	registry.HackRewardBonuses = {};
 
-	registry.DropShipCapacityBonuses = {}
+	registry.DropShipCapacityBonuses = {};
 
 	-- Special arrays for factions with pre-equipped items
 	-- Everything in this array (indexed by preset name) will not be included by inventory saving routines
-	registry.DiscardableItems = {}
+	registry.DiscardableItems = {};
 	-- Everything in this array will be marked for deletion after actor is created
-	registry.ItemsToRemove = {}
+	registry.ItemsToRemove = {};
 
-	registry.BrainHuntRatios = {}
+	registry.BrainHuntRatios = {};
 
-	registry.PreferedBrainInventory = {}
+	registry.PreferedBrainInventory = {};
 
-	registry.SuperWeaponScripts = {}
+	registry.SuperWeaponScripts = {};
 
-	registry.ResearchQueues = {}
+	registry.ResearchQueues = {};
 
 	-- Specify presets which are not affected by tactical AI unit management
-	registry.UnassignableUnits = {}
+	registry.UnassignableUnits = {};
 
 	-- Set this to true if your faction uses pre-equipped actors
-	registry.PreEquippedActors = {}
+	registry.PreEquippedActors = {};
 
 	-- Arrays with a combination of presets used by this faction, script will randomly select presets for deployment from this arrays if available
-	registry.PreferedTacticalPresets = {}
+	registry.PreferedTacticalPresets = {};
 
-	registry.FactionAIModels = {}
+	registry.FactionAIModels = {};
 
 	registry.ItmNames = {};
 	registry.ItmPresets = {};
@@ -134,10 +134,10 @@ function Registry.create(activity)
 	registry.VesselModule = {};
 
 	-- Price of the vesel
-	registry.VesselPrice = {}
+	registry.VesselPrice = {};
 
 	-- Amount of bodies which can be stored on the ship
-	registry.VesselMaxClonesCapacity = {}
+	registry.VesselMaxClonesCapacity = {};
 	registry.VesselStartClonesCapacity = {};
 
 	-- Amount of items which can be stored on the ship

@@ -97,7 +97,7 @@ function BeamPanel:Update()
 						local part = CreateMOSParticle("Tiny Blue Glow", activity.ModuleName);
 						part.Pos = actor.Pos
 							+ Vector(0, actor.IndividualRadius * 0.5)
-							+ Vector(actor.IndividualRadius * RangeRand(0, 1.25), 0):RadRotate(RangeRand(-math.pi, math.pi))
+							+ Vector(actor.IndividualRadius * RangeRand(0, 1.25), 0):RadRotate(RangeRand(-math.pi, math.pi));
 						MovableMan:AddParticle(part);
 
 						count = count + 1;
@@ -148,7 +148,7 @@ function BeamPanel:Update()
 									canbeam = true;
 								else
 									beamText = "No units on the landing deck";
-									canbeam = false
+									canbeam = false;
 								end
 							else
 								beamText = "Too many units!";
@@ -237,7 +237,7 @@ function BeamPanel:Update()
 				end
 				activity.drawing.drawString(text, pos + Vector(0, -20), 130, 36, nil, nil, 1, nil, nil, player);
 
-				activity.drawing.drawString(beamText, pos + Vector(0, 6), 124, 36, nil, nil, 1, 1, nil, player)
+				activity.drawing.drawString(beamText, pos + Vector(0, 6), 124, 36, nil, nil, 1, 1, nil, player);
 			end
 		end
 	end
@@ -253,7 +253,7 @@ function BeamPanel:Update()
 	end
 
 	if panelActor then
-		panelActor.Health = 100
+		panelActor.Health = 100;
 	end
 end
 -----------------------------------------------------------------------

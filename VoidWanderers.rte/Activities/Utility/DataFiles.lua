@@ -68,7 +68,7 @@ function DataFiles.getSortedListFromTable(arr)
 		table.insert(newArray, {
 			Key = key,
 			Value = value,
-		})
+		});
 	end
 
 	for i = 1, #newArray do

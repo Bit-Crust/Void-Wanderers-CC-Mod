@@ -182,17 +182,17 @@ function ambience:create(activity)
 	end
 
 	-- Explosions
-	self.explosionInterval = 5
-	self.explosionVariance = 3
-	self.explosionSafeDistance = 250
-	self.explosionNext = tonumber(activity.GS["Time"]) + self.explosionInterval + math.random(-self.explosionVariance, self.explosionVariance)
+	self.explosionInterval = 5;
+	self.explosionVariance = 3;
+	self.explosionSafeDistance = 250;
+	self.explosionNext = tonumber(activity.GS["Time"]) + self.explosionInterval + math.random(-self.explosionVariance, self.explosionVariance);
 end
 -----------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
 function ambience:update(activity)
 	if tonumber(activity.GS["Time"]) >= self.smokeNextEmission then
-		self.smokeNextEmission = tonumber(activity.GS["Time"]) + math.random(2)
+		self.smokeNextEmission = tonumber(activity.GS["Time"]) + math.random(2);
 
 		for i = 1, self.smokeEmitterCount do
 			local emitter = self.smokeEmitters[i]();
@@ -249,7 +249,7 @@ function ambience:update(activity)
 			explosion.Pos = pos;
 			MovableMan:AddParticle(explosion);
 			explosion:GibThis();
-			self.explosionNext = tonumber(activity.GS["Time"]) + self.explosionInterval + math.random(-self.explosionVariance, self.explosionVariance)
+			self.explosionNext = tonumber(activity.GS["Time"]) + self.explosionInterval + math.random(-self.explosionVariance, self.explosionVariance);
 		end
 	end
 end
@@ -262,7 +262,7 @@ function ambience:destroy(activity)
 		local emitter = self.smokeEmitters[i]();
 
 		if emitter then
-			emitter.ToDelete = true
+			emitter.ToDelete = true;
 		end
 	end
 end

@@ -160,24 +160,24 @@ end
 -----------------------------------------------------------------------
 function Factions.findItemInFactions(activity, preset, class, module)
 	for fact = 1, #activity.registry.Factions do
-		local f = activity.registry.Factions[fact]
+		local f = activity.registry.Factions[fact];
 
 		for i = 1, #activity.registry.ItmNames[f] do
 			if preset == activity.registry.ItmPresets[f][i] then
 				if class == activity.registry.ItmClasses[f][i] or (class == "HDFirearm" and activity.registry.ItmClasses[f][i] == nil) then
 					if module ~= nil then
 						if module:lower() == activity.registry.ItmModules[f][i]:lower() then
-							return f, i
+							return f, i;
 						end
 					else
-						return f, i
+						return f, i;
 					end
 				end
 			end
 		end
 	end
 
-	return nil, nil
+	return nil, nil;
 end
 -----------------------------------------------------------------------
 --	Searches for given actor in all faction files and returns it's factions and index if found

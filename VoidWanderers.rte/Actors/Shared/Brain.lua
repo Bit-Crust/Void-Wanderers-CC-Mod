@@ -323,7 +323,7 @@ function Create(self)
 				end
 
 				owner.scannerSkillItem.Right = owner.scannerEnabled and "[ ON ]" or "[ OFF ]";
-			end
+			end;
 
 			local skill = {
 				Left = "Scanner",
@@ -355,7 +355,7 @@ function Create(self)
 						end
 					end
 				end
-			end
+			end;
 		
 			local skill = {
 				Left = "Repair weapon",
@@ -389,7 +389,7 @@ function Create(self)
 						end
 					end
 				end
-			end
+			end;
 
 			local skill = {
 				Left = "Heal unit",
@@ -423,7 +423,7 @@ function Create(self)
 						end
 					end
 				end
-			end
+			end;
 		
 			local skill = {
 				Left = "Heal self",
@@ -460,7 +460,7 @@ function Create(self)
 						owner:GetController():SetState(Controller.WEAPON_CHANGE_NEXT, true);
 					end
 				end
-			end
+			end;
 
 			local skill = {
 				Left = "Nanolyze item",
@@ -499,7 +499,7 @@ function Create(self)
 					end
 				end
 			end
-		end
+		end;
 		
 		self.quantumMenu = {
 			TopLeft = "Item Synthesis",
@@ -646,7 +646,7 @@ function Create(self)
 				end
 
 				owner.shieldSkillItem.Right = owner.shieldEnabled and "[ ON ]" or "[ OFF ]";
-			end
+			end;
 
 			local skill = {
 				Left = "Shield",
@@ -679,7 +679,7 @@ function Create(self)
 					owner.telekineticCoolDownTimer:Reset();
 					owner.energy = owner.energy - owner.distortCost;
 				end
-			end
+			end;
 			
 			local skill = {
 				Left = "Distortion",
@@ -723,7 +723,7 @@ function Create(self)
 					owner.telekineticCoolDownTimer:Reset();
 					owner.energy = owner.energy - owner.pushCost;
 				end
-			end
+			end;
 
 			local skill = {
 				Left = "Push foe",
@@ -762,7 +762,7 @@ function Create(self)
 					owner.energy = owner.energy - owner.weaponTeleportCost;
 					owner.telekineticCoolDownTimer:Reset();
 				end
-			end
+			end;
 
 			local skill = {
 				Left = "Teleport item",
@@ -820,7 +820,7 @@ function Create(self)
 						owner.energy = owner.energy - owner.weaponSteal;
 					end
 				end
-			end
+			end;
 
 			local skill = {
 				Left = "Pull weapon",
@@ -867,7 +867,7 @@ function Create(self)
 					owner.telekineticCoolDownTimer:Reset();
 					owner.energy = owner.energy - owner.damageCost;
 				end
-			end
+			end;
 
 			local skill = {
 				Left = "Kill",
@@ -917,7 +917,7 @@ function Create(self)
 		Function = nil
 	};
 
-	table.insert(self.quantumMenu, item)
+	table.insert(self.quantumMenu, item);
 	self.skillMenuItem = item;
 
 	local skill = {
@@ -1028,7 +1028,7 @@ function Update(self)
 
 		for actor in MovableMan.Actors do
 			if actor.Team == self.Team and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
-				local d = SceneMan:ShortestDistance(self.Pos, actor.Pos, true).Magnitude
+				local d = SceneMan:ShortestDistance(self.Pos, actor.Pos, true).Magnitude;
 				if d <= dist then
 					if actor.Health < healThreshold then
 						nearestTarget = actor;
@@ -1069,67 +1069,67 @@ function ProcessScanner(self)
 	if self.scannerLevel > 0 and self.scannerEnabled then
 		for actor in MovableMan.Actors do
 			if actor.ClassName ~= "ADoor" and actor.ClassName ~= "Actor" and actor.ID ~= self.ID then
-				local shortestDistance = SceneMan:ShortestDistance(self.Head.Pos, actor.Pos, true)
-				local a, d = shortestDistance.AbsRadAngle, shortestDistance.Magnitude
+				local shortestDistance = SceneMan:ShortestDistance(self.Head.Pos, actor.Pos, true);
+				local a, d = shortestDistance.AbsRadAngle, shortestDistance.Magnitude;
 
 				if d < self.scannerRange then
-					local relpos = Vector(math.cos(-a) * (20 + (d * 0.1)), math.sin(-a) * (20 + (d * 0.1)))
-					local effect = "Blue Glow"
+					local relpos = Vector(math.cos(-a) * (20 + (d * 0.1)), math.sin(-a) * (20 + (d * 0.1)));
+					local effect = "Blue Glow";
 
 					if actor.Team ~= self.Team then
-						local pos = self.Head.Pos + Vector(math.cos(-a) * 20, math.sin(-a) * 20)
-						local actorpos = pos
-						effect = "Yellow Glow"
-						local offsets = { Vector(0, -15), Vector(0, -7), Vector(0, 0), Vector(0, 7), Vector(0, 15) }
+						local pos = self.Head.Pos + Vector(math.cos(-a) * 20, math.sin(-a) * 20);
+						local actorpos = pos;
+						effect = "Yellow Glow";
+						local offsets = { Vector(0, -15), Vector(0, -7), Vector(0, 0), Vector(0, 7), Vector(0, 15) };
 
 						for i = 1, #offsets do
-							local vectortoactor = actor.Pos + offsets[i] - actorpos
-							local outv = Vector(0, 0)
+							local vectortoactor = actor.Pos + offsets[i] - actorpos;
+							local outv = Vector(0, 0);
 
 							if not SceneMan:CastStrengthRay(actorpos, vectortoactor, 1, outv, 6, -1, true) then
-								effect = "Red Glow"
-								break
+								effect = "Red Glow";
+								break;
 							end
 						end
 					end
 						
-					local pix = CreateMOPixel(effect, "VoidWanderers.rte")
-					pix.Pos = self.Head.Pos + relpos
-					MovableMan:AddParticle(pix)
+					local pix = CreateMOPixel(effect, "VoidWanderers.rte");
+					pix.Pos = self.Head.Pos + relpos;
+					MovableMan:AddParticle(pix);
 				end
 			end
 		end
 
 		-- Show eye pos
-		local shortestDistance = SceneMan:ShortestDistance(self.Head.Pos, self.ViewPoint, true)
-		local a, d = shortestDistance.AbsRadAngle, shortestDistance.Magnitude
-		local relpos = Vector(math.cos(-a) * (20 + (d * 0.1)), math.sin(-a) * (20 + (d * 0.1)))
-		local effect = "Green Glow"
+		local shortestDistance = SceneMan:ShortestDistance(self.Head.Pos, self.ViewPoint, true);
+		local a, d = shortestDistance.AbsRadAngle, shortestDistance.Magnitude;
+		local relpos = Vector(math.cos(-a) * (20 + (d * 0.1)), math.sin(-a) * (20 + (d * 0.1)));
+		local effect = "Green Glow";
 			
-		local pix = CreateMOPixel(effect, "VoidWanderers.rte")
-		pix.Pos = self.Head.Pos + relpos
-		MovableMan:AddParticle(pix)
+		local pix = CreateMOPixel(effect, "VoidWanderers.rte");
+		pix.Pos = self.Head.Pos + relpos;
+		MovableMan:AddParticle(pix);
 	end
 end
 
 function ProcessPassiveHealing(self)
 	if self.healLevel > 0 then
 		--Visualize heal range
-		local healRange = self.maxHealRange
-		local color = self.visual.Colors[self.visual.CurrentColor]
+		local healRange = self.maxHealRange;
+		local color = self.visual.Colors[self.visual.CurrentColor];
 		if #self.healTargets > 0 then
-			self.visual.Rotation = self.visual.Rotation - self.visual.RPM / (TimerMan.DeltaTimeMS * 0.5)
-			local angleSize = 180 / self.visual.ArcCount
+			self.visual.Rotation = self.visual.Rotation - self.visual.RPM / (TimerMan.DeltaTimeMS * 0.5);
+			local angleSize = 180 / self.visual.ArcCount;
 			for i = 0, self.visual.ArcCount - 1 do
-				local arcThin = i * 360 / self.visual.ArcCount + self.visual.Rotation
-				local arcThick = arcThin + angleSize * 0.1
-				PrimitiveMan:DrawArcPrimitive(self.Head.Pos, arcThick, arcThick + angleSize * 0.8, healRange, color, 2)
-				PrimitiveMan:DrawArcPrimitive(self.Head.Pos, arcThin, arcThin + angleSize, healRange, color, 1)
+				local arcThin = i * 360 / self.visual.ArcCount + self.visual.Rotation;
+				local arcThick = arcThin + angleSize * 0.1;
+				PrimitiveMan:DrawArcPrimitive(self.Head.Pos, arcThick, arcThick + angleSize * 0.8, healRange, color, 2);
+				PrimitiveMan:DrawArcPrimitive(self.Head.Pos, arcThin, arcThin + angleSize, healRange, color, 1);
 			end
 		end
 		if self.healTimer:IsPastSimTimeLimit() then
-			self.visual.CurrentColor = self.visual.CurrentColor % #self.visual.Colors + 1
-			self.healTimer:Reset()
+			self.visual.CurrentColor = self.visual.CurrentColor % #self.visual.Colors + 1;
+			self.healTimer:Reset();
 			for _, healTarget in pairs(self.healTargets) do
 				if
 					healTarget
@@ -1137,7 +1137,7 @@ function ProcessPassiveHealing(self)
 					and (healTarget.Health < healTarget.MaxHealth or healTarget.WoundCount > 0)
 					and (healTarget.Vel - self.Vel).Largest < 10
 				then
-					local trace = SceneMan:ShortestDistance(self.Pos, healTarget.Pos, true)
+					local trace = SceneMan:ShortestDistance(self.Pos, healTarget.Pos, true);
 					if
 						(trace.Magnitude - healTarget.Radius) < healRange
 						and SceneMan:CastObstacleRay(
@@ -1152,22 +1152,22 @@ function ProcessPassiveHealing(self)
 							)
 							< 0
 					then
-						healTarget.Health = math.min(healTarget.Health + 1, healTarget.MaxHealth)
+						healTarget.Health = math.min(healTarget.Health + 1, healTarget.MaxHealth);
 						if self.crossTimer:IsPastSimTimeLimit() then
-							local cross = CreateMOSParticle("Particle Heal Effect", "Base.rte")
+							local cross = CreateMOSParticle("Particle Heal Effect", "Base.rte");
 							if cross then
-								cross.Pos = healTarget.AboveHUDPos + Vector(0, 4)
-								MovableMan:AddParticle(cross)
+								cross.Pos = healTarget.AboveHUDPos + Vector(0, 4);
+								MovableMan:AddParticle(cross);
 							end
-							healTarget:RemoveWounds(1)
+							healTarget:RemoveWounds(1);
 						end
 					end
 				end
 			end
 			if self.crossTimer:IsPastSimTimeLimit() then
-				self.crossTimer:Reset()
+				self.crossTimer:Reset();
 			end
-			self.healTargets = {}
+			self.healTargets = {};
 			for actor in MovableMan.Actors do
 				if
 					actor.Team == self.Team
@@ -1175,7 +1175,7 @@ function ProcessPassiveHealing(self)
 					and (actor.Health < actor.MaxHealth or actor.WoundCount > 0)
 					and (actor.Vel - self.Vel).Largest < 10
 				then
-					local trace = SceneMan:ShortestDistance(self.Pos, actor.Pos, true)
+					local trace = SceneMan:ShortestDistance(self.Pos, actor.Pos, true);
 					if (trace.Magnitude - actor.Radius) < (healRange * 0.9) then
 						if
 							SceneMan:CastObstacleRay(
@@ -1189,7 +1189,7 @@ function ProcessPassiveHealing(self)
 								3
 							) < 0
 						then
-							table.insert(self.healTargets, actor)
+							table.insert(self.healTargets, actor);
 						end
 					end
 				end
@@ -1198,76 +1198,76 @@ function ProcessPassiveHealing(self)
 				self.baseHealDelay
 					+ (self.healIncrementPerWound * self.WoundCount)
 					+ (self.healIncrementPerTarget * #self.healTargets)
-			)
+			);
 		end
 	end
 end
 
 function ProcessShield(self)
 	if self.shieldEnabled and self.shieldLevel > 0 then
-		local maximumPressure = (self.shieldRadius + self.shieldLevel * self.shieldRadiusPerPower) * self.shieldPressureAmp
+		local maximumPressure = (self.shieldRadius + self.shieldLevel * self.shieldRadiusPerPower) * self.shieldPressureAmp;
 
 		if self:IsStatus(Actor.UNSTABLE) then
-			self.shieldPressure = maximumPressure
+			self.shieldPressure = maximumPressure;
 		end
 
-		local radius = math.max(0, (maximumPressure - self.shieldPressure) / self.shieldPressureAmp)
-		local massindex = 1 + ((5 - self.shieldLevel) * 0.20)
+		local radius = math.max(0, (maximumPressure - self.shieldPressure) / self.shieldPressureAmp);
+		local massindex = 1 + ((5 - self.shieldLevel) * 0.20);
 
 		if radius > self.shieldIneffectiveRadius then
 			for i = 1, math.max(1, 2 * math.pi * radius / 100) do
-				local angle = math.random() * math.pi * 2
-				local pos = self.Head.Pos + Vector(math.cos(angle) * radius, math.sin(angle) * radius)
+				local angle = math.random() * math.pi * 2;
+				local pos = self.Head.Pos + Vector(math.cos(angle) * radius, math.sin(angle) * radius);
 				if SceneMan:GetTerrMatter(pos.X, pos.Y) == 0 then
-					local pix = CreateMOPixel("Purple Glow 1", "VoidWanderers.rte")
-					pix.Pos = pos
-					MovableMan:AddParticle(pix)
+					local pix = CreateMOPixel("Purple Glow 1", "VoidWanderers.rte");
+					pix.Pos = pos;
+					MovableMan:AddParticle(pix);
 				end
 			end
 
-			local pressureTotal = 0
+			local pressureTotal = 0;
 			for projectile in MovableMan:GetMOsInRadius(self.Head.Pos, radius, self.Team, false) do
 				if projectile.HitsMOs and projectile.Vel:MagnitudeIsGreaterThan(self.shieldMinVelocity) then
-					local incidentOffset = SceneMan:ShortestDistance(self.Head.Pos, projectile.Pos, true)
-					local incidentAngle = incidentOffset.AbsRadAngle
-					local tempVel = (projectile.Vel * 1):GetRadRotatedCopy(-incidentAngle) 
+					local incidentOffset = SceneMan:ShortestDistance(self.Head.Pos, projectile.Pos, true);
+					local incidentAngle = incidentOffset.AbsRadAngle;
+					local tempVel = (projectile.Vel * 1):GetRadRotatedCopy(-incidentAngle); 
 
 					if tempVel.X < 0 then
 						if incidentOffset:MagnitudeIsGreaterThan(self.shieldIneffectiveRadius) then
-							projectile.Vel = tempVel:FlipX(true):GetRadRotatedCopy(incidentAngle + RangeRand(-0.1, 0.1))
+							projectile.Vel = tempVel:FlipX(true):GetRadRotatedCopy(incidentAngle + RangeRand(-0.1, 0.1));
 						end
 					
-						local pressureIncrement = (projectile.Mass * massindex * projectile.Vel.Magnitude * projectile.Sharpness) * math.cos(tempVel.AbsRadAngle)
-						pressureTotal = pressureTotal + pressureIncrement
+						local pressureIncrement = (projectile.Mass * massindex * projectile.Vel.Magnitude * projectile.Sharpness) * math.cos(tempVel.AbsRadAngle);
+						pressureTotal = pressureTotal + pressureIncrement;
 
-						local glowIndex = math.min(math.floor(pressureIncrement * 0.1), 15)
+						local glowIndex = math.min(math.floor(pressureIncrement * 0.1), 15);
 						for i = 1, math.sqrt(glowIndex) do
-							local glowNumb = math.random(glowIndex)
-							local pix = CreateMOPixel("Purple Glow " .. tostring(glowNumb), "VoidWanderers.rte")
-							local angle = math.random() * math.pi * 2
-							pix.Pos = projectile.Pos + Vector(math.cos(angle), math.sin(angle)) * math.sqrt(1 - glowNumb / glowIndex) * glowIndex
-							MovableMan:AddParticle(pix)
+							local glowNumb = math.random(glowIndex);
+							local pix = CreateMOPixel("Purple Glow " .. tostring(glowNumb), "VoidWanderers.rte");
+							local angle = math.random() * math.pi * 2;
+							pix.Pos = projectile.Pos + Vector(math.cos(angle), math.sin(angle)) * math.sqrt(1 - glowNumb / glowIndex) * glowIndex;
+							MovableMan:AddParticle(pix);
 						end
 					end
 				end
 			end
 			if pressureTotal > 0 then
-				self.shieldPressure = self.shieldPressure + pressureTotal
-				self.depressureTimer:Reset()
+				self.shieldPressure = self.shieldPressure + pressureTotal;
+				self.depressureTimer:Reset();
 			end
 		else
-			local angle = math.random() * math.pi * 2
-			local radius = math.random(self.shieldIneffectiveRadius)
-			local pos = self.Head.Pos + Vector(math.cos(angle) * radius, math.sin(angle) * radius)
+			local angle = math.random() * math.pi * 2;
+			local radius = math.random(self.shieldIneffectiveRadius);
+			local pos = self.Head.Pos + Vector(math.cos(angle) * radius, math.sin(angle) * radius);
 			if SceneMan:GetTerrMatter(pos.X, pos.Y) == 0 then
-				local pix = CreateMOPixel("Purple Glow 1", "VoidWanderers.rte")
-				pix.Pos = pos
-				MovableMan:AddParticle(pix)
+				local pix = CreateMOPixel("Purple Glow 1", "VoidWanderers.rte");
+				pix.Pos = pos;
+				MovableMan:AddParticle(pix);
 			end
 		end
 
 		if self.depressureTimer:IsPastSimMS(self.shieldDepressureDelay) then
-			self.shieldPressure = math.max(0, math.min(maximumPressure, self.shieldPressure - 3 * self.shieldLevel))
+			self.shieldPressure = math.max(0, math.min(maximumPressure, self.shieldPressure - 3 * self.shieldLevel));
 		end
 	end
 end

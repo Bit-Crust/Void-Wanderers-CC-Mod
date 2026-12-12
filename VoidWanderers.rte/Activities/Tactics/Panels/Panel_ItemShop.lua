@@ -322,7 +322,7 @@ function ItemShopPanel:Update()
 
 				-- Print description
 				local text = description or "--Description Unavailable--";
-				text = activity.drawing.splitStringToFitWidth(text, 165, false)
+				text = activity.drawing.splitStringToFitWidth(text, 165, false);
 				activity.drawing.drawString(text, pos + Vector(92, (lineOffset - topOfPage) / 2), 175, 88, nil, nil, 1, 1);
 			end
 
@@ -354,7 +354,7 @@ function ItemShopPanel:Update()
 	end
 
 	if panelActor then
-		panelActor.Health = 100
+		panelActor.Health = 100;
 	end
 end
 -----------------------------------------------------------------------

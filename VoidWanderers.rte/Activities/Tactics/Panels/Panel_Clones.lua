@@ -21,7 +21,7 @@ function ClonesPanel:Create()
 		self.pos = nil;
 	end
 
-	x = tonumber(activity.SceneConfig["ClonesDeployX"])
+	x = tonumber(activity.SceneConfig["ClonesDeployX"]);
 	y = tonumber(activity.SceneConfig["ClonesDeployY"]);
 
 	if x ~= nil and y ~= nil then
@@ -104,7 +104,7 @@ function ClonesPanel:Create()
 	texts[self.modes.STORAGE] = "L/R/U/D - Select, FIRE - Withdraw";
 	self.modeHelpTexts = texts;
 
-	activity.Clones = activity.storage.getClonesArray(activity)
+	activity.Clones = activity.storage.getClonesArray(activity);
 end
 -----------------------------------------------------------------------
 --
@@ -785,7 +785,7 @@ function ClonesPanel:Update()
 					local item = activity.StorageItems[i];
 
 					if item then
-						activity.drawing.drawString(item.Preset, pos + Vector(4, lineOffset), 135, 11, nil, nil, 0)
+						activity.drawing.drawString(item.Preset, pos + Vector(4, lineOffset), 135, 11, nil, nil, 0);
 						activity.drawing.drawString(tostring(item.Count), pos + Vector(138, lineOffset), 135, 11, nil, nil, 2);
 						lineOffset = lineOffset + 11;
 					end
@@ -886,7 +886,7 @@ function ClonesPanel:Update()
 					if item then
 						local prefix = self.storageSelectedItem == i and "> " or "";
 						local text = prefix .. item.Preset;
-						activity.drawing.drawString(text, pos + Vector(4, lineOffset), 135, 11, nil, nil, 0)
+						activity.drawing.drawString(text, pos + Vector(4, lineOffset), 135, 11, nil, nil, 0);
 						activity.drawing.drawString(tostring(item.Count), pos + Vector(138, lineOffset), 135, 11, nil, nil, 2);
 						lineOffset = lineOffset + 11;
 					end
@@ -932,11 +932,11 @@ function ClonesPanel:Update()
 		and activity.GS["Mode"] == "Vessel"
 		and not activity.RandomEncounterAttackLaunched
 	then
-		local count = activity.storage.countUsedClonesInArray(activity.Clones)
-		local toResetTimer = true
+		local count = activity.storage.countUsedClonesInArray(activity.Clones);
+		local toResetTimer = true;
 		
 		if count < tonumber(activity.GS["PlayerVesselClonesCapacity"]) then
-			local foundActor = false
+			local foundActor = false;
 
 			-- Search for body and put it in storage
 			for actor in MovableMan:GetMOsInRadius(self.inputPos, self.inputRange, Activity.NOTEAM, true) do
@@ -968,10 +968,10 @@ function ClonesPanel:Update()
 					end
 
 					if not moving and actor.PresetName ~= "Clones Control Panel" and not activity.units.isAnyBrain(actor) then
-						toResetTimer = false
+						toResetTimer = false;
 
 						if actorDead then
-							actor.Vel = actor.Vel * 0.95 + Vector(0, -0.01) - (actor.Pos - self.inputPos) / 200
+							actor.Vel = actor.Vel * 0.95 + Vector(0, -0.01) - (actor.Pos - self.inputPos) / 200;
 						end
 
 						if self.lastDetectedBodyTime ~= nil then

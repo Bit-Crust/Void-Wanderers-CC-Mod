@@ -1,12 +1,12 @@
 function Create(self)
-	self.simFrame = 0
+	self.simFrame = 0;
 
-	self.Timer = Timer()
-	self.Timer:Reset()
+	self.Timer = Timer();
+	self.Timer:Reset();
 end
 
 function Update(self)
-	local open = false
+	local open = false;
 
 	for actor in MovableMan.Actors do
 		if
@@ -15,23 +15,23 @@ function Update(self)
 			and (actor.Pos.Y >= self.Pos.Y - 18)
 			and (actor.Pos.Y <= self.Pos.Y + 48)
 		then
-			open = true
-			break
+			open = true;
+			break;
 		end
 	end
 
 	if self.Timer:IsPastSimMS(500) then
 		if open then
 			if self.simFrame < 2 then
-				self.simFrame = self.simFrame + 1
+				self.simFrame = self.simFrame + 1;
 			end
 		else
 			if self.simFrame > 0 then
-				self.simFrame = self.simFrame - 1
+				self.simFrame = self.simFrame - 1;
 			end
 		end
 
-		self.Timer:Reset()
+		self.Timer:Reset();
 	end
-	self.Frame = self.simFrame
+	self.Frame = self.simFrame;
 end

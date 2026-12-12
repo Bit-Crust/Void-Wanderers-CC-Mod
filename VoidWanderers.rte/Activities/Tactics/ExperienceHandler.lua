@@ -32,9 +32,9 @@ function ExperienceHandler:GiveXP(actor, xp)
 							math.min(FrameMan.PlayerScreenWidth, FrameMan.PlayerScreenHeight) * 0.5 - 25
 						)
 				then
-					effect.Pos = actor.ViewPoint + Vector(0, -math.random(5))
+					effect.Pos = actor.ViewPoint + Vector(0, -math.random(5));
 				else
-					effect.Pos = actor.AboveHUDPos + Vector(math.random(-5, 5), -math.random(5))
+					effect.Pos = actor.AboveHUDPos + Vector(math.random(-5, 5), -math.random(5));
 				end
 
 				MovableMan:AddParticle(effect);

@@ -12,7 +12,7 @@ return (function()
 		posL = SceneMan:ShortestDistance(ref.Pos, actL.Pos, true);
 		posR = SceneMan:ShortestDistance(ref.Pos, actR.Pos, true);
 		local differentSides = (posR.X < 0) ~= (posL.X < 0);
-		print("Diff " .. tostring(ref) .. " ? " .. tostring(actL) .. " , " .. tostring(actR) .. " :" .. tostring(differentSides))
+		print("Diff " .. tostring(ref) .. " ? " .. tostring(actL) .. " , " .. tostring(actR) .. " :" .. tostring(differentSides));
 		return ((posR.X < 0) ~= (posL.X < 0) and (posL.X < 0))
 			or (math.abs(posL.Y) / 2 + math.abs(posL.X)) > math.abs(posR.Y) / 2 + math.abs(posR.X);
 	end
@@ -26,6 +26,6 @@ return (function()
 	end
 
 	for _, actor in ipairs(array) do
-		print(actor)
+		print(actor);
 	end
 end)();

@@ -15,19 +15,19 @@ function SoundHandler:MakeAlertSound(volume)
 
 	if self.alarmTimer:IsPastRealMS(2000) then
 		self.alarmTimer:Reset();
-		local pos = Vector(SceneMan.SceneWidth * 0.5, SceneMan.SceneHeight * 0.5)
+		local pos = Vector(SceneMan.SceneWidth * 0.5, SceneMan.SceneHeight * 0.5);
 
 		if activity.GS["Mode"] == "Vessel" then
-			local brain = activity:GetPlayerBrain(Activity.PLAYER_1) or activity:GetControlledActor(Activity.PLAYER_1)
+			local brain = activity:GetPlayerBrain(Activity.PLAYER_1) or activity:GetControlledActor(Activity.PLAYER_1);
 			if brain then
-				pos = brain.Pos
+				pos = brain.Pos;
 			end
 		end
 
 		if activity.GS["Mode"] == "Mission" then
-			local brain = MovableMan:GetFirstBrainActor(activity.constants.CPUTeam)
+			local brain = MovableMan:GetFirstBrainActor(activity.constants.CPUTeam);
 			if brain then
-				pos = brain.Pos
+				pos = brain.Pos;
 			end
 		end
 

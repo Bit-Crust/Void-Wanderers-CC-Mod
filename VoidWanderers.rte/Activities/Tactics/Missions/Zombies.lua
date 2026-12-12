@@ -7,29 +7,29 @@ local mission = {};
 --
 -----------------------------------------------------------------------
 function mission:create(activity)
-	print("ZOMBIES CREATE")
+	print("ZOMBIES CREATE");
 	
 	-- Mission difficulty settings
-	local diff = self.difficulty
+	local diff = self.difficulty;
 	
 	if diff == 1 then
-		self.vatsCount = 3
-		self.maxZombiesPerVat = 5
+		self.vatsCount = 3;
+		self.maxZombiesPerVat = 5;
 	elseif diff == 2 then
-		self.vatsCount = 4
-		self.maxZombiesPerVat = 5
+		self.vatsCount = 4;
+		self.maxZombiesPerVat = 5;
 	elseif diff == 3 then
-		self.vatsCount = 5
-		self.maxZombiesPerVat = 4
+		self.vatsCount = 5;
+		self.maxZombiesPerVat = 4;
 	elseif diff == 4 then
-		self.vatsCount = 6
-		self.maxZombiesPerVat = 4
+		self.vatsCount = 6;
+		self.maxZombiesPerVat = 4;
 	elseif diff == 5 then
-		self.vatsCount = 7
-		self.maxZombiesPerVat = 3
+		self.vatsCount = 7;
+		self.maxZombiesPerVat = 3;
 	elseif diff == 6 then
-		self.vatsCount = 8
-		self.maxZombiesPerVat = 3
+		self.vatsCount = 8;
+		self.maxZombiesPerVat = 3;
 	end
 
 	for actor in MovableMan.Actors do
@@ -52,13 +52,13 @@ function mission:create(activity)
 	end
 
 	-- Select set
-	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Zombies")
+	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Zombies");
 
 	-- Get LZs
-	local missionVatsPos = activity.missionPoints.getPointsArray(activity.Pts, "Zombies", set, "Vat")
-	missionVatsPos = activity.selection.randomSampleOfList(missionVatsPos, self.vatsCount)
+	local missionVatsPos = activity.missionPoints.getPointsArray(activity.Pts, "Zombies", set, "Vat");
+	missionVatsPos = activity.selection.randomSampleOfList(missionVatsPos, self.vatsCount);
 
-	self.vats = {}
+	self.vats = {};
 
 	-- Spawn vats
 	for i = 1, self.vatsCount do
@@ -74,28 +74,28 @@ function mission:create(activity)
 	local faction = activity.factions.getPlayerFaction(activity, self.missionContractor);
 	local techLevel = activity.factions.getTechLevelFromDifficulty(activity, faction, self.difficulty);
 
-	local rifles = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.RIFLE, techLevel)
-	local snipers = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.SNIPER, techLevel)
-	local pistols = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.PISTOL, techLevel)
-	local grenades = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.GRENADE, techLevel)
+	local rifles = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.RIFLE, techLevel);
+	local snipers = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.SNIPER, techLevel);
+	local pistols = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.PISTOL, techLevel);
+	local grenades = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.GRENADE, techLevel);
 	--local heavies = CF.MakeListOfMostPowerfulWeapons(faction, CF.WeaponTypes.HEAVY, techLevel)
 
-	self.weapons = {}
+	self.weapons = {};
 
 	if rifles ~= nil and #rifles > 0 then
-		self.weapons[#self.weapons + 1] = rifles
+		self.weapons[#self.weapons + 1] = rifles;
 	end
 
 	if snipers ~= nil and #snipers > 0 then
-		self.weapons[#self.weapons + 1] = snipers
+		self.weapons[#self.weapons + 1] = snipers;
 	end
 
 	if pistols ~= nil and #pistols > 0 then
-		self.weapons[#self.weapons + 1] = pistols
+		self.weapons[#self.weapons + 1] = pistols;
 	end
 
 	if grenades ~= nil and #grenades > 0 then
-		self.weapons[#self.weapons + 1] = grenades
+		self.weapons[#self.weapons + 1] = grenades;
 	end
 
 	--if #heavies > 0 then
@@ -107,42 +107,42 @@ end
 -----------------------------------------------------------------------
 function mission:update(activity)
 	if self.stage == activity.constants.MissionStages.ACTIVE then
-		local vats = 0
+		local vats = 0;
 
 		-- Count vats
 		for i = 1, self.vatsCount do
 			local vat = self.vats[i] and self.vats[i]();
 
 			if vat then
-				vats = vats + 1
+				vats = vats + 1;
 
 				activity:AddObjectivePoint(
 					"DESTROY",
 					vat.Pos + Vector(0, -10),
 					activity.constants.PlayerTeam,
 					GameActivity.ARROWDOWN
-				)
+				);
 			else
-				self.vats[i] = nil
+				self.vats[i] = nil;
 			end
 		end
 
-		self.missionStatus = "VATS: " .. vats
+		self.missionStatus = "VATS: " .. vats;
 
 		-- Check wining conditions
 		if vats == 0 then
-			activity.missionHandler:GiveMissionRewards()
-			self.stage = activity.constants.MissionStages.COMPLETED
+			activity.missionHandler:GiveMissionRewards();
+			self.stage = activity.constants.MissionStages.COMPLETED;
 
 			-- Remember when we started showing mission status message
-			self.statusShowStart = tonumber(activity.GS["Time"])
+			self.statusShowStart = tonumber(activity.GS["Time"]);
 		end
 
 		-- Control zombie population
-		local zcount = 0
+		local zcount = 0;
 		for actor in MovableMan.Actors do
 			if actor.Team == -1 and actor.ClassName == "AHuman" then
-				zcount = zcount + 1
+				zcount = zcount + 1;
 
 				-- Arm clones
 				if
@@ -150,15 +150,15 @@ function mission:update(activity)
 					and actor.EquippedItem == nil
 					and actor:IsInventoryEmpty()
 				then
-					local r1 = math.random(#self.weapons)
-					local r2 = math.random(#self.weapons[r1])
+					local r1 = math.random(#self.weapons);
+					local r2 = math.random(#self.weapons[r1]);
 
-					local i = self.weapons[r1][r2]["Item"]
-					local f = self.weapons[r1][r2]["Faction"]
+					local i = self.weapons[r1][r2]["Item"];
+					local f = self.weapons[r1][r2]["Faction"];
 
-					local w = activity.spawning.makeItem(activity.registry.ItmClasses[f][i], activity.registry.ItmPresets[f][i], activity.registry.ItmModules[f][i])
+					local w = activity.spawning.makeItem(activity.registry.ItmClasses[f][i], activity.registry.ItmPresets[f][i], activity.registry.ItmModules[f][i]);
 					if w ~= nil then
-						actor:AddInventoryItem(w)
+						actor:AddInventoryItem(w);
 					end
 				end
 			end
@@ -170,7 +170,7 @@ function mission:update(activity)
 
 				if vat then
 					if not vat:IsEmitting() then
-						vat:EnableEmission(true)
+						vat:EnableEmission(true);
 					end
 				end
 			end
@@ -180,22 +180,22 @@ function mission:update(activity)
 
 				if vat then
 					if vat:IsEmitting() then
-						vat:EnableEmission(false)
+						vat:EnableEmission(false);
 					end
 				end
 			end
 		end
 	elseif self.stage == activity.constants.MissionStages.COMPLETED then
-		self.missionStatus = "MISSION COMPLETED"
+		self.missionStatus = "MISSION COMPLETED";
 		if not self.endMusicPlayed then
-			activity.soundHandler:StartMusic(activity.constants.MusicTypes.VICTORY)
-			self.endMusicPlayed = true
+			activity.soundHandler:StartMusic(activity.constants.MusicTypes.VICTORY);
+			self.endMusicPlayed = true;
 		end
 
 		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
 			for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-				FrameMan:ClearScreenText(player)
-				FrameMan:SetScreenText(self.missionStatus, player, 0, 1000, true)
+				FrameMan:ClearScreenText(player);
+				FrameMan:SetScreenText(self.missionStatus, player, 0, 1000, true);
 			end
 		end
 	end

@@ -45,7 +45,7 @@ end
 --
 -----------------------------------------------------------------------
 function MissionHandler:SpawnViaTable(nm)
-	local actor = self.activity.spawning.makeUnitWithPreset(self.activity, nm.Player, nm.Preset)
+	local actor = self.activity.spawning.makeUnitWithPreset(self.activity, nm.Player, nm.Preset);
 
 	if actor then
 		if nm.Team then
@@ -174,36 +174,36 @@ function MissionHandler:GiveMissionRewards(disablepenalties)
 	local mission = activity.mission;
 	local reportData = activity.reportData;
 
-	print("MISSION COMPLETED")
+	print("MISSION COMPLETED");
 	GS["Participant" .. mission.missionContractor .. "Reputation"] = tonumber(
 		GS["Participant" .. mission.missionContractor .. "Reputation"]
-	) + mission.reputationReward
+	) + mission.reputationReward;
 	if not disablepenalties then
 		GS["Participant" .. mission.missionTarget .. "Reputation"] = tonumber(
 			GS["Participant" .. mission.missionTarget .. "Reputation"]
-		) - math.ceil(mission.reputationReward * activity.constants.ReputationPenaltyRatio)
+		) - math.ceil(mission.reputationReward * activity.constants.ReputationPenaltyRatio);
 	end
 
-	activity.economy.changePlayerGold(activity, mission.goldReward)
+	activity.economy.changePlayerGold(activity, mission.goldReward);
 
 	-- Refresh Black Market listing after every completed mission
-	GS["BlackMarket" .. "Station Ypsilon-2" .. "LastRefresh"] = nil
+	GS["BlackMarket" .. "Station Ypsilon-2" .. "LastRefresh"] = nil;
 
 	if GS["BlackMarket" .. "Station Ypsilon-2" .. "ActorsLastRefresh"] ~= nil then
-		local last = tonumber(GS["BlackMarket" .. "Station Ypsilon-2" .. "ActorsLastRefresh"])
+		local last = tonumber(GS["BlackMarket" .. "Station Ypsilon-2" .. "ActorsLastRefresh"]);
 		if (last + activity.constants.BlackMarketRefreshInterval) * RangeRand(0.5, 0.75) < tonumber(GS["Time"]) then
-			GS["BlackMarket" .. "Station Ypsilon-2" .. "ActorsLastRefresh"] = nil
+			GS["BlackMarket" .. "Station Ypsilon-2" .. "ActorsLastRefresh"] = nil;
 		end
 	end
 
-	reportData[#reportData + 1] = "MISSION COMPLETED"
+	reportData[#reportData + 1] = "MISSION COMPLETED";
 	if mission.goldReward > 0 then
-		reportData[#reportData + 1] = tostring(mission.goldReward) .. "oz of gold received"
+		reportData[#reportData + 1] = tostring(mission.goldReward) .. "oz of gold received";
 	end
 
-	local exppts = math.floor((mission.reputationReward + mission.goldReward) / 8)
+	local exppts = math.floor((mission.reputationReward + mission.goldReward) / 8);
 
-	local levelUp = false
+	local levelUp = false;
 
 	if GS["BrainsOnMission"] == "True" then
 		levelUp = activity.experienceHandler:AwardBrainExperience(exppts);
@@ -219,16 +219,16 @@ function MissionHandler:GiveMissionRewards(disablepenalties)
 			end
 		end
 
-		reportData[#reportData + 1] = tostring(exppts) .. " exp received"
+		reportData[#reportData + 1] = tostring(exppts) .. " exp received";
 
 		if levelUp then
-			local s = ""
+			local s = "";
 
 			if activity.PlayerCount > 1 then
-				s = "s"
+				s = "s";
 			end
 
-			reportData[#reportData + 1] = "Brain" .. s .. " leveled up!"
+			reportData[#reportData + 1] = "Brain" .. s .. " leveled up!";
 		end
 	end
 
@@ -256,20 +256,20 @@ function MissionHandler:GiveMissionRewards(disablepenalties)
 			.. mission.reputationReward
 			.. " "
 			.. activity.registry.FactionNames[activity.factions.getPlayerFaction(activity, mission.missionContractor)]
-			.. " reputation"
+			.. " reputation";
 		if not disablepenalties then
 			reportData[#reportData + 1] = "-"
 				.. math.ceil(mission.reputationReward * activity.constants.ReputationPenaltyRatio)
 				.. " "
 				.. activity.registry.FactionNames[activity.factions.getPlayerFaction(activity, mission.missionTarget)]
-				.. " reputation"
+				.. " reputation";
 		end
 		if activity.missionCombo > 1 then
 			reportData[#reportData + 1] = "Completion streak: "
 				.. activity.missionCombo
 				.. " / XP multiplier: "
 				.. math.floor(comboMult * 10 + 0.5) * 0.1
-				.. "x"
+				.. "x";
 		end
 	end
 end
@@ -282,25 +282,25 @@ function MissionHandler:GiveMissionPenalties()
 	local mission = activity.mission;
 	local reportData = activity.reportData;
 
-	print("MISSION FAILED")
+	print("MISSION FAILED");
 	if mission.missionContractor then
 		GS["Participant" .. mission.missionContractor .. "Reputation"] = tonumber(
 			GS["Participant" .. mission.missionContractor .. "Reputation"]
-		) - math.ceil(mission.reputationReward * activity.constants.MissionFailedReputationPenaltyRatio)
+		) - math.ceil(mission.reputationReward * activity.constants.MissionFailedReputationPenaltyRatio);
 	end
 	if mission.missionTarget then
 		GS["Participant" .. mission.missionTarget .. "Reputation"] = tonumber(
 			GS["Participant" .. mission.missionTarget .. "Reputation"]
-		) - math.ceil(mission.reputationReward * activity.constants.MissionFailedReputationPenaltyRatio)
+		) - math.ceil(mission.reputationReward * activity.constants.MissionFailedReputationPenaltyRatio);
 	end
 
-	reportData[#reportData + 1] = "MISSION FAILED"
+	reportData[#reportData + 1] = "MISSION FAILED";
 
-	activity.missionCombo = 0
-	local loss = math.floor((mission.reputationReward + mission.goldReward) * 0.005)
+	activity.missionCombo = 0;
+	local loss = math.floor((mission.reputationReward + mission.goldReward) * 0.005);
 	for actor in MovableMan.Actors do
 		if activity.units.isCommonUnit(actor) and actor.Team == activity.constants.PlayerTeam then
-			activity.experienceHandler:GiveXP(actor, -(loss + actor:GetNumberValue("VW_XP") * 0.1))
+			activity.experienceHandler:GiveXP(actor, -(loss + actor:GetNumberValue("VW_XP") * 0.1));
 		end
 	end
 	if mission.reputationReward > 0 then
@@ -308,12 +308,12 @@ function MissionHandler:GiveMissionPenalties()
 			.. math.ceil(mission.reputationReward * activity.constants.MissionFailedReputationPenaltyRatio)
 			.. " "
 			.. activity.registry.FactionNames[activity.factions.getPlayerFaction(activity, mission.missionContractor)]
-			.. " reputation"
+			.. " reputation";
 		reportData[#reportData + 1] = "-"
 			.. math.ceil(mission.reputationReward * activity.constants.MissionFailedReputationPenaltyRatio)
 			.. " "
 			.. activity.registry.FactionNames[activity.factions.getPlayerFaction(activity, mission.missionTarget)]
-			.. " reputation"
+			.. " reputation";
 	end
 end
 -----------------------------------------------------------------------

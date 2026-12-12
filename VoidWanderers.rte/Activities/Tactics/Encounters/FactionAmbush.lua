@@ -8,7 +8,7 @@ local encounter = {};
 --
 -----------------------------------------------------------------------
 function encounter:create(activity)
-	print("FACTION AMBUSH CREATE")
+	print("FACTION AMBUSH CREATE");
 
 	self.assaultDelay = 15;
 	self.assaultStartTime = tonumber(activity.GS["Time"]) + self.assaultDelay;
@@ -21,7 +21,6 @@ function encounter:create(activity)
 	activity.vesselData["cloneStorageEnabled"] = true;
 	activity.vesselData["bridgeEnabled"] = true;
 
-	-- Select random assault CPU based on how angry they are
 	local angry = {};
 	local anger = {};
 
@@ -67,14 +66,11 @@ function encounter:create(activity)
 	self.nextSpawnPos = self.assaultSpawn and self.assaultSpawn:GetRandomPoint() or activity.EnemySpawn[math.random(#activity.EnemySpawn)];
 	self.ambushWarningPeriod = 6 - math.floor(difficulty * 0.5 + 0.5);
 
-	-- Create attacker's unit presets
 	local factionAttacking = activity.factions.getPlayerFaction(activity, self.ambushAssailant);
 	local techLevel = activity.factions.getTechLevelFromDifficulty(activity, factionAttacking, difficulty);
 	activity.spawning.createAIUnitPresets(activity, self.ambushAssailant, techLevel);
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function encounter:update(activity)
 	FrameMan:ClearScreenText(0);
 	
@@ -83,7 +79,7 @@ function encounter:update(activity)
 
 	if timeLeft > 0 then
 		if tonumber(activity.GS["Time"]) % 2 == 0 then
-			activity.soundHandler:MakeAlertSound(1 / math.max(timeLeft / 3, 1))
+			activity.soundHandler:MakeAlertSound(1 / math.max(timeLeft / 3, 1));
 		end
 
 		local message = activity.factions.getPlayerFaction(activity, self.ambushAssailant) .. " "
@@ -93,14 +89,15 @@ function encounter:update(activity)
 		FrameMan:SetScreenText(message, 0, 0, 1000, true);
 	end
 
-	if timeLeft == tonumber(activity.GS["Time"]) then
+	if timeLeft <= 0 and not self.assaultLaunched then
+		self.assaultLaunched = true;
 		activity.panels.turrets:Destroy();
+		activity.panels.turrets:DeployTurrets();
 		activity.vesselData["lifeSupportEnabled"] = false;
 		activity.vesselData["itemStorageEnabled"] = false;
 		activity.vesselData["cloneStorageEnabled"] = true;
 	end
 
-	-- Show enemies count
 	if tonumber(activity.GS["Time"]) % 10 == 0 and self.enemiesToSpawn > 0 then
 		FrameMan:SetScreenText("Remaining assault bots: " .. self.enemiesToSpawn, 0, 0, 1000, true);
 	end
@@ -109,7 +106,7 @@ function encounter:update(activity)
 	local unitsRemaining = self.enemiesToSpawn > 0;
 
 	if unitsRemaining and tonumber(activity.GS["Time"]) > self.nextSpawnTime - self.ambushWarningPeriod then
-		activity:AddObjectivePoint("INTRUDER\nALERT", self.nextSpawnPos, activity.constants.PlayerTeam, GameActivity.ARROWDOWN);
+		activity:AddObjectivePoint("INTRUDER\nALERT", self.nextSpawnPos, Activity.TEAM_1, GameActivity.ARROWDOWN);
 
 		if activity.TeleportEffectTimer:IsPastSimMS(50) then
 			local p = CreateMOSParticle("Tiny Blue Glow", "VoidWanderers.rte");
@@ -130,7 +127,7 @@ function encounter:update(activity)
 				local actor = activity.spawning.makeUnit(activity, self.ambushAssailant);
 
 				if actor then
-					actor.Team = activity.constants.CPUTeam;
+					actor.Team = Activity.TEAM_2;
 					actor.Pos = self.nextSpawnPos + Vector(math.random(-4, 4), math.random(-2, 2));
 					actor.AIMode = Actor.AIMODE_BRAINHUNT;
 					actor.HFlipped = cnt == 1 and math.random() < 0.5 or i % 2 == 0;
@@ -138,7 +135,7 @@ function encounter:update(activity)
 					actor:FlashWhite(math.random(200, 300));
 						
 					if not engineer and math.random() < 0.1 then
-						actor:AddInventoryItem(math.random() < 0.5 and CreateHDFirearm("Heavy Digger", "Base.rte") or CreateTDExplosive("Timed Explosive", "Coalition.rte"))
+						actor:AddInventoryItem(math.random() < 0.5 and CreateHDFirearm("Heavy Digger", "Base.rte") or CreateTDExplosive("Timed Explosive", "Coalition.rte"));
 						engineer = true;
 					end
 
@@ -193,6 +190,7 @@ function encounter:update(activity)
 			activity.vesselData["cloneStorageEnabled"] = true;
 			activity.vesselData["bridgeEnabled"] = true;
 			activity.panels.turrets:RemoveDeployedTurrets();
+			activity.panels.turrets:Create();
 		end
 	end
 end

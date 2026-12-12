@@ -1,13 +1,9 @@
 local ShipPanel = {};
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function ShipPanel:Initialize(activity)
 	self.activity = activity;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function ShipPanel:Create()
 	local activity = self.activity;
 	local x, y;
@@ -34,14 +30,13 @@ function ShipPanel:Create()
 		if not panelActor then
 			panelActor = CreateActor(self.presetName);
 			panelActor.Pos = self.pos;
-			panelActor.Team = activity.constants.PlayerTeam;
+			panelActor.Team = Activity.TEAM_1;
 			MovableMan:AddActor(panelActor);
 		end
 
 		self.actor = MOHandle(panelActor);
 	end
 
-	-- Init variables
 	self.modes = {
 		REPORT = 0,
 		LOCATION = 1,
@@ -56,9 +51,7 @@ function ShipPanel:Create()
 	self.mode = self.modes.LOCATION;
 	self.dialogDefaultTime = 15000;
 
-	self.messageTime = -1;
 	self.messagePeriod = 3;
-	self.messageText = "";
 
 	self.selectedLocation = 1;
 	self.locationsPerPage = 10;
@@ -78,9 +71,7 @@ function ShipPanel:Create()
 	self.reputationPage = 1;
 	self.reputationsPerPage = 12;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function ShipPanel:Destroy()
 	for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
 		if actor.PresetName == "Ship Control Panel" then
@@ -90,9 +81,7 @@ function ShipPanel:Destroy()
 	
 	self.actor = nil;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function ShipPanel:SetRandomOrbitLocation()
 	local activity = self.activity;
 	local planetPanelWidth = 60;
@@ -101,9 +90,7 @@ function ShipPanel:SetRandomOrbitLocation()
 	activity.GS["ShipX"] = math.floor(randPos.X);
 	activity.GS["ShipY"] = math.floor(randPos.Y);
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function ShipPanel:Update()
 	local activity = self.activity;
 	local panelActor = self.actor and self.actor:actor();
@@ -121,7 +108,7 @@ function ShipPanel:Update()
 				resetLists = false;
 				showIdle = false;
 
-				local cont = act:GetController();
+				local cont = activity:GetPlayerController(player);
 				local up = false;
 				local down = false;
 
@@ -179,7 +166,6 @@ function ShipPanel:Update()
 				local linesPerPage = 12;
 				local topOfPage = -68;
 
-				-----------------------------------------------------------------------
 				if self.mode == self.modes.REPORT then
 					if not activity.vesselData.dialog then
 						highBarCenterText = "REPORT";
@@ -202,22 +188,22 @@ function ShipPanel:Update()
 					
 						activity.drawing.drawString(fullReport, pos + Vector(0, lineOffset), 276, 110, nil, nil, 1, 0);
 
-						if cont:IsState(Controller.PRESS_DOWN) then
-							-- Save all items
+						--The game is saved as it is, and stowed for the save form's way back to it only should that save fail to load.
+						if cont:IsState(Controller.PRESS_DOWN) and activity.saveSlots.save(activity.saveSlots.pendingName) then
+							local items = {};
+
 							for item in MovableMan.Items do
 								if IsHeldDevice(item) and not ToHeldDevice(item).UnPickupable then
-									local count = activity.storage.countUsedStorageInArray(activity.StorageItems);
+									table.insert(items, item);
+								end
+							end
 
-									if count < tonumber(activity.GS["PlayerVesselStorageCapacity"]) then
-										activity.storage.putItemToStorageArray(
-											activity.StorageItems,
-											item.PresetName,
-											item.ClassName,
-											item.ModuleName
-										);
-									else
-										break;
-									end
+							for _, item in ipairs(items) do
+								if activity.storage.countUsedStorageInArray(activity.StorageItems) < tonumber(activity.GS["PlayerVesselStorageCapacity"]) then
+									activity.storage.putItemToStorageArray(activity.StorageItems, item.PresetName, item.ClassName, item.ModuleName);
+									activity.storage.storeSceneItem(activity, item);
+								else
+									break;
 								end
 							end
 
@@ -229,7 +215,6 @@ function ShipPanel:Update()
 								end
 							end
 
-							activity.storage.setStorageArray(activity, activity.StorageItems);
 							activity.formToLoad = "FormSave.lua";
 							activity.sceneToLaunch = "Void Wanderers";
 							activity.modeToLaunch = "Strategy";
@@ -242,23 +227,23 @@ function ShipPanel:Update()
 
 						if activity.vesselData.dialog.options and activity.vesselData.dialogDefaultTimer:IsPastSimMS(1000) then
 							if up then
-								activity.vesselData.dialogOptionSelected = activity.vesselData.dialogOptionSelected - 1
+								activity.vesselData.dialogOptionSelected = activity.vesselData.dialogOptionSelected - 1;
 
 								if activity.vesselData.dialogOptionSelected < 1 then
-									activity.vesselData.dialogOptionSelected = #activity.vesselData.dialog.options
+									activity.vesselData.dialogOptionSelected = #activity.vesselData.dialog.options;
 								end
 							end
 
 							if down then
-								activity.vesselData.dialogOptionSelected = activity.vesselData.dialogOptionSelected + 1
+								activity.vesselData.dialogOptionSelected = activity.vesselData.dialogOptionSelected + 1;
 
 								if activity.vesselData.dialogOptionSelected > #activity.vesselData.dialog.options then
-									activity.vesselData.dialogOptionSelected = 1
+									activity.vesselData.dialogOptionSelected = 1;
 								end
 							end
 
 							if activity.vesselData.dialogDefaultTimer:IsPastSimMS(self.dialogDefaultTime) then
-								activity.vesselData.dialogOptionChosen = #activity.vesselData.dialog.options
+								activity.vesselData.dialogOptionChosen = #activity.vesselData.dialog.options;
 							end
 
 							if activity.firePressState[player] == activity.pressStates.FRESH then
@@ -277,27 +262,24 @@ function ShipPanel:Update()
 						lowBarCenterText = "U/D - Select, FIRE - Accept";
 					end
 				end
-				-----------------------------------------------------------------------
 				if self.mode == self.modes.LOCATION then
-					-- Fill location list
-					local locations = {}
+					local locations = {};
 
 					for i = 1, #activity.registry.Location do
 						if activity.registry.LocationPlanet[activity.registry.Location[i]] == activity.GS["Planet"] then
-							locations[#locations + 1] = activity.registry.Location[i]
+							locations[#locations + 1] = activity.registry.Location[i];
 						end
 					end
 
-					-- Sort location list
 					for i = 1, #locations do
 						for j = 1, #locations - 1 do
 							if
 								activity.registry.LocationName[locations[j]]
 								> activity.registry.LocationName[locations[j + 1]]
 							then
-								local s = locations[j]
-								locations[j] = locations[j + 1]
-								locations[j + 1] = s
+								local s = locations[j];
+								locations[j] = locations[j + 1];
+								locations[j + 1] = s;
 							end
 						end
 					end
@@ -351,61 +333,57 @@ function ShipPanel:Update()
 					
 					lowBarCenterText = "U/D - Select location, L/R - Mode, FIRE - Fly";
 
-					-- Select green current location preset if we're on mission location
-					local msn = false
+					local msn = false;
 
-					-- If we have mission in that location then draw red dot
 					for m = 1, activity.constants.MaxMissions do
 						if activity.GS["Location"] == activity.GS["Mission" .. m .. "Location"] then
-							msn = true
-							break
+							msn = true;
+							break;
 						end
 					end
 
-					local shippreset = "ControlPanel_Ship_CurrentLocation"
+					local shippreset = "ControlPanel_Ship_CurrentLocation";
 
 					if msn then
-						shippreset = "ControlPanel_Ship_CurrentMissionLocation"
+						shippreset = "ControlPanel_Ship_CurrentMissionLocation";
 					end
 
-					local sx = tonumber(activity.GS["ShipX"])
-					local sy = tonumber(activity.GS["ShipY"])
+					local sx = tonumber(activity.GS["ShipX"]);
+					local sy = tonumber(activity.GS["ShipY"]);
 
-					local dx = tonumber(activity.GS["DestX"])
-					local dy = tonumber(activity.GS["DestY"])
+					local dx = tonumber(activity.GS["DestX"]);
+					local dy = tonumber(activity.GS["DestY"]);
 
-					local cx = pos.X + 70
-					local cy = pos.Y
+					local cx = pos.X + 70;
+					local cy = pos.Y;
 				
 					local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/" .. shippreset .. ".png";
 					PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, pos + Vector(sx, sy) + Vector(70, 0), path, 0, false, false);
 
 					if dx ~= nil and dy ~= nil then
-						self:DrawDottedLine(cx + dx, cy + dy, cx + sx, cy + sy, Activity.PLAYER_NONE, 5)
+						self:DrawDottedLine(cx + dx, cy + dy, cx + sx, cy + sy, Activity.PLAYER_NONE, 5);
 					end
 
-					local shippos = Vector(sx, sy)
+					local shippos = Vector(sx, sy);
 
-					local msn = false
-					local msntype
-					local msndiff
-					local msntgt
-					local msncon
+					local msn = false;
+					local msntype;
+					local msndiff;
+					local msntgt;
+					local msncon;
 
-					-- If we have mission in that location then draw red dot
 					for m = 1, activity.constants.MaxMissions do
 						if selectedLocation == activity.GS["Mission" .. m .. "Location"] then
-							msn = true
-							msntype = activity.GS["Mission" .. m .. "Type"]
-							msndiff = activity.missionBoard.getFullMissionDifficulty(activity, activity.GS["Mission" .. m .. "Location"], m) --tonumber(activity.GS["Mission"..m.."Difficulty"])
-							msntgt = tonumber(activity.GS["Mission" .. m .. "TargetPlayer"])
-							msncon = tonumber(activity.GS["Mission" .. m .. "SourcePlayer"])
-							break
+							msn = true;
+							msntype = activity.GS["Mission" .. m .. "Type"];
+							msndiff = activity.missionBoard.getFullMissionDifficulty(activity, activity.GS["Mission" .. m .. "Location"], m);
+							msntgt = tonumber(activity.GS["Mission" .. m .. "TargetPlayer"]);
+							msncon = tonumber(activity.GS["Mission" .. m .. "SourcePlayer"]);
+							break;
 						end
 					end
 
-					-- Show selected location dot
-					local locpos = activity.registry.LocationPos[selectedLocation]
+					local locpos = activity.registry.LocationPos[selectedLocation];
 					if locpos ~= nil then
 						if msn then
 							local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship_MissionDot.png";
@@ -415,14 +393,8 @@ function ShipPanel:Update()
 							PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, pos + locpos + Vector(70, 0), path, 0, false, false);
 						end
 
-						--[[ Draw line to location
-						local sx, sy = shippos.X, shippos.Y;
-						local dx, dy = locpos.X, locpos.Y;
-						local cx, cy = pos.X + 70, pos.Y;
-						self:DrawDottedLine(cx + sx, cy + sy, cx + dx, cy + dy, "ControlPanel_Ship_RouteDot", 3);]]
 					end
 
-					-- Write security level
 					local diff;
 
 					if msn then
@@ -440,7 +412,6 @@ function ShipPanel:Update()
 						diff = activity.missionBoard.normalizeDifficulty(activity, activity.locations.getLocationSecurity(activity, activity.GS["Location"]) / 10);
 					end
 
-					-- As long as it isn't marked NOT playable, assume we can go.
 					local playable = activity.registry.LocationPlayable[selectedLocation] ~= false;
 
 					if playable then
@@ -473,7 +444,6 @@ function ShipPanel:Update()
 						activity.drawing.drawString("--NO OTHER LOCATIONS--", pos + Vector(-138, (lineOffset - topOfPage) / 2), 135, 11, nil, nil, 1, 1);
 					end
 				end
-				-----------------------------------------------------------------------
 				if self.mode == self.modes.PLANET then
 					local planets = {};
 					local planetSelected = self.selectedPlanet;
@@ -510,7 +480,6 @@ function ShipPanel:Update()
 
 					if activity.firePressState[player] == activity.pressStates.FRESH then
 						if not activity.encounter then
-							-- Travel to another planet
 							activity.GS["Planet"] = planets[planetSelected];
 							activity.GS["Location"] = nil;
 							activity.GS["Destination"] = nil;
@@ -525,48 +494,64 @@ function ShipPanel:Update()
 
 					local planetListStart = planetSelected - (planetSelected - 1) % self.planetsPerPage;
 
-					-- Show current planet
 					local locname = activity.registry.PlanetName[activity.GS["Planet"]];
 					highBarLeftText = "NOW ORBITING: " .. (locname or "");
 					lowBarCenterText = "U/D - Select planet, L/R - Mode, FIRE - Fly";
 
-					-- Show current planet dot
-					local locpos = activity.registry.PlanetPos[activity.GS["Planet"]]
+					local locpos = activity.registry.PlanetPos[activity.GS["Planet"]];
 					if locpos ~= nil then
 						local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship_CurrentLocation.png";
 						PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, pos + locpos + Vector(70, 0), path, 0, false, false);
 					end
 
-					-- Show selected planet dot
-					local shppos = activity.registry.PlanetPos[planets[planetSelected]]
+					local shppos = activity.registry.PlanetPos[planets[planetSelected]];
 					if shppos ~= nil then
 						local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship_LocationDot.png";
 						PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, pos + shppos + Vector(70, 0), path, 0, false, false);
 					end
 
 					if locpos ~= nil and shppos ~= nil then
-						-- Draw line to location
-						local sx, sy = locpos.X, locpos.Y;
-						local dx, dy = shppos.X, shppos.Y;
-						local cx, cy = pos.X + 70, pos.Y;
-						local gap = 3;
-						self:DrawWanderingDottedLine(cx + sx, cy + sy, cx + dx, cy + dy, Activity.PLAYER_NONE, gap, math.fmod(sx - dx, 6) - 3, math.fmod(sy - dy, 2 * math.pi), 10)
+						local x1, y1 = pos.X + 70 + locpos.X, pos.Y + locpos.Y;
+						local x2, y2 = pos.X + 70 + shppos.X, pos.Y + shppos.Y;
+						local interval = 3;
+						local w = math.fmod(locpos.X - shppos.X, 6) - 3;
+						local p = math.fmod(locpos.Y - shppos.Y, 2 * math.pi);
+						local scale = 10;
+						local i = SceneMan:ShortestDistance(Vector(x1, y1), Vector(x2, y2), true).Magnitude;
+						local t = 0;
+
+						local startOffsetX, startOffsetY = -math.cos(p) * scale, -math.sin(p) * scale;
+						local endOffsetX, endOffsetY = -math.cos(p + w) * scale, -math.sin(p + w) * scale;
+
+						while t < 1 do
+							local dotPos = Vector(
+								x1 + (x2 - x1) * t + startOffsetX + (endOffsetX - startOffsetX) * t + math.cos(p + w * t) * scale,
+								y1 + (y2 - y1) * t + startOffsetY + (endOffsetY - startOffsetY) * t + math.sin(p + w * t) * scale
+							);
+
+							local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship_RouteDot.png";
+							PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, dotPos, path, 0, false, false);
+
+							t = t + interval / math.min(math.abs(math.sqrt(
+								((x2 - x1) + (endOffsetX - startOffsetX) - math.sin(p + w * t) * w * scale) ^ 2 +
+								((y2 - y1) + (endOffsetY - startOffsetY) + math.cos(p + w * t) * w * scale) ^ 2
+							)), i);
+						end
 					end
 					
 					local lineOffset = topOfPage;
 					activity.drawing.drawString("WARP TO ANOTHER PLANET:", pos + Vector(-138, lineOffset), 135, 11);
 					lineOffset = lineOffset + 22;
-					-- Show planet list
 					if #planets > 0 then
 						for i = planetListStart, planetListStart + self.planetsPerPage - 1 do
-							local pname = activity.registry.PlanetName[planets[i]]
+							local pname = activity.registry.PlanetName[planets[i]];
 							if pname ~= nil then
 								if i == planetSelected then
-									activity.drawing.drawString("> " .. pname, pos + Vector(-138, lineOffset), 135, 11, nil, nil, nil, nil, nil)
+									activity.drawing.drawString("> " .. pname, pos + Vector(-138, lineOffset), 135, 11, nil, nil, nil, nil, nil);
 								else
-									activity.drawing.drawString(pname, pos + Vector(-138, lineOffset), 135, 11, nil, nil, nil, nil, nil)
+									activity.drawing.drawString(pname, pos + Vector(-138, lineOffset), 135, 11, nil, nil, nil, nil, nil);
 								end
-								lineOffset = lineOffset + 11
+								lineOffset = lineOffset + 11;
 							end
 						end
 					else
@@ -575,10 +560,8 @@ function ShipPanel:Update()
 
 					self.selectedPlanet = planetSelected;
 				end
-				-----------------------------------------------------------------------
 				if self.mode == self.modes.MISSIONS then
-					-- Create CPU list
-					local cpus = tonumber(activity.GS["ActiveCPUs"])
+					local cpus = tonumber(activity.GS["ActiveCPUs"]);
 
 					local missions = {};
 					local missionSelected = self.selectedMission;
@@ -610,69 +593,62 @@ function ShipPanel:Update()
 					end
 
 					if up then
-						-- Select planet
-						missionSelected = missionSelected - 1
+						missionSelected = missionSelected - 1;
 						if missionSelected < 1 then
-							missionSelected = #missions
+							missionSelected = #missions;
 						end
 					end
 
 					if down then
-						-- Select planet
-						missionSelected = missionSelected + 1
+						missionSelected = missionSelected + 1;
 						if missionSelected > #missions then
-							missionSelected = 1
+							missionSelected = 1;
 						end
 					end
 
 					if activity.firePressState[player] == activity.pressStates.FRESH then
-						-- Find planet where mission is
-						local planet = activity.registry.LocationPlanet[missions[missionSelected].Location]
+						local planet = activity.registry.LocationPlanet[missions[missionSelected].Location];
 
 						if activity.GS["Planet"] ~= planet then
-							-- Move to planet if we're not there
-							activity.GS["Planet"] = planet
-							activity.GS["Location"] = nil
-							activity.GS["Destination"] = nil
+							activity.GS["Planet"] = planet;
+							activity.GS["Location"] = nil;
+							activity.GS["Destination"] = nil;
 
-							self:SetRandomOrbitLocation()
-							-- Recreate all lists
-							resetLists = true
+							self:SetRandomOrbitLocation();
+							resetLists = true;
 						end
 
 						if activity.GS["Location"] ~= nil then
-							local locpos = activity.registry.LocationPos[activity.GS["Location"]] or Vector()
+							local locpos = activity.registry.LocationPos[activity.GS["Location"]] or Vector();
 
-							activity.GS["ShipX"] = math.floor(locpos.X)
-							activity.GS["ShipY"] = math.floor(locpos.Y)
+							activity.GS["ShipX"] = math.floor(locpos.X);
+							activity.GS["ShipY"] = math.floor(locpos.Y);
 						else
 							if activity.GS["ShipX"] == nil or activity.GS["ShipY"] == nil then
-								self:SetRandomOrbitLocation()
+								self:SetRandomOrbitLocation();
 							end
 						end
 
-						-- Fly to location
-						activity.GS["Location"] = nil
-						activity.GS["Destination"] = missions[missionSelected].Location
+						activity.GS["Location"] = nil;
+						activity.GS["Destination"] = missions[missionSelected].Location;
 
-						local destpos = activity.registry.LocationPos[activity.GS["Destination"]] or Vector()
+						local destpos = activity.registry.LocationPos[activity.GS["Destination"]] or Vector();
 
-						activity.GS["DestX"] = math.floor(destpos.X)
-						activity.GS["DestY"] = math.floor(destpos.Y)
+						activity.GS["DestX"] = math.floor(destpos.X);
+						activity.GS["DestY"] = math.floor(destpos.Y);
 
 						activity.GS["Distance"] = SceneMan:ShortestDistance(
 							Vector(tonumber(activity.GS["ShipX"]), tonumber(activity.GS["ShipY"])),
 							Vector(tonumber(activity.GS["DestX"]), tonumber(activity.GS["DestY"]))
-						, true).Magnitude
+						, true).Magnitude;
 
-						self.mode = self.modes.LOCATION
-						self.setDestination = activity.GS["Destination"]
+						self.mode = self.modes.LOCATION;
+						self.setDestination = activity.GS["Destination"];
 					end
 					
 					local mission = missions[missionSelected];
 					local listStart = missionSelected - (missionSelected - 1) % self.missionsPerPage;
 
-					-- Show faction list
 					local lineOffset = topOfPage;
 					for i = listStart, listStart + self.missionsPerPage - 1 do
 						local mission = missions[i];
@@ -680,35 +656,34 @@ function ShipPanel:Update()
 							local factionName = mission.SourceFaction;
 							if factionName ~= nil then
 								if i == missionSelected then
-									activity.drawing.drawString("> " .. mission.SourceFaction, pos + Vector(-137, lineOffset), 135, 11)
-									activity.drawing.drawString("    VS " .. mission.TargetFaction, pos + Vector(-137, lineOffset + 11), 135, 11)
+									activity.drawing.drawString("> " .. mission.SourceFaction, pos + Vector(-137, lineOffset), 135, 11);
+									activity.drawing.drawString("    VS " .. mission.TargetFaction, pos + Vector(-137, lineOffset + 11), 135, 11);
 								else
-									activity.drawing.drawString(mission.SourceFaction, pos + Vector(-137, lineOffset), 135, 11)
-									activity.drawing.drawString("    VS " .. mission.TargetFaction, pos + Vector(-137, lineOffset + 11), 135, 11)
+									activity.drawing.drawString(mission.SourceFaction, pos + Vector(-137, lineOffset), 135, 11);
+									activity.drawing.drawString("    VS " .. mission.TargetFaction, pos + Vector(-137, lineOffset + 11), 135, 11);
 								end
 								lineOffset = lineOffset + 22;
 							end
 						end
 					end
 
-					-- Show selected mission info
 					if mission then
 						local lineOffset = topOfPage;
-						activity.drawing.drawString("TARGET: " .. mission.TargetFaction, pos + Vector(3, lineOffset), 135, 11)
+						activity.drawing.drawString("TARGET: " .. mission.TargetFaction, pos + Vector(3, lineOffset), 135, 11);
 						lineOffset = lineOffset + 11;
-						activity.drawing.drawString("AT: " .. mission.Location, pos + Vector(3, lineOffset), 135, 11)
+						activity.drawing.drawString("AT: " .. mission.Location, pos + Vector(3, lineOffset), 135, 11);
 						lineOffset = lineOffset + 11;
-						activity.drawing.drawString("SECURITY: " .. activity.constants.LocationDifficultyTexts[mission.Difficulty], pos + Vector(3, lineOffset), 135, 11)
+						activity.drawing.drawString("SECURITY: " .. activity.constants.LocationDifficultyTexts[mission.Difficulty], pos + Vector(3, lineOffset), 135, 11);
 						lineOffset = lineOffset + 11;
 
-						activity.drawing.drawString("GOLD: " .. mission.GoldReward .. " oz", pos + Vector(3, lineOffset), 135, 11)
+						activity.drawing.drawString("GOLD: " .. mission.GoldReward .. " oz", pos + Vector(3, lineOffset), 135, 11);
 						lineOffset = lineOffset + 11;
-						activity.drawing.drawString("REPUTATION: " .. mission.RepReward, pos + Vector(3, lineOffset), 135, 11)
+						activity.drawing.drawString("REPUTATION: " .. mission.RepReward, pos + Vector(3, lineOffset), 135, 11);
 						lineOffset = lineOffset + 11;
 
 						local text = mission.Description;
 						text = activity.drawing.splitStringToFitWidth(text, 115, false);
-						activity.drawing.drawString(text, pos + Vector(70, (lineOffset + 68) / 2), 115, 66, nil, nil, 1, 1)
+						activity.drawing.drawString(text, pos + Vector(70, (lineOffset + 68) / 2), 115, 66, nil, nil, 1, 1);
 						lineOffset = lineOffset + 11;
 					end
 					
@@ -720,7 +695,6 @@ function ShipPanel:Update()
 
 					self.selectedMission = missionSelected;
 				end
-				-----------------------------------------------------------------------
 				if self.mode == self.modes.REPUTATION then
 					local factions = {};
 
@@ -752,7 +726,7 @@ function ShipPanel:Update()
 					for i = 1, math.min(linesPerPage, #factions - pageIndex) do
 						local faction = factions[pageIndex + i];
 
-						local text
+						local text;
 						text = faction.Faction;
 						activity.drawing.drawString(text, pos + Vector(-138, lineOffset), 270, 11, nil, nil, 0);
 						text = (faction.Reputation > 0 and "+" or "") .. faction.Reputation;
@@ -773,7 +747,6 @@ function ShipPanel:Update()
 					highBarRightText = maxPage > 1 and (self.reputationPage .. "/" .. maxPage) or "";
 					lowBarCenterText = "U/D - Next/Prev Page, L/R - Mode";
 				end
-				-----------------------------------------------------------------------
 				if self.mode == self.modes.BRAIN then
 					if activity.GS["Brain" .. player .. "Detached"] == "True" then
 						if tonumber(activity.GS["Time"]) % 2 == 0 then
@@ -928,9 +901,7 @@ function ShipPanel:Update()
 					highBarRightText = "P" .. player + 1;
 					highBarLeftText = "BRAIN SKILLS";
 				end
-				-----------------------------------------------------------------------
 				if self.mode == self.modes.UPGRADE then
-					-- Create upgrades list
 					local upgrades = {};
 					local selectedUpgrade = self.selectedUpgrade;
 
@@ -1044,7 +1015,6 @@ function ShipPanel:Update()
 							activity.GS[upgrades[selectedUpgrade].Variable] = current + amount;
 							activity.economy.changePlayerGold(activity, -price);
 
-							-- Re-init turrets panels to add new turrets to ship
 							if selectedUpgrade == 6 then
 								activity.panels.turrets:Create();
 							end
@@ -1057,10 +1027,10 @@ function ShipPanel:Update()
 
 					if price > activity.economy.getPlayerGold(activity, 0) then
 						if tonumber(activity.GS["Time"]) % 2 == 0 then
-							activity.drawing.drawString("FUNDS: " .. activity.economy.getPlayerGold(activity, 0) .. " oz", pos + Vector(-70, lineOffset), 135, 11, nil, nil, 1)
+							activity.drawing.drawString("FUNDS: " .. activity.economy.getPlayerGold(activity, 0) .. " oz", pos + Vector(-70, lineOffset), 135, 11, nil, nil, 1);
 						end
 					else
-						activity.drawing.drawString("FUNDS: " .. activity.economy.getPlayerGold(activity, 0) .. " oz", pos + Vector(-70, lineOffset), 135, 11, nil, nil, 1)
+						activity.drawing.drawString("FUNDS: " .. activity.economy.getPlayerGold(activity, 0) .. " oz", pos + Vector(-70, lineOffset), 135, 11, nil, nil, 1);
 					end
 					lineOffset = lineOffset + 17;
 
@@ -1079,9 +1049,9 @@ function ShipPanel:Update()
 					lineOffset = lineOffset + 16;
 
 					if current < maximum then
-						activity.drawing.drawString("Upgrade price: " .. price .. " oz", pos + Vector(70, lineOffset), 125, 11, nil, nil, 1)
+						activity.drawing.drawString("Upgrade price: " .. price .. " oz", pos + Vector(70, lineOffset), 125, 11, nil, nil, 1);
 					else
-						activity.drawing.drawString("Upgrade already maxxed", pos + Vector(70, lineOffset), 125, 11, nil, nil, 1)
+						activity.drawing.drawString("Upgrade already maxxed", pos + Vector(70, lineOffset), 125, 11, nil, nil, 1);
 					end
 					lineOffset = lineOffset + 17;
 
@@ -1096,7 +1066,6 @@ function ShipPanel:Update()
 					highBarRightText = activity.registry.VesselName[activity.GS["PlayerVessel"]];
 					lowBarCenterText = "U/D - Select, L/R - Mode, FIRE - Upgrade";
 				end
-				-----------------------------------------------------------------------
 				if self.mode == self.modes.SHIPYARD then
 					local vessels = {};
 					local vesselSelected = self.selectedShip;
@@ -1125,7 +1094,6 @@ function ShipPanel:Update()
 					local specLines = {};
 					local newUnits = {};
 
-					-- Procedurally index all of these values, which will look less ugly when a Vessel is an instantiated type.
 					local maximumPrefix = "VesselMax";
 					local referencePrefix = "VesselStart";
 					local playerPrefix = "PlayerVessel";
@@ -1173,38 +1141,35 @@ function ShipPanel:Update()
 					local total = price + installFee - tradeInDeduction;
 
 					if activity.firePressState[player] == activity.pressStates.FRESH then
-						local ok = true
+						local ok = true;
 
 						if activity.storage.countUsedClonesInArray(activity.Clones) > newUnits.ClonesCapacity then
-							self.messageTime = tonumber(activity.GS["Time"])
-							self.messageText = "Not enough storage to transfer clones"
-							ok = false
+							self.messageTime = tonumber(activity.GS["Time"]);
+							self.messageText = "Not enough storage to transfer clones";
+							ok = false;
 						end
 
 						if activity.storage.countUsedStorageInArray(activity.StorageItems) > newUnits.StorageCapacity then
-							self.messageTime = tonumber(activity.GS["Time"])
-							self.messageText = "Not enough storage to transfer items"
-							ok = false
+							self.messageTime = tonumber(activity.GS["Time"]);
+							self.messageText = "Not enough storage to transfer items";
+							ok = false;
 						end
 
 						if activity.economy.getPlayerGold(activity, 0) < total then
-							self.messageTime = tonumber(activity.GS["Time"])
-							self.messageText = "Not enough gold"
-							ok = false
+							self.messageTime = tonumber(activity.GS["Time"]);
+							self.messageText = "Not enough gold";
+							ok = false;
 						end
 
 						if ok then
-							-- Pay
-							activity.economy.changePlayerGold(activity, -total)
+							activity.economy.changePlayerGold(activity, -total);
 
-							-- Clear turrets pos
-							local count = tonumber(activity.GS["PlayerVesselTurrets"])
+							local count = tonumber(activity.GS["PlayerVesselTurrets"]);
 							for i = 1, count do
-								activity.GS["Actors - Turret" .. i .. "X"] = nil
-								activity.GS["Actors - Turret" .. i .. "Y"] = nil
+								activity.GS["Actors - Turret" .. i .. "X"] = nil;
+								activity.GS["Actors - Turret" .. i .. "Y"] = nil;
 							end
 
-							-- Assign new ship
 							activity.GS["PlayerVessel"] = id;
 
 							for postfix, units in pairs(newUnits) do
@@ -1234,35 +1199,35 @@ function ShipPanel:Update()
 					lineOffset = lineOffset + 11;
 
 					for i = 1, #vessels do
-						local id = vessels[i]
+						local id = vessels[i];
 
 						if i == vesselSelected then
-							activity.drawing.drawString("> " .. activity.registry.VesselName[id], pos + Vector(-138, lineOffset), 135, 11)
+							activity.drawing.drawString("> " .. activity.registry.VesselName[id], pos + Vector(-138, lineOffset), 135, 11);
 						else
-							activity.drawing.drawString(activity.registry.VesselName[id], pos + Vector(-138, lineOffset), 135, 11)
+							activity.drawing.drawString(activity.registry.VesselName[id], pos + Vector(-138, lineOffset), 135, 11);
 						end
 						lineOffset = lineOffset + 11;
 					end
 					
 					local lineOffset = -topOfPage;
-					activity.drawing.drawString("BASE PRICE: ", pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0, 2)
-					activity.drawing.drawString(tostring(price) .. " oz", pos + Vector(-3, lineOffset), 135, 11, nil, nil, 2, 2)
+					activity.drawing.drawString("BASE PRICE: ", pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0, 2);
+					activity.drawing.drawString(tostring(price) .. " oz", pos + Vector(-3, lineOffset), 135, 11, nil, nil, 2, 2);
 					lineOffset = lineOffset - 11;
 
-					activity.drawing.drawString("YOUR PRICE: ", pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0, 2)
-					activity.drawing.drawString(tostring(total) .. " oz", pos + Vector(-3, lineOffset), 135, 11, nil, nil, 2, 2)
+					activity.drawing.drawString("YOUR PRICE: ", pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0, 2);
+					activity.drawing.drawString(tostring(total) .. " oz", pos + Vector(-3, lineOffset), 135, 11, nil, nil, 2, 2);
 					lineOffset = lineOffset - 11;
 
-					activity.drawing.drawString("FUNDS: ", pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0, 2)
-					activity.drawing.drawString(activity.economy.getPlayerGold(activity, 0) .. " oz", pos + Vector(-3, lineOffset), 135, 11, nil, nil, 2, 2)
+					activity.drawing.drawString("FUNDS: ", pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0, 2);
+					activity.drawing.drawString(activity.economy.getPlayerGold(activity, 0) .. " oz", pos + Vector(-3, lineOffset), 135, 11, nil, nil, 2, 2);
 					lineOffset = lineOffset - 11;
 					
 					local lineOffset = topOfPage;
-					activity.drawing.drawString("SPECIFICATIONS:", pos + Vector(70, lineOffset), 135, 11, nil, nil, 1)
+					activity.drawing.drawString("SPECIFICATIONS:", pos + Vector(70, lineOffset), 135, 11, nil, nil, 1);
 					lineOffset = lineOffset + 17;
 					for i = 1, #specLines do
-						activity.drawing.drawString(upgradeLabels[i] .. ": ", pos + Vector(9, lineOffset), 123, 11, nil, nil, 0)
-						activity.drawing.drawString(specLines[i], pos + Vector(132, lineOffset), 123, 11, nil, nil, 2)
+						activity.drawing.drawString(upgradeLabels[i] .. ": ", pos + Vector(9, lineOffset), 123, 11, nil, nil, 0);
+						activity.drawing.drawString(specLines[i], pos + Vector(132, lineOffset), 123, 11, nil, nil, 2);
 						lineOffset = lineOffset + 11;
 					end
 
@@ -1271,36 +1236,35 @@ function ShipPanel:Update()
 					highBarLeftText = "PURCHASE SHIP";
 					lowBarCenterText = "U/D - Select ship, L/R - Mode, FIRE - Buy ship";
 				end
-				-----------------------------------------------------------------------
 
 				if not activity.encounter then
 					if cont:IsState(Controller.PRESS_LEFT) then
-						self.mode = self.mode - 1
-						self.selectedItem = 1
-						self.lastSelectedItem = 0
+						self.mode = self.mode - 1;
+						self.selectedItem = 1;
+						self.lastSelectedItem = 0;
 
 						if self.mode == -1 then
-							self.mode = self.modes.REPORT
+							self.mode = self.modes.REPORT;
 						end
 					end
 
 					if cont:IsState(Controller.PRESS_RIGHT) then
-						self.mode = self.mode + 1
-						self.selectedItem = 1
-						self.lastSelectedItem = 0
+						self.mode = self.mode + 1;
+						self.selectedItem = 1;
+						self.lastSelectedItem = 0;
 
 						if activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], activity.constants.LocationAttributeTypes.SHIPYARD) then
 							if self.mode == 8 then
-								self.mode = self.modes.SHIPYARD
+								self.mode = self.modes.SHIPYARD;
 							end
 						else
 							if self.mode == 6 then
-								self.mode = self.modes.BRAIN
+								self.mode = self.modes.BRAIN;
 							end
 						end
 					end
 				else
-					self.mode = self.modes.REPORT
+					self.mode = self.modes.REPORT;
 				end
 
 				if self.messageText then
@@ -1346,54 +1310,25 @@ function ShipPanel:Update()
 		panelActor.Health = 100;
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function ShipPanel:DrawDottedLine(x1, y1, x2, y2, player, interval)
-	local i = SceneMan:ShortestDistance(Vector(x1, y1), Vector(x2, y2), true).Magnitude
+	local i = SceneMan:ShortestDistance(Vector(x1, y1), Vector(x2, y2), true).Magnitude;
 
-	local ax = (x2 - x1) / i * interval
-	local ay = (y2 - y1) / i * interval
+	local ax = (x2 - x1) / i * interval;
+	local ay = (y2 - y1) / i * interval;
 
-	local x = x1
-	local y = y1
+	local x = x1;
+	local y = y1;
 
-	i = math.floor(i)
+	i = math.floor(i);
 
 	for i = 1, i, interval do
 		local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship_RouteDot.png";
 		PrimitiveMan:DrawBitmapPrimitive(player, Vector(x, y), path, 0, false, false);
 
-		x = x + ax
-		y = y + ay
+		x = x + ax;
+		y = y + ay;
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
-function ShipPanel:DrawWanderingDottedLine(x1, y1, x2, y2, player, interval, w, p, scale)
-	local i = SceneMan:ShortestDistance(Vector(x1, y1), Vector(x2, y2), true).Magnitude
-	local t = 0
 
-	local startOffsetX, startOffsetY = -math.cos(p) * scale, -math.sin(p) * scale
-	local endOffsetX, endOffsetY = -math.cos(p + w) * scale, -math.sin(p + w) * scale
-
-	while t < 1 do
-		local pos = Vector(
-			x1 + (x2 - x1) * t + startOffsetX + (endOffsetX - startOffsetX) * t + math.cos(p + w * t) * scale,
-			y1 + (y2 - y1) * t + startOffsetY + (endOffsetY - startOffsetY) * t + math.sin(p + w * t) * scale
-		)
-		
-		local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship_RouteDot.png";
-		PrimitiveMan:DrawBitmapPrimitive(player, pos, path, 0, false, false);
-
-		t = t + interval / math.min(math.abs(math.sqrt(
-			((x2 - x1) + (endOffsetX - startOffsetX) - math.sin(p + w * t) * w * scale) ^ 2 +
-			((y2 - y1) + (endOffsetY - startOffsetY) + math.cos(p + w * t) * w * scale) ^ 2
-		)), i)
-	end
-end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
 return ShipPanel;

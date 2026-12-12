@@ -130,3 +130,4 @@
 	- fixed buying from one offer sometimes buying from another one nearby instead
 	- dead allies no longer offer to be conscripted
 	- fixed carrying erroring or moving some other object once the carried object was destroyed
+	- the void wanderers scene editor activity works again, for placing mission points on scenes

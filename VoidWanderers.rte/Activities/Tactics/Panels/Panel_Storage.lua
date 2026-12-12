@@ -1,13 +1,9 @@
 local StoragePanel = {};
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function StoragePanel:Initialize(activity)
 	self.activity = activity;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function StoragePanel:Create()
 	local activity = self.activity;
 	local x, y;
@@ -22,7 +18,7 @@ function StoragePanel:Create()
 
 	local left, top, right, bottom;
 	left = tonumber(activity.SceneConfig["StorageInputLeft"]);
-	top = tonumber(activity.SceneConfig["StorageInputTop"])
+	top = tonumber(activity.SceneConfig["StorageInputTop"]);
 	right = tonumber(activity.SceneConfig["StorageInputRight"]);
 	bottom = tonumber(activity.SceneConfig["StorageInputBottom"]);
 
@@ -33,7 +29,6 @@ function StoragePanel:Create()
 	end
 
 	if self.pos ~= nil then
-
 		local panelActor = nil;
 
 		for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
@@ -43,34 +38,27 @@ function StoragePanel:Create()
 			end
 		end end
 
+		--A panel saved before storage was kept in its inventory is empty, and the stored items are only in the backup.
+		if panelActor and panelActor:IsInventoryEmpty() then
+			activity.storage.restoreItemStoreBackup(activity, panelActor);
+		end
+
 		if not panelActor then
-			panelActor = CreateActor("Storage Control Panel");
+			panelActor = activity:takeFromOffScene(function(object)
+				return object.PresetName == "Storage Control Panel";
+			end) or activity.storage.makeStore(activity, "Storage Control Panel", activity.storage.restoreItemStoreBackup);
+
 			panelActor.Pos = self.pos;
-			panelActor.Team = activity.constants.PlayerTeam;
-			MovableMan:AddActor(panelActor);
+			panelActor.Team = Activity.TEAM_1;
+			MovableMan:AddMO(panelActor);
 		end
 
 		self.actor = MOHandle(panelActor);
 	end
 
-	--[[Crate debug
-	local crt = CreateMOSRotating("Case", activity.ModuleName)
-	if crt then
-		crt.Pos = self.pos
-		MovableMan:AddParticle(crt)
-	end
-
-	local crt = CreateMOSRotating("Crate", activity.ModuleName)
-	if crt then
-		crt.Pos = self.pos + Vector(30,0)
-		MovableMan:AddParticle(crt)
-	end
-	--]]
-
-	-- Init variables
-	self.itemsPerPage = 10
-	self.inputRange = 150
-	self.inputDelay = 3
+	self.itemsPerPage = 10;
+	self.inputRange = 150;
+	self.inputDelay = 3;
 	self.modes = {
 		SELL = -3,
 		UNKNOWN = -2,
@@ -84,47 +72,47 @@ function StoragePanel:Create()
 		DIGGER = 6,
 		GRENADE = 7,
 		TOOL = 8,
-	}
-	self.modeTexts = {}
+	};
+	self.modeTexts = {};
 
-	self.modeTexts[self.modes.SELL] = "SELL ITEMS"
-	self.modeTexts[self.modes.UNKNOWN] = "Unknown items"
-	self.modeTexts[self.modes.EVERYTHING] = "All items"
-	self.modeTexts[self.modes.PISTOL] = "Secondary"
-	self.modeTexts[self.modes.RIFLE] = "Primary"
-	self.modeTexts[self.modes.SHOTGUN] = "Shotguns"
-	self.modeTexts[self.modes.SNIPER] = "Sniper rifles"
-	self.modeTexts[self.modes.HEAVY] = "Heavy weapons"
-	self.modeTexts[self.modes.SHIELD] = "Shields"
-	self.modeTexts[self.modes.DIGGER] = "Tools - Diggers"
-	self.modeTexts[self.modes.GRENADE] = "Explosives"
-	self.modeTexts[self.modes.TOOL] = "Tools"
+	self.modeTexts[self.modes.SELL] = "SELL ITEMS";
+	self.modeTexts[self.modes.UNKNOWN] = "Unknown items";
+	self.modeTexts[self.modes.EVERYTHING] = "All items";
+	self.modeTexts[self.modes.PISTOL] = "Secondary";
+	self.modeTexts[self.modes.RIFLE] = "Primary";
+	self.modeTexts[self.modes.SHOTGUN] = "Shotguns";
+	self.modeTexts[self.modes.SNIPER] = "Sniper rifles";
+	self.modeTexts[self.modes.HEAVY] = "Heavy weapons";
+	self.modeTexts[self.modes.SHIELD] = "Shields";
+	self.modeTexts[self.modes.DIGGER] = "Tools - Diggers";
+	self.modeTexts[self.modes.GRENADE] = "Explosives";
+	self.modeTexts[self.modes.TOOL] = "Tools";
 	
-	self.messageTime = -1;
 	self.messagePeriod = 3;
-	self.messageText = "";
 
 	self.mode = self.modes.EVERYTHING;
 	self.selectedItem = 1;
 
-	activity.StorageItems, activity.StorageFilters = activity.storage.getStorageArray(activity, true)
-	activity.Bombs = activity.storage.getBombsArray(activity)
+	activity.StorageItems, activity.StorageFilters = activity.storage.getStorageArray(activity, true);
+	activity.Bombs = activity.storage.getBombsArray(activity);
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function StoragePanel:Destroy()
+	local panelActors = {};
+
 	for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
 		if actor.PresetName == "Storage Control Panel" then
-			actor.ToDelete = true;
+			table.insert(panelActors, actor);
 		end
 	end end
-	
+
+	for _, panelActor in ipairs(panelActors) do
+		self.activity:holdOffScene(MovableMan:RemoveActor(panelActor));
+	end
+
 	self.actor = nil;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function StoragePanel:Update()
 	local activity = self.activity;
 	local panelActor = self.actor and self.actor:actor();
@@ -140,7 +128,7 @@ function StoragePanel:Update()
 			if act and act.PresetName == "Storage Control Panel" then
 				showIdle = false;
 
-				local cont = act:GetController();
+				local cont = activity:GetPlayerController(player);
 				local up = false;
 				local down = false;
 
@@ -170,20 +158,20 @@ function StoragePanel:Update()
 				local mode = self.mode;
 
 				if cont:IsState(Controller.PRESS_LEFT) then
-					mode = mode - 1
-					itemSelected = 1
+					mode = mode - 1;
+					itemSelected = 1;
 
 					if mode == self.modes.SELL - 1 then
-						mode = self.modes.TOOL
+						mode = self.modes.TOOL;
 					end
 				end
 
 				if cont:IsState(Controller.PRESS_RIGHT) then
-					mode = mode + 1
-					itemSelected = 1
+					mode = mode + 1;
+					itemSelected = 1;
 
 					if mode == self.modes.TOOL + 1 then
-						mode = self.modes.SELL
+						mode = self.modes.SELL;
 					end
 				end
 
@@ -199,10 +187,10 @@ function StoragePanel:Update()
 
 				if down then
 					if #activity.StorageFilters[mode] > 0 then
-						itemSelected = itemSelected + 1
+						itemSelected = itemSelected + 1;
 
 						if itemSelected > #activity.StorageFilters[mode] then
-							itemSelected = 1
+							itemSelected = 1;
 						end
 					end
 				end
@@ -222,7 +210,6 @@ function StoragePanel:Update()
 				
 				lowBarCenterText = "L/R - Change filter, U/D - Select, FIRE - Dispense";
 
-				-- Sell mode UI shift
 				local discarding = mode == self.modes.SELL;
 				local blackMarket = activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], activity.constants.LocationAttributeTypes.BLACKMARKET);
 				local tradeStar = activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], activity.constants.LocationAttributeTypes.TRADESTAR);
@@ -249,10 +236,9 @@ function StoragePanel:Update()
 
 				-- Because StorageFilters may change outside of this panel by other players always check for out-of-bounds
 				if itemSelected > #activity.StorageFilters[mode] and #activity.StorageFilters[mode] > 0 then
-					itemSelected = #activity.StorageFilters[mode]
+					itemSelected = #activity.StorageFilters[mode];
 				end
 
-				-- Dispense/sell/dump items
 				if activity.firePressState[player] == activity.pressStates.FRESH then
 					local index = activity.StorageFilters[mode][itemSelected];
 					local item = activity.StorageItems[index];
@@ -270,15 +256,17 @@ function StoragePanel:Update()
 								end
 							end
 
-							local item = activity.spawning.makeItem(item.Class, item.Preset, item.Module);
+							local object = activity.storage.takeItem(activity, item.Preset, item.Module);
 
-							if item ~= nil then
+							if object then
 								if foundActor then
-									foundActor:AddInventoryItem(item);
+									foundActor:AddInventoryItem(object);
 									foundActor:FlashWhite(100);
 								else
-									item.Pos = self.inputBox.Center;
-									MovableMan:AddItem(item);
+									object.Pos = self.inputBox.Center;
+									object.Vel = Vector();
+									object.AngularVel = 0;
+									MovableMan:AddMO(object);
 								end
 							end
 						else
@@ -295,10 +283,12 @@ function StoragePanel:Update()
 								
 								activity.economy.changePlayerGold(activity, price);
 							end
+
+							activity.storage.discardItem(activity, item.Preset, item.Module);
 						end
 
 						item.Count = item.Count - 1;
-						activity.storage.setStorageArray(activity, activity.StorageItems);
+
 						if item.Count == 0 then
 							activity.StorageItems, activity.StorageFilters = activity.storage.getStorageArray(activity, true);
 						end
@@ -311,32 +301,30 @@ function StoragePanel:Update()
 				local lineOffset = topOfPage;
 
 				local text = "Capacity: " .. activity.storage.countUsedStorageInArray(activity.StorageItems) .. "/" .. activity.GS["PlayerVesselStorageCapacity"];
-				activity.drawing.drawString(text, pos + Vector(-138, topOfPage), 135, 11)
+				activity.drawing.drawString(text, pos + Vector(-138, topOfPage), 135, 11);
 				lineOffset = lineOffset + 22;
 
-				local itemsPerPage = self.itemsPerPage
-				local listStart = itemSelected - (itemSelected - 1) % itemsPerPage
+				local itemsPerPage = self.itemsPerPage;
+				local listStart = itemSelected - (itemSelected - 1) % itemsPerPage;
 
 				for i = listStart, listStart + itemsPerPage - 1 do
 					if i <= #activity.StorageFilters[mode] then
-						local index = activity.StorageFilters[mode][i]
-						local loc = i - listStart
+						local index = activity.StorageFilters[mode][i];
+						local loc = i - listStart;
 						local preset = activity.StorageItems[index].Preset;
 						local count = tostring(activity.StorageItems[index].Count);
 						local prefix = i == itemSelected and "> " or "";
 
-						activity.drawing.drawString(count, pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2)
-						activity.drawing.drawString(prefix .. preset, pos + Vector(-138, lineOffset), 120, 11)
+						activity.drawing.drawString(count, pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2);
+						activity.drawing.drawString(prefix .. preset, pos + Vector(-138, lineOffset), 120, 11);
 						lineOffset = lineOffset + 11;
 					end
 				end
 
-				-- Get selected item info
 				local index = activity.StorageFilters[mode][itemSelected];
 				local item = activity.StorageItems[index];
 
 				if item then
-					-- Get item description
 					local displayPreset = ToMOSprite(PresetMan:GetPreset(item.Class or "HDFirearm", item.Preset, item.Module));
 					local sellCoeff = blackMarket and math.sqrt(activity.constants.SellPriceCoeff) or activity.constants.SellPriceCoeff;
 					local description, manufacturer, price;
@@ -379,9 +367,8 @@ function StoragePanel:Update()
 						end
 					end
 
-					-- Print description
 					local text = description or "--Description Unavailable--";
-					text = activity.drawing.splitStringToFitWidth(text, 165, false)
+					text = activity.drawing.splitStringToFitWidth(text, 165, false);
 					activity.drawing.drawString(text, pos + Vector(92, (lineOffset - topOfPage) / 2), 175, 88, nil, nil, 1, 1);
 				end
 
@@ -417,9 +404,7 @@ function StoragePanel:Update()
 		activity.drawing.drawString(text, pos + Vector(0, -40), 100, 11, nil, nil, 1);
 	end
 
-	-- Process weapons input
 	if self.inputBox ~= nil and panelActor ~= nil then
-		--PrimitiveMan:DrawBoxPrimitive(Activity.PLAYER_NONE, self.inputBox.Corner, self.inputBox.Corner + (self.inputBox.Center - self.inputBox.Corner) * 2, 5)
 		local count = activity.storage.countUsedStorageInArray(activity.StorageItems);
 
 		if count < tonumber(activity.GS["PlayerVesselStorageCapacity"]) then
@@ -452,15 +437,12 @@ function StoragePanel:Update()
 
 				if showIdle then
 					local text = "Store in " .. timeLeft;
-					activity:AddObjectivePoint(text, foundItem.Pos + Vector(0, -40), activity.constants.PlayerTeam, GameActivity.ARROWDOWN);
+					activity:AddObjectivePoint(text, foundItem.Pos + Vector(0, -40), Activity.TEAM_1, GameActivity.ARROWDOWN);
 				end
 				
 				if timeLeft <= 0 then
-					local needrefresh = activity.storage.putItemToStorageArray(activity.StorageItems, foundItem.PresetName, foundItem.ClassName, foundItem.ModuleName);
-					activity.storage.setStorageArray(activity, activity.StorageItems);
+					activity.storage.storeSceneItem(activity, foundItem);
 					activity.StorageItems, activity.StorageFilters = activity.storage.getStorageArray(activity, true);
-
-					foundItem.ToDelete = true;
 					self.lastDetectedItemTime = nil;
 				end
 			else
@@ -473,10 +455,5 @@ function StoragePanel:Update()
 		panelActor.Health = 100;
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 return StoragePanel;

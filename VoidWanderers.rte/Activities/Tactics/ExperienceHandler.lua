@@ -1,15 +1,11 @@
 local ExperienceHandler = {};
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function ExperienceHandler:Initialize(activity)
 	self.activity = activity;
 	self.xpSound = CreateSoundContainer("Geiger Click", "Base.rte");
 	self.levelUpSound = CreateSoundContainer("Confirm", "Base.rte");
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function ExperienceHandler:GiveXP(actor, xp)
 	if actor then
 		xp = math.floor(xp / math.sqrt(1 + actor:GetNumberValue("VW_Prestige")));
@@ -21,7 +17,7 @@ function ExperienceHandler:GiveXP(actor, xp)
 
 			local levelUp = self:LevelUp(actor);
 
-			if not SceneMan:IsUnseen(actor.Pos.X, actor.Pos.Y, self.activity.constants.PlayerTeam) then
+			if not SceneMan:IsUnseen(actor.Pos.X, actor.Pos.Y, Activity.TEAM_1) then
 				local effect = self.activity.spawning.createTextEffect("+" .. xp .. " xp" .. (levelUp and "\nLEVEL UP!" or ""));
 
 				if
@@ -32,9 +28,9 @@ function ExperienceHandler:GiveXP(actor, xp)
 							math.min(FrameMan.PlayerScreenWidth, FrameMan.PlayerScreenHeight) * 0.5 - 25
 						)
 				then
-					effect.Pos = actor.ViewPoint + Vector(0, -math.random(5))
+					effect.Pos = actor.ViewPoint + Vector(0, -math.random(5));
 				else
-					effect.Pos = actor.AboveHUDPos + Vector(math.random(-5, 5), -math.random(5))
+					effect.Pos = actor.AboveHUDPos + Vector(math.random(-5, 5), -math.random(5));
 				end
 
 				MovableMan:AddParticle(effect);
@@ -42,9 +38,7 @@ function ExperienceHandler:GiveXP(actor, xp)
 		end
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function ExperienceHandler:LevelUp(actor)
 	if actor then
 		local experience = actor:GetNumberValue("VW_XP");
@@ -72,9 +66,7 @@ function ExperienceHandler:LevelUp(actor)
 
 	return false;
 end
------------------------------------------------------------------------
--- Set an actor's rank and prestige, rescaling their buff to match
------------------------------------------------------------------------
+
 function ExperienceHandler:SetRank(actor, rank, prestige)
 	prestige = prestige or actor:GetNumberValue("VW_Prestige");
 	local rankFactor = 1 + (rank + math.sqrt(prestige)) * 0.1 * math.sqrt(prestige * 0.1 + 1);
@@ -133,9 +125,7 @@ function ExperienceHandler:SetRank(actor, rank, prestige)
 		end
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function ExperienceHandler:GiveRandomExperienceReward(diff)
 	local activity = self.activity;
 	local exppts = 150 + math.random(350);
@@ -154,9 +144,7 @@ function ExperienceHandler:GiveRandomExperienceReward(diff)
 
 	activity.missionBoard.saveMissionReport(activity, activity.reportData);
 end
------------------------------------------------------------------------
--- Award experience to one player's brain, or to every human player's
------------------------------------------------------------------------
+
 function ExperienceHandler:AwardBrainExperience(experience, player)
 	local activity = self.activity;
 	local gameState = activity.GS;
@@ -191,7 +179,5 @@ function ExperienceHandler:AwardBrainExperience(experience, player)
 
 	return levelUp;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 return ExperienceHandler;

@@ -22,9 +22,7 @@ function encounter:create(activity)
 	activity.vesselData["flightDisabled"] = true;
 	activity.vesselData["flightAimless"] = true;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function encounter:update(activity)
 	if self.encounterStartTime > tonumber(activity.GS["Time"]) then
 		if tonumber(activity.GS["Time"]) % 2 == 0 then
@@ -77,9 +75,9 @@ function encounter:update(activity)
 					local asteroid;
 
 					if math.random() < 0.01 then
-						asteroid = CreateMOSRotating("Golden Asteroid " .. math.random(0, 2), activity.ModuleName)
+						asteroid = CreateMOSRotating("Golden Asteroid " .. math.random(0, 2), activity.ModuleName);
 					else
-						asteroid = CreateMOSRotating("Asteroid " .. math.random(0, 37), activity.ModuleName)
+						asteroid = CreateMOSRotating("Asteroid " .. math.random(0, 37), activity.ModuleName);
 					end
 
 					if asteroid then
@@ -90,7 +88,7 @@ function encounter:update(activity)
 					end
 
 					self.asteroidCount = self.asteroidCount - 1;
-					self.asteroidNextTime = tonumber(activity.GS["Time"]) + self.asteroidInterval
+					self.asteroidNextTime = tonumber(activity.GS["Time"]) + self.asteroidInterval;
 				end
 			end
 		end

@@ -1,12 +1,9 @@
 local Spawning = {};
------------------------------------------------------------------------
--- Generate a specific brain, with or without weapons
------------------------------------------------------------------------
-function Spawning.makeBrainWithPreset(activity, faction, class, preset, module, giveWeapons)
-	local actor = Spawning.makeActor(activity, class, preset, module);
 
-	if actor ~= nil and giveWeapons then
-		local weapon = nil;
+function Spawning.makeBrain(activity, faction, giveWeapons)
+	local actor = Spawning.makeActor(activity, activity.registry.BrainClasses[faction], activity.registry.BrainPresets[faction], activity.registry.BrainModules[faction]);
+
+	if actor ~= nil and giveWeapons ~= false then
 		local list = activity.registry.PreferedBrainInventory[faction] or { activity.constants.WeaponTypes.RIFLE, activity.constants.WeaponTypes.DIGGER };
 
 		for i = 1, #list do
@@ -15,7 +12,7 @@ function Spawning.makeBrainWithPreset(activity, faction, class, preset, module, 
 			if weapons ~= nil then
 				local factionIndex = weapons[1].Faction;
 				local itemIndex = weapons[1].Item;
-				weapon = Spawning.makeItemAtIndex(activity, factionIndex, itemIndex);
+				local weapon = Spawning.makeItem(activity.registry.ItmClasses[factionIndex][itemIndex], activity.registry.ItmPresets[factionIndex][itemIndex], activity.registry.ItmModules[factionIndex][itemIndex]);
 
 				if weapon ~= nil then
 					actor:AddInventoryItem(weapon);
@@ -26,15 +23,7 @@ function Spawning.makeBrainWithPreset(activity, faction, class, preset, module, 
 
 	return actor;
 end
------------------------------------------------------------------------
--- Generate an unremarkable brain unit, with or without weapons
------------------------------------------------------------------------
-function Spawning.makeBrain(activity, faction, giveWeapons)
-	return Spawning.makeBrainWithPreset(activity, faction, activity.registry.BrainClasses[faction], activity.registry.BrainPresets[faction], activity.registry.BrainModules[faction], giveWeapons ~= false);
-end
------------------------------------------------------------------------
--- Generate a remarkable brain unit, with or without weapons, at specified level
------------------------------------------------------------------------
+
 function Spawning.makeRPGBrain(activity, faction, giveWeapons, level)
 	local brain = Spawning.makeBrain(activity, faction, giveWeapons ~= false);
 
@@ -49,7 +38,6 @@ function Spawning.makeRPGBrain(activity, faction, giveWeapons, level)
 			local currentLevel = skillset[skillIndex];
 			local cost = (currentLevel + 1) * (skillIndex == 1 and 2 or 1);
 
-			-- If we can buy the one we've picked, do so, record it, subtract the cost, then increment it
 			if currentLevel < 5 and pointsAvailable >= cost then
 				currentLevel = currentLevel + 1;
 				skillset[skillIndex] = currentLevel;
@@ -57,45 +45,39 @@ function Spawning.makeRPGBrain(activity, faction, giveWeapons, level)
 				cost = (currentLevel + 1) * (skillIndex == 1 and 2 or 1);
 			end
 
-			-- If we couldn't buy it, or we can't anymore, forget about it going forward
 			if currentLevel >= 5 or pointsAvailable < cost then
 				table.remove(availableSkills, index);
 			end
 
-			-- We're done if everything's off the table
 			if #availableSkills == 0 then
 				break;
 			end
 		end
 		
-		-- We gotta communicate this somehow
-		brain:SetNumberValue("VW_PreassignedSkills", 1);
 		brain:SetNumberValue("VW_BrainLevel", level);
 		brain:SetNumberValue("VW_ToughSkill", skillset[1]);
 		brain:SetNumberValue("VW_ShieldSkill", skillset[2]);
-		brain:SetNumberValue("VW_TelekenesisSkill", skillset[3]);
+		brain:SetNumberValue("VW_TelekinesisSkill", skillset[3]);
 		brain:SetNumberValue("VW_RepairSkill", skillset[4]);
 		brain:SetNumberValue("VW_HealSkill", skillset[5]);
 		brain:SetNumberValue("VW_SelfHealSkill", skillset[6]);
 		brain:SetNumberValue("VW_ScannerSkill", skillset[7]);
 		brain:SetNumberValue("VW_SplitterSkill", skillset[8]);
 		brain:SetNumberValue("VW_QuantumSkill", skillset[9]);
+		brain:SetNumberValue("VW_QuantumStorage", (1 + skillset[9]) * activity.constants.QuantumCapacityPerLevel);
 
 		activity.units.setBrain(brain, true);
 	end
 
 	return brain;
 end
------------------------------------------------------------------------
---	Spawns some random infantry of specified faction, tries to spawn AHuman
------------------------------------------------------------------------
+
 function Spawning.spawnRandomInfantry(activity, team, pos, faction, aimode)
 	local actor = nil;
 	local weapon = nil;
 	local actorCandidateName = nil;
 	local weaponCandidateName = nil;
 
-	-- Emergency counter in case we don't have AHumans in factions
 	local counter = 0;
 
 	while true do
@@ -107,13 +89,12 @@ function Spawning.spawnRandomInfantry(activity, team, pos, faction, aimode)
 			and activity.registry.ActTypes[faction][actorCandidateName] ~= activity.constants.ActorTypes.ARMOR
 			and activity.registry.ActModules[faction][actorCandidateName] ~= "Base.rte"
 		then
-			break
+			break;
 		end
 
-		-- Break to avoid endless loop
-		counter = counter + 1
+		counter = counter + 1;
 		if counter > 20 then
-			break
+			break;
 		end
 	end
 
@@ -121,32 +102,29 @@ function Spawning.spawnRandomInfantry(activity, team, pos, faction, aimode)
 		activity.registry.ActClasses[faction][actorCandidateName], 
 		activity.registry.ActPresets[faction][actorCandidateName], 
 		activity.registry.ActModules[faction][actorCandidateName]
-	)
+	);
 
 	if actor == nil then
-		return nil
+		return nil;
 	end
 
-	-- Check if this is pre-equipped faction
 	if not activity.registry.PreEquippedActors[faction] then
-		-- Emergency counter in case we don't have Rifles, Shotguns, or Snipers in faction
-		local counter = 0
+		local counter = 0;
 
 		while true do
-			weaponCandidateName = math.random(#activity.registry.ItmNames[faction])
+			weaponCandidateName = math.random(#activity.registry.ItmNames[faction]);
 
 			if
 				activity.registry.ItmTypes[faction][weaponCandidateName] == activity.constants.WeaponTypes.RIFLE
 				or activity.registry.ItmTypes[faction][weaponCandidateName] == activity.constants.WeaponTypes.SHOTGUN
 				or activity.registry.ItmTypes[faction][weaponCandidateName] == activity.constants.WeaponTypes.SNIPER
 			then
-				break
+				break;
 			end
 
-			-- Break to avoid endless loop
-			counter = counter + 1
+			counter = counter + 1;
 			if counter > 20 then
-				break
+				break;
 			end
 		end
 
@@ -154,26 +132,24 @@ function Spawning.spawnRandomInfantry(activity, team, pos, faction, aimode)
 			activity.registry.ItmClasses[faction][weaponCandidateName], 
 			activity.registry.ItmPresets[faction][weaponCandidateName], 
 			activity.registry.ItmModules[faction][weaponCandidateName]
-		)
+		);
 
 		if item ~= nil then
-			actor:AddInventoryItem(item)
+			actor:AddInventoryItem(item);
 		end
 	end
 
-	actor.AIMode = aimode
-	actor.Team = team
+	actor.AIMode = aimode;
+	actor.Team = team;
 
 	if pos ~= nil then
-		actor.Pos = pos
-		MovableMan:AddActor(actor)
+		actor.Pos = pos;
+		MovableMan:AddActor(actor);
 	end
 
-	return actor
+	return actor;
 end
------------------------------------------------------------------------
--- Creates units presets for specified AI where activity.GS - activity.GS, participant - player, maxTech - max unlock data
------------------------------------------------------------------------
+
 function Spawning.createAIUnitPresets(activity, participant, maxTech)
 	local idealPresetActorTypes = {
 		activity.constants.ActorTypes.LIGHT,
@@ -227,54 +203,48 @@ function Spawning.createAIUnitPresets(activity, participant, maxTech)
 	local faction = activity.factions.getPlayerFaction(activity, participant);
 
 	if activity.registry.PreEquippedActors[faction] then
-		-- Fill presets for pre-equipped faction
 		for presetType = 1, 10 do
-			-- Build a list of acceptable actor types from best to worst as backup
-			local potentialActorTypes = {}
+			local potentialActorTypes = {};
 
-			-- First add the ideal actor and weapon types
-			potentialActorTypes[1] = idealPresetActorTypes[presetType]
-			potentialActorTypes[2] = activity.constants.ActorTypes.HEAVY
-			potentialActorTypes[3] = activity.constants.ActorTypes.LIGHT
-			potentialActorTypes[4] = activity.constants.ActorTypes.ARMOR
+			potentialActorTypes[1] = idealPresetActorTypes[presetType];
+			potentialActorTypes[2] = activity.constants.ActorTypes.HEAVY;
+			potentialActorTypes[3] = activity.constants.ActorTypes.LIGHT;
+			potentialActorTypes[4] = activity.constants.ActorTypes.ARMOR;
 			
-			-- Select a suitable actor based on his equipment class
-			local match = nil
+			local match = nil;
 
 			for _, actorType in ipairs(potentialActorTypes) do
-				local actors = activity.factions.makeListOfMostPowerfulActors(activity, faction, actorType, maxTech)
+				local actors = activity.factions.makeListOfMostPowerfulActors(activity, faction, actorType, maxTech);
 
 				if actors ~= nil then
 					for _, actor in ipairs(actors) do
 						if activity.registry.EquipmentTypes[faction][actor.Actor] == idealPresetWeaponTypes[presetType] then
-							match = actor
-							break
+							match = actor;
+							break;
 						end
 					end
 
 					if match ~= nil then
-						break
+						break;
 					end
 				end
 			end
 
 			if match ~= nil then
-				activity.GS["Participant" .. participant .. "Preset" .. presetType .. "Actor"] = match.Actor
-				activity.GS["Participant" .. participant .. "Preset" .. presetType .. "Faction"] = match.Faction
+				activity.GS["Participant" .. participant .. "Preset" .. presetType .. "Actor"] = match.Actor;
+				activity.GS["Participant" .. participant .. "Preset" .. presetType .. "Faction"] = match.Faction;
 
-				--Reset all weapons
 				for j = 1, activity.constants.MaxItemsPerPreset do
-					activity.GS["Participant" .. participant .. "Preset" .. presetType .. "Item" .. j] = nil
-					activity.GS["Participant" .. participant .. "Preset" .. presetType .. "ItemFaction" .. j] = nil
+					activity.GS["Participant" .. participant .. "Preset" .. presetType .. "Item" .. j] = nil;
+					activity.GS["Participant" .. participant .. "Preset" .. presetType .. "ItemFaction" .. j] = nil;
 				end
 
-				-- If we didn't find a suitable engineer unit then try give digger to engineer preset
 				if idealPresetWeaponTypes[presetType] == activity.constants.WeaponTypes.DIGGER and presetType == activity.constants.PresetTypes.ENGINEER then
-					local weapons1 = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.DIGGER, maxTech)
+					local weapons1 = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.DIGGER, maxTech);
 
 					if weapons1 ~= nil then
-						activity.GS["Participant" .. participant .. "Preset" .. presetType .. "Item" .. 1] = weapons1[1].Item
-						activity.GS["Participant" .. participant .. "Preset" .. presetType .. "ItemFaction" .. 1] = weapons1[1].Faction
+						activity.GS["Participant" .. participant .. "Preset" .. presetType .. "Item" .. 1] = weapons1[1].Item;
+						activity.GS["Participant" .. participant .. "Preset" .. presetType .. "ItemFaction" .. 1] = weapons1[1].Faction;
 					end
 				end
 			end
@@ -361,9 +331,7 @@ function Spawning.createAIUnitPresets(activity, participant, maxTech)
 		end
 	end
 end
------------------------------------------------------------------------
--- Make item of specified preset, module and class
------------------------------------------------------------------------
+
 function Spawning.makeItem(class, preset, module)
 	local item = nil;
 	class = class or "HDFirearm";
@@ -380,15 +348,7 @@ function Spawning.makeItem(class, preset, module)
 
 	return item;
 end
------------------------------------------------------------------------
--- Make item of specified faction and index
------------------------------------------------------------------------
-function Spawning.makeItemAtIndex(activity, faction, index)
-	return Spawning.makeItem(activity.registry.ItmClasses[faction][index], activity.registry.ItmPresets[faction][index], activity.registry.ItmModules[faction][index]);
-end
------------------------------------------------------------------------
--- Make actor of specified preset, class, module, rank, identity, and player, and prestige, name, and limbs, wow
------------------------------------------------------------------------
+
 function Spawning.makeActor(activity, class, preset, module, xp, identity, player, prestige, name, limbs)
 	local actor = nil;
 	class = class or "AHuman";
@@ -449,9 +409,7 @@ function Spawning.makeActor(activity, class, preset, module, xp, identity, playe
 
 	return actor;
 end
------------------------------------------------------------------------
--- Create a generic text effect
------------------------------------------------------------------------
+
 function Spawning.createTextEffect(text)
 	local effect = CreateMOPixel("Text Effect", "VoidWanderers.rte");
 	
@@ -469,24 +427,18 @@ end
 -- Returns the blueprint, and whether an unlock could be found.
 -----------------------------------------------------------------------
 function Spawning.createBluePrint(activity, faction)
-	local blueprint = CreateHeldDevice("Blueprint", activity.constants.ModuleName);
+	local blueprint = CreateHeldDevice("Blueprint", "VoidWanderers.rte");
 
-	-- Spec ops carries their own data, or your data, or someone's data, anyhow
 	local participant = faction or math.random(tonumber(activity.GS["ActiveCPUs"]));
 	local factionName = activity.GS["Participant" .. participant .. "Faction"];
 	local unlock = nil;
 
-	-- If we've got a faction, look for items or actors.
-	-- If the data owner has a strong enough opinion of us we can have anything.
-	-- In the other case, pick something, doesn't have to be valid.
 	if factionName ~= nil then
-		-- What we're pulling from, and what we're pulling from it.
 		local itemList;
 		local contentIndex;
 
 		local classes, presets, modules;
-		local faction = activity.factions.getPlayerFaction(activity, participant)
-		-- Look for actors sometimes, but usually just items.
+		local faction = activity.factions.getPlayerFaction(activity, participant);
 		if math.random() < 0.25 then
 			itemList = activity.factions.makeListOfMostPowerfulActors(activity, faction, activity.constants.ActorTypes.ANY, math.abs(tonumber(activity.GS["Participant" .. participant .. "Reputation"])));
 			contentIndex = "Actor";
@@ -503,7 +455,6 @@ function Spawning.createBluePrint(activity, faction)
 			modules = activity.registry.ItmModules[factionName];
 		end
 					
-		-- Check the item list.
 		-- TODO: Do not excuse leaving out class information in public release.
 		if itemList ~= nil then
 			for _, potentialUnlock in pairs(itemList) do
@@ -518,7 +469,6 @@ function Spawning.createBluePrint(activity, faction)
 			end
 		end
 
-		-- Do a random pull as backup.
 		if unlock == nil then
 			local index = math.random(#presets);
 			local objectClass = classes[index];
@@ -542,7 +492,7 @@ end
 -- Returns the blackprint, and whether an unlock was found.
 -----------------------------------------------------------------------
 function Spawning.createBlackPrint(activity)
-	local blackprint = CreateHeldDevice("Blueprint", activity.constants.ModuleName);
+	local blackprint = CreateHeldDevice("Blackprint", "VoidWanderers.rte");
 	
 	local unlock = nil;
 	local classes, presets, modules;
@@ -565,7 +515,7 @@ function Spawning.createBlackPrint(activity)
 	unlock = { objectClass, objectPreset, objectModule };
 				
 	if unlock ~= nil then
-		blackprint:SetStringValue("VW_Text", unlock[2] .. " blackprint unlocked!\nThe Black Market will update their catalog shortly.");
+		blackprint:SetStringValue("VW_Text", unlock[2] .. " blackprint unlocked!\\nThe Black Market will update their catalog shortly.");
 		blackprint:SetStringValue("VW_ClassUnlock", unlock[1]);
 		blackprint:SetStringValue("VW_PresetUnlock", unlock[2]);
 		blackprint:SetStringValue("VW_ModuleUnlock", unlock[3]);
@@ -573,9 +523,7 @@ function Spawning.createBlackPrint(activity)
 	
 	return blackprint;
 end
------------------------------------------------------------------------
--- Makes a unit of specified preset for participant faction specified using given activity.GS
------------------------------------------------------------------------
+
 function Spawning.makeUnitWithPreset(activity, participant, preset)
 	local actor = nil;
 	local offset = Vector();
@@ -584,59 +532,55 @@ function Spawning.makeUnitWithPreset(activity, participant, preset)
 	participant = participant or error("No faction of origin specified in Spawning.makeUnitWithPreset.", 2);
 	preset = preset or error("No preset specified in Spawning.makeUnitWithPreset.", 2);
 
-	local a = tonumber(activity.GS["Participant" .. participant .. "Preset" .. preset .. "Actor"])
+	local a = tonumber(activity.GS["Participant" .. participant .. "Preset" .. preset .. "Actor"]);
 	if a ~= nil then
-		local f = activity.GS["Participant" .. participant .. "Preset" .. preset .. "Faction"]
-		local reputation = activity.GS["Participant" .. participant .. "Reputation"]
-		local setRank = 0
+		local f = activity.GS["Participant" .. participant .. "Preset" .. preset .. "Faction"];
+		local reputation = activity.GS["Participant" .. participant .. "Reputation"];
+		local setRank = 0;
 		if reputation then
-			reputation = math.abs(tonumber(reputation))
-			setRank = math.min(#activity.units.ranks, math.random(0, math.floor(#activity.units.ranks * reputation / (#activity.units.ranks * activity.constants.ReputationPerDifficulty))))
+			reputation = math.abs(tonumber(reputation));
+			setRank = math.min(#activity.units.ranks, math.random(0, math.floor(#activity.units.ranks * reputation / (#activity.units.ranks * activity.constants.ReputationPerDifficulty))));
 		end
 
-		actor = Spawning.makeActor(activity, activity.registry.ActClasses[f][a], activity.registry.ActPresets[f][a], activity.registry.ActModules[f][a], activity.units.ranks[setRank])
+		actor = Spawning.makeActor(activity, activity.registry.ActClasses[f][a], activity.registry.ActPresets[f][a], activity.registry.ActModules[f][a], activity.units.ranks[setRank]);
 
 		if activity.registry.ActOffsets[f][a] then
-			offset = activity.registry.ActOffsets[f][a]
+			offset = activity.registry.ActOffsets[f][a];
 		end
 
 		if actor then
-			-- Give weapons to human actors
 			if actor.ClassName == "AHuman" then
 				if setRank ~= 0 then
 					if actor.ModuleID < 10 and math.random() + 0.5 < setRank / #activity.units.ranks then
-						activity.units.randomizeLimbs(actor)
+						activity.units.randomizeLimbs(actor);
 					end
 				end
 				for i = 1, math.ceil(activity.constants.MaxItemsPerPreset * RangeRand(0.5, 1.0)) do
 					if activity.GS["Participant" .. participant .. "Preset" .. preset .. "Item" .. i] ~= nil then
-						local w = tonumber(activity.GS["Participant" .. participant .. "Preset" .. preset .. "Item" .. i])
-						local wf = activity.GS["Participant" .. participant .. "Preset" .. preset .. "ItemFaction" .. i]
+						local w = tonumber(activity.GS["Participant" .. participant .. "Preset" .. preset .. "Item" .. i]);
+						local wf = activity.GS["Participant" .. participant .. "Preset" .. preset .. "ItemFaction" .. i];
 
-						weapon = Spawning.makeItem(activity.registry.ItmClasses[wf][w], activity.registry.ItmPresets[wf][w], activity.registry.ItmModules[wf][w])
+						weapon = Spawning.makeItem(activity.registry.ItmClasses[wf][w], activity.registry.ItmPresets[wf][w], activity.registry.ItmModules[wf][w]);
 
 						if weapon ~= nil then
-							actor:AddInventoryItem(weapon)
+							actor:AddInventoryItem(weapon);
 						end
 					end
 				end
 				if math.random() < 0.5 / (1 + actor.InventorySize) then
-					actor:AddInventoryItem(CreateHDFirearm("Medikit", "Base.rte"))
+					actor:AddInventoryItem(CreateHDFirearm("Medikit", "Base.rte"));
 				end
 			end
-			-- Set default AI mode
-			actor.AIMode = Actor.AIMODE_SENTRY
+			actor.AIMode = Actor.AIMODE_SENTRY;
 		end
 	else
 		error("No preset " .. preset .. " for specified faction " .. participant .. " in Spawning.makeUnitWithPreset", 2);
 	end
 
 	actor = actor or error("No actor produced in Spawning.makeUnitWithPreset", 2);
-	return actor, offset
+	return actor, offset;
 end
------------------------------------------------------------------------
--- Creates a unit of any variety from the participant faction specified
------------------------------------------------------------------------
+
 function Spawning.makeUnit(activity, participant)
 	local preset = math.random(activity.constants.PresetTypes.ENGINEER);
 	return Spawning.makeUnitWithPreset(activity, participant, preset);

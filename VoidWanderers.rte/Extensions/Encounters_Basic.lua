@@ -41,7 +41,7 @@ CF.RandomEncounterScripts[id] = "VoidWanderers.rte/Activities/Tactics/Encounters
 CF.RandomEncounterEligibilityTests[id] = function(self)
 	local validPlanet = self.GS["Planet"] ~= "TradeStar";
 	return validPlanet and #self.registry.PirateBands > 0;
-end
+end;
 --]]
 -----------------------------------------------------------------------
 -----------------------------------------------------------------------
@@ -59,7 +59,7 @@ CF.RandomEncounterEligibilityTests[id] = function(self)
 	end
 
 	return false;
-end
+end;
 --]]
 -----------------------------------------------------------------------
 -----------------------------------------------------------------------
@@ -72,7 +72,7 @@ CF.RandomEncounterEligibilityTests[id] = function(self)
 		or self.GS["Planet"] == "MapPack-City"
 		or self.GS["Planet"] == "Miranda"
 		or self.GS["Planet"] == "CC-11Y";
-end
+end;
 --]]
 -----------------------------------------------------------------------
 -----------------------------------------------------------------------

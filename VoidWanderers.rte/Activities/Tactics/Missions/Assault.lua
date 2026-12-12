@@ -1,7 +1,7 @@
 local mission = {};
 
 -----------------------------------------------------------------------
---	Objective: 	Kill all CF.CPUTeam enemies inside the Enemy::Base box set
+--	Objective: 	Kill all enemies inside the Enemy::Base box set
 --	Set used: 	Enemy
 --	Events: 	Depending on mission difficulty AI might send dropships with up to 2 actors and
 --	 			launch one counterattack when it will try to kill player actors with
@@ -11,7 +11,6 @@ local mission = {};
 function mission:create(activity)
 	print("ASSAULT CREATE");
 	
-	-- Mission difficulty settings
 	local diff = self.difficulty;
 
 	if diff == 1 then
@@ -48,27 +47,22 @@ function mission:create(activity)
 	
 	for actor in MovableMan.AddedActors do
 		if actor.ClassName == "ADoor" then
-			actor.Team = activity.constants.CPUTeam;
+			actor.Team = Activity.TEAM_2;
 		end
 	end
 
-	-- Use generic enemy set
 	local target = self.missionTarget;
 	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Enemy");
 
-	-- Get enemies placed
-	activity.missionHandler:DeployGenericMissionEnemies(set, "Enemy", target, activity.constants.CPUTeam, self.spawnRate);
+	activity.missionHandler:DeployGenericMissionEnemies(set, "Enemy", target, Activity.TEAM_2, self.spawnRate);
 
-	-- Get LZs
 	self.landingZones = activity.missionPoints.getPointsArray(activity.Pts, "Enemy", set, "LZ");
 
-	-- Get base
 	self.baseSet = set;
 	self.missionBase = activity.missionHandler:ObtainBaseBoxes("Enemy", self.baseSet);
 
-	-- Deploy mines
 	local rate = math.min(-tonumber(activity.GS["Participant" .. target .. "Reputation"]) / (activity.constants.MaxDifficulty * activity.constants.ReputationPerDifficulty), 1) - 0.75;
-	activity.missionHandler:DeployInfantryMines(activity.constants.CPUTeam, rate);
+	activity.missionHandler:DeployInfantryMines(Activity.TEAM_2, rate);
 	
 	self.craft = nil;
 	self.craftCheckTime = tonumber(activity.GS["Time"]);
@@ -78,15 +72,13 @@ function mission:create(activity)
 	self.reinforcementsFirst = 0;
 	self.counterAttackTriggered = false;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:update(activity)
 	if self.stage == activity.constants.MissionStages.ACTIVE then
 		local count = 0;
 		
 		for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
-			if actor.Team == activity.constants.CPUTeam and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
+			if actor.Team == Activity.TEAM_2 and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
 				local inside = false;
 				count = count + 1;
 
@@ -105,7 +97,7 @@ function mission:update(activity)
 					end
 				elseif self.counterAttackTriggered then
 					if count % 3 == 0 then
-						activity.units.huntForActors(actor, activity.constants.PlayerTeam);
+						activity.units.huntForActors(actor, Activity.TEAM_1);
 					end
 				end
 			end
@@ -113,17 +105,14 @@ function mission:update(activity)
 
 		self.missionStatus = "Enemies left: " .. tostring(count);
 
-		-- Start checking for victory only when all units were spawned
 		if count == 0 then
 			activity.missionHandler:GiveMissionRewards();
 			self.stage = activity.constants.MissionStages.COMPLETED;
 
-			-- Remember when we started showing misison status message
 			self.statusShowStart = tonumber(activity.GS["Time"]);
 			self.missionEndTime = tonumber(activity.GS["Time"]);
 		end
 
-		-- Send reinforcements if available
 		if self.reinforcementsTriggered and tonumber(activity.GS["Time"]) >= self.reinforcementsLast + self.interval then
 			if #self.landingZones > 0 and self.reinforcements > 0 then
 				local count = math.random(2);
@@ -135,14 +124,14 @@ function mission:update(activity)
 						local actor = activity.spawning.makeUnit(activity, self.missionTarget);
 
 						if actor then
-							actor.Team = activity.constants.CPUTeam;
+							actor.Team = Activity.TEAM_2;
 							actor.AIMode = math.random() < 0.5 and Actor.AIMODE_PATROL or Actor.AIMODE_BRAINHUNT;
 							ship:AddInventoryItem(actor);
 						end
 					end
 
 					if ship.Inventory() then
-						ship.Team = activity.constants.CPUTeam;
+						ship.Team = Activity.TEAM_2;
 						ship.Pos = Vector(self.landingZones[math.random(#self.landingZones)].X, -20);
 						ship.Vel = Vector(0, 3);
 						ship.AIMode = Actor.AIMODE_DELIVER;
@@ -160,14 +149,13 @@ function mission:update(activity)
 			self.reinforcementsLast = tonumber(activity.GS["Time"]);
 		end
 
-		-- Trigger 'counterattack', send every third actor to attack player troops
 		if
 			self.reinforcementsTriggered
 			and not self.counterAttackTriggered
 			and self.counterAttackDelay > 0
 			and tonumber(activity.GS["Time"]) >= self.reinforcementsFirst + self.counterAttackDelay
 		then
-			self.reinforcementsTriggered = true
+			self.reinforcementsTriggered = true;
 		end
 	elseif self.stage == activity.constants.MissionStages.COMPLETED then
 		self.missionStatus = "MISSION COMPLETED";
@@ -185,15 +173,11 @@ function mission:update(activity)
 		end
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:save(activity, saved)
 	saved.missionBase = nil;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:hydrate(activity)
 	self.missionBase = activity.missionHandler:ObtainBaseBoxes("Enemy", self.baseSet);
 end

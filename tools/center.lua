@@ -30,4 +30,4 @@ return function(offsetX, offsetY, input, output)
 	if output then
 		LuaMan:FileClose(output);
 	end
-end
+end;

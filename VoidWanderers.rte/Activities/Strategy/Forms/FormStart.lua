@@ -1,19 +1,13 @@
 local StartForm = {};
------------------------------------------------------------------------
---	
------------------------------------------------------------------------
+
 local function newGameButtonOnClick(element, form, activity)
 	activity.formToLoad = "FormNewGame.lua";
 end
------------------------------------------------------------------------
---	
------------------------------------------------------------------------
+
 local function loadGameButtonOnClick(element, form, activity)
 	activity.formToLoad = "FormLoad.lua";
 end
------------------------------------------------------------------------
---	Load event. Put all UI element initializations here.
------------------------------------------------------------------------
+
 function StartForm:Load(document, activity)
 	local ui = {};
 	
@@ -43,31 +37,17 @@ function StartForm:Load(document, activity)
 
 	return ui;
 end
------------------------------------------------------------------------
--- When a click occurs anywhere without catching in an element
------------------------------------------------------------------------
+
 function StartForm:Click()
-	--print("Default form click handling.");
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function StartForm:Update()
-	--print("Default form update handling.");
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function StartForm:Draw()
-	--print("Default form draw handling.");
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function StartForm:Close()
-	--print("Default form close handling.");
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 return StartForm;

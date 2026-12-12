@@ -2,7 +2,7 @@ do
 	-- Outside modules not marked factions are entered as artifact producing factions
 	local id, n, mosr, isObtainable, isHeldDevice, isTraditionalUnit;
 	for module in PresetMan.Modules do
-		if module.FileName ~= CF.ModuleName and not module.IsFaction then
+		if module.FileName ~= "VoidWanderers.rte" and not module.IsFaction then
 			for entity in module.Presets do
 				if IsMOSRotating(entity) then
 					mosr = ToMOSRotating(entity);

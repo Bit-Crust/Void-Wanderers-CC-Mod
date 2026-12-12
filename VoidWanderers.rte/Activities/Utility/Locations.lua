@@ -1,7 +1,5 @@
 local Locations = {};
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function Locations.isLocationHasAttribute(activity, location, attribute)
 	local attributes = activity.registry.LocationAttributes[location];
 
@@ -15,9 +13,7 @@ function Locations.isLocationHasAttribute(activity, location, attribute)
 
 	return false;
 end
------------------------------------------------------------------------
--- Gets the current security at a location
------------------------------------------------------------------------
+
 function Locations.getLocationSecurity(activity, location)
 	local securityLevel = 0;
 
@@ -31,17 +27,9 @@ function Locations.getLocationSecurity(activity, location)
 
 	return securityLevel;
 end
------------------------------------------------------------------------
--- Sets the security of a location
------------------------------------------------------------------------
+
 function Locations.setLocationSecurity(activity, location, securityLevel)
 	activity.GS["Security_" .. location] = securityLevel;
-end
------------------------------------------------------------------------
--- Change the security of a location
------------------------------------------------------------------------
-function Locations.changeLocationSecurity(activity, location, increment)
-	Locations.setLocationSecurity(activity, location, Locations.getLocationSecurity(activity, location) + increment);
 end
 
 return Locations;

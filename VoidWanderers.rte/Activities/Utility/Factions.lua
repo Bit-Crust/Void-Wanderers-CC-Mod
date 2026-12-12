@@ -1,13 +1,9 @@
 local Factions = {};
------------------------------------------------------------------------
--- Get the faction of a given participant in this save
------------------------------------------------------------------------
+
 function Factions.getPlayerFaction(activity, p)
 	return activity.GS["Participant" .. p .. "Faction"];
 end
------------------------------------------------------------------------
---	Returns how many science points corresponds to selected difficulty level
------------------------------------------------------------------------
+
 function Factions.getTechLevelFromDifficulty(activity, faction, difficulty)
 	local maxpoints = 0;
 
@@ -25,15 +21,12 @@ function Factions.getTechLevelFromDifficulty(activity, faction, difficulty)
 
 	return math.floor(maxpoints / activity.constants.MaxDifficulty * difficulty);
 end
------------------------------------------------------------------------
--- Create list of weapons of a type sorted by their power.
------------------------------------------------------------------------
+
 function Factions.makeListOfMostPowerfulWeapons(activity, faction, weaponType, maxTech)
 	local weapons, powers = {}, {};
 
 	faction = activity.registry.ItmNames[faction] and faction or error("No faction existing by name " .. tostring(faction), 2);
 
-	-- Filter needed items
 	for i = 1, #activity.registry.ItmNames[faction] do
 		if
 			activity.registry.ItmPowers[faction][i] > 0
@@ -45,7 +38,6 @@ function Factions.makeListOfMostPowerfulWeapons(activity, faction, weaponType, m
 		end
 	end
 
-	-- Sort them
 	for j = 1, #weapons - 1 do
 		for i = 1, #weapons - j do
 			if powers[i] < powers[i + 1] then
@@ -61,9 +53,7 @@ function Factions.makeListOfMostPowerfulWeapons(activity, faction, weaponType, m
 
 	return weapons, powers;
 end
------------------------------------------------------------------------
--- Create list of actors of a type sorted by their power.
------------------------------------------------------------------------
+
 function Factions.makeListOfMostPowerfulActors(activity, faction, actorType, maxTech)
 	local actors, powers = {}, {};
 
@@ -79,7 +69,6 @@ function Factions.makeListOfMostPowerfulActors(activity, faction, actorType, max
 		end
 	end
 
-	-- Sort them
 	for j = 1, #actors - 1 do
 		for i = 1, #actors - j do
 			if powers[i] < powers[i + 1] then
@@ -95,9 +84,7 @@ function Factions.makeListOfMostPowerfulActors(activity, faction, actorType, max
 
 	return actors, powers;
 end
------------------------------------------------------------------------
--- Create list of actors in faction of a type and class.
------------------------------------------------------------------------
+
 function Factions.makeListOfMostPowerfulActorsOfClass(activity, faction, actorType, actorClass, maxTech)
 	local actors = Factions.makeListOfMostPowerfulActors(activity, faction, actorType, maxTech);
 	local factionClasses = activity.registry.ActClasses[faction];
@@ -125,21 +112,15 @@ function Factions.makeListOfMostPowerfulActorsOfClass(activity, faction, actorTy
 
 	return actors;
 end
------------------------------------------------------------------------
--- Checks if a <preset> from <module> of type <class> has already been unlocked with a <kind>.
------------------------------------------------------------------------
+
 function Factions.isEntityUnlocked(activity, kind, class, preset, module)
 	return (not not activity.GS["Unlocked" .. kind .. "_" .. class .. "_" .. preset .. "_" .. module]);
 end
------------------------------------------------------------------------
--- Sets if a <preset> from <module> of type <class> has already been unlocked with a <kind>.
------------------------------------------------------------------------
+
 function Factions.setEntityUnlocked(activity, kind, class, preset, module, unlocked)
 	activity.GS["Unlocked" .. kind .. "_" .. class .. "_" .. preset .. "_" .. module] = unlocked;
 end
------------------------------------------------------------------------
--- Obtains the worst enemy of the player
------------------------------------------------------------------------
+
 function Factions.getAngriestPlayer(activity)
 	local angriest;
 	local reputation = 0;
@@ -155,33 +136,29 @@ function Factions.getAngriestPlayer(activity)
 
 	return angriest, reputation;
 end
------------------------------------------------------------------------
---	Searches for given item in all faction files and returns it's factions and index if found
------------------------------------------------------------------------
+
 function Factions.findItemInFactions(activity, preset, class, module)
 	for fact = 1, #activity.registry.Factions do
-		local f = activity.registry.Factions[fact]
+		local f = activity.registry.Factions[fact];
 
 		for i = 1, #activity.registry.ItmNames[f] do
 			if preset == activity.registry.ItmPresets[f][i] then
 				if class == activity.registry.ItmClasses[f][i] or (class == "HDFirearm" and activity.registry.ItmClasses[f][i] == nil) then
 					if module ~= nil then
 						if module:lower() == activity.registry.ItmModules[f][i]:lower() then
-							return f, i
+							return f, i;
 						end
 					else
-						return f, i
+						return f, i;
 					end
 				end
 			end
 		end
 	end
 
-	return nil, nil
+	return nil, nil;
 end
------------------------------------------------------------------------
---	Searches for given actor in all faction files and returns it's factions and index if found
------------------------------------------------------------------------
+
 function Factions.findActorInFactions(activity, preset, class, module)
 	for fact = 1, #activity.registry.Factions do
 		local f = activity.registry.Factions[fact];

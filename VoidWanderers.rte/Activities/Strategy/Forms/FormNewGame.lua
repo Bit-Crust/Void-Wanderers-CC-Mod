@@ -1,7 +1,5 @@
 local NewGameForm = {};
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function NewGameForm:spawnDisplayActor(activity, faction, pos)
 	local actor = activity.spawning.spawnRandomInfantry(activity, Activity.NOTEAM, pos, faction, Actor.AIMODE_SENTRY);
 
@@ -35,9 +33,7 @@ function NewGameForm:spawnDisplayActor(activity, faction, pos)
 
 	return actor;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 local function okButtonOnClick(element, form, activity)
 	local cpu = {};
 	
@@ -57,15 +53,11 @@ local function okButtonOnClick(element, form, activity)
 	activity.sceneToLaunch = activity.GS["Scene"];
 	activity.modeToLaunch = "Tactics";
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 local function backButtonOnClick(element, form, activity)
 	activity.formToLoad = "FormStart.lua";
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 local function factionButtonOnClick(element, form, activity)
 	local meta = element.Metadata;
 	local faction = meta.factionId;
@@ -139,9 +131,7 @@ local function factionButtonOnClick(element, form, activity)
 
 	form.okButton.Visible = validParticipants >= 5 and playerSelected;
 end
------------------------------------------------------------------------
---	Load event. Put all UI element initialiations here.
------------------------------------------------------------------------
+
 function NewGameForm:Load(document, activity)
 	local ui = {};
 
@@ -380,22 +370,16 @@ function NewGameForm:Load(document, activity)
 
 	return ui;
 end
------------------------------------------------------------------------
--- When a click occurs anywhere without catching in an element
------------------------------------------------------------------------
+
 function NewGameForm:Click()
-	--print("Default form click handling.");
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function NewGameForm:Update(document, activity)
 	local hoverIndex = document.hoverOverIndex;
 
 	self.factionDescriptionLabel.Text = "";
 	self.factionNameLabel.Text = "";
 
-	-- Update positions to track screen scroll
 	self.headerLabel.Pos = document.scroll + Vector(0, -document.resolution.Y / 2 + 8);
 	self.backButton.Pos = document.scroll + Vector(document.resolution.X / 2 - 40 - self.backButton.Width / 2 - 1, -document.resolution.Y / 2 + 8);
 	self.factionInfoBackdrop.Pos = document.scroll + Vector(0, -document.resolution.Y / 2 + 8 + 40);
@@ -420,15 +404,10 @@ function NewGameForm:Update(document, activity)
 		self.factionNameLabel.Text = string.upper(meta.factionName);
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function NewGameForm:Draw()
-	--print("Default form draw handling.");
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function NewGameForm:Close()
 	--A new game's scene has purged these by now, and a kept reference would accept whatever object took their memory.
 	for _, id in ipairs(self.displayActorIDs) do
@@ -439,7 +418,5 @@ function NewGameForm:Close()
 		end
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 return NewGameForm;

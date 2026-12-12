@@ -181,18 +181,15 @@ function ambience:create(activity)
 		self.smokeEmitters[i] = MOHandle(emitter);
 	end
 
-	-- Explosions
-	self.explosionInterval = 5
-	self.explosionVariance = 3
-	self.explosionSafeDistance = 250
-	self.explosionNext = tonumber(activity.GS["Time"]) + self.explosionInterval + math.random(-self.explosionVariance, self.explosionVariance)
+	self.explosionInterval = 5;
+	self.explosionVariance = 3;
+	self.explosionSafeDistance = 250;
+	self.explosionNext = tonumber(activity.GS["Time"]) + self.explosionInterval + math.random(-self.explosionVariance, self.explosionVariance);
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function ambience:update(activity)
 	if tonumber(activity.GS["Time"]) >= self.smokeNextEmission then
-		self.smokeNextEmission = tonumber(activity.GS["Time"]) + math.random(2)
+		self.smokeNextEmission = tonumber(activity.GS["Time"]) + math.random(2);
 
 		for i = 1, self.smokeEmitterCount do
 			local emitter = self.smokeEmitters[i]();
@@ -205,13 +202,12 @@ function ambience:update(activity)
 		end
 	end
 
-	-- Put explosion
 	if tonumber(activity.GS["Time"]) >= self.explosionNext then
 		local pos = self.vesselInterior:GetRandomPoint();
 		local ok = true;
 
 		for actor in MovableMan.Actors do
-			if actor.Team == activity.constants.PlayerTeam then
+			if actor.Team == Activity.TEAM_1 then
 				if SceneMan:ShortestDistance(pos, actor.Pos, true).Magnitude < self.explosionSafeDistance then
 					ok = false;
 					break;
@@ -220,7 +216,7 @@ function ambience:update(activity)
 		end
 
 		for particle in MovableMan.Particles do
-			if IsActor(particle) and particle.Team == activity.constants.PlayerTeam then
+			if IsActor(particle) and particle.Team == Activity.TEAM_1 then
 				if SceneMan:ShortestDistance(pos, particle.Pos, true).Magnitude < self.explosionSafeDistance then
 					ok = false;
 					break;
@@ -244,31 +240,25 @@ function ambience:update(activity)
 				preset = "Fire Explosion";
 			end
 
-			-- When all evacuated - destroy the ship with terrain eating explosions
 			local explosion = CreateMOSRotating(preset, "VoidWanderers.rte");
 			explosion.Pos = pos;
 			MovableMan:AddParticle(explosion);
 			explosion:GibThis();
-			self.explosionNext = tonumber(activity.GS["Time"]) + self.explosionInterval + math.random(-self.explosionVariance, self.explosionVariance)
+			self.explosionNext = tonumber(activity.GS["Time"]) + self.explosionInterval + math.random(-self.explosionVariance, self.explosionVariance);
 		end
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function ambience:destroy(activity)
-	-- Destroy smoke emitters
 	for i = 1, self.smokeEmitterCount do
 		local emitter = self.smokeEmitters[i]();
 
 		if emitter then
-			emitter.ToDelete = true
+			emitter.ToDelete = true;
 		end
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function ambience:save(activity, saved)
 	saved.smokeEmitters = {};
 
@@ -276,9 +266,7 @@ function ambience:save(activity, saved)
 		saved.smokeEmitters[i] = emitter.tag;
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function ambience:hydrate(activity)
 	for i, tag in pairs(self.smokeEmitters) do
 		self.smokeEmitters[i] = MOHandle(tag);

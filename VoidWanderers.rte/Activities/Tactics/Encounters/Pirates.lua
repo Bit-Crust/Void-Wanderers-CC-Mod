@@ -18,14 +18,12 @@ function encounter:create(activity)
 	activity.vesselData["cloneStorageEnabled"] = true;
 	activity.vesselData["bridgeEnabled"] = true;
 
-	-- Select random pirate party
 	local bandEncountered = activity.registry.PirateBands[math.random(#activity.registry.PirateBands)];
 	local feeKey = "RandomEncounter_" .. self.encounterName .. "_" .. bandEncountered.Org .. "_" .. "Fee";
 	self.bandEncountered = bandEncountered;
 	self.feeKey = feeKey;
 	local fee = tonumber(activity.GS[feeKey]) or bandEncountered.FeeInc;
 
-	-- If we killed selected pirate then show some info and give player some gold
 	if fee == -1 then
 		local gold = math.random(bandEncountered.FeeInc);
 		activity.reportData = {};
@@ -33,7 +31,6 @@ function encounter:create(activity)
 		activity.missionBoard.saveMissionReport(activity, activity.reportData);
 		activity.economy.changePlayerGold(activity, gold);
 		
-		-- Finish encounter
 		self.encounterConcluded = true;
 		activity.vesselData["dialog"] = nil;
 
@@ -45,6 +42,7 @@ function encounter:create(activity)
 		activity.vesselData["cloneStorageEnabled"] = true;
 		activity.vesselData["bridgeEnabled"] = true;
 		activity.panels.turrets:RemoveDeployedTurrets();
+		activity.panels.turrets:Create();
 	else
 		self.askingFee = fee;
 		self.unitsWithheld = bandEncountered.Units;
@@ -73,9 +71,7 @@ function encounter:create(activity)
 	self.attackWarningPeriod = math.random(5, 6);
 	self.attackSpawn = SceneMan.Scene:GetArea("Vessel Assault Spawn");
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function encounter:update(activity)
 	FrameMan:ClearScreenText(0);
 	
@@ -126,11 +122,13 @@ function encounter:update(activity)
 		end
 
 		if launchAttack then
-			-- Indicate thet we fought this pirate and defeated him
 			activity.GS[self.feeKey] = -1;
 			self.attackLaunched = true;
 			self.attackNextSpawnTime = tonumber(activity.GS["Time"]) + bandEncountered.Interval;
 			self.attackNextSpawnPos = self.attackSpawn:GetRandomPoint();
+
+			activity.panels.turrets:Destroy();
+			activity.panels.turrets:DeployTurrets();
 
 			activity.vesselData["lifeSupportEnabled"] = false;
 			activity.vesselData["beamEnabled"] = false;
@@ -159,7 +157,7 @@ function encounter:update(activity)
 			local cnt = math.random(math.ceil(bandEncountered.Burst * 0.5), bandEncountered.Burst);
 
 			for i = 1, cnt do
-				if MovableMan:GetMOIDCount() < activity.constants.MOIDLimit and self.unitsWithheld > 0 then
+				if self.unitsWithheld > 0 then
 					self.unitsWithheld = self.unitsWithheld - 1;
 
 					local actorIndex = math.random(#bandEncountered.Act);
@@ -189,66 +187,70 @@ function encounter:update(activity)
 						if bandEncountered.Captain == "Apone" then
 							if math.random() < 0.3 then
 								if math.random() < 0.5 then
-									local arm = CreateArm("Prosthetic Arm FG")
+									local arm = CreateArm("Base.rte/Brainbot Arm FG");
 
 									if actor.FGArm then
-										arm.ParentOffset = actor.FGArm.ParentOffset
+										arm.ParentOffset = actor.FGArm.ParentOffset;
 									end
 
-									arm:AddScript("VoidWanderers.rte/Devices/Prosthetics/Salvage.lua")
-									actor.FGArm = arm
+									arm:AddScript("VoidWanderers.rte/Devices/Prosthetics/Salvage.lua");
+									arm:SetStringValue("SalvageDevice", "VoidWanderers.rte/Prosthetic Arm");
+									actor.FGArm = arm;
 								else
-									local arm = CreateArm("Prosthetic Arm BG")
+									local arm = CreateArm("Base.rte/Brainbot Arm BG");
 
 									if actor.BGArm then
-										arm.ParentOffset = actor.BGArm.ParentOffset
+										arm.ParentOffset = actor.BGArm.ParentOffset;
 									end
 
-									arm:AddScript("VoidWanderers.rte/Devices/Prosthetics/Salvage.lua")
-									actor.BGArm = arm
+									arm:AddScript("VoidWanderers.rte/Devices/Prosthetics/Salvage.lua");
+									arm:SetStringValue("SalvageDevice", "VoidWanderers.rte/Prosthetic Arm");
+									actor.BGArm = arm;
 								end
 							end
 							if math.random() < 0.3 then
 								if math.random() < 0.5 then
-									local leg = CreateLeg("Prosthetic Leg FG")
+									local leg = CreateLeg("Base.rte/Brainbot Leg FG");
 
 									if actor.FGLeg then
-										leg.ParentOffset = actor.FGLeg.ParentOffset
+										leg.ParentOffset = actor.FGLeg.ParentOffset;
 									end
 
-									leg:AddScript("VoidWanderers.rte/Devices/Prosthetics/Salvage.lua")
-									actor.FGLeg = leg
+									leg:AddScript("VoidWanderers.rte/Devices/Prosthetics/Salvage.lua");
+									leg:SetStringValue("SalvageDevice", "VoidWanderers.rte/Prosthetic Leg");
+									actor.FGLeg = leg;
 								else
-									local leg = CreateLeg("Prosthetic Leg BG")
+									local leg = CreateLeg("Base.rte/Brainbot Leg BG");
 
 									if actor.BGLeg then
-										leg.ParentOffset = actor.BGLeg.ParentOffset
+										leg.ParentOffset = actor.BGLeg.ParentOffset;
 									end
 
-									leg:AddScript("VoidWanderers.rte/Devices/Prosthetics/Salvage.lua")
-									actor.BGLeg = leg
+									leg:AddScript("VoidWanderers.rte/Devices/Prosthetics/Salvage.lua");
+									leg:SetStringValue("SalvageDevice", "VoidWanderers.rte/Prosthetic Leg");
+									actor.BGLeg = leg;
 								end
 							end
 						elseif bandEncountered.Captain == "SHODAN" then
 							if math.random() < 0.3 then
-								local head = CreateHeldDevice("Replacement Head")
+								local head = CreateHeldDevice("Replacement Head");
 
 								if actor.Head then
-									head.ParentOffset = actor.Head.ParentOffset
+									head.ParentOffset = actor.Head.ParentOffset;
 								end
 
-								head:AddScript("VoidWanderers.rte/Devices/Prosthetics/Salvage.lua")
-								actor.Head = head
+								head:AddScript("VoidWanderers.rte/Devices/Prosthetics/Salvage.lua");
+								actor.Head = head;
 							end
 						end
 
-						actor.HFlipped = cnt == 1 and math.random() < 0.5 or i % 2 == 0
-						actor.Pos = self.attackNextSpawnPos + Vector(math.random(-4, 4), math.random(-2, 2))
-						actor.Team = Activity.TEAM_2
-						actor.AIMode = Actor.AIMODE_BRAINHUNT
-						MovableMan:AddActor(actor)
+						actor.HFlipped = cnt == 1 and math.random() < 0.5 or i % 2 == 0;
+						actor.Pos = self.attackNextSpawnPos + Vector(math.random(-4, 4), math.random(-2, 2));
+						actor.Team = Activity.TEAM_2;
+						actor.AIMode = Actor.AIMODE_BRAINHUNT;
+						MovableMan:AddActor(actor);
 
-						actor:FlashWhite(math.random(200, 300))
+						actor:FlashWhite(math.random(200, 300));
 					end
 				end
 			end
@@ -266,7 +268,7 @@ function encounter:update(activity)
 		end
 
 		if self.unitsWithheld > 0 and tonumber(activity.GS["Time"]) > self.attackNextSpawnTime - self.attackWarningPeriod then
-			activity:AddObjectivePoint("INTRUDER\nALERT", self.attackNextSpawnPos, activity.constants.PlayerTeam, GameActivity.ARROWDOWN);
+			activity:AddObjectivePoint("INTRUDER\nALERT", self.attackNextSpawnPos, Activity.TEAM_1, GameActivity.ARROWDOWN);
 
 			if activity.TeleportEffectTimer:IsPastSimMS(50) then
 				local p = CreateMOSParticle("Tiny Blue Glow", activity.ModuleName);
@@ -278,12 +280,10 @@ function encounter:update(activity)
 	end
 
 	if concludeEncounter then
-		-- Report conclusion
 		activity.reportData = {};
 		activity.reportData[#activity.reportData + 1] = conclusionMessage;
 		activity.missionBoard.saveMissionReport(activity, activity.reportData);
 
-		-- Finish encounter
 		self.encounterConcluded = true;
 		activity.vesselData["dialog"] = nil;
 
@@ -295,6 +295,7 @@ function encounter:update(activity)
 		activity.vesselData["cloneStorageEnabled"] = true;
 		activity.vesselData["bridgeEnabled"] = true;
 		activity.panels.turrets:RemoveDeployedTurrets();
+		activity.panels.turrets:Create();
 	end
 end
 

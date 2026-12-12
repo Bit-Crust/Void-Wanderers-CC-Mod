@@ -9,7 +9,6 @@ local mission = {};
 function mission:create(activity)
 	print("DROPSHIPS CREATE");
 	
-	-- Mission difficulty settings
 	local diff = self.difficulty;
 	
 	if diff == 1 then
@@ -52,7 +51,7 @@ function mission:create(activity)
 
 	for actor in MovableMan.AddedActors do
 		if actor.ClassName == "ADoor" then
-			actor.Team = activity.constants.CPUTeam;
+			actor.Team = Activity.TEAM_2;
 		end
 	end
 
@@ -60,82 +59,70 @@ function mission:create(activity)
 	self.nextGoldWarning = self.enemyBudget + (self.targetGold - self.enemyBudget) * 0.20;
 	self.lastFailWarning = 0;
 
-	activity:SetTeamFunds(self.enemyBudget, activity.constants.CPUTeam);
+	activity:SetTeamFunds(self.enemyBudget, Activity.TEAM_2);
 
-	-- Use random sets
 	local minerSet = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Mine");
 	local enemySet = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Enemy");
 
-	-- Get LZs
 	self.minerLandingZones = activity.missionPoints.getPointsArray(activity.Pts, "Mine", minerSet, "MinerLZ");
 
 	local count = nil;
 
-	-- Get miner locations
 	local miners = activity.missionPoints.getPointsArray(activity.Pts, "Mine", minerSet, "Miners");
 	count = math.max(1, math.ceil(#miners * self.spawnRate * 2));
 	miners = activity.selection.randomSampleOfList(miners, count);
 
-	-- Get security locations
 	local security = activity.missionPoints.getPointsArray(activity.Pts, "Mine", minerSet, "MinerSentries");
 	count = math.max(1, math.ceil(#security * self.spawnRate));
 	security = activity.selection.randomSampleOfList(security, count);
 
-	-- Get sniper locations
 	local snipers = activity.missionPoints.getPointsArray(activity.Pts, "Enemy", enemySet, "Sniper");
 	count = math.max(1, math.ceil(#snipers * self.spawnRate / 2));
 	snipers = activity.selection.randomSampleOfList(snipers, count);
 
-	-- Spawn miners
 	for i = 1, #miners do
 		activity.missionHandler:SpawnViaTable{
 			Preset = activity.constants.PresetTypes.ENGINEER,
-			Team = activity.constants.CPUTeam,
+			Team = Activity.TEAM_2,
 			Player = self.missionTarget,
 			AIMode = Actor.AIMODE_GOLDDIG,
 			Pos = miners[i],
 		};
 	end
 
-	-- Spawn security
 	for i = 1, #security do
 		activity.missionHandler:SpawnViaTable{
 			Preset = math.random(activity.constants.PresetTypes.HEAVY2),
-			Team = activity.constants.CPUTeam,
+			Team = Activity.TEAM_2,
 			Player = self.missionTarget,
 			AIMode = Actor.AIMODE_SENTRY,
 			Pos = security[i],
 		};
 	end
 		
-	-- Spawn snipers
 	for i = 1, #snipers do
 		activity.missionHandler:SpawnViaTable{
 			Preset = activity.constants.PresetTypes.SNIPER,
-			Team = activity.constants.CPUTeam,
+			Team = Activity.TEAM_2,
 			Player = self.missionTarget,
 			AIMode = Actor.AIMODE_SENTRY,
 			Pos = snipers[i],
 		};
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:update(activity)
 	if self.stage == activity.constants.MissionStages.ACTIVE then
 		local minerCount = 0;
 		local shipCount = 0;
-		local enemyFunds = activity:GetTeamFunds(activity.constants.CPUTeam);
+		local enemyFunds = activity:GetTeamFunds(Activity.TEAM_2);
 
 		if enemyFunds > 0 then
-			-- Show gold warnings from time to time
 			if enemyFunds > self.nextGoldWarning then
 				self.nextGoldWarning = self.nextGoldWarning + self.targetGold * 0.20;
 				self.lastFailWarning = tonumber(activity.GS["Time"]) + 5;
 			end
 
-			-- Always show last warning
 			if enemyFunds > self.targetGold * 0.95 then
 				self.lastFailWarning = tonumber(activity.GS["Time"]) + 5;
 			end
@@ -150,7 +137,6 @@ function mission:update(activity)
 				end
 			end
 
-			-- Mission failed
 			if enemyFunds >= self.targetGold then
 				self.stage = activity.constants.MissionStages.FAILED;
 				self.statusShowStart = tonumber(activity.GS["Time"]);
@@ -158,7 +144,7 @@ function mission:update(activity)
 		end
 
 		for actor in MovableMan.Actors do
-			if actor.Team == activity.constants.CPUTeam then
+			if actor.Team == Activity.TEAM_2 then
 				if actor:HasObjectInGroup("Tools - Diggers") then
 					minerCount = minerCount + 1;
 
@@ -166,14 +152,14 @@ function mission:update(activity)
 						actor.AIMode = Actor.AIMODE_GOLDDIG;
 					end
 
-					if not SceneMan:IsUnseen(actor.Pos.X, actor.Pos.Y, activity.constants.PlayerTeam) then
-						activity:AddObjectivePoint("KILL", actor.AboveHUDPos, activity.constants.PlayerTeam, GameActivity.ARROWDOWN);
+					if not SceneMan:IsUnseen(actor.Pos.X, actor.Pos.Y, Activity.TEAM_1) then
+						activity:AddObjectivePoint("KILL", actor.AboveHUDPos, Activity.TEAM_1, GameActivity.ARROWDOWN);
 					end
 				end
 
 				if actor.ClassName == "ACDropShip" or actor.ClassName == "ACRocket" then
-					if not SceneMan:IsUnseen(actor.Pos.X, actor.Pos.Y, activity.constants.PlayerTeam) then
-						activity:AddObjectivePoint("TAKE DOWN\nDROP SHIP", actor.AboveHUDPos, activity.constants.PlayerTeam, GameActivity.ARROWDOWN);
+					if not SceneMan:IsUnseen(actor.Pos.X, actor.Pos.Y, Activity.TEAM_1) then
+						activity:AddObjectivePoint("TAKE DOWN\nDROP SHIP", actor.AboveHUDPos, Activity.TEAM_1, GameActivity.ARROWDOWN);
 					end
 
 					shipCount = shipCount + 1;
@@ -193,7 +179,6 @@ function mission:update(activity)
 			self.statusShowStart = tonumber(activity.GS["Time"]);
 		end
 
-		-- Send reinforcements if available
 		if
 			#self.minerLandingZones > 0
 			and self.enemyDropShips > 0
@@ -227,16 +212,16 @@ function mission:update(activity)
 					local actor = activity.spawning.makeUnitWithPreset(activity, self.missionTarget, presets[pre]);
 
 					if actor then
-						actor.Team = activity.constants.CPUTeam;
+						actor.Team = Activity.TEAM_2;
 						actor.AIMode = modes[pre];
 						ship:AddInventoryItem(actor);
 					end
 				end
 
-				ship.Team = activity.constants.CPUTeam;
+				ship.Team = Activity.TEAM_2;
 				ship.Pos = Vector(self.minerLandingZones[math.random(#self.minerLandingZones)].X, -10);
 				ship.AIMode = Actor.AIMODE_DELIVER;
-				activity:SetTeamFunds(enemyFunds - ship:GetTotalValue(0, 1), activity.constants.CPUTeam);
+				activity:SetTeamFunds(enemyFunds - ship:GetTotalValue(0, 1), Activity.TEAM_2);
 				MovableMan:AddActor(ship);
 			end
 		end

@@ -1,104 +1,63 @@
------------------------------------------------------------------------
---	Load event. Put all UI element initialiations here.
------------------------------------------------------------------------
-function VoidWanderers:FormLoad()
-	local el;
-	self.ui = {};
+local SceneSelectForm = {};
 
-	local sx = 140
-	local sy = 40
-	local wx = 5
-	local x = 1
-	local y = 1
+local function sceneButtonOnClick(element, form, activity)
+	activity.editedLocation = element.Metadata.location;
+	activity.sceneToLaunch = element.Text;
+	activity.formToLoad = "FormSceneEditor.lua";
+end
 
-	local pos = Vector(
-		(SceneMan.Scene.Width - sx) / 2,
-		((SceneMan.Scene.Height + sy) / 4) / math.max(#self.registry.Location / (wx * sy), 1)
-	)
+function SceneSelectForm:Load(document, activity)
+	local ui = {};
+	local registry = activity.registry;
 
-	-- Create scene buttons
-	for i = 1, #self.registry.Location do
-		local playable = true
+	local buttonWidth = 140;
+	local buttonHeight = 40;
+	local columns = 5;
+	local top = document.center.Y - document.resolution.Y / 2 + buttonHeight;
+	local xTile = 1;
+	local yTile = 1;
 
-		if self.registry.LocationPlayable[self.registry.Location[i]] ~= nil and self.registry.LocationPlayable[self.registry.Location[i]] == false then
-			playable = false
-		end
+	for _, location in ipairs(registry.Location) do
+		if registry.LocationPlayable[location] ~= false then
+			for _, scene in ipairs(registry.LocationScenes[location]) do
+				table.insert(ui, {
+					Type = activity.drawing.elementTypes.BUTTON,
+					Pos = Vector(document.center.X + (xTile - (columns + 1) / 2) * buttonWidth, top + (yTile - 1) * buttonHeight),
+					Text = scene,
+					Width = buttonWidth,
+					Height = buttonHeight,
+					OnClick = sceneButtonOnClick,
+					Metadata = { location = location },
+				});
 
-		if playable then
-			for j = 1, #self.registry.LocationScenes[self.registry.Location[i]] do
-				el = {}
-				el["Type"] = self.drawing.elementTypes.BUTTON
-				el["Presets"] = {}
-				el["Presets"][self.drawing.elementStates.IDLE] = "ButtonIdle"
-				el["Presets"][self.drawing.elementStates.MOUSE_OVER] = "ButtonMouseOver"
-				el["Presets"][self.drawing.elementStates.PRESSED] = "ButtonPressed"
-				el["Pos"] = pos + Vector(-(wx * sx / 2) + x * sx, y * sy)
-				el["Text"] = self.registry.LocationScenes[self.registry.Location[i]][j]
-				el["LocationID"] = self.registry.LocationScenes[self.registry.Location[i]][j]
-				el["Width"] = sx
-				el["Height"] = sy
+				xTile = xTile + 1;
 
-				x = x + 1
-				if x > wx then
-					x = 1
-					y = y + 1
+				if xTile > columns then
+					xTile = 1;
+					yTile = yTile + 1;
 				end
-
-				--el["OnHover"] = self.SaveSlots_OnHover
-				el["OnClick"] = self.SceneButton_OnClick
-
-				self.ui[#self.ui + 1] = el
 			end
 		end
 	end
+
+	document.scrollingScreen = { X = false, Y = true };
+	document.bound.Corner = document.center * 1;
+	document.bound.Width = 0;
+	document.bound.Height = math.max(yTile * buttonHeight - document.resolution.Y + buttonHeight, 0);
+
+	return ui;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
-function VoidWanderers:FormClick()
-	local el = self.pressHoldIndex
 
-	if el then
-	end
+function SceneSelectForm:Click()
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
-function VoidWanderers:SceneButton_OnClick()
-	local el = self.pressHoldIndex
 
-	self:FormClose()
-	SceneMan:LoadScene(self.ui[el]["Text"], true)
-
-	--[[for actor in MovableMan.AddedActors do
-		--print (actor.PresetName)
-		if actor.ClassName == "AHuman" or actor.ClassName == "ACrab" or actor.PresetName == "Brain Case" then
-			actor.ToDelete = true
-		end
-	end--]]
-	--
-
-	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-		self:SetPlayerBrain(nil, player)
-	end
-
-	self.SelectedLocationID = self.ui[el]["LocationID"]
-	dofile(basePath .. "Strategy/Forms/FormSceneEditor.lua")
-	self:FormLoad()
+function SceneSelectForm:Update()
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
-function VoidWanderers:FormUpdate() end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
-function VoidWanderers:FormDraw() end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
 
-function VoidWanderers:FormClose() end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+function SceneSelectForm:Draw()
+end
+
+function SceneSelectForm:Close()
+end
+
+return SceneSelectForm;

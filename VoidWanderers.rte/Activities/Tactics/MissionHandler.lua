@@ -1,14 +1,10 @@
 local MissionHandler = {};
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function MissionHandler:Initialize(activity)
 	self.activity = activity;
 	self.itemRemoveQueue = {};
 end
------------------------------------------------------------------------
--- Removes one queued pre-equipped item per update
------------------------------------------------------------------------
+
 function MissionHandler:Update()
 	local queued = table.remove(self.itemRemoveQueue, 1);
 
@@ -33,19 +29,15 @@ function MissionHandler:Update()
 		actor:RemoveInventoryItem(itemPreset);
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function MissionHandler:AddPreEquippedItemsToRemovalQueue(actor)
 	for _, preset in ipairs(self.activity.registry.ItemsToRemove[actor.PresetName] or {}) do
 		table.insert(self.itemRemoveQueue, { actor = actor, preset = preset });
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function MissionHandler:SpawnViaTable(nm)
-	local actor = self.activity.spawning.makeUnitWithPreset(self.activity, nm.Player, nm.Preset)
+	local actor = self.activity.spawning.makeUnitWithPreset(self.activity, nm.Player, nm.Preset);
 
 	if actor then
 		if nm.Team then
@@ -74,9 +66,7 @@ function MissionHandler:SpawnViaTable(nm)
 
 	return actor;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function MissionHandler:DeployGenericMissionEnemies(setnumber, setname, plr, team, spawnrate)
 	local deployments = {};
 
@@ -102,16 +92,14 @@ function MissionHandler:DeployGenericMissionEnemies(setnumber, setname, plr, tea
 			newUnit.Team = team;
 			newUnit.Player = plr;
 			newUnit.Pos = positions[j];
-			newUnit.Ally = team == self.activity.constants.PlayerTeam;
+			newUnit.Ally = team == Activity.TEAM_1;
 			newUnit.AIMode = (not SceneMan:CastStrengthRay(positions[j] + Vector(-50, 0), Vector(100, 0), 40, Vector(), 10, rte.grassID, true)) and Actor.AIMODE_PATROL or Actor.AIMODE_SENTRY;
 
 			self:SpawnViaTable(newUnit);
 		end
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function MissionHandler:ObtainBaseBoxes(setname, setnumber)
 	local boxes = {};
 	local corners = self.activity.missionPoints.getPointsArray(self.activity.Pts, setname, setnumber, "Base");
@@ -141,9 +129,7 @@ function MissionHandler:ObtainBaseBoxes(setname, setnumber)
 
 	return boxes;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function MissionHandler:DeployInfantryMines(team, rate)
 	local points = {};
 
@@ -165,45 +151,42 @@ function MissionHandler:DeployInfantryMines(team, rate)
 		MovableMan:AddParticle(mine);
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function MissionHandler:GiveMissionRewards(disablepenalties)
 	local activity = self.activity;
 	local GS = activity.GS;
 	local mission = activity.mission;
 	local reportData = activity.reportData;
 
-	print("MISSION COMPLETED")
+	print("MISSION COMPLETED");
 	GS["Participant" .. mission.missionContractor .. "Reputation"] = tonumber(
 		GS["Participant" .. mission.missionContractor .. "Reputation"]
-	) + mission.reputationReward
+	) + mission.reputationReward;
 	if not disablepenalties then
 		GS["Participant" .. mission.missionTarget .. "Reputation"] = tonumber(
 			GS["Participant" .. mission.missionTarget .. "Reputation"]
-		) - math.ceil(mission.reputationReward * activity.constants.ReputationPenaltyRatio)
+		) - math.ceil(mission.reputationReward * activity.constants.ReputationPenaltyRatio);
 	end
 
-	activity.economy.changePlayerGold(activity, mission.goldReward)
+	activity.economy.changePlayerGold(activity, mission.goldReward);
 
-	-- Refresh Black Market listing after every completed mission
-	GS["BlackMarket" .. "Station Ypsilon-2" .. "LastRefresh"] = nil
+	GS["BlackMarket" .. "Station Ypsilon-2" .. "LastRefresh"] = nil;
 
 	if GS["BlackMarket" .. "Station Ypsilon-2" .. "ActorsLastRefresh"] ~= nil then
-		local last = tonumber(GS["BlackMarket" .. "Station Ypsilon-2" .. "ActorsLastRefresh"])
+		local last = tonumber(GS["BlackMarket" .. "Station Ypsilon-2" .. "ActorsLastRefresh"]);
 		if (last + activity.constants.BlackMarketRefreshInterval) * RangeRand(0.5, 0.75) < tonumber(GS["Time"]) then
-			GS["BlackMarket" .. "Station Ypsilon-2" .. "ActorsLastRefresh"] = nil
+			GS["BlackMarket" .. "Station Ypsilon-2" .. "ActorsLastRefresh"] = nil;
 		end
 	end
 
-	reportData[#reportData + 1] = "MISSION COMPLETED"
+	reportData[#reportData + 1] = "MISSION COMPLETED";
 	if mission.goldReward > 0 then
-		reportData[#reportData + 1] = tostring(mission.goldReward) .. "oz of gold received"
+		reportData[#reportData + 1] = tostring(mission.goldReward) .. "oz of gold received";
 	end
 
-	local exppts = math.floor((mission.reputationReward + mission.goldReward) / 8)
+	local exppts = math.floor((mission.reputationReward + mission.goldReward) / 8);
 
-	local levelUp = false
+	local levelUp = false;
 
 	if GS["BrainsOnMission"] == "True" then
 		levelUp = activity.experienceHandler:AwardBrainExperience(exppts);
@@ -219,23 +202,23 @@ function MissionHandler:GiveMissionRewards(disablepenalties)
 			end
 		end
 
-		reportData[#reportData + 1] = tostring(exppts) .. " exp received"
+		reportData[#reportData + 1] = tostring(exppts) .. " exp received";
 
 		if levelUp then
-			local s = ""
+			local s = "";
 
 			if activity.PlayerCount > 1 then
-				s = "s"
+				s = "s";
 			end
 
-			reportData[#reportData + 1] = "Brain" .. s .. " leveled up!"
+			reportData[#reportData + 1] = "Brain" .. s .. " leveled up!";
 		end
 	end
 
 	local actors = {};
 
 	for actor in MovableMan.Actors do
-		if activity.units.isCommonUnit(actor) and actor.Team == activity.constants.PlayerTeam then
+		if activity.units.isCommonUnit(actor) and actor.Team == Activity.TEAM_1 then
 			table.insert(actors, actor);
 		end
 	end
@@ -256,51 +239,49 @@ function MissionHandler:GiveMissionRewards(disablepenalties)
 			.. mission.reputationReward
 			.. " "
 			.. activity.registry.FactionNames[activity.factions.getPlayerFaction(activity, mission.missionContractor)]
-			.. " reputation"
+			.. " reputation";
 		if not disablepenalties then
 			reportData[#reportData + 1] = "-"
 				.. math.ceil(mission.reputationReward * activity.constants.ReputationPenaltyRatio)
 				.. " "
 				.. activity.registry.FactionNames[activity.factions.getPlayerFaction(activity, mission.missionTarget)]
-				.. " reputation"
+				.. " reputation";
 		end
 		if activity.missionCombo > 1 then
 			reportData[#reportData + 1] = "Completion streak: "
 				.. activity.missionCombo
 				.. " / XP multiplier: "
 				.. math.floor(comboMult * 10 + 0.5) * 0.1
-				.. "x"
+				.. "x";
 		end
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function MissionHandler:GiveMissionPenalties()
 	local activity = self.activity;
 	local GS = activity.GS;
 	local mission = activity.mission;
 	local reportData = activity.reportData;
 
-	print("MISSION FAILED")
+	print("MISSION FAILED");
 	if mission.missionContractor then
 		GS["Participant" .. mission.missionContractor .. "Reputation"] = tonumber(
 			GS["Participant" .. mission.missionContractor .. "Reputation"]
-		) - math.ceil(mission.reputationReward * activity.constants.MissionFailedReputationPenaltyRatio)
+		) - math.ceil(mission.reputationReward * activity.constants.MissionFailedReputationPenaltyRatio);
 	end
 	if mission.missionTarget then
 		GS["Participant" .. mission.missionTarget .. "Reputation"] = tonumber(
 			GS["Participant" .. mission.missionTarget .. "Reputation"]
-		) - math.ceil(mission.reputationReward * activity.constants.MissionFailedReputationPenaltyRatio)
+		) - math.ceil(mission.reputationReward * activity.constants.MissionFailedReputationPenaltyRatio);
 	end
 
-	reportData[#reportData + 1] = "MISSION FAILED"
+	reportData[#reportData + 1] = "MISSION FAILED";
 
-	activity.missionCombo = 0
-	local loss = math.floor((mission.reputationReward + mission.goldReward) * 0.005)
+	activity.missionCombo = 0;
+	local loss = math.floor((mission.reputationReward + mission.goldReward) * 0.005);
 	for actor in MovableMan.Actors do
-		if activity.units.isCommonUnit(actor) and actor.Team == activity.constants.PlayerTeam then
-			activity.experienceHandler:GiveXP(actor, -(loss + actor:GetNumberValue("VW_XP") * 0.1))
+		if activity.units.isCommonUnit(actor) and actor.Team == Activity.TEAM_1 then
+			activity.experienceHandler:GiveXP(actor, -(loss + actor:GetNumberValue("VW_XP") * 0.1));
 		end
 	end
 	if mission.reputationReward > 0 then
@@ -308,17 +289,15 @@ function MissionHandler:GiveMissionPenalties()
 			.. math.ceil(mission.reputationReward * activity.constants.MissionFailedReputationPenaltyRatio)
 			.. " "
 			.. activity.registry.FactionNames[activity.factions.getPlayerFaction(activity, mission.missionContractor)]
-			.. " reputation"
+			.. " reputation";
 		reportData[#reportData + 1] = "-"
 			.. math.ceil(mission.reputationReward * activity.constants.MissionFailedReputationPenaltyRatio)
 			.. " "
 			.. activity.registry.FactionNames[activity.factions.getPlayerFaction(activity, mission.missionTarget)]
-			.. " reputation"
+			.. " reputation";
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function MissionHandler:InitExplorationPoints()
 	local mission = self.activity.mission;
 	local set = self.activity.missionPoints.getRandomMissionPointsSet(self.activity.Pts, "Exploration");
@@ -327,7 +306,7 @@ function MissionHandler:InitExplorationPoints()
 
 	mission.explorationRecovered = false;
 
-	local hologram = ToMOSRotating(PresetMan:GetPreset("MOSRotating", "Hologram", "VoidWanderers.rte")):Clone();
+	local hologram = CreateMOSRotating("Hologram", "VoidWanderers.rte");
 	hologram.Frame = math.random(hologram.FrameCount - 1);
 	hologram.Pos = mission.explorationPoint * 1;
 	MovableMan:AddParticle(hologram);
@@ -336,9 +315,7 @@ function MissionHandler:InitExplorationPoints()
 	mission.explorationText = {};
 	mission.explorationTextStart = -100;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function MissionHandler:ProcessExplorationPoints()
 	local activity = self.activity;
 	local GS = activity.GS;
@@ -348,9 +325,59 @@ function MissionHandler:ProcessExplorationPoints()
 	if pos ~= nil then
 		if not mission.explorationRecovered then
 			for actor in MovableMan.Actors do
-				if actor.Team == activity.constants.PlayerTeam and SceneMan:ShortestDistance(actor.Pos, pos, true).Magnitude < 25 then
+				if actor.Team == Activity.TEAM_1 and SceneMan:ShortestDistance(actor.Pos, pos, true).Magnitude < 25 then
 					if activity.units.isCommander(actor) then
-						mission.explorationText = self:GiveRandomExplorationReward();
+						local difficulty = mission.difficulty;
+						local rewards = { gold = 1, experience = 2, reputation = 3, blueprints = 4, nothing = 5 };
+						local text = { "Nothing of value was found." };
+
+						local r = math.random(rewards.gold, rewards.nothing);
+
+						if r == rewards.gold then
+							local amount = math.floor(math.random(difficulty * 200, difficulty * 400));
+							activity.economy.changePlayerGold(activity, amount);
+
+							text = {
+								"Bank account access codes found.",
+								tostring(amount) .. "oz of gold received."
+							};
+						elseif r == rewards.experience then
+							local exppts = math.floor(math.random(difficulty * 25, difficulty * 50));
+							local levelUp = activity.experienceHandler:AwardBrainExperience(exppts);
+
+							text = {
+								"Captain's log found.",
+								"+" .. exppts .. " exp",
+								levelUp and "LEVEL UP!" or ""
+							};
+						elseif r == rewards.reputation then
+							local amount = math.floor(math.random(difficulty * 50, difficulty * 100));
+							local plr = math.random(tonumber(GS["ActiveCPUs"]));
+							local rep = tonumber(GS["Participant" .. plr .. "Reputation"]);
+							GS["Participant" .. plr .. "Reputation"] = rep + amount;
+
+							text = {
+								"Intelligence data found.",
+								"+" .. amount .. " " .. activity.factions.getPlayerFaction(activity, plr) .. " reputation."
+							};
+						elseif r == rewards.blueprints then
+							local id = activity.economy.unlockRandomQuantumItems(activity)[1];
+
+							if id then
+								text = {
+									"Quantum schematic found.",
+									activity.registry.QuantumItmPresets[id] .. " unlocked. "
+								};
+							end
+						end
+
+						for i = 1, #text do
+							activity.reportData[#activity.reportData + 1] = text[i];
+						end
+
+						activity.missionBoard.saveMissionReport(activity, activity.reportData);
+
+						mission.explorationText = text;
 						mission.explorationRecovered = true;
 						local hologram = mission.explorationHologram();
 
@@ -363,7 +390,7 @@ function MissionHandler:ProcessExplorationPoints()
 						break;
 					else
 						local text = "Only a commander can decrypt this holorecord";
-						activity:AddObjectivePoint(text, pos + Vector(0, -30), activity.constants.PlayerTeam, GameActivity.ARROWDOWN);
+						activity:AddObjectivePoint(text, pos + Vector(0, -30), Activity.TEAM_1, GameActivity.ARROWDOWN);
 					end
 				end
 			end
@@ -377,66 +404,8 @@ function MissionHandler:ProcessExplorationPoints()
 			text = text .. mission.explorationText[i] .. "\n";
 		end
 
-		activity:AddObjectivePoint(text, pos + Vector(0, -30), activity.constants.PlayerTeam, GameActivity.ARROWDOWN);
+		activity:AddObjectivePoint(text, pos + Vector(0, -30), Activity.TEAM_1, GameActivity.ARROWDOWN);
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
-function MissionHandler:GiveRandomExplorationReward()
-	local activity = self.activity;
-	local GS = activity.GS;
-	local difficulty = activity.mission.difficulty;
-	local rewards = { gold = 1, experience = 2, reputation = 3, blueprints = 4, nothing = 5 };
-	local text = { "Nothing of value was found." };
 
-	local r = math.random(rewards.gold, rewards.nothing);
-
-	if r == rewards.gold then
-		local amount = math.floor(math.random(difficulty * 200, difficulty * 400));
-		activity.economy.changePlayerGold(activity, amount);
-
-		text = {
-			"Bank account access codes found.",
-			tostring(amount) .. "oz of gold received."
-		};
-	elseif r == rewards.experience then
-		local exppts = math.floor(math.random(difficulty * 25, difficulty * 50));
-		local levelUp = activity.experienceHandler:AwardBrainExperience(exppts);
-
-		text = {
-			"Captain's log found.",
-			"+" .. exppts .. " exp",
-			levelUp and "LEVEL UP!" or ""
-		};
-	elseif r == rewards.reputation then
-		local amount = math.floor(math.random(difficulty * 50, difficulty * 100));
-		local plr = math.random(tonumber(GS["ActiveCPUs"]));
-		local rep = tonumber(GS["Participant" .. plr .. "Reputation"]);
-		GS["Participant" .. plr .. "Reputation"] = rep + amount;
-
-		text = {
-			"Intelligence data found.",
-			"+" .. amount .. " " .. activity.factions.getPlayerFaction(activity, plr) .. " reputation."
-		};
-	elseif r == rewards.blueprints then
-		local id = activity.economy.unlockRandomQuantumItems(activity);
-
-		text = {
-			"Quantum schematic found.",
-			activity.registry.QuantumItmPresets[id] .. " unlocked. "
-		};
-	end
-
-	for i = 1, #text do
-		activity.reportData[#activity.reportData + 1] = text[i];
-	end
-
-	activity.missionBoard.saveMissionReport(activity, activity.reportData);
-
-	return text;
-end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
 return MissionHandler;

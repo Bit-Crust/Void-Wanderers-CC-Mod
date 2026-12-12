@@ -1,28 +1,20 @@
 local Economy = {};
------------------------------------------------------------------------
---	Get the registered amount of gold in the player's ownership
------------------------------------------------------------------------
+
 function Economy.getPlayerGold(activity)
 	return tonumber(activity.GS["PlayerGold"]);
 end
------------------------------------------------------------------------
---	Notify the game state that the player's gold has changed to a particular value
------------------------------------------------------------------------
+
 function Economy.setPlayerGold(activity, funds)
 	activity.GS["PlayerGold"] = math.ceil(funds);
-	activity:SetTeamFunds(Economy.getPlayerGold(activity), activity.constants.PlayerTeam);
+	activity:SetTeamFunds(Economy.getPlayerGold(activity), Activity.TEAM_1);
 end
------------------------------------------------------------------------
---	Notify the game state of a change in player gold
------------------------------------------------------------------------
+
 function Economy.changePlayerGold(activity, amount)
-	local currentGold = activity:GetTeamFunds(activity.constants.PlayerTeam) + amount;
+	local currentGold = activity:GetTeamFunds(Activity.TEAM_1) + amount;
 	Economy.setPlayerGold(activity, currentGold);
 	return currentGold;
 end
------------------------------------------------------------------------
--- 
------------------------------------------------------------------------
+
 function Economy.getAvailableQuantumItems(activity)
 	local items = {};
 	local qItems = activity.registry.QuantumItems;
@@ -47,41 +39,25 @@ function Economy.getAvailableQuantumItems(activity)
 
 	return items;
 end
------------------------------------------------------------------------
--- 
------------------------------------------------------------------------
-function Economy.randomLockedQuantumItems(activity, count)
-	local lockedItems = {};
-	local qItems = activity.registry.QuantumItems;
-	local classes = activity.registry.QuantumItmClasses;
-	local presets = activity.registry.QuantumItmPresets;
-	local modules = activity.registry.QuantumItmModules;
 
-	for i = 1, #qItems do
-		local id = qItems[i];
-
-		if not activity.factions.isEntityUnlocked(activity, "Quantum", classes[id], presets[id], modules[id]) then
-			table.insert(lockedItems, id);
-		end
-	end
-
-	local returnItems = {};
-
-	for i = 1, count do
-		table.insert(returnItems, table.remove(lockedItems, math.random(#lockedItems)))
-	end
-
-	return returnItems;
-end
------------------------------------------------------------------------
--- 
------------------------------------------------------------------------
 function Economy.unlockRandomQuantumItems(activity, count)
 	count = count or 1;
 	local classes = activity.registry.QuantumItmClasses;
 	local presets = activity.registry.QuantumItmPresets;
 	local modules = activity.registry.QuantumItmModules;
-	local list = Economy.randomLockedQuantumItems(activity, count);
+	local lockedItems = {};
+
+	for _, id in ipairs(activity.registry.QuantumItems) do
+		if not activity.factions.isEntityUnlocked(activity, "Quantum", classes[id], presets[id], modules[id]) then
+			table.insert(lockedItems, id);
+		end
+	end
+
+	local list = {};
+
+	for i = 1, math.min(count, #lockedItems) do
+		table.insert(list, table.remove(lockedItems, math.random(#lockedItems)));
+	end
 
 	for i, qItem in ipairs(list) do
 		activity.factions.setEntityUnlocked(activity, "Quantum", classes[qItem], presets[qItem], modules[qItem], true);

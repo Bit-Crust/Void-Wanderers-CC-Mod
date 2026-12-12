@@ -1,13 +1,9 @@
 local BeamPanel = {};
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function BeamPanel:Initialize(activity)
 	self.activity = activity;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function BeamPanel:Create()
 	local activity = self.activity;
 	local x, y;
@@ -33,14 +29,13 @@ function BeamPanel:Create()
 		if not panelActor then
 			panelActor = CreateActor("Beam Control Panel");
 			panelActor.Pos = self.pos;
-			panelActor.Team = activity.constants.PlayerTeam;
+			panelActor.Team = Activity.TEAM_1;
 			MovableMan:AddActor(panelActor);
 		end
 
 		self.actor = MOHandle(panelActor);
 	end
 
-	-- Init variables
 	local x1, y1, x2, y2;
 
 	x1 = tonumber(activity.SceneConfig["BeamBoxX1"]);
@@ -54,9 +49,7 @@ function BeamPanel:Create()
 		self.box = nil;
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function BeamPanel:Destroy()
 	for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
 		if actor.PresetName == "Beam Control Panel" then
@@ -66,9 +59,7 @@ function BeamPanel:Destroy()
 	
 	self.actor = nil;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function BeamPanel:Update()
 	local activity = self.activity;
 	local panelActor = self.actor and self.actor:actor();
@@ -84,7 +75,7 @@ function BeamPanel:Update()
 			if act and act.PresetName == panelActor.PresetName then
 				showIdle = false;
 				local pos = self.pos;
-				local cont = act:GetController();
+				local cont = activity:GetPlayerController(player);
 				local canbeam = false;
 				local beamText = "";
 
@@ -93,11 +84,10 @@ function BeamPanel:Update()
 				local count = 0;
 				for actor in MovableMan.Actors do
 					if actor.GetsHitByMOs and self.box:IsWithinBox(actor.Pos) then
-						-- Create particle effect around actors
 						local part = CreateMOSParticle("Tiny Blue Glow", activity.ModuleName);
 						part.Pos = actor.Pos
 							+ Vector(0, actor.IndividualRadius * 0.5)
-							+ Vector(actor.IndividualRadius * RangeRand(0, 1.25), 0):RadRotate(RangeRand(-math.pi, math.pi))
+							+ Vector(actor.IndividualRadius * RangeRand(0, 1.25), 0):RadRotate(RangeRand(-math.pi, math.pi));
 						MovableMan:AddParticle(part);
 
 						count = count + 1;
@@ -108,20 +98,13 @@ function BeamPanel:Update()
 					end
 				end
 
-				-- Create teleport effects
-				--if activity.TeleportEffectTimer:IsPastSimMS(50) then
-				-- Create particle
 				local p = CreateMOSParticle("Tiny Blue Glow", activity.ModuleName);
 				p.Pos = self.box:GetRandomPoint();
 				p.Vel = p.Vel * 0.5;
 				MovableMan:AddParticle(p);
-				--	activity.TeleportEffectTimer:Reset()
-				--end
 
 				local locationID = activity.GS["Location"];
-				--print (CF.LocationName[ locationID ])
 
-				-- Search for detached brains
 				local anybraindetached = false;
 
 				for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
@@ -148,7 +131,7 @@ function BeamPanel:Update()
 									canbeam = true;
 								else
 									beamText = "No units on the landing deck";
-									canbeam = false
+									canbeam = false;
 								end
 							else
 								beamText = "Too many units!";
@@ -164,32 +147,31 @@ function BeamPanel:Update()
 					end
 				end
 
-				-- Deploy units
 				if activity.firePressState[player] == activity.pressStates.FRESH and canbeam then
-					-- Save ground items
 					local storageCapacity = tonumber(activity.GS["PlayerVesselStorageCapacity"]);
+					local items = {};
+
 					for item in MovableMan.Items do
 						if IsHeldDevice(item) and not ToHeldDevice(item).UnPickupable then
-							local count = activity.storage.countUsedStorageInArray(activity.StorageItems);
-
-							if count < storageCapacity then
-								activity.storage.putItemToStorageArray(activity.StorageItems, item.PresetName, item.ClassName, item.ModuleName);
-							else
-								break;
-							end
+							table.insert(items, item);
 						end
 					end
 
-					activity.storage.setStorageArray(activity, activity.StorageItems);
+					for _, item in ipairs(items) do
+						if activity.storage.countUsedStorageInArray(activity.StorageItems) < storageCapacity then
+							activity.storage.putItemToStorageArray(activity.StorageItems, item.PresetName, item.ClassName, item.ModuleName);
+							activity.storage.storeSceneItem(activity, item);
+						else
+							break;
+						end
+					end
 
-					-- Clean previously saved actors and inventories in config
 					activity.storage.clearDeployed(activity);
 					activity.storage.clearOnboard(activity);
 
 					local deployed = {};
 					local onboard = {};
 
-					-- Save actors to config and transfer them to scene
 					for _, set in pairs{MovableMan.Actors, MovableMan.Particles} do
 						for actor in set do
 							if
@@ -212,7 +194,6 @@ function BeamPanel:Update()
 					local locationScenes = activity.registry.LocationScenes[locationID];
 					local scene = locationScenes[math.random(#locationScenes)];
 
-					-- Set new operating mode
 					activity.GS["BrainsOnMission"] = brainCount == activity.PlayerCount and "True" or "False";
 					activity.GS["Mode"] = "Mission";
 					activity.GS["Scene"] = scene;
@@ -224,7 +205,6 @@ function BeamPanel:Update()
 					activity.modeToLaunch = "Tactics";
 				end
 
-				-- Draw background
 				local player = Activity.PLAYER_NONE;
 				activity.drawing.drawMenuBox(player, pos.X - 70, pos.Y - 24, pos.X + 70, pos.Y + 24, canbeam and activity.drawing.menuNormalIdle or activity.drawing.menuDeniedIdle);
 
@@ -234,7 +214,7 @@ function BeamPanel:Update()
 				end
 				activity.drawing.drawString(text, pos + Vector(0, -20), 130, 36, nil, nil, 1, nil, nil, player);
 
-				activity.drawing.drawString(beamText, pos + Vector(0, 6), 124, 36, nil, nil, 1, 1, nil, player)
+				activity.drawing.drawString(beamText, pos + Vector(0, 6), 124, 36, nil, nil, 1, 1, nil, player);
 			end
 		end
 	end
@@ -250,10 +230,8 @@ function BeamPanel:Update()
 	end
 
 	if panelActor then
-		panelActor.Health = 100
+		panelActor.Health = 100;
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 return BeamPanel;

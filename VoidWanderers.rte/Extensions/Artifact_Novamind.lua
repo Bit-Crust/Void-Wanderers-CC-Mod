@@ -36,21 +36,21 @@ if PresetMan:GetModuleID("NovaMind.rte") ~= -1 then
 	--
 	-- Add pirates only if pirate encounters are loaded
 	if CF.RandomEncountersInitialTexts["PIRATE_GENERIC"] ~= nil then
-		local pid = #CF.PirateBands + 1
-		CF.PirateBands[pid] = {}
-		CF.PirateBands[pid]["Captain"] = "p3lb0x"
-		CF.PirateBands[pid]["Ship"] = "NVS-1337"
-		CF.PirateBands[pid]["Org"] = "Nova Mind Libertarians"
-		CF.PirateBands[pid]["FeeInc"] = 650
+		local pid = #CF.PirateBands + 1;
+		CF.PirateBands[pid] = {};
+		CF.PirateBands[pid]["Captain"] = "p3lb0x";
+		CF.PirateBands[pid]["Ship"] = "NVS-1337";
+		CF.PirateBands[pid]["Org"] = "Nova Mind Libertarians";
+		CF.PirateBands[pid]["FeeInc"] = 650;
 
-		CF.PirateBands[pid]["Act"] = { "NovaMind Light", "Nova Mind Medium" }
-		CF.PirateBands[pid]["ActMod"] = { "NovaMind.rte", "NovaMind.rte" }
+		CF.PirateBands[pid]["Act"] = { "NovaMind Light", "Nova Mind Medium" };
+		CF.PirateBands[pid]["ActMod"] = { "NovaMind.rte", "NovaMind.rte" };
 
-		CF.PirateBands[pid]["Itm"] = { "Garrett LMG", "Garrett LMG", "Garrett LMG", "SN-15" }
-		CF.PirateBands[pid]["ItmMod"] = { "NovaMind.rte", "NovaMind.rte", "NovaMind.rte", "NovaMind.rte" }
+		CF.PirateBands[pid]["Itm"] = { "Garrett LMG", "Garrett LMG", "Garrett LMG", "SN-15" };
+		CF.PirateBands[pid]["ItmMod"] = { "NovaMind.rte", "NovaMind.rte", "NovaMind.rte", "NovaMind.rte" };
 
-		CF.PirateBands[pid]["Units"] = 5
-		CF.PirateBands[pid]["Burst"] = 1
-		CF.PirateBands[pid]["Interval"] = 16
+		CF.PirateBands[pid]["Units"] = 5;
+		CF.PirateBands[pid]["Burst"] = 1;
+		CF.PirateBands[pid]["Interval"] = 16;
 	end
 end

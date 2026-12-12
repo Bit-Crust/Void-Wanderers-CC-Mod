@@ -1,24 +1,18 @@
 local mission = {};
 
------------------------------------------------------------------------
------------------------------------------------------------------------
-
------------------------------------------------------------------------
 function mission:create(activity)
-	print("ABANDONED VESSEL ZOMBIES CREATE")
+	print("ABANDONED VESSEL ZOMBIES CREATE");
 
 	self.advanceMissions = false;
 
-	-- Spawn random wandering enemies
-	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Deploy")
+	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Deploy");
 	local difficulty = self.difficulty;
 
-	local enm = activity.missionPoints.getPointsArray(activity.Pts, "Deploy", set, "AmbientEnemy")
-	local enmpos = activity.selection.randomSampleOfList(enm, math.ceil(#enm / (8 - difficulty)))
+	local enm = activity.missionPoints.getPointsArray(activity.Pts, "Deploy", set, "AmbientEnemy");
+	local enmpos = activity.selection.randomSampleOfList(enm, math.ceil(#enm / (8 - difficulty)));
 
-	self.landingZones = activity.missionPoints.getPointsArray(activity.Pts, "Deploy", set, "EnemyLZ")
+	self.landingZones = activity.missionPoints.getPointsArray(activity.Pts, "Deploy", set, "EnemyLZ");
 
-	-- Select faction
 	self.selectedFaction = activity.factions.getPlayerFaction(activity, math.random(tonumber(activity.GS["ActiveCPUs"])));
 	local faction = self.selectedFaction;
 
@@ -43,27 +37,26 @@ function mission:create(activity)
 		end
 	end
 
-	self.zombieRespawnInterval = 9 - difficulty
-	self.zombieRespawnTime = tonumber(activity.GS["Time"])
-	self.zombieCount = math.random(15, 20) + difficulty
-	self.artifactSpawned = false
+	self.zombieRespawnInterval = 9 - difficulty;
+	self.zombieRespawnTime = tonumber(activity.GS["Time"]);
+	self.zombieCount = math.random(15, 20) + difficulty;
+	self.artifactSpawned = false;
 
-	local rifles, snipers, pistols, grenades
+	local rifles, snipers, pistols, grenades;
 	if PresetMan:GetModuleID("4Z.rte") ~= -1 then
 		if difficulty < activity.constants.MaxDifficulty * 0.5 then
-			self.zombiePresetNames = { "4Zombie", "4Zombie", "4Zombie", "4Zombie Spitter", "4Zombie Bloater" }
+			self.zombiePresetNames = { "4Zombie", "4Zombie", "4Zombie", "4Zombie Spitter", "4Zombie Bloater" };
 		else
-			self.zombiePresetNames = { "4Zombie", "4Zombie Spitter", "4Zombie Bloater", "4Zombie Mantis" }
+			self.zombiePresetNames = { "4Zombie", "4Zombie Spitter", "4Zombie Bloater", "4Zombie Mantis" };
 		end
 	else
-		self.zombiePresetNames = { "Culled Clone", "Thin Culled Clone", "Fat Culled Clone" }
-		-- Build random weapon lists
+		self.zombiePresetNames = { "Culled Clone", "Thin Culled Clone", "Fat Culled Clone" };
 		
 		local techLevel = activity.factions.getTechLevelFromDifficulty(activity, faction, difficulty);
-		rifles = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.RIFLE, techLevel)
-		snipers = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.SNIPER, techLevel)
-		pistols = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.PISTOL, techLevel)
-		grenades = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.GRENADE, techLevel)
+		rifles = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.RIFLE, techLevel);
+		snipers = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.SNIPER, techLevel);
+		pistols = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.PISTOL, techLevel);
+		grenades = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.GRENADE, techLevel);
 	end
 
 	local weaponPresets = {};
@@ -86,9 +79,8 @@ function mission:create(activity)
 
 	self.weaponPresetNames = weaponPresets;
 
-	-- Spawn some random zombies
 	for i = 1, #enmpos do
-		local zombie = CreateAHuman(self.zombiePresetNames[math.random(#self.zombiePresetNames)])
+		local zombie = CreateAHuman(self.zombiePresetNames[math.random(#self.zombiePresetNames)]);
 		if zombie then
 			zombie.Pos = enmpos[i];
 			zombie.Team = Activity.NOTEAM;
@@ -99,35 +91,33 @@ function mission:create(activity)
 			zombie:AddAISceneWaypoint(target);
 
 			if #self.weaponPresetNames ~= 0 then
-				local r1 = math.random(#self.weaponPresetNames)
-				local r2 = math.random(#self.weaponPresetNames[r1])
-				local i = self.weaponPresetNames[r1][r2]["Item"]
-				local f = self.weaponPresetNames[r1][r2]["Faction"]
-				local w = activity.spawning.makeItem(activity.registry.ItmClasses[f][i], activity.registry.ItmPresets[f][i], activity.registry.ItmModules[f][i])
+				local r1 = math.random(#self.weaponPresetNames);
+				local r2 = math.random(#self.weaponPresetNames[r1]);
+				local i = self.weaponPresetNames[r1][r2]["Item"];
+				local f = self.weaponPresetNames[r1][r2]["Faction"];
+				local w = activity.spawning.makeItem(activity.registry.ItmClasses[f][i], activity.registry.ItmPresets[f][i], activity.registry.ItmModules[f][i]);
 
 				if w ~= nil then
-					zombie:AddInventoryItem(w)
+					zombie:AddInventoryItem(w);
 				end
 			end
 
 			if not self.artifactSpawned and math.random() < difficulty / 200 then
-				zombie:AddInventoryItem(activity.spawning.createBlackPrint(activity))
-				self.artifactSpawned = true
+				zombie:AddInventoryItem(activity.spawning.createBlackPrint(activity));
+				self.artifactSpawned = true;
 				self.essentialZombie = MOHandle(zombie);
 			end
 
-			MovableMan:AddActor(zombie)
-			activity.units.huntForActors(zombie, Activity.TEAM_1)
+			MovableMan:AddActor(zombie);
+			activity.units.huntForActors(zombie, Activity.TEAM_1);
 		end
 	end
 
-	activity.missionHandler:InitExplorationPoints()
+	activity.missionHandler:InitExplorationPoints();
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:update(activity)
-	activity.missionHandler:ProcessExplorationPoints()
+	activity.missionHandler:ProcessExplorationPoints();
 	local zombiesLeft = self.zombieCount;
 
 	if zombiesLeft > 0 and tonumber(activity.GS["Time"]) >= self.zombieRespawnTime then
@@ -177,16 +167,12 @@ function mission:update(activity)
 		end
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:save(activity, saved)
 	saved.essentialZombie = self.essentialZombie and self.essentialZombie.tag;
 	saved.explorationHologram = self.explorationHologram and self.explorationHologram.tag;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:hydrate(activity)
 	self.essentialZombie = self.essentialZombie and MOHandle(self.essentialZombie);
 	self.explorationHologram = self.explorationHologram and MOHandle(self.explorationHologram);

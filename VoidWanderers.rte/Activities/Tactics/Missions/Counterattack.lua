@@ -10,9 +10,8 @@ local mission = {};
 --
 -----------------------------------------------------------------------
 function mission:create(activity)
-	print("COUNTERATTACK CREATE")
+	print("COUNTERATTACK CREATE");
 
-	-- Mission difficulty settings
 	self.advanceMissions = false;
 	self.missionContractor = activity.GS["LocationInhabitants"];
 	local diff = self.difficulty;
@@ -49,7 +48,6 @@ function mission:create(activity)
 		self.counterAttackDelay = 10;
 	end
 
-	-- Use generic enemy set
 	self.cloneSpawn = Vector(0, 0);
 	local x = tonumber(activity.SceneConfig["ClonesInputX"]);
 	local y = tonumber(activity.SceneConfig["ClonesInputY"]);
@@ -63,13 +61,12 @@ function mission:create(activity)
 		set,
 		"Enemy",
 		self.missionContractor,
-		activity.constants.CPUTeam,
+		Activity.TEAM_2,
 		self.spawnRate
 	);
 
-	-- Spawn commander
-	local cmndrpts = activity.missionPoints.getPointsArray(activity.Pts, "Assassinate", set, "Commander")
-	local cpos = cmndrpts[math.random(#cmndrpts)]
+	local cmndrpts = activity.missionPoints.getPointsArray(activity.Pts, "Assassinate", set, "Commander");
+	local cpos = cmndrpts[math.random(#cmndrpts)];
 
 	local faction = activity.factions.getPlayerFaction(activity, self.missionContractor);
 	local brain = activity.spawning.makeRPGBrain(activity, faction, true, math.floor((diff + math.random()) * 10));
@@ -87,56 +84,51 @@ function mission:create(activity)
 	
 	for actor in MovableMan.AddedActors do
 		if actor.ClassName == "ADoor" then
-			actor.Team = activity.constants.CPUTeam;
+			actor.Team = Activity.TEAM_2;
 		end
 	end
 
-	self.reinforcementsTriggered = true
-	self.reinforcementsLast = tonumber(activity.GS["Time"])
-	self.counterAttackTriggered = false
+	self.reinforcementsTriggered = true;
+	self.reinforcementsLast = tonumber(activity.GS["Time"]);
+	self.counterAttackTriggered = false;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:update(activity)
 	if self.stage == activity.constants.MissionStages.ACTIVE then
-		local count = 0
+		local count = 0;
 
 		local brain = self.brain and self.brain:actor();
 
-		-- Start checking for victory only when all units were spawned
 		if brain then
-			if not SceneMan:IsUnseen(brain.Pos.X, brain.Pos.Y, activity.constants.PlayerTeam) then
-				activity:AddObjectivePoint("KILL", brain.AboveHUDPos, activity.constants.PlayerTeam, GameActivity.ARROWDOWN)
+			if not SceneMan:IsUnseen(brain.Pos.X, brain.Pos.Y, Activity.TEAM_1) then
+				activity:AddObjectivePoint("KILL", brain.AboveHUDPos, Activity.TEAM_1, GameActivity.ARROWDOWN);
 			end
 			if
 				self.reinforcementsTriggered
 				and self.reinforcements == 0
 				and tonumber(activity.GS["Time"]) >= self.reinforcementsLast + self.interval
 			then
-				self.reinforcements = -1
+				self.reinforcements = -1;
 				if brain:HasObject("Blueprint") then
-					brain:RemoveInventoryItem("Blueprint")
-					print("The enemy has destroyed the evidence!")
+					brain:RemoveInventoryItem("Blueprint");
+					print("The enemy has destroyed the evidence!");
 				end
 			end
 		else
 			for actor in MovableMan.Actors do
-				if actor.Team == activity.constants.CPUTeam then
-					-- Kill some of the actors
+				if actor.Team == Activity.TEAM_2 then
 					if math.random() * actor.MaxHealth * 1.5 > actor.Health then
 						if math.random() < 0.5 then
 							if math.random() < 0.5 and IsAHuman(actor) and ToAHuman(actor).Head then
-								ToAHuman(actor).Head:GibThis()
+								ToAHuman(actor).Head:GibThis();
 							else
-								actor:GibThis()
+								actor:GibThis();
 							end
 						else
-							actor.Health = 0
+							actor.Health = 0;
 						end
 					else
-						-- The rest will scatter
-						activity.units.huntForActors(actor, Activity.NOTEAM)
+						activity.units.huntForActors(actor, Activity.NOTEAM);
 					end
 				end
 			end
@@ -154,9 +146,8 @@ function mission:update(activity)
 			self.missionEndTime = tonumber(activity.GS["Time"]);
 		end
 
-		-- Trigger reinforcements
 		for actor in MovableMan.Actors do
-			if actor.Team == activity.constants.CPUTeam and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
+			if actor.Team == Activity.TEAM_2 and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
 				if
 					not self.reinforcementsTriggered
 					and (
@@ -169,99 +160,91 @@ function mission:update(activity)
 						)
 					)
 				then
-					self.reinforcementsTriggered = true
-					print("The enemy has been alerted!")
-					activity.soundHandler:MakeAlertSound(1)
+					self.reinforcementsTriggered = true;
+					print("The enemy has been alerted!");
+					activity.soundHandler:MakeAlertSound(1);
 
-					self.reinforcementsLast = tonumber(activity.GS["Time"])
+					self.reinforcementsLast = tonumber(activity.GS["Time"]);
 				end
 			end
 		end
 
-		self.missionStatus = "COMMANDER ALIVE"
+		self.missionStatus = "COMMANDER ALIVE";
 
-		-- Send reinforcements if available
 		if
 			self.reinforcementsTriggered
 			and self.cloneSpawn
 			and self.reinforcements > 0
 			and tonumber(activity.GS["Time"]) >= self.reinforcementsLast + self.interval
 		then
-			if MovableMan:GetMOIDCount() < activity.constants.MOIDLimit then
-				self.reinforcementsLast = tonumber(activity.GS["Time"])
+			self.reinforcementsLast = tonumber(activity.GS["Time"]);
 
-				local count = math.min(math.random(2), self.reinforcements)
-				for i = 1, count do
-					self.reinforcements = self.reinforcements - 1
-					local actor = activity.spawning.makeUnit(activity, self.missionContractor)
-					
-					if actor then
-						actor.Team = activity.constants.CPUTeam;
-						actor.Pos = self.cloneSpawn;
-						actor.AIMode = Actor.AIMODE_BRAINHUNT;
-						MovableMan:AddActor(actor);
-					end
+			local count = math.min(math.random(2), self.reinforcements);
+			for i = 1, count do
+				self.reinforcements = self.reinforcements - 1;
+				local actor = activity.spawning.makeUnit(activity, self.missionContractor);
+				
+				if actor then
+					actor.Team = Activity.TEAM_2;
+					actor.Pos = self.cloneSpawn;
+					actor.AIMode = Actor.AIMODE_BRAINHUNT;
+					MovableMan:AddActor(actor);
 				end
 			end
 		end
 
-		-- Trigger 'counterattack' and send every actor to attack player troops!
 		if
 			not self.counterAttackTriggered
 			and self.counterAttackDelay > 0
 			and tonumber(activity.GS["Time"]) >= self.missionStartTime + self.counterAttackDelay
 		then
-			self.counterAttackTriggered = true
+			self.counterAttackTriggered = true;
 
-			local count = 0
+			local count = 0;
 
 			for actor in MovableMan.Actors do
-				if actor.Team == activity.constants.CPUTeam and not activity.units.isAnyBrain(actor) then
-					activity.units.huntForActors(actor, activity.constants.PlayerTeam)
+				if actor.Team == Activity.TEAM_2 and not activity.units.isAnyBrain(actor) then
+					activity.units.huntForActors(actor, Activity.TEAM_1);
 				end
 			end
 		end
 	elseif self.stage == activity.constants.MissionStages.COMPLETED then
-		self.missionStatus = "MISSION COMPLETED"
+		self.missionStatus = "MISSION COMPLETED";
 
 		if not self.endMusicPlayed then
-			activity.soundHandler:StartMusic(activity.constants.MusicTypes.VICTORY)
-			self.endMusicPlayed = true
+			activity.soundHandler:StartMusic(activity.constants.MusicTypes.VICTORY);
+			self.endMusicPlayed = true;
 		end
 
 		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
 			for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-				FrameMan:ClearScreenText(player)
-				FrameMan:SetScreenText(self.missionStatus, player, 0, 1000, true)
+				FrameMan:ClearScreenText(player);
+				FrameMan:SetScreenText(self.missionStatus, player, 0, 1000, true);
 			end
 		end
 
 		for actor in MovableMan.Actors do
-			if actor.Team == activity.constants.CPUTeam then
+			if actor.Team == Activity.TEAM_2 then
 				if actor.AIMode == Actor.AIMODE_SENTRY then
-					actor.AIMode = Actor.AIMODE_PATROL
+					actor.AIMode = Actor.AIMODE_PATROL;
 				end
 
-				actor.Health = actor.Health - 0.1
+				actor.Health = actor.Health - 0.1;
 
-				local cont = actor:GetController()
+				local cont = actor:GetController();
 
 				if cont then
-					cont:SetState(Controller.WEAPON_FIRE, not cont:IsState(Controller.WEAPON_FIRE))
+					cont:SetState(Controller.WEAPON_FIRE, not cont:IsState(Controller.WEAPON_FIRE));
 				end
 			end
 		end
-	end --]]--
+	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:save(activity, saved)
 	saved.brain = self.brain and self.brain.tag;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:hydrate(activity)
 	self.brain = self.brain and MOHandle(self.brain);
 end

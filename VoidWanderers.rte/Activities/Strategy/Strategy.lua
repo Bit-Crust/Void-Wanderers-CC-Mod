@@ -1,7 +1,5 @@
 local strategy = {};
------------------------------------------------------------------------
--- Start
------------------------------------------------------------------------
+
 function strategy.start(self, isNewGame)
 	print "Start Strategy Screen";
 
@@ -60,9 +58,7 @@ function strategy.start(self, isNewGame)
 	document.pressHoldIndex = nil;
 	document.pressStartIndex = nil;
 end
------------------------------------------------------------------------
--- Update
------------------------------------------------------------------------
+
 function strategy.update(self)
 	local document = self.document;
 	self:ClearObjectivePoints();
@@ -260,15 +256,11 @@ function strategy.update(self)
 
 	PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, document.cursor + Vector(5, 5), "Mods/VoidWanderers.rte/GUIs/Generic/Cursor.png", 0);
 end
------------------------------------------------------------------------
--- 
------------------------------------------------------------------------
+
 function strategy.close(self)
 	print "Close Strategy Screen";
 	self.form:Close(self.document, self);
 	self.form = nil;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 return strategy;

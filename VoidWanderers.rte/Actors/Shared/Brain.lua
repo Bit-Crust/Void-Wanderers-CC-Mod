@@ -13,16 +13,6 @@ do
 		return tempvar;
 	end
 
-	function GS_Write(key, value) 
-		ActivityMan:GetActivity():SendMessage("write_to_GS", {key, value});
-	end
-
-	function callInActivity(self, path, arguments) 
-		tempvar = nil;
-		ActivityMan:GetActivity():SendMessage("call_in_activity", {self, path, arguments});
-		return unpack(tempvar);
-	end
-
 	function OnMessage(self, message, context)
 		if message == "return_from_activity" then
 			tempvar = context;
@@ -36,16 +26,16 @@ function Create(self)
 	self.units = dofile("VoidWanderers.rte/Activities/Utility/Units.lua");
 	self.drawing = dofile("VoidWanderers.rte/Activities/Utility/Drawing.lua");
 	self.spawning = dofile("VoidWanderers.rte/Activities/Utility/Spawning.lua");
-	-- Set up constants and temps
-	local quantumCapacityPerLevel = readFromActivity(self, {"constants", "QuantumCapacityPerLevel"});
+	self.constants = dofile("VoidWanderers.rte/Activities/Utility/Constants.lua");
+
 	local reference = _G["To" .. self.ClassName](PresetMan:GetPreset(self.ClassName, self.PresetName, self.ModuleName));
+	
 	self.PieMenu:AddPieSlice(CreatePieSlice("RPG Brain PDA", "VoidWanderers.rte"), nil);
 	
 	self.distPerPower = 100;
 	self.telekeneticCoolDown = 3000;
 	self.healRange = 100;
 
-	-- Set timers
 	self.holdTimer = Timer();
 	self.holdTimer:Reset();
 	self.energyTickTimer = Timer();
@@ -61,45 +51,17 @@ function Create(self)
 	
 	self.brainNumber = self:GetNumberValue("VW_BrainOfPlayer") - 1;
 
-	self.level = 0;
-	self.toughnessLevel = 0;
-	self.shieldLevel = 0;
-	self.telekinesisLevel = 0;
-	self.scannerLevel = 0;
-	self.healLevel = 0;
-	self.selfHealLevel = 0;
-	self.repairLevel = 0;
-	self.splitterLevel = 0;
-	self.quantumStorageLevel = 0;
+	self.level = self:GetNumberValue("VW_BrainLevel");
+	self.toughnessLevel = self:GetNumberValue("VW_ToughSkill");
+	self.shieldLevel = self:GetNumberValue("VW_ShieldSkill");
+	self.telekinesisLevel = self:GetNumberValue("VW_TelekinesisSkill");
+	self.scannerLevel = self:GetNumberValue("VW_ScannerSkill");
+	self.healLevel = self:GetNumberValue("VW_HealSkill");
+	self.selfHealLevel = self:GetNumberValue("VW_SelfHealSkill");
+	self.repairLevel = self:GetNumberValue("VW_RepairSkill");
+	self.splitterLevel = self:GetNumberValue("VW_SplitterSkill");
+	self.quantumStorageLevel = self:GetNumberValue("VW_QuantumSkill");
 
-	-- Obtain brain capabilities depending on type
-	if self.brainNumber ~= Activity.PLAYER_NONE then -- If player controlled
-		local player = self.brainNumber;
-			
-		self.level = tonumber(GS_Read(self, "Brain" .. player .. "Level"));
-		self.toughnessLevel = tonumber(GS_Read(self, "Brain" .. player .. "Toughness"));
-		self.shieldLevel = tonumber(GS_Read(self, "Brain" .. player .. "Field"));
-		self.telekinesisLevel = tonumber(GS_Read(self, "Brain" .. player .. "Telekinesis"));
-		self.scannerLevel = tonumber(GS_Read(self, "Brain" .. player .. "Scanner"));
-		self.healLevel = tonumber(GS_Read(self, "Brain" .. player .. "Heal"));
-		self.selfHealLevel = tonumber(GS_Read(self, "Brain" .. player .. "SelfHeal"));
-		self.repairLevel = tonumber(GS_Read(self, "Brain" .. player .. "Fix"));
-		self.splitterLevel = tonumber(GS_Read(self, "Brain" .. player .. "Splitter"));
-		self.quantumStorageLevel = tonumber(GS_Read(self, "Brain" .. player .. "QuantumCapacity"));
-	elseif self:GetNumberValue("VW_PreassignedSkills") ~= 0 then -- If preset with values
-		self.level = self:GetNumberValue("VW_BrainLevel");
-		self.toughnessLevel = self:GetNumberValue("VW_ToughSkill");
-		self.shieldLevel = self:GetNumberValue("VW_ShieldSkill");
-		self.telekinesisLevel = self:GetNumberValue("VW_TelekenesisSkill");
-		self.scannerLevel = self:GetNumberValue("VW_ScannerSkill");
-		self.healLevel = self:GetNumberValue("VW_HealSkill");
-		self.selfHealLevel = self:GetNumberValue("VW_SelfHealSkill");
-		self.repairLevel = self:GetNumberValue("VW_RepairSkill");
-		self.splitterLevel = self:GetNumberValue("VW_SplitterSkill");
-		self.quantumStorageLevel = self:GetNumberValue("VW_QuantumSkill");
-	end
-
-	-- Defaults are basically nothing but slight regen
 	local healthProportion = self.Health / self.MaxHealth;
 	self.MaxHealth = reference.MaxHealth * (100 + self.level) / 100;
 	self.Health = self.MaxHealth * healthProportion;
@@ -108,23 +70,10 @@ function Create(self)
 	self.energy = 100;
 	self.maxEnergy = 100;
 
-	self.quantumCapacity = (1 + self.quantumStorageLevel) * quantumCapacityPerLevel;
-	self.quantumEfficacy = (self.splitterLevel + 1) * readFromActivity(self, {"constants", "QuantumSplitterEffectiveness"});
-	self.quantumStorage = 0;
+	self.quantumCapacity = (1 + self.quantumStorageLevel) * self.constants.QuantumCapacityPerLevel;
+	self.quantumEfficacy = (1 + self.splitterLevel) * self.constants.QuantumSplitterEffectiveness;
+	self.quantumStorage = math.max(0, self:GetNumberValue("VW_QuantumStorage"));
 
-	if self.brainNumber ~= Activity.PLAYER_NONE then
-		local identityKey = "Brain" .. self.brainNumber .. "Identity";
-
-		if GS_Read(self, identityKey) == nil then
-			GS_Write(identityKey, tostring(self:GetNumberValue("Identity")));
-		end
-
-		self.quantumStorage = tonumber(GS_Read(self, "Brain" .. self.brainNumber .. "QuantumStorage"));
-	end
-
-	self.quantumStorage = math.max(0, self.quantumStorage);
-
-	-- Determine enabled abilities
 	self.distortEnabled = self.telekinesisLevel > 0;
 	self.distortCost = 35;
 	self.pushEnabled = self.telekinesisLevel > 1;
@@ -132,15 +81,13 @@ function Create(self)
 	self.weaponTeleportEnabled = self.telekinesisLevel > 2;
 	self.weaponTeleportCost = 20;
 	self.weaponStealEnabled = self.telekinesisLevel > 3;
-	self.weaponSteal = 45;
+	self.weaponStealCost = 45;
 	self.damageEnabled = self.telekinesisLevel > 4;
 	self.damageCost = 65;
 
-	-- Set up scanner
 	self.scannerEnabled = false;
 	self.scannerRange = 200 + self.scannerLevel * 160;
 
-	-- Set up shield
 	self.shieldEnabled = self.shieldLevel > 0;
 	self.shieldRadius = 75;
 	self.shieldRadiusPerPower = 25;
@@ -152,8 +99,10 @@ function Create(self)
 
 	self.depressureTimer = Timer();
 	self.depressureTimer:SetSimTimeLimitMS(self.shieldDepressureDelay);
+	self.shieldThreatLinger = 3000;
+	self.shieldThreatTimer = nil;
+	self.shieldLastHealth = self.Health;
 	
-	-- Set up healing capabilities
 	local healSkillFactor = 1 - self.healLevel / 5;
 	self.baseHealDelay = 40 + 200 * healSkillFactor;
 	self.healIncrementPerTarget = 30 + 150 * healSkillFactor;
@@ -174,38 +123,23 @@ function Create(self)
 	self.maxHealRange = 50 + self.healLevel * 5;
 	self.healTargets = {};
 
-	-- Apply toughness buffs
 	local toughnessFactor = (1 + self.toughnessLevel / 5);
 	self.AimDistance = reference.AimDistance * toughnessFactor;
 	self.ImpulseDamageThreshold = reference.ImpulseDamageThreshold * toughnessFactor;
 	self.GibWoundLimit = reference.GibWoundLimit * toughnessFactor;
 	self.GibImpulseLimit = reference.GibImpulseLimit * toughnessFactor;
 
-	if self.BGArm and reference.BGArm then
-		self.BGArm.GibWoundLimit = reference.BGArm.GibWoundLimit * toughnessFactor;
-		self.BGArm.GibImpulseLimit = reference.BGArm.GibImpulseLimit * toughnessFactor;
-		self.BGArm.GripStrength = 400000;
+	for _, limb in ipairs({"Head", "FGArm", "BGArm", "FGLeg", "BGLeg", "Turret", "LeftFGLeg", "LeftBGLeg", "RightFGLeg", "RightBGLeg"}) do
+		if self[limb] and reference[limb] then
+			self[limb].GibWoundLimit = reference[limb].GibWoundLimit * toughnessFactor;
+			self[limb].GibImpulseLimit = reference[limb].GibImpulseLimit * toughnessFactor;
+		end
 	end
 
-	if self.FGArm and reference.FGArm then
-		self.FGArm.GibWoundLimit = reference.FGArm.GibWoundLimit * toughnessFactor;
-		self.FGArm.GibImpulseLimit = reference.FGArm.GibImpulseLimit * toughnessFactor;
-		self.FGArm.GripStrength = 400000;
-	end
-
-	if self.BGLeg and reference.BGLeg then
-		self.BGLeg.GibWoundLimit = reference.BGLeg.GibWoundLimit * toughnessFactor;
-		self.BGLeg.GibImpulseLimit = reference.BGLeg.GibImpulseLimit * toughnessFactor;
-	end
-
-	if self.FGLeg and reference.FGLeg then
-		self.FGLeg.GibWoundLimit = reference.FGLeg.GibWoundLimit * toughnessFactor;
-		self.FGLeg.GibImpulseLimit = reference.FGLeg.GibImpulseLimit * toughnessFactor;
-	end
-
-	if self.Head and reference.Head then
-		self.Head.GibWoundLimit = reference.Head.GibWoundLimit * toughnessFactor;
-		self.Head.GibImpulseLimit = reference.Head.GibImpulseLimit * toughnessFactor;
+	for _, arm in ipairs({"FGArm", "BGArm"}) do
+		if self[arm] then
+			self[arm].GripStrength = 400000;
+		end
 	end
 
 	if self.Jetpack and reference.Jetpack then
@@ -220,7 +154,8 @@ function Create(self)
 		end
 	end
 
-	self.swarms = {};
+	self.affectedActors = {};
+	self.telekineticTargets = {};
 
 	self.activeMenu = nil;
 	self.selectedMenuItem = 1;
@@ -235,7 +170,6 @@ function Create(self)
 		DETECTION_TYPE_COUNT = 5
 	};
 	
-	-- Make skill sub-menu
 	do
 		self.skillMenu = {
 			TopLeft = "Brain Skills",
@@ -256,7 +190,6 @@ function Create(self)
 
 				local selectedItem = self[owner.selectedMenuItem];
 
-				-- Detect nearby target actor
 				if selectedItem and selectedItem.Detection ~= owner.skillDetectionTypes.NONE then
 					local detectionRange = selectedItem.DetectRange;
 					local affectedActors = {};
@@ -293,15 +226,13 @@ function Create(self)
 						affectedActors[1] = owner.EquippedItem or owner.EquippedBGItem;
 					end
 
-					if #affectedActors > 0 then
-						owner.affectedActors = affectedActors;
+					owner.affectedActors = affectedActors;
 
-						if owner.blinkTimer:IsPastSimMS(500) then
-							owner.blinkTimer:Reset();
+					if #affectedActors > 0 and owner.blinkTimer:IsPastSimMS(500) then
+						owner.blinkTimer:Reset();
 
-							for _, actor in ipairs(affectedActors) do
-								actor:FlashWhite(25);
-							end
+						for _, actor in ipairs(affectedActors) do
+							actor:FlashWhite(25);
 						end
 					end
 				end
@@ -309,21 +240,14 @@ function Create(self)
 		};
 
 		if self.scannerLevel > 0 then
-			local scannerEnabled = false;
-			
-			if self.brainNumber ~= Activity.PLAYER_NONE then
-				scannerEnabled = GS_Read(self, "Brain" .. self.brainNumber .. "ScannerEnabled") == "True";
-			end
+			local scannerEnabled = self:GetNumberValue("VW_ScannerEnabled") ~= 0;
 			
 			local scannerOnPress = function(self, parent, owner)
 				owner.scannerEnabled = not owner.scannerEnabled;
-				
-				if owner.brainNumber ~= Activity.PLAYER_NONE then
-					GS_Write("Brain" .. owner.brainNumber .. "ScannerEnabled", tostring(owner.scannerEnabled));
-				end
+				owner:SetNumberValue("VW_ScannerEnabled", owner.scannerEnabled and 1 or 0);
 
 				owner.scannerSkillItem.Right = owner.scannerEnabled and "[ ON ]" or "[ OFF ]";
-			end
+			end;
 
 			local skill = {
 				Left = "Scanner",
@@ -350,12 +274,10 @@ function Create(self)
 						gun:RemoveWounds(gun:GetWoundCount());
 						owner.quantumStorage = owner.quantumStorage - price;
 
-						if owner.brainNumber ~= Activity.PLAYER_NONE then
-							GS_Write("Brain" .. owner.brainNumber .. "QuantumStorage", owner.quantumStorage);
-						end
+						owner:SetNumberValue("VW_QuantumStorage", owner.quantumStorage);
 					end
 				end
-			end
+			end;
 		
 			local skill = {
 				Left = "Repair weapon",
@@ -371,25 +293,21 @@ function Create(self)
 			self.repairSkillItem = skill;
 		end
 		
+		local healOnPress = function(self, parent, owner)
+			local target = owner.affectedActors[1];
+
+			if owner.quantumStorage >= self.Price and owner.healTarget == nil and MovableMan:IsActor(target) then
+				owner.healTarget = target;
+				owner.healSkillTimer:Reset();
+				owner.healingSwarm = SwarmCreate(owner, target);
+				owner.quantumStorage = owner.quantumStorage - self.Price;
+
+				owner:SetNumberValue("VW_QuantumStorage", owner.quantumStorage);
+			end
+		end;
+
 		if self.healLevel > 0 then
 			local price = 20 - 2 * self.healLevel;
-		
-			local healUnitOnPress = function(self, parent, owner)
-				if owner.healLevel > 0 and owner.quantumStorage >= price and owner.healTarget == nil then
-					local target = owner.affectedActors[1];
-
-					if target and IsActor(target) then
-						owner.healTarget = target;
-						owner.healSkillTimer:Reset();
-						owner.healingSwarm = SwarmCreate(owner, target);
-						owner.quantumStorage = owner.quantumStorage - price;
-
-						if owner.brainNumber ~= Activity.PLAYER_NONE then
-							GS_Write("Brain" .. owner.brainNumber .. "QuantumStorage", owner.quantumStorage);
-						end
-					end
-				end
-			end
 
 			local skill = {
 				Left = "Heal unit",
@@ -398,7 +316,8 @@ function Create(self)
 				SubMenu = nil,
 				DetectRange = self.healRange,
 				Detection = self.skillDetectionTypes.NEAREST,
-				Function = healUnitOnPress
+				Function = healOnPress,
+				Price = price
 			};
 
 			table.insert(self.skillMenu, skill);
@@ -407,24 +326,7 @@ function Create(self)
 
 		if self.selfHealLevel > 0 then
 			local price = 30 - 2 * self.selfHealLevel;
-		
-			local healSelfOnPress = function(self, parent, owner)
-				if owner.selfHealLevel > 0 and owner.quantumStorage >= price and owner.healTarget == nil then
-					local target = owner.affectedActors[1];
 
-					if target and IsActor(target) then
-						owner.healTarget = target;
-						owner.healSkillTimer:Reset();
-						owner.healingSwarm = SwarmCreate(owner, target);
-						owner.quantumStorage = owner.quantumStorage - price;
-
-						if owner.brainNumber ~= Activity.PLAYER_NONE then
-							GS_Write("Brain" .. owner.brainNumber .. "QuantumStorage", owner.quantumStorage);
-						end
-					end
-				end
-			end
-		
 			local skill = {
 				Left = "Heal self",
 				Center = "",
@@ -432,7 +334,8 @@ function Create(self)
 				SubMenu = nil,
 				DetectRange = 0.1,
 				Detection = self.skillDetectionTypes.SELF,
-				Function = healSelfOnPress
+				Function = healOnPress,
+				Price = price
 			};
 
 			table.insert(self.skillMenu, skill);
@@ -452,15 +355,13 @@ function Create(self)
 							owner.quantumStorage = owner.quantumCapacity;
 						end
 			
-						if owner.brainNumber ~= Activity.PLAYER_NONE then
-							GS_Write("Brain" .. owner.brainNumber .. "QuantumStorage", owner.quantumStorage);
-						end
+						owner:SetNumberValue("VW_QuantumStorage", owner.quantumStorage);
 						
 						owner.EquippedItem.ToDelete = true;
 						owner:GetController():SetState(Controller.WEAPON_CHANGE_NEXT, true);
 					end
 				end
-			end
+			end;
 
 			local skill = {
 				Left = "Nanolyze item",
@@ -477,29 +378,21 @@ function Create(self)
 		end
 	end
 
-	-- Make quantum sub-menu
 	do
 		local synthesizeOnPress = function(self, parent, owner)
-			if owner.quantumStorage >= owner.activeMenu[owner.selectedMenuItem].Price then
-				local preset = owner.activeMenu[owner.selectedMenuItem].Preset;
-				local class = owner.activeMenu[owner.selectedMenuItem].Class;
-				local module = owner.activeMenu[owner.selectedMenuItem].Module;
+			if owner.quantumStorage >= self.Price then
+				local item = owner.spawning.makeItem(self.Class, self.Preset, self.Module);
 
-				local newgun = owner.spawning.makeItem(class, preset, module):Clone();
-
-				if newgun ~= nil then
-					owner:AddInventoryItem(newgun);
+				if item then
+					owner:AddInventoryItem(item);
 					owner:GetController():SetState(Controller.WEAPON_CHANGE_PREV, true);
 
-					owner.quantumStorage = owner.quantumStorage - owner.activeMenu[owner.selectedMenuItem].Price;
-					owner.quantumMenuItem.Count = owner.quantumStorage;
+					owner.quantumStorage = owner.quantumStorage - self.Price;
 
-					if owner.brainNumber ~= Activity.PLAYER_NONE then
-						GS_Write("Brain" .. owner.brainNumber .. "QuantumStorage", owner.quantumStorage);
-					end
+					owner:SetNumberValue("VW_QuantumStorage", owner.quantumStorage);
 				end
 			end
-		end
+		end;
 		
 		self.quantumMenu = {
 			TopLeft = "Item Synthesis",
@@ -508,9 +401,7 @@ function Create(self)
 			BottomCenter = "Scroll - Item, Fire - Select",
 			NextMenu = nil,
 			PrevMenu = nil,
-			Update = function(self, owner)
-				self.TopRight = owner.quantumStorage .. " / " .. owner.quantumCapacity .. " \242";
-
+			Enter = function(self, owner)
 				for i = 2, #self do
 					self[i] = nil;
 				end
@@ -547,11 +438,13 @@ function Create(self)
 						table.insert(self, item);
 					end
 				end
+			end,
+			Update = function(self, owner)
+				self.TopRight = owner.quantumStorage .. " / " .. owner.quantumCapacity .. " \242";
 			end
 		};
 	end
 
-	-- Make telekenesis sub-menu
 	do
 		self.telekenesisMenu = {
 			TopLeft = "Telekenesis",
@@ -563,7 +456,6 @@ function Create(self)
 
 				local selectedItem = self[owner.selectedMenuItem];
 
-				-- Detect nearby target actor
 				if selectedItem and selectedItem.Detection ~= owner.skillDetectionTypes.NONE then
 					local detectionRange = selectedItem.DetectRange;
 					local telekineticTargets = {};
@@ -632,21 +524,14 @@ function Create(self)
 		};
 
 		if self.shieldLevel > 0 then
-			local shieldEnabled = false;
-			
-			if self.brainNumber ~= Activity.PLAYER_NONE then
-				shieldEnabled = GS_Read(self, "Brain" .. self.brainNumber .. "ShieldEnabled") ~= "False";
-			end
+			local shieldEnabled = self:GetNumberValue("VW_ShieldEnabled") ~= 0;
 
 			local shieldOnPress = function(self, parent, owner)
 				owner.shieldEnabled = not owner.shieldEnabled;
-				
-				if owner.brainNumber ~= Activity.PLAYER_NONE then
-					GS_Write("Brain" .. owner.brainNumber .. "ShieldEnabled", tostring(owner.shieldEnabled));
-				end
+				owner:SetNumberValue("VW_ShieldEnabled", owner.shieldEnabled and 1 or 0);
 
 				owner.shieldSkillItem.Right = owner.shieldEnabled and "[ ON ]" or "[ OFF ]";
-			end
+			end;
 
 			local skill = {
 				Left = "Shield",
@@ -679,7 +564,7 @@ function Create(self)
 					owner.telekineticCoolDownTimer:Reset();
 					owner.energy = owner.energy - owner.distortCost;
 				end
-			end
+			end;
 			
 			local skill = {
 				Left = "Distortion",
@@ -717,13 +602,13 @@ function Create(self)
 					end
 			
 					local pix = CreateMOPixel("Huge Glow");
-					pix.Pos = owner.Head.Pos;
+					pix.Pos = owner.focalPart.Pos;
 					MovableMan:AddParticle(pix);
 
 					owner.telekineticCoolDownTimer:Reset();
 					owner.energy = owner.energy - owner.pushCost;
 				end
-			end
+			end;
 
 			local skill = {
 				Left = "Push foe",
@@ -750,7 +635,7 @@ function Create(self)
 					and MovableMan:IsDevice(threat)
 				then
 					local pix = CreateMOPixel("Huge Glow");
-					pix.Pos = owner.Head.Pos;
+					pix.Pos = owner.focalPart.Pos;
 					MovableMan:AddParticle(pix);
 			
 					local pix = CreateMOPixel("Huge Glow");
@@ -762,7 +647,7 @@ function Create(self)
 					owner.energy = owner.energy - owner.weaponTeleportCost;
 					owner.telekineticCoolDownTimer:Reset();
 				end
-			end
+			end;
 
 			local skill = {
 				Left = "Teleport item",
@@ -775,7 +660,7 @@ function Create(self)
 			};
 
 			table.insert(self.telekenesisMenu, skill);
-			self.telekineticStealItem = skill;
+			self.telekineticTeleportItem = skill;
 		end
 
 		if self.weaponStealEnabled then
@@ -783,7 +668,7 @@ function Create(self)
 				local threat = owner.telekineticTargets[1];
 
 				if
-					owner.energy >= owner.weaponSteal
+					owner.energy >= owner.weaponStealCost
 					and owner.weaponStealEnabled
 					and owner.telekineticCoolDownTimer:IsPastSimMS(owner.telekeneticCoolDown)
 					and MovableMan:IsActor(threat)
@@ -817,10 +702,10 @@ function Create(self)
 						MovableMan:AddParticle(pix);
 
 						owner.telekineticCoolDownTimer:Reset();
-						owner.energy = owner.energy - owner.weaponSteal;
+						owner.energy = owner.energy - owner.weaponStealCost;
 					end
 				end
-			end
+			end;
 
 			local skill = {
 				Left = "Pull weapon",
@@ -867,7 +752,7 @@ function Create(self)
 					owner.telekineticCoolDownTimer:Reset();
 					owner.energy = owner.energy - owner.damageCost;
 				end
-			end
+			end;
 
 			local skill = {
 				Left = "Kill",
@@ -884,7 +769,6 @@ function Create(self)
 		end
 	end
 	
-	-- Make return sub-menu
 	do
 		self.returnMenu = {
 			TopLeft = "Orbital Request",
@@ -908,16 +792,15 @@ function Create(self)
 		self.requestReturnItem = skill;
 	end
 
-	-- Construct navigation
 	local item = {
 		Left = "",
 		Center = "[ BACK ]",
-		Left = "",
+		Right = "",
 		SubMenu = self.skillMenu,
 		Function = nil
 	};
 
-	table.insert(self.quantumMenu, item)
+	table.insert(self.quantumMenu, item);
 	self.skillMenuItem = item;
 
 	local skill = {
@@ -942,17 +825,16 @@ function Create(self)
 end
 
 function Update(self)
-	-- Don't do anything when in edit mode.
 	if ActivityMan:GetActivity().ActivityState ~= Activity.RUNNING then
 		return;
 	end
 
-	-- Brains do nothing while dead.
-	if self.Health <= 0 or (not self.Head) or self.Status >= Actor.DYING then
+	if self.Health <= 0 or self.Status >= Actor.DYING or (IsAHuman(self) and not self.Head) then
 		return;
 	end
 
-	-- Do distortion
+	self.focalPart = self.Head or self.Turret or self;
+
 	if MovableMan:IsActor(self.aimDistortTarget) then
 		if not self.telekineticCoolDownTimer:IsPastSimMS(self.telekeneticCoolDown) then
 			self.aimDistortTarget:GetController():SetState(Controller.AIM_UP, true);
@@ -968,311 +850,137 @@ function Update(self)
 		end
 	end
 
-	-- Do distortion after damage
 	if MovableMan:IsActor(self.damageThreat) and not self.telekineticCoolDownTimer:IsPastSimMS(self.telekeneticCoolDown) then
-		if self.damageDistortEnabled then
-			self.damageThreat:GetController():SetState(Controller.BODY_CROUCH, true);
-			self.damageThreat:GetController():SetState(Controller.AIM_DOWN, true);
-		end
+		self.damageThreat:GetController():SetState(Controller.BODY_CROUCH, true);
+		self.damageThreat:GetController():SetState(Controller.AIM_DOWN, true);
 	else
 		self.damageThreat = nil;
 	end
 
-	--CF.DrawString(tostring(self:GetAimAngle(true)), self.Pos + Vector(0,-110), 200, 200)
-	--CF.DrawString(tostring(math.cos(self:GetAimAngle(false))), self.Pos + Vector(0,-100), 200, 200)
-	--CF.DrawString(tostring(math.floor(self:GetAimAngle(true) * (180 / 3.14))), self.Pos + Vector(0,-90), 200, 200)
-
-	-- Add power and health regen
 	self.energy = math.min(self.maxEnergy, self.energy + self.telekinesisLevel * 1/60);
 	self.Health = math.min(self.MaxHealth, self.Health + 1/60 / self.regenInterval);
 
-	-- Draw power marker
-	if self.telekinesisLevel > 0 and self.Head then
+	if self.telekinesisLevel > 0 then
 		local glownum = math.min(10, math.ceil(self.telekinesisLevel * 2 * (self.energy / 100)));
 
 		if glownum > 0 then
 			local pix = CreateMOPixel("Purple Glow " .. glownum, "VoidWanderers.rte");
-			pix.Pos = self.Head.Pos + self.Vel / 3;
+			pix.Pos = self.focalPart.Pos + self.Vel / 3;
 			MovableMan:AddParticle(pix);
 		end
 	end
 
-	-- Process shield
-	ProcessShield(self);
-
-	-- Process scanner
-	ProcessScanner(self);
-
-	-- Process PDA input
-	ProcessPDA(self);
-
-	-- Process passive healing skill
-	ProcessPassiveHealing(self);
-	
-	-- Process active healing ability
-	ProcessActiveHealing(self);
-		
-	-- Process AI skill usage
-	if self.Team ~= Activity.TEAM_1 then
-		local healThreshold = 40;
-		
-		-- Heal itself
-		if self.Health < healThreshold then
-			self.affectedActors = { self };
-			self.healSkillItem:Function(self.skillMenu, self);
-		end
-
-		-- Heal nearby actors
-		local nearestTarget = nil;
-		local dist = self.healRange;
-
-		for actor in MovableMan.Actors do
-			if actor.Team == self.Team and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
-				local d = SceneMan:ShortestDistance(self.Pos, actor.Pos, true).Magnitude
-				if d <= dist then
-					if actor.Health < healThreshold then
-						nearestTarget = actor;
-						dist = d;
-						healThreshold = actor.Health;
-					end
-				end
-			end
-		end
-				
-		if nearestTarget ~= nil then
-			self.affectedActors = { nearestTarget };
-			self.healSkillItem:Function(self.skillMenu, self);
-		end
-	end
-
-	if self:IsPlayerControlled() then
-		local player = self.brainNumber;
-		local camOff = CameraMan:GetOffset(ActivityMan:GetActivity():ScreenOfPlayer(player));
-		local pos, text;
-
-		pos = camOff + Vector(16, 11);
-		text = "\242";
-		self.drawing.drawString(text, pos, 135, 11, false, 11, 0, 0, 0, player);
-		pos = camOff + Vector(27, 11);
-		text = "Matter: " .. self.quantumStorage .. "/" .. self.quantumCapacity .. " q";
-		self.drawing.drawString(text, pos, 135, 11, false, 11, 0, 0, 0, player);
-		pos = camOff + Vector(16, 22);
-		text = "\208";
-		self.drawing.drawString(text, pos, 135, 11, false, 11, 0, 0, 0, player);
-		pos = camOff + Vector(27, 22);
-		text = "Psychic: " .. math.floor(self.energy / self.maxEnergy * 100) .. "%";
-		self.drawing.drawString(text, pos, 135, 11, false, 11, 0, 0, 0, player);
-	end
-end
-
-function ProcessScanner(self)
-	if self.scannerLevel > 0 and self.scannerEnabled then
-		for actor in MovableMan.Actors do
-			if actor.ClassName ~= "ADoor" and actor.ClassName ~= "Actor" and actor.ID ~= self.ID then
-				local shortestDistance = SceneMan:ShortestDistance(self.Head.Pos, actor.Pos, true)
-				local a, d = shortestDistance.AbsRadAngle, shortestDistance.Magnitude
-
-				if d < self.scannerRange then
-					local relpos = Vector(math.cos(-a) * (20 + (d * 0.1)), math.sin(-a) * (20 + (d * 0.1)))
-					local effect = "Blue Glow"
-
-					if actor.Team ~= self.Team then
-						local pos = self.Head.Pos + Vector(math.cos(-a) * 20, math.sin(-a) * 20)
-						local actorpos = pos
-						effect = "Yellow Glow"
-						local offsets = { Vector(0, -15), Vector(0, -7), Vector(0, 0), Vector(0, 7), Vector(0, 15) }
-
-						for i = 1, #offsets do
-							local vectortoactor = actor.Pos + offsets[i] - actorpos
-							local outv = Vector(0, 0)
-
-							if not SceneMan:CastStrengthRay(actorpos, vectortoactor, 1, outv, 6, -1, true) then
-								effect = "Red Glow"
-								break
-							end
-						end
-					end
-						
-					local pix = CreateMOPixel(effect, "VoidWanderers.rte")
-					pix.Pos = self.Head.Pos + relpos
-					MovableMan:AddParticle(pix)
-				end
-			end
-		end
-
-		-- Show eye pos
-		local shortestDistance = SceneMan:ShortestDistance(self.Head.Pos, self.ViewPoint, true)
-		local a, d = shortestDistance.AbsRadAngle, shortestDistance.Magnitude
-		local relpos = Vector(math.cos(-a) * (20 + (d * 0.1)), math.sin(-a) * (20 + (d * 0.1)))
-		local effect = "Green Glow"
-			
-		local pix = CreateMOPixel(effect, "VoidWanderers.rte")
-		pix.Pos = self.Head.Pos + relpos
-		MovableMan:AddParticle(pix)
-	end
-end
-
-function ProcessPassiveHealing(self)
-	if self.healLevel > 0 then
-		--Visualize heal range
-		local healRange = self.maxHealRange
-		local color = self.visual.Colors[self.visual.CurrentColor]
-		if #self.healTargets > 0 then
-			self.visual.Rotation = self.visual.Rotation - self.visual.RPM / (TimerMan.DeltaTimeMS * 0.5)
-			local angleSize = 180 / self.visual.ArcCount
-			for i = 0, self.visual.ArcCount - 1 do
-				local arcThin = i * 360 / self.visual.ArcCount + self.visual.Rotation
-				local arcThick = arcThin + angleSize * 0.1
-				PrimitiveMan:DrawArcPrimitive(self.Head.Pos, arcThick, arcThick + angleSize * 0.8, healRange, color, 2)
-				PrimitiveMan:DrawArcPrimitive(self.Head.Pos, arcThin, arcThin + angleSize, healRange, color, 1)
-			end
-		end
-		if self.healTimer:IsPastSimTimeLimit() then
-			self.visual.CurrentColor = self.visual.CurrentColor % #self.visual.Colors + 1
-			self.healTimer:Reset()
-			for _, healTarget in pairs(self.healTargets) do
-				if
-					healTarget
-					and IsActor(healTarget)
-					and (healTarget.Health < healTarget.MaxHealth or healTarget.WoundCount > 0)
-					and (healTarget.Vel - self.Vel).Largest < 10
-				then
-					local trace = SceneMan:ShortestDistance(self.Pos, healTarget.Pos, true)
-					if
-						(trace.Magnitude - healTarget.Radius) < healRange
-						and SceneMan:CastObstacleRay(
-								self.Pos,
-								trace,
-								Vector(),
-								Vector(),
-								self.ID,
-								self.IgnoresWhichTeam,
-								rte.grassID,
-								5
-							)
-							< 0
-					then
-						healTarget.Health = math.min(healTarget.Health + 1, healTarget.MaxHealth)
-						if self.crossTimer:IsPastSimTimeLimit() then
-							local cross = CreateMOSParticle("Particle Heal Effect", "Base.rte")
-							if cross then
-								cross.Pos = healTarget.AboveHUDPos + Vector(0, 4)
-								MovableMan:AddParticle(cross)
-							end
-							healTarget:RemoveWounds(1)
-						end
-					end
-				end
-			end
-			if self.crossTimer:IsPastSimTimeLimit() then
-				self.crossTimer:Reset()
-			end
-			self.healTargets = {}
-			for actor in MovableMan.Actors do
-				if
-					actor.Team == self.Team
-					and actor.ID ~= self.ID
-					and (actor.Health < actor.MaxHealth or actor.WoundCount > 0)
-					and (actor.Vel - self.Vel).Largest < 10
-				then
-					local trace = SceneMan:ShortestDistance(self.Pos, actor.Pos, true)
-					if (trace.Magnitude - actor.Radius) < (healRange * 0.9) then
-						if
-							SceneMan:CastObstacleRay(
-								self.Pos,
-								trace,
-								Vector(),
-								Vector(),
-								self.ID,
-								self.IgnoresWhichTeam,
-								rte.airID,
-								3
-							) < 0
-						then
-							table.insert(self.healTargets, actor)
-						end
-					end
-				end
-			end
-			self.healTimer:SetSimTimeLimitMS(
-				self.baseHealDelay
-					+ (self.healIncrementPerWound * self.WoundCount)
-					+ (self.healIncrementPerTarget * #self.healTargets)
-			)
-		end
-	end
-end
-
-function ProcessShield(self)
 	if self.shieldEnabled and self.shieldLevel > 0 then
-		local maximumPressure = (self.shieldRadius + self.shieldLevel * self.shieldRadiusPerPower) * self.shieldPressureAmp
+		local maximumPressure = (self.shieldRadius + self.shieldLevel * self.shieldRadiusPerPower) * self.shieldPressureAmp;
 
 		if self:IsStatus(Actor.UNSTABLE) then
-			self.shieldPressure = maximumPressure
+			self.shieldPressure = maximumPressure;
 		end
 
-		local radius = math.max(0, (maximumPressure - self.shieldPressure) / self.shieldPressureAmp)
-		local massindex = 1 + ((5 - self.shieldLevel) * 0.20)
+		local radius = math.max(0, (maximumPressure - self.shieldPressure) / self.shieldPressureAmp);
+		local massindex = 1 + ((5 - self.shieldLevel) * 0.20);
 
 		if radius > self.shieldIneffectiveRadius then
 			for i = 1, math.max(1, 2 * math.pi * radius / 100) do
-				local angle = math.random() * math.pi * 2
-				local pos = self.Head.Pos + Vector(math.cos(angle) * radius, math.sin(angle) * radius)
+				local angle = math.random() * math.pi * 2;
+				local pos = self.focalPart.Pos + Vector(math.cos(angle) * radius, math.sin(angle) * radius);
 				if SceneMan:GetTerrMatter(pos.X, pos.Y) == 0 then
-					local pix = CreateMOPixel("Purple Glow 1", "VoidWanderers.rte")
-					pix.Pos = pos
-					MovableMan:AddParticle(pix)
+					local pix = CreateMOPixel("Purple Glow 1", "VoidWanderers.rte");
+					pix.Pos = pos;
+					MovableMan:AddParticle(pix);
 				end
 			end
 
-			local pressureTotal = 0
-			for projectile in MovableMan:GetMOsInRadius(self.Head.Pos, radius, self.Team, false) do
+			local pressureTotal = 0;
+			for projectile in MovableMan:GetMOsInRadius(self.focalPart.Pos, radius, self.Team, false) do
 				if projectile.HitsMOs and projectile.Vel:MagnitudeIsGreaterThan(self.shieldMinVelocity) then
-					local incidentOffset = SceneMan:ShortestDistance(self.Head.Pos, projectile.Pos, true)
-					local incidentAngle = incidentOffset.AbsRadAngle
-					local tempVel = (projectile.Vel * 1):GetRadRotatedCopy(-incidentAngle) 
+					local incidentOffset = SceneMan:ShortestDistance(self.focalPart.Pos, projectile.Pos, true);
+					local incidentAngle = incidentOffset.AbsRadAngle;
+					local tempVel = (projectile.Vel * 1):GetRadRotatedCopy(-incidentAngle); 
 
 					if tempVel.X < 0 then
 						if incidentOffset:MagnitudeIsGreaterThan(self.shieldIneffectiveRadius) then
-							projectile.Vel = tempVel:FlipX(true):GetRadRotatedCopy(incidentAngle + RangeRand(-0.1, 0.1))
+							projectile.Vel = tempVel:FlipX(true):GetRadRotatedCopy(incidentAngle + RangeRand(-0.1, 0.1));
 						end
 					
-						local pressureIncrement = (projectile.Mass * massindex * projectile.Vel.Magnitude * projectile.Sharpness) * math.cos(tempVel.AbsRadAngle)
-						pressureTotal = pressureTotal + pressureIncrement
+						local pressureIncrement = (projectile.Mass * massindex * projectile.Vel.Magnitude * projectile.Sharpness) * math.cos(tempVel.AbsRadAngle);
+						pressureTotal = pressureTotal + pressureIncrement;
 
-						local glowIndex = math.min(math.floor(pressureIncrement * 0.1), 15)
+						local glowIndex = math.min(math.floor(pressureIncrement * 0.1), 15);
 						for i = 1, math.sqrt(glowIndex) do
-							local glowNumb = math.random(glowIndex)
-							local pix = CreateMOPixel("Purple Glow " .. tostring(glowNumb), "VoidWanderers.rte")
-							local angle = math.random() * math.pi * 2
-							pix.Pos = projectile.Pos + Vector(math.cos(angle), math.sin(angle)) * math.sqrt(1 - glowNumb / glowIndex) * glowIndex
-							MovableMan:AddParticle(pix)
+							local glowNumb = math.random(glowIndex);
+							local pix = CreateMOPixel("Purple Glow " .. tostring(glowNumb), "VoidWanderers.rte");
+							local angle = math.random() * math.pi * 2;
+							pix.Pos = projectile.Pos + Vector(math.cos(angle), math.sin(angle)) * math.sqrt(1 - glowNumb / glowIndex) * glowIndex;
+							MovableMan:AddParticle(pix);
 						end
 					end
 				end
 			end
 			if pressureTotal > 0 then
-				self.shieldPressure = self.shieldPressure + pressureTotal
-				self.depressureTimer:Reset()
+				self.shieldPressure = self.shieldPressure + pressureTotal;
+				self.depressureTimer:Reset();
 			end
 		else
-			local angle = math.random() * math.pi * 2
-			local radius = math.random(self.shieldIneffectiveRadius)
-			local pos = self.Head.Pos + Vector(math.cos(angle) * radius, math.sin(angle) * radius)
+			local angle = math.random() * math.pi * 2;
+			local radius = math.random(self.shieldIneffectiveRadius);
+			local pos = self.focalPart.Pos + Vector(math.cos(angle) * radius, math.sin(angle) * radius);
 			if SceneMan:GetTerrMatter(pos.X, pos.Y) == 0 then
-				local pix = CreateMOPixel("Purple Glow 1", "VoidWanderers.rte")
-				pix.Pos = pos
-				MovableMan:AddParticle(pix)
+				local pix = CreateMOPixel("Purple Glow 1", "VoidWanderers.rte");
+				pix.Pos = pos;
+				MovableMan:AddParticle(pix);
 			end
 		end
 
 		if self.depressureTimer:IsPastSimMS(self.shieldDepressureDelay) then
-			self.shieldPressure = math.max(0, math.min(maximumPressure, self.shieldPressure - 3 * self.shieldLevel))
+			self.shieldPressure = math.max(0, math.min(maximumPressure, self.shieldPressure - 3 * self.shieldLevel));
 		end
 	end
-end
 
-function ProcessPDA(self)
+	if self.scannerLevel > 0 and self.scannerEnabled then
+		for actor in MovableMan.Actors do
+			if actor.ClassName ~= "ADoor" and actor.ClassName ~= "Actor" and actor.ID ~= self.ID then
+				local shortestDistance = SceneMan:ShortestDistance(self.focalPart.Pos, actor.Pos, true);
+				local a, d = shortestDistance.AbsRadAngle, shortestDistance.Magnitude;
+
+				if d < self.scannerRange then
+					local relpos = Vector(math.cos(-a) * (20 + (d * 0.1)), math.sin(-a) * (20 + (d * 0.1)));
+					local effect = "Blue Glow";
+
+					if actor.Team ~= self.Team then
+						local pos = self.focalPart.Pos + Vector(math.cos(-a) * 20, math.sin(-a) * 20);
+						local actorpos = pos;
+						effect = "Yellow Glow";
+						local offsets = { Vector(0, -15), Vector(0, -7), Vector(0, 0), Vector(0, 7), Vector(0, 15) };
+
+						for i = 1, #offsets do
+							local vectortoactor = actor.Pos + offsets[i] - actorpos;
+							local outv = Vector(0, 0);
+
+							if not SceneMan:CastStrengthRay(actorpos, vectortoactor, 1, outv, 6, -1, true) then
+								effect = "Red Glow";
+								break;
+							end
+						end
+					end
+						
+					local pix = CreateMOPixel(effect, "VoidWanderers.rte");
+					pix.Pos = self.focalPart.Pos + relpos;
+					MovableMan:AddParticle(pix);
+				end
+			end
+		end
+
+		local shortestDistance = SceneMan:ShortestDistance(self.focalPart.Pos, self.ViewPoint, true);
+		local a, d = shortestDistance.AbsRadAngle, shortestDistance.Magnitude;
+		local relpos = Vector(math.cos(-a) * (20 + (d * 0.1)), math.sin(-a) * (20 + (d * 0.1)));
+		local effect = "Green Glow";
+			
+		local pix = CreateMOPixel(effect, "VoidWanderers.rte");
+		pix.Pos = self.focalPart.Pos + relpos;
+		MovableMan:AddParticle(pix);
+	end
+
 	if self:IsPlayerControlled() then
 		if self:NumberValueExists("VW_TogglePDA") then
 			if self.PDAEnabled then
@@ -1284,6 +992,7 @@ function ProcessPDA(self)
 
 				self.selectedMenuItem = 1;
 				self.activeMenu = self.skillMenu;
+				self.enteredMenu = nil;
 			end
 
 			self:RemoveNumberValue("VW_TogglePDA");
@@ -1389,52 +1098,56 @@ function ProcessPDA(self)
 
 		local listStart = self.selectedMenuItem - (self.selectedMenuItem - 1) % 6;
 
-		-- Draw background
 		self.drawing.drawMenuBox(self.brainNumber, pos.X - 70, pos.Y - 39, pos.X + 70, pos.Y + 39);
 		self.drawing.drawMenuBox(self.brainNumber, pos.X - 70, pos.Y - 53, pos.X + 70, pos.Y - 40);
 		self.drawing.drawMenuBox(self.brainNumber, pos.X - 70, pos.Y + 40, pos.X + 70, pos.Y + 53);
 		local lineOffset = -36;
 
-		-- Draw skills menu
 		local menu = self.activeMenu;
-		local selectedItem = menu[self.selectedMenuItem];
-		
-		if menu then
-			if menu.Update ~= nil then
-				menu:Update(self);
+
+		if menu ~= self.enteredMenu then
+			self.enteredMenu = menu;
+
+			if menu.Enter then
+				menu:Enter(self);
 			end
+		end
 
-			local text = menu.TopLeft or "";
-			self.drawing.drawString(text, pos + Vector(-67, -46), 135, 11, false, 11, 0, 1);
-			local text = menu.TopCenter or "";
-			self.drawing.drawString(text, pos + Vector(0, -46), 135, 11, false, 11, 1, 1);
-			local text = menu.TopRight or "";
-			self.drawing.drawString(text, pos + Vector(68, -46), 135, 11, false, 11, 2, 1);
+		if menu.Update then
+			menu:Update(self);
+		end
 
-			local text = menu.BottomCenter or "";
-			self.drawing.drawString(text, pos + Vector(0, 46), 135, 11, true, 11, 1, 1);
+		local selectedItem = menu[self.selectedMenuItem];
 
-			for i = listStart, listStart + 6 - 1 do
-				local menuItem = menu[i];
+		local text = menu.TopLeft or "";
+		self.drawing.drawString(text, pos + Vector(-67, -46), 135, 11, false, 11, 0, 1);
+		local text = menu.TopCenter or "";
+		self.drawing.drawString(text, pos + Vector(0, -46), 135, 11, false, 11, 1, 1);
+		local text = menu.TopRight or "";
+		self.drawing.drawString(text, pos + Vector(68, -46), 135, 11, false, 11, 2, 1);
 
-				if menuItem then
-					local prefix = i == self.selectedMenuItem and "> " or "";
-					local text = (prefix .. menuItem.Left) or "";
-					self.drawing.drawString(text, pos + Vector(-67, lineOffset), 135, 11, false, 11, 0);
-					local text = menuItem.Center or "";
-					self.drawing.drawString(text, pos + Vector(0, lineOffset), 135, 11, false, 11, 1);
-					local text = menuItem.Right or "";
-					self.drawing.drawString(text, pos + Vector(68, lineOffset), 135, 11, false, 11, 2);
-					lineOffset = lineOffset + 11;
-				end
-			end 
+		local text = menu.BottomCenter or "";
+		self.drawing.drawString(text, pos + Vector(0, 46), 135, 11, true, 11, 1, 1);
+
+		for i = listStart, listStart + 6 - 1 do
+			local menuItem = menu[i];
+
+			if menuItem then
+				local prefix = i == self.selectedMenuItem and "> " or "";
+				local text = (prefix .. menuItem.Left) or "";
+				self.drawing.drawString(text, pos + Vector(-67, lineOffset), 135, 11, false, 11, 0);
+				local text = menuItem.Center or "";
+				self.drawing.drawString(text, pos + Vector(0, lineOffset), 135, 11, false, 11, 1);
+				local text = menuItem.Right or "";
+				self.drawing.drawString(text, pos + Vector(68, lineOffset), 135, 11, false, 11, 2);
+				lineOffset = lineOffset + 11;
+			end
 		end
 
 		if select then
 			if not self.firePressed then
 				self.firePressed = true;
 
-				-- Execute skill function
 				if selectedItem and selectedItem.Function ~= nil then
 					selectedItem:Function(menu, self);
 				end
@@ -1443,67 +1156,207 @@ function ProcessPDA(self)
 			self.firePressed = false;
 		end
 	end
-end
 
-function ProcessActiveHealing(self)
+	if self.healLevel > 0 then
+		local healRange = self.maxHealRange;
+		local color = self.visual.Colors[self.visual.CurrentColor];
+		if #self.healTargets > 0 then
+			self.visual.Rotation = self.visual.Rotation - self.visual.RPM / (TimerMan.DeltaTimeMS * 0.5);
+			local angleSize = 180 / self.visual.ArcCount;
+			for i = 0, self.visual.ArcCount - 1 do
+				local arcThin = i * 360 / self.visual.ArcCount + self.visual.Rotation;
+				local arcThick = arcThin + angleSize * 0.1;
+				PrimitiveMan:DrawArcPrimitive(self.focalPart.Pos, arcThick, arcThick + angleSize * 0.8, healRange, color, 2);
+				PrimitiveMan:DrawArcPrimitive(self.focalPart.Pos, arcThin, arcThin + angleSize, healRange, color, 1);
+			end
+		end
+		if self.healTimer:IsPastSimTimeLimit() then
+			self.visual.CurrentColor = self.visual.CurrentColor % #self.visual.Colors + 1;
+			self.healTimer:Reset();
+			for _, healTarget in pairs(self.healTargets) do
+				if
+					healTarget
+					and IsActor(healTarget)
+					and (healTarget.Health < healTarget.MaxHealth or healTarget.WoundCount > 0)
+					and (healTarget.Vel - self.Vel).Largest < 10
+				then
+					local trace = SceneMan:ShortestDistance(self.Pos, healTarget.Pos, true);
+					if
+						(trace.Magnitude - healTarget.Radius) < healRange
+						and SceneMan:CastObstacleRay(
+								self.Pos,
+								trace,
+								Vector(),
+								Vector(),
+								self.ID,
+								self.IgnoresWhichTeam,
+								rte.grassID,
+								5
+							)
+							< 0
+					then
+						healTarget.Health = math.min(healTarget.Health + 1, healTarget.MaxHealth);
+						if self.crossTimer:IsPastSimTimeLimit() then
+							local cross = CreateMOSParticle("Particle Heal Effect", "Base.rte");
+							if cross then
+								cross.Pos = healTarget.AboveHUDPos + Vector(0, 4);
+								MovableMan:AddParticle(cross);
+							end
+							healTarget:RemoveWounds(1);
+						end
+					end
+				end
+			end
+			if self.crossTimer:IsPastSimTimeLimit() then
+				self.crossTimer:Reset();
+			end
+			self.healTargets = {};
+			for actor in MovableMan.Actors do
+				if
+					actor.Team == self.Team
+					and actor.ID ~= self.ID
+					and (actor.Health < actor.MaxHealth or actor.WoundCount > 0)
+					and (actor.Vel - self.Vel).Largest < 10
+				then
+					local trace = SceneMan:ShortestDistance(self.Pos, actor.Pos, true);
+					if (trace.Magnitude - actor.Radius) < (healRange * 0.9) then
+						if
+							SceneMan:CastObstacleRay(
+								self.Pos,
+								trace,
+								Vector(),
+								Vector(),
+								self.ID,
+								self.IgnoresWhichTeam,
+								rte.airID,
+								3
+							) < 0
+						then
+							table.insert(self.healTargets, actor);
+						end
+					end
+				end
+			end
+			self.healTimer:SetSimTimeLimitMS(
+				self.baseHealDelay
+					+ (self.healIncrementPerWound * self.WoundCount)
+					+ (self.healIncrementPerTarget * #self.healTargets)
+			);
+		end
+	end
+	
 	if self.healTarget ~= nil then
 		SwarmUpdate(self.healingSwarm);
 
 		if self.healSkillTimer:IsPastSimMS(6000) then
-			if self.healTarget and IsActor(self.healTarget) then
-				local missingLimbs = {};
-				local replacedLimbs = {};
+			if MovableMan:IsActor(self.healTarget) then
+				local target = self.healTarget;
+				local limbs = {};
 
-				-- function(item, class, module, xp, identity, player, prestige, name, limbs)
-				local referenceActor = callInActivity(self, {"spawning", "makeActor"}, {
-					self.healTarget.ClassName,
-					self.healTarget.PresetName,
-					self.healTarget.ModuleName,
-					self.healTarget:GetNumberValue("VW_XP"),
-					self.healTarget:GetNumberValue("Identity"),
-					self.healTarget:GetNumberValue("VW_BrainOfPlayer"),
-					self.healTarget:GetNumberValue("VW_Prestige")
-				});
-
-				if referenceActor then
-					local possibleLimbs = {};
-
-					if referenceActor.ClassName == "AHuman" then
-						self.healTarget = ToAHuman(self.healTarget);
-						self.healTarget:UnequipArms();
-						possibleLimbs = {"Head", "FGArm", "BGArm", "FGLeg", "BGLeg"};
-					elseif referenceActor.ClassName == "ACrab" then
-						self.healTarget = ToACrab(self.healTarget);
-						possibleLimbs = {"Turret", "LFGLeg", "LBGLeg", "RFGLeg", "RBGLeg"};
-					end
-
-					for i = 1, #possibleLimbs do
-						missingLimbs[i] = false;
-						replacedLimbs[i] = false;
-
-						if self.healTarget[possibleLimbs[i]] then
-							if referenceActor[possibleLimbs[i]] and referenceActor[possibleLimbs[i]].PresetName ~= self.healTarget[possibleLimbs[i]].PresetName then
-								replacedLimbs[i] = true;
-								self.healTarget[possibleLimbs[i]] = referenceActor[possibleLimbs[i]]:Clone();
-							end
-						else
-							missingLimbs[i] = true;
-						end
-					end
-
-					if referenceActor.ClassName == "AHuman" then
-						self.healTarget:GetController():SetState(Controller.WEAPON_CHANGE_PREV, true);
-					end
-
-					referenceActor.ToDelete = true;
+				if IsAHuman(target) then
+					target = ToAHuman(target);
+					limbs = {"Head", "FGArm", "BGArm", "FGLeg", "BGLeg"};
+				elseif IsACrab(target) then
+					target = ToACrab(target);
+					limbs = {"Turret", "LeftFGLeg", "LeftBGLeg", "RightFGLeg", "RightBGLeg"};
 				end
 
-				self.healTarget = nil;
+				local preset = PresetMan:GetPreset(target.ClassName, target.PresetName, target.ModuleName);
+				local reference = preset and _G["To" .. target.ClassName](preset);
+				local armRestored = false;
+
+				for _, limb in ipairs(limbs) do
+					if not target[limb] and reference and reference[limb] then
+						target[limb] = reference[limb]:Clone();
+						armRestored = armRestored or limb == "FGArm" or limb == "BGArm";
+					end
+				end
+
+				target:RemoveWounds(target.WoundCount);
+				target.Health = target.MaxHealth;
+
+				if armRestored then
+					target:GetController():SetState(Controller.WEAPON_CHANGE_PREV, true);
+				end
 			end
 
+			self.healTarget = nil;
 			SwarmDestroy(self.healingSwarm);
 			self.healingSwarm = nil;
 		end
+	end
+		
+	if self.Team ~= Activity.TEAM_1 then
+		local healThreshold = 40;
+		
+		if self.selfHealSkillItem and self.Health < healThreshold then
+			self.affectedActors = { self };
+			self.selfHealSkillItem:Function(self.skillMenu, self);
+		end
+
+		if self.healSkillItem then
+			local neediestTarget = nil;
+			local dist = self.healRange;
+
+			for actor in MovableMan.Actors do
+				if actor.Team == self.Team and actor.ID ~= self.ID and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
+					local d = SceneMan:ShortestDistance(self.Pos, actor.Pos, true).Magnitude;
+
+					if d <= dist and actor.Health < healThreshold then
+						neediestTarget = actor;
+						dist = d;
+						healThreshold = actor.Health;
+					end
+				end
+			end
+
+			if neediestTarget ~= nil then
+				self.affectedActors = { neediestTarget };
+				self.healSkillItem:Function(self.skillMenu, self);
+			end
+		end
+
+		if self.shieldLevel > 0 then
+			local threatened = self.Health < self.shieldLastHealth;
+			self.shieldLastHealth = self.Health;
+
+			if not threatened then
+				local watchRadius = (self.shieldRadius + self.shieldLevel * self.shieldRadiusPerPower) * 2;
+
+				for projectile in MovableMan:GetMOsInRadius(self.focalPart.Pos, watchRadius, self.Team, false) do
+					if projectile.HitsMOs and projectile.Vel:MagnitudeIsGreaterThan(self.shieldMinVelocity) and projectile.Vel:Dot(SceneMan:ShortestDistance(projectile.Pos, self.focalPart.Pos, true)) > 0 then
+						threatened = true;
+						break;
+					end
+				end
+			end
+
+			if threatened then
+				self.shieldThreatTimer = self.shieldThreatTimer or Timer();
+				self.shieldThreatTimer:Reset();
+			end
+
+			self.shieldEnabled = self.shieldThreatTimer ~= nil and not self.shieldThreatTimer:IsPastSimMS(self.shieldThreatLinger);
+		end
+	end
+
+	if self:IsPlayerControlled() then
+		local player = self.brainNumber;
+		local camOff = CameraMan:GetOffset(ActivityMan:GetActivity():ScreenOfPlayer(player));
+		local pos, text;
+
+		pos = camOff + Vector(16, 11);
+		text = "\242";
+		self.drawing.drawString(text, pos, 135, 11, false, 11, 0, 0, 0, player);
+		pos = camOff + Vector(27, 11);
+		text = "Matter: " .. self.quantumStorage .. "/" .. self.quantumCapacity .. " q";
+		self.drawing.drawString(text, pos, 135, 11, false, 11, 0, 0, 0, player);
+		pos = camOff + Vector(16, 22);
+		text = "\208";
+		self.drawing.drawString(text, pos, 135, 11, false, 11, 0, 0, 0, player);
+		pos = camOff + Vector(27, 22);
+		text = "Psychic: " .. math.floor(self.energy / self.maxEnergy * 100) .. "%";
+		self.drawing.drawString(text, pos, 135, 11, false, 11, 0, 0, 0, player);
 	end
 end
 
@@ -1562,45 +1415,38 @@ function SwarmCreate(self, target)
 end
 
 function SwarmUpdate(self)
-	--Make all the wasps in this swarm's WaspRoster follow it.
 	if MovableMan:IsActor(self.CloudTarget) then
 		for i = 1, #self.WaspRoster do
 			if MovableMan:IsParticle(self.WaspRoster[i]) then
 				local wasp = self.WaspRoster[i];
 
-				--Keep the wasp alive.
 				wasp.ToDelete = false;
 				wasp.ToSettle = false;
 				wasp:NotResting();
 				wasp.Age = 0;
 
-				--Make the wasp follow the swarm.
 				local target = self.CloudTarget.Pos + self.WaspOffsets[i];
 				local baseVector = SceneMan:ShortestDistance(wasp.Pos, target, true);
-				local dirVector = baseVector / baseVector.Largest;
 				local dist = baseVector.Magnitude;
-				local modifier = math.max(dist / 5);
 
-				wasp.Vel = wasp.Vel + dirVector * math.random() * modifier;
+				if dist > 0 then
+					wasp.Vel = wasp.Vel + baseVector / baseVector.Largest * math.random() * dist / 5;
+				end
 
-				--Keep the wasp from going too fast.
-				local speedMod = math.max(1, SceneMan:ShortestDistance(wasp.Pos, target, true).Magnitude / 5);
+				local speedMod = math.max(1, dist / 5);
 
-				--Counteract gravity.
 				wasp.Vel.Y = wasp.Vel.Y - SceneMan.Scene.GlobalAcc.Y * TimerMan.DeltaTimeSecs;
 
 				if wasp.Vel.Largest > self.CloudMaxSpeed * speedMod then
 					wasp.Vel = (wasp.Vel / wasp.Vel.Largest) * self.CloudMaxSpeed * speedMod;
 				end
 
-				--Keep the wasp within decent bounds of the swarm.
 				local distVec = SceneMan:ShortestDistance(target, wasp.Pos, true);
 
 				if math.abs(distVec.Largest) > self.CloudOutterBound then
 					wasp.Pos = distVec:SetMagnitude(self.CloudOutterBound) + target;
 				end
 
-				--Flicker.
 				if math.random() <= self.WaspFlickerProbability then
 					local flicker = CreateMOPixel("Purple Glow 5", "VoidWanderers.rte");
 					flicker:SetEffectStrength(0.5);
@@ -1608,15 +1454,12 @@ function SwarmUpdate(self)
 					MovableMan:AddParticle(flicker);
 				end
 			else
-				if #self.WaspRoster < self.InitialWasps then
-					local wasp = CreateMOPixel("Purple Glow 1", "VoidWanderers.rte");
-					wasp.Pos = self.Pos + self.WaspOffsets[i];
-					wasp.Vel = Vector(math.random(-10, 10), math.random(-10, 10));
-					MovableMan:AddParticle(wasp);
-					self.WaspRoster[i] = wasp;
-				else
-					table.remove(self.WaspRoster, i);
-				end
+				local wasp = CreateMOPixel("Purple Glow 1", "VoidWanderers.rte");
+				wasp:SetEffectStrength(0.25);
+				wasp.Pos = self.CloudTarget.Pos + self.WaspOffsets[i];
+				wasp.Vel = Vector(math.random(-10, 10), math.random(-10, 10));
+				MovableMan:AddParticle(wasp);
+				self.WaspRoster[i] = wasp;
 			end
 		end
 	else

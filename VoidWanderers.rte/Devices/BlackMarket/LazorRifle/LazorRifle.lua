@@ -4,16 +4,6 @@ function Create(self)
 	self.strengthVariation = 5;
 	self.shotCounter = 0;
 	self.activity = ActivityMan:GetActivity();
-
-	function self.emitSmoke(particleCount)
-		for i = 1, particleCount do
-			local smoke = CreateMOSParticle("Tiny Smoke Ball 1" .. (math.random() < 0.5 and " Glow Red" or ""));
-			smoke.Pos = self.MuzzlePos;
-			smoke.Lifetime = smoke.Lifetime * RangeRand(0.5, 1.0);
-			smoke.Vel = self.Vel * 0.5 + Vector(RangeRand(0, i), 0):RadRotate(RangeRand(-math.pi, math.pi));
-			MovableMan:AddParticle(smoke);
-		end
-	end
 end
 
 function Update(self)

@@ -1,11 +1,5 @@
 local DataFiles = {};
 -----------------------------------------------------------------------
--- Returns true if string ends with 'End'
------------------------------------------------------------------------
-function DataFiles.stringEnds(String, End)
-	return End == "" or string.sub(String, -string.len(End)) == End;
-end
------------------------------------------------------------------------
 --
 -----------------------------------------------------------------------
 function DataFiles.parseLine(s)
@@ -80,12 +74,6 @@ function DataFiles.getSortedListFromTable(arr)
 	end
 
 	return newArray;
-end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
-function DataFiles.isFileExists(filename)
-	return LuaMan:FileExists(filename);
 end
 
 return DataFiles;

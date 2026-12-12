@@ -117,7 +117,7 @@ function Registry.create(activity)
 	registry.LocationScenes = {};
 	registry.LocationPlanet = {};
 	registry.LocationScript = {};
-	registry.LocationAmbientScript = {};
+	registry.LocationSceneScript = {};
 	registry.LocationMissions = {};
 	registry.LocationPlayable = {}; -- Used by scene editor to discard service locations
 	registry.LocationAttributes = {};

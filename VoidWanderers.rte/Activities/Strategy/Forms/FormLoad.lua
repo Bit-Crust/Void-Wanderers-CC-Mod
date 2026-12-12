@@ -1,9 +1,13 @@
-local LoadForm = {};
-
-local function saveSlotOnClick(element, form, activity)
+local function saveOnClick(element, form, activity)
 	local saved = element.Metadata.saved;
 
-	if not saved.gameState or saved.isBroken then
+	if saved.isEmpty then
+		return;
+	end
+
+	if saved.isDangerous and not element.Metadata.confirming then
+		element.Metadata.confirming = true;
+		element.Text = "MAY CRASH THE GAME\nCLICK AGAIN TO LOAD";
 		return;
 	end
 
@@ -13,7 +17,8 @@ local function saveSlotOnClick(element, form, activity)
 		activity.sceneToLaunch = activity.GS["Scene"];
 		activity.modeToLaunch = "Tactics";
 	else
-		activity.saveToLoad = { name = activity.saveSlots.slotName(element.Metadata.slotId) };
+		VoidWanderersSaveSlotChoice = element.Metadata.slotChoice;
+		activity.saveToLoad = { name = saved.name };
 	end
 end
 
@@ -53,10 +58,10 @@ function LoadForm:Load(document, activity)
 			Width = saveSlotWidth - 4,
 			Height = saveSlotHeight - 4,
 			Backdrop = true,
-			OnClick = saveSlotOnClick,
+			Palettes = saved.palettes,
+			OnClick = saveOnClick,
 			Metadata = {
 				saved = saved,
-				slotId = i,
 			},
 		});
 
@@ -68,6 +73,28 @@ function LoadForm:Load(document, activity)
 		end
 	end
 	
+	--A pending save outlives only a save that was interrupted; resuming it with a slot choice of none has it removed.
+	local pending = activity.saveSlots.readPending(activity);
+
+	if pending then
+		pending.text = "RECOVER SAVE\n" .. pending.text;
+
+		table.insert(ui, {
+			Type = activity.drawing.elementTypes.BUTTON,
+			Pos = document.center + Vector(-document.resolution.X / 2 + saveSlotWidth / 2 + 20, -document.resolution.Y / 2 + saveSlotHeight / 2 + 12),
+			Text = pending.text,
+			Width = saveSlotWidth - 4,
+			Height = saveSlotHeight - 4,
+			Backdrop = true,
+			Palettes = pending.palettes,
+			OnClick = saveOnClick,
+			Metadata = {
+				saved = pending,
+				slotChoice = {},
+			},
+		});
+	end
+
 	table.insert(ui, {
 		Type = activity.drawing.elementTypes.LABEL,
 		Pos = document.center + Vector(0, -document.resolution.Y / 2 + 33),

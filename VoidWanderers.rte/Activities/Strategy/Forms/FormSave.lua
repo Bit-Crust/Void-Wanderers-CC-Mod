@@ -32,7 +32,7 @@ function SaveForm:Load(document, activity)
 	local ytile = 1;
 
 	for i = 1, activity.constants.MaxSaveGames do
-		local text = activity.saveSlots.read(activity, i).text;
+		local saved = activity.saveSlots.read(activity, i);
 
 		local columnsThisRow = columns;
 
@@ -45,9 +45,10 @@ function SaveForm:Load(document, activity)
 		table.insert(ui, {
 			Type = activity.drawing.elementTypes.BUTTON,
 			Pos = document.center + offset,
-			Text = text,
+			Text = saved.text,
 			Width = saveSlotWidth - 4,
 			Height = saveSlotHeight - 4,
+			Palettes = saved.palettes,
 			OnClick = saveSlotOnClick,
 			Metadata = {
 				slotId = #ui + 1,

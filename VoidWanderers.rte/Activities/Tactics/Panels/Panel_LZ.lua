@@ -407,16 +407,16 @@ function LZPanel:Update()
 								activity.reportData[#activity.reportData + 1] = "NO CASUALTIES";
 							end
 
-							if activity.ambience and activity.ambience.destroy then
-								activity.ambience:destroy(self);
+							if activity.sceneScript and activity.sceneScript.destroy then
+								activity.sceneScript:destroy(activity);
 							end
 
 							if activity.mission.destroy then
-								activity.mission:destroy(self);
+								activity.mission:destroy(activity);
 							end
 
 							activity.mission = nil;
-							activity.ambience = nil;
+							activity.sceneScript = nil;
 
 							print(collectgarbage('count'));
 							collectgarbage("collect");

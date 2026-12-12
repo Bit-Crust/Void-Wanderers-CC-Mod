@@ -4,6 +4,17 @@ LegacyCF.renamedKeys = {
 	FactionTypes = "FactionNatureTypes",
 	Brains = "BrainPresets",
 	Crafts = "CraftPresets",
+	LocationAmbientScript = "LocationSceneScript",
+};
+
+LegacyCF.renamedSaveKeys = {
+	sceneScriptData = "ambientData",
+};
+
+LegacyCF.movedScriptPaths = {
+	["VoidWanderers.rte/Activities/Tactics/Ambience/Smokes.lua"] = "VoidWanderers.rte/Activities/Tactics/SceneScripts/AbandonedVessel.lua",
+	["VoidWanderers.rte/Activities/Tactics/Ambience/Space.lua"] = false,
+	["VoidWanderers.rte/Activities/Tactics/Ambience/Generic.lua"] = false,
 };
 -----------------------------------------------------------------------
 -- Faction files, extensions and the closures they leave behind address the constants and registry through a CF global,
@@ -21,6 +32,7 @@ function LegacyCF.install(activity)
 		isVoidWanderersProxy = true,
 		displaced = displaced,
 		__index = function(_, key)
+			key = LegacyCF.renamedKeys[key] or key;
 			local value = activity.constants[key];
 
 			if value == nil then
@@ -30,6 +42,8 @@ function LegacyCF.install(activity)
 			return value;
 		end,
 		__newindex = function(_, key, value)
+			key = LegacyCF.renamedKeys[key] or key;
+
 			if activity.constants[key] ~= nil then
 				activity.constants[key] = value;
 			else

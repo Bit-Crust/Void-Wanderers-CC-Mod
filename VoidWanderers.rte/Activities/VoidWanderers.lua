@@ -94,6 +94,14 @@ function VoidWanderers:UpdateActivity()
 		end end
 	end
 
+	if self.pathlessGoerModes then
+		for _, actor in ipairs(self:savedActors()) do
+			actor.AIMode = self.pathlessGoerModes[actor.UniqueID] or actor.AIMode;
+		end
+
+		self.pathlessGoerModes = nil;
+	end
+
 	--The engine saves only what is in the scene, so the off-scene holder is put in it to be saved, and is taken out of it, as saved
 	--or as loaded, before the scene updates it.
 	if self.offSceneHolderInScene then
@@ -245,8 +253,10 @@ function VoidWanderers:UpdateActivity()
 		end
 	end
 
-	--Loading a game starts its activity at once, deleting this one while the engine is still running its update, which it reads
-	--again after; so the load is the last thing done.
+	--Loading a game starts its activity at once, deleting this one while the engine is still calling into its script, after which
+	--it reads that script's path, now freed, to time it (LuaStateWrapper::RunScriptFunctionObject); every hook of an activity,
+	--global script or object is called so. A pathing request's callback is called by MovableMan's update, holding nothing of the
+	--activity, so the load is made from one.
 	--TODO: For the next release, loading a game should only ever be requested, by Lua, menu or key alike, and fulfilled by the
 	--engine between updates, as a restart is.
 	local saveToLoad = self.saveToLoad;
@@ -254,12 +264,37 @@ function VoidWanderers:UpdateActivity()
 	if saveToLoad then
 		self.saveToLoad = nil;
 
-		if not self.saveSlots.load(saveToLoad.name) then
-			VoidWanderersSaveSlotChoice = nil;
+		SceneMan.Scene:CalculatePathAsync(function()
+			self:loadSave(saveToLoad);
+		end, Vector(), Vector(), false, 0);
+	end
+end
 
-			if saveToLoad.onFailure then
-				saveToLoad.onFailure();
-			end
+function VoidWanderers:loadSave(saveToLoad)
+	--The callbacks of this activity's other pathing requests are called after this one, in the same update, so those it made
+	--from this Lua state are dropped once the objects they would be given are deleted.
+	local staleCallbackIds = {};
+
+	for id in pairs(_AsyncPathCallbacks) do
+		table.insert(staleCallbackIds, id);
+	end
+
+	--An error out of a pathing callback is not caught by the engine, and ends the game.
+	local loaded, result = pcall(self.saveSlots.load, saveToLoad.name);
+
+	if loaded and result then
+		for _, id in ipairs(staleCallbackIds) do
+			_AsyncPathCallbacks[id] = nil;
+		end
+	else
+		if not loaded then
+			ConsoleMan:PrintString("ERROR: " .. tostring(result));
+		end
+
+		VoidWanderersSaveSlotChoice = nil;
+
+		if saveToLoad.onFailure then
+			saveToLoad.onFailure();
 		end
 	end
 end
@@ -273,7 +308,8 @@ function VoidWanderers:OnSave()
 	end
 
 	self:saveObject("missionData", self.mission);
-	self:saveObject("ambientData", self.ambience);
+	self:saveObject("sceneScriptData", self.sceneScript);
+	self:saveObject(self.legacyCF.renamedSaveKeys.sceneScriptData, nil);
 	self:saveObject("encounterData", self.encounter);
 
 	if self.vesselData then
@@ -310,6 +346,41 @@ function VoidWanderers:OnSave()
 		MovableMan:AddActor(self.offSceneHolder);
 		self.offSceneHolderInScene = true;
 	end
+
+	--Saving an actor in GOTO or SQUAD mode with no MOMoveTarget reads the end of its move path without checking that it has one
+	--(Scene::SaveSceneObject calling Actor::GetMovePathEnd), and so does saving one in an inventory. Before its path is first worked
+	--out, it has none, and on Linux the game aborts. Those actors are saved in SENTRY and get their mode back on the next update.
+	--TODO: For the next release, saving an actor should check that it has a move path before reading its end.
+	self.pathlessGoerModes = self.pathlessGoerModes or {};
+
+	for _, actor in ipairs(self:savedActors()) do
+		if (actor.AIMode == Actor.AIMODE_GOTO or actor.AIMode == Actor.AIMODE_SQUAD) and not actor.MOMoveTarget and actor.MovePathSize == 0 then
+			self.pathlessGoerModes[actor.UniqueID] = actor.AIMode;
+			actor.AIMode = Actor.AIMODE_SENTRY;
+		end
+	end
+end
+
+function VoidWanderers:savedActors()
+	local actors = {};
+	local unvisited = {};
+
+	for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
+		table.insert(unvisited, actor);
+	end end
+
+	while #unvisited > 0 do
+		local actor = table.remove(unvisited);
+		table.insert(actors, actor);
+
+		for item in actor.Inventory do
+			if IsActor(item) then
+				table.insert(unvisited, ToActor(item));
+			end
+		end
+	end
+
+	return actors;
 end
 -----------------------------------------------------------------------
 -- The activity and GS bridges serve scripts in other Lua states; the rest is the mode's.
@@ -408,6 +479,11 @@ end
 
 function VoidWanderers:loadObject(name)
 	local object = self.saveLoadHandler:ReadSavedStringAsTable(name);
+	local movedScriptPath = self.legacyCF.movedScriptPaths[object.scriptPath];
+
+	if movedScriptPath ~= nil then
+		object.scriptPath = movedScriptPath or nil;
+	end
 
 	if not object.scriptPath then
 		return nil;

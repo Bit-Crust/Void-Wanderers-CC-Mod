@@ -1,6 +1,6 @@
-local ambience = {};
+local sceneScript = {};
 
-function ambience:create(activity)
+function sceneScript:create(activity)
 	local vesselInterior = SceneMan.Scene:GetArea("Vessel Interior") or SceneMan.Scene:GetArea("Vessel");
 	self.vesselInterior = vesselInterior;
 
@@ -36,115 +36,38 @@ function ambience:create(activity)
 		local scale1, scale2 = 2 + math.random(), 2 + math.random();
 		local mode1, mode2 = 20 * math.random(), 20 * math.random();
 
-		local skullsToAddLeft = {};
-		local skullsToAddRight = {};
-		local thresholdY = -22;
+		for _, row in ipairs{ { thresholdY = -22, halfWidth = 32 }, { thresholdY = -14, halfWidth = 36 }, { thresholdY = -6, halfWidth = 40 } } do
+			local skullsToAddLeft = {};
+			local skullsToAddRight = {};
 
-		for x = -32, 32, 8 do
-			local value = scale1 * normalish(x - mode1) + scale2 * normalish(x - mode2);
-			local flip = scale1 * derivish(x - mode1) > -scale2 * derivish(x - mode2);
+			for x = -row.halfWidth, row.halfWidth, 8 do
+				local value = scale1 * normalish(x - mode1) + scale2 * normalish(x - mode2);
+				local flip = scale1 * derivish(x - mode1) > -scale2 * derivish(x - mode2);
 
-			if math.floor(value) * 5 > -thresholdY then
-				local skull = CreateAttachable("Skeleton Head", "Uzira.rte");
-				skull.PinStrength = 10;
-				skull.HitsMOs = false;
-				skull.RestThreshold = -1;
-				skull.HFlipped = flip;
-				skull.RotAngle = math.random() * 0.1 * math.pi * (flip and -1 or 1);
-				skull.Pos = SceneMan:MovePointToGround(setupPos + Vector(x, 0), 0, 1) + Vector(0, thresholdY) + Vector(math.random(-2, 2), math.random(0, 2));
-				
-				if flip then
-					table.insert(skullsToAddLeft, skull);
-				else
-					table.insert(skullsToAddRight, skull);
+				if math.floor(value) * 5 > -row.thresholdY then
+					local skull = CreateAttachable("Skeleton Head", "Uzira.rte");
+					skull.PinStrength = 10;
+					skull.HitsMOs = false;
+					skull.RestThreshold = -1;
+					skull.HFlipped = flip;
+					skull.RotAngle = math.random() * 0.1 * math.pi * (flip and -1 or 1);
+					skull.Pos = SceneMan:MovePointToGround(setupPos + Vector(x, 0), 0, 1) + Vector(0, row.thresholdY) + Vector(math.random(-2, 2), math.random(0, 2));
+
+					if flip then
+						table.insert(skullsToAddLeft, skull);
+					else
+						table.insert(skullsToAddRight, skull);
+					end
 				end
 			end
-		end
 
-		local n = #skullsToAddLeft;
-
-		for i = 1, n do
-			MovableMan:AddMO(skullsToAddLeft[i]);
-		end
-
-		n = #skullsToAddRight;
-		
-		for i = 1, n do
-			MovableMan:AddMO(skullsToAddRight[n + 1 - i]);
-		end
-		
-		skullsToAddLeft = {};
-		skullsToAddRight = {};
-		thresholdY = -14;
-
-		for x = -36, 36, 8 do
-			local value = scale1 * normalish(x - mode1) + scale2 * normalish(x - mode2);
-			local flip = scale1 * derivish(x - mode1) > -scale2 * derivish(x - mode2);
-
-			if math.floor(value) * 5 > -thresholdY then
-				local skull = CreateAttachable("Skeleton Head", "Uzira.rte");
-				skull.PinStrength = 10;
-				skull.HitsMOs = false;
-				skull.RestThreshold = -1;
-				skull.HFlipped = flip;
-				skull.RotAngle = math.random() * 0.1 * math.pi * (flip and -1 or 1);
-				skull.Pos = SceneMan:MovePointToGround(setupPos + Vector(x, 0), 0, 1) + Vector(0, thresholdY) + Vector(math.random(-2, 2), math.random(0, 2));
-				
-				if flip then
-					table.insert(skullsToAddLeft, skull);
-				else
-					table.insert(skullsToAddRight, skull);
-				end
+			for j = 1, #skullsToAddLeft do
+				MovableMan:AddMO(skullsToAddLeft[j]);
 			end
-		end
 
-		local n = #skullsToAddLeft;
-
-		for i = 1, n do
-			MovableMan:AddMO(skullsToAddLeft[i]);
-		end
-
-		n = #skullsToAddRight;
-		
-		for i = 1, n do
-			MovableMan:AddMO(skullsToAddRight[n + 1 - i]);
-		end
-		
-		skullsToAddLeft = {};
-		skullsToAddRight = {};
-		thresholdY = -6;
-
-		for x = -40, 40, 8 do
-			local value = scale1 * normalish(x - mode1) + scale2 * normalish(x - mode2);
-			local flip = scale1 * derivish(x - mode1) > -scale2 * derivish(x - mode2);
-
-			if math.floor(value) * 5 > -thresholdY then
-				local skull = CreateAttachable("Skeleton Head", "Uzira.rte");
-				skull.PinStrength = 10;
-				skull.HitsMOs = false;
-				skull.RestThreshold = -1;
-				skull.HFlipped = flip;
-				skull.RotAngle = math.random() * 0.1 * math.pi * (flip and -1 or 1);
-				skull.Pos = SceneMan:MovePointToGround(setupPos + Vector(x, 0), 0, 1) + Vector(0, thresholdY) + Vector(math.random(-2, 2), math.random(0, 2));
-				
-				if flip then
-					table.insert(skullsToAddLeft, skull);
-				else
-					table.insert(skullsToAddRight, skull);
-				end
+			for j = #skullsToAddRight, 1, -1 do
+				MovableMan:AddMO(skullsToAddRight[j]);
 			end
-		end
-
-		local n = #skullsToAddLeft;
-
-		for i = 1, n do
-			MovableMan:AddMO(skullsToAddLeft[i]);
-		end
-
-		n = #skullsToAddRight;
-		
-		for i = 1, n do
-			MovableMan:AddMO(skullsToAddRight[n + 1 - i]);
 		end
 	end
 
@@ -187,7 +110,7 @@ function ambience:create(activity)
 	self.explosionNext = tonumber(activity.GS["Time"]) + self.explosionInterval + math.random(-self.explosionVariance, self.explosionVariance);
 end
 
-function ambience:update(activity)
+function sceneScript:update(activity)
 	if tonumber(activity.GS["Time"]) >= self.smokeNextEmission then
 		self.smokeNextEmission = tonumber(activity.GS["Time"]) + math.random(2);
 
@@ -249,7 +172,7 @@ function ambience:update(activity)
 	end
 end
 
-function ambience:destroy(activity)
+function sceneScript:destroy(activity)
 	for i = 1, self.smokeEmitterCount do
 		local emitter = self.smokeEmitters[i]();
 
@@ -259,7 +182,7 @@ function ambience:destroy(activity)
 	end
 end
 
-function ambience:save(activity, saved)
+function sceneScript:save(activity, saved)
 	saved.smokeEmitters = {};
 
 	for i, emitter in pairs(self.smokeEmitters) do
@@ -267,10 +190,10 @@ function ambience:save(activity, saved)
 	end
 end
 
-function ambience:hydrate(activity)
+function sceneScript:hydrate(activity)
 	for i, tag in pairs(self.smokeEmitters) do
 		self.smokeEmitters[i] = MOHandle(tag);
 	end
 end
 
-return ambience;
+return sceneScript;

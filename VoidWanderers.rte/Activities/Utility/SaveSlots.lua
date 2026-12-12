@@ -6,7 +6,6 @@ local SaveSlots = {};
 --TODO: For the next release, SaveGame and LoadGame should take the module a game is kept in.
 SaveSlots.directory = "UserSavesConquest.rte/Void Wanderers";
 SaveSlots.pendingName = "Pending";
-SaveSlots.summaryFileName = "Summary.txt";
 
 function SaveSlots.slotName(slot)
 	return "Slot " .. slot;
@@ -24,6 +23,38 @@ function SaveSlots.loadedModules()
 	end
 
 	return modules;
+end
+
+function SaveSlots.savePath(name)
+	return SaveSlots.directory .. "/" .. name;
+end
+
+function SaveSlots.summaryPath(name)
+	return SaveSlots.directory .. "/" .. name .. ".txt";
+end
+
+function SaveSlots.exists(name)
+	return LuaMan:DirectoryExists(SaveSlots.savePath(name));
+end
+
+function SaveSlots.remove(name)
+	if SaveSlots.exists(name) then
+		LuaMan:DirectoryRemove(SaveSlots.savePath(name), true);
+	end
+
+	if LuaMan:FileExists(SaveSlots.summaryPath(name)) then
+		LuaMan:FileRemove(SaveSlots.summaryPath(name));
+	end
+end
+
+function SaveSlots.rename(name, newName)
+	if SaveSlots.exists(name) then
+		LuaMan:DirectoryRename(SaveSlots.savePath(name), SaveSlots.savePath(newName));
+	end
+
+	if LuaMan:FileExists(SaveSlots.summaryPath(name)) then
+		LuaMan:FileRename(SaveSlots.summaryPath(name), SaveSlots.summaryPath(newName));
+	end
 end
 
 --The engine makes only the last folder of a save's path.
@@ -47,7 +78,7 @@ function SaveSlots.save(activity, name)
 		summary["Module" .. i] = module;
 	end
 
-	activity.dataFiles.writeDataFile(summary, SaveSlots.directory .. "/" .. name .. "/" .. SaveSlots.summaryFileName);
+	activity.dataFiles.writeDataFile(summary, SaveSlots.summaryPath(name));
 
 	return true;
 end
@@ -59,12 +90,7 @@ end
 --A slot's former save is set aside while the new one is made, and kept only if the new one has no summary.
 function SaveSlots.writeSlot(activity, slot)
 	SaveSlots.recover(slot);
-
-	local slotPath = SaveSlots.directory .. "/" .. SaveSlots.slotName(slot);
-
-	if LuaMan:DirectoryExists(slotPath) then
-		LuaMan:DirectoryRename(slotPath, slotPath .. " Replaced");
-	end
+	SaveSlots.rename(SaveSlots.slotName(slot), SaveSlots.slotName(slot) .. " Replaced");
 
 	if not SaveSlots.save(activity, SaveSlots.slotName(slot)) then
 		ConsoleMan:PrintString("ERROR: Void Wanderers failed to save to " .. SaveSlots.slotName(slot));
@@ -74,21 +100,18 @@ function SaveSlots.writeSlot(activity, slot)
 end
 
 function SaveSlots.recover(slot)
-	local slotPath = SaveSlots.directory .. "/" .. SaveSlots.slotName(slot);
-	local replacedPath = slotPath .. " Replaced";
+	local slotName = SaveSlots.slotName(slot);
+	local replacedName = slotName .. " Replaced";
 
-	if not LuaMan:DirectoryExists(replacedPath) then
+	if not SaveSlots.exists(replacedName) and not LuaMan:FileExists(SaveSlots.summaryPath(replacedName)) then
 		return;
 	end
 
-	if LuaMan:FileExists(slotPath .. "/" .. SaveSlots.summaryFileName) then
-		LuaMan:DirectoryRemove(replacedPath, true);
+	if LuaMan:FileExists(SaveSlots.summaryPath(slotName)) then
+		SaveSlots.remove(replacedName);
 	else
-		if LuaMan:DirectoryExists(slotPath) then
-			LuaMan:DirectoryRemove(slotPath, true);
-		end
-
-		LuaMan:DirectoryRename(replacedPath, slotPath);
+		SaveSlots.remove(slotName);
+		SaveSlots.rename(replacedName, slotName);
 	end
 end
 
@@ -103,7 +126,7 @@ function SaveSlots.describe(activity, saved, name, reason, planet, time, gold)
 end
 
 function SaveSlots.readSave(activity, name)
-	local summary = activity.dataFiles.readDataFile(SaveSlots.directory .. "/" .. name .. "/" .. SaveSlots.summaryFileName);
+	local summary = activity.dataFiles.readDataFile(SaveSlots.summaryPath(name));
 
 	if not summary then
 		return nil;
@@ -182,7 +205,7 @@ function SaveSlots.read(activity, slot)
 end
 
 function SaveSlots.readPending(activity)
-	if not LuaMan:DirectoryExists(SaveSlots.directory .. "/" .. SaveSlots.pendingName) then
+	if not SaveSlots.exists(SaveSlots.pendingName) then
 		return nil;
 	end
 

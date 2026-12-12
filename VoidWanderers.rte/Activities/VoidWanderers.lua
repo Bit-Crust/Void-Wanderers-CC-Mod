@@ -266,7 +266,7 @@ function VoidWanderers:UpdateActivity()
 
 		SceneMan.Scene:CalculatePathAsync(function()
 			self:loadSave(saveToLoad);
-		end, Vector(), Vector(), false, 0);
+		end, Vector(), Vector(), GetPathFindingFlyingJumpHeight(), 0);
 	end
 end
 

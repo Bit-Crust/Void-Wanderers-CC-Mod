@@ -147,15 +147,15 @@ function strategy.update(self)
 	local pressEndIndex = document.pressEndIndex;
 
 	if self.menuNavigationScheme == self.menuNavigationSchemes.MOUSE then
-		if UInputMan:MouseButtonPressed(MouseButtons.MOUSE_LEFT, navigator) then
+		if UInputMan:MouseButtonPressed(MouseButtons.MOUSE_LEFT, navigator, 0) then
 			pressStartIndex = hoverOverIndex;
 		end
 
-		if UInputMan:MouseButtonReleased(MouseButtons.MOUSE_LEFT, navigator) then
+		if UInputMan:MouseButtonReleased(MouseButtons.MOUSE_LEFT, navigator, 0) then
 			pressEndIndex = hoverOverIndex;
 		end
 
-		if UInputMan:MouseButtonHeld(MouseButtons.MOUSE_LEFT, navigator) then
+		if UInputMan:MouseButtonHeld(MouseButtons.MOUSE_LEFT, navigator, 0) then
 			pressHoldIndex = hoverOverIndex;
 			hoverOverIndex = nil;
 		else

@@ -243,7 +243,7 @@ function SceneEditorForm:Update(document, activity)
 		end
 	end
 
-	if UInputMan:MouseButtonPressed(MouseButtons.MOUSE_MIDDLE, activity.menuNavigatingPlayer) then
+	if UInputMan:MouseButtonPressed(MouseButtons.MOUSE_MIDDLE, activity.menuNavigatingPlayer, 0) then
 		for _, points in pairs(self.points[self.selectedType][self.selectedSet]) do
 			for i, point in pairs(points) do
 				if SceneMan:ShortestDistance(point, document.cursor, true).Magnitude < 5 then

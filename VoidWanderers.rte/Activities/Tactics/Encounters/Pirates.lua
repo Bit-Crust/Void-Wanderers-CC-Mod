@@ -42,6 +42,7 @@ function encounter:create(activity)
 		activity.vesselData["cloneStorageEnabled"] = true;
 		activity.vesselData["bridgeEnabled"] = true;
 		activity.panels.turrets:RemoveDeployedTurrets();
+		activity.panels.turrets:Create();
 	else
 		self.askingFee = fee;
 		self.unitsWithheld = bandEncountered.Units;
@@ -294,6 +295,7 @@ function encounter:update(activity)
 		activity.vesselData["cloneStorageEnabled"] = true;
 		activity.vesselData["bridgeEnabled"] = true;
 		activity.panels.turrets:RemoveDeployedTurrets();
+		activity.panels.turrets:Create();
 	end
 end
 

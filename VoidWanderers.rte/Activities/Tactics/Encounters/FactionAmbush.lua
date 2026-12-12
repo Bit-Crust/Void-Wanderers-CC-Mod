@@ -190,6 +190,7 @@ function encounter:update(activity)
 			activity.vesselData["cloneStorageEnabled"] = true;
 			activity.vesselData["bridgeEnabled"] = true;
 			activity.panels.turrets:RemoveDeployedTurrets();
+			activity.panels.turrets:Create();
 		end
 	end
 end

@@ -21,16 +21,38 @@ function TurretsPanel:Create()
 		end
 	end
 
+	local panels = {};
+
+	for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
+		if actor.PresetName == "Turret Control Panel" and not actor.ToDelete then
+			table.insert(panels, actor);
+		end
+	end end
+
 	self.actors = {};
 
-	for actor in MovableMan.AddedActors do
-		if #self.actors >= count then
-			break;
+	for i = 1, count do
+		local panelActor = nil;
+
+		for index, panel in ipairs(self.positions[i] and panels or {}) do
+			if SceneMan:ShortestDistance(panel.Pos, self.positions[i], true).Magnitude < 10 then
+				panelActor = table.remove(panels, index);
+				break;
+			end
 		end
 
-		if actor.PresetName == "Turret Control Panel" then
-			table.insert(self.actors, MOHandle(actor));
+		if not panelActor and self.positions[i] then
+			panelActor = CreateActor("Turret Control Panel");
+			panelActor.Pos = self.positions[i];
+			panelActor.Team = activity.constants.PlayerTeam;
+			MovableMan:AddActor(panelActor);
 		end
+
+		self.actors[i] = panelActor and MOHandle(panelActor);
+	end
+
+	for _, panel in ipairs(panels) do
+		panel.ToDelete = true;
 	end
 
 	self.editMode = {};
@@ -400,7 +422,7 @@ function TurretsPanel:DeployTurrets()
 		local class = activity.GS["DeployedTurret" .. turr .. "Class"];
 		local module = activity.GS["DeployedTurret" .. turr .. "Module"];
 
-		if preset ~= nil and class ~= nil then
+		if preset ~= nil and class ~= nil and self.positions[turr] then
 			local actor = activity.spawning.makeActor(activity, class, preset, module);
 			if actor then
 				actor.Team = activity.constants.PlayerTeam;

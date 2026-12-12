@@ -13,12 +13,6 @@ do
 		return tempvar;
 	end
 
-	function callInActivity(self, path, arguments) 
-		tempvar = nil;
-		ActivityMan:GetActivity():SendMessage("call_in_activity", {self, path, arguments});
-		return unpack(tempvar);
-	end
-
 	function OnMessage(self, message, context)
 		if message == "return_from_activity" then
 			tempvar = context;
@@ -32,8 +26,10 @@ function Create(self)
 	self.units = dofile("VoidWanderers.rte/Activities/Utility/Units.lua");
 	self.drawing = dofile("VoidWanderers.rte/Activities/Utility/Drawing.lua");
 	self.spawning = dofile("VoidWanderers.rte/Activities/Utility/Spawning.lua");
-	local quantumCapacityPerLevel = readFromActivity(self, {"constants", "QuantumCapacityPerLevel"});
+	self.constants = dofile("VoidWanderers.rte/Activities/Utility/Constants.lua");
+
 	local reference = _G["To" .. self.ClassName](PresetMan:GetPreset(self.ClassName, self.PresetName, self.ModuleName));
+	
 	self.PieMenu:AddPieSlice(CreatePieSlice("RPG Brain PDA", "VoidWanderers.rte"), nil);
 	
 	self.distPerPower = 100;
@@ -74,8 +70,8 @@ function Create(self)
 	self.energy = 100;
 	self.maxEnergy = 100;
 
-	self.quantumCapacity = (1 + self.quantumStorageLevel) * quantumCapacityPerLevel;
-	self.quantumEfficacy = (self.splitterLevel + 1) * readFromActivity(self, {"constants", "QuantumSplitterEffectiveness"});
+	self.quantumCapacity = (1 + self.quantumStorageLevel) * self.constants.QuantumCapacityPerLevel;
+	self.quantumEfficacy = (1 + self.splitterLevel) * self.constants.QuantumSplitterEffectiveness;
 	self.quantumStorage = math.max(0, self:GetNumberValue("VW_QuantumStorage"));
 
 	self.distortEnabled = self.telekinesisLevel > 0;
@@ -85,7 +81,7 @@ function Create(self)
 	self.weaponTeleportEnabled = self.telekinesisLevel > 2;
 	self.weaponTeleportCost = 20;
 	self.weaponStealEnabled = self.telekinesisLevel > 3;
-	self.weaponSteal = 45;
+	self.weaponStealCost = 45;
 	self.damageEnabled = self.telekinesisLevel > 4;
 	self.damageCost = 65;
 
@@ -158,7 +154,8 @@ function Create(self)
 		end
 	end
 
-	self.swarms = {};
+	self.affectedActors = {};
+	self.telekineticTargets = {};
 
 	self.activeMenu = nil;
 	self.selectedMenuItem = 1;
@@ -229,15 +226,13 @@ function Create(self)
 						affectedActors[1] = owner.EquippedItem or owner.EquippedBGItem;
 					end
 
-					if #affectedActors > 0 then
-						owner.affectedActors = affectedActors;
+					owner.affectedActors = affectedActors;
 
-						if owner.blinkTimer:IsPastSimMS(500) then
-							owner.blinkTimer:Reset();
+					if #affectedActors > 0 and owner.blinkTimer:IsPastSimMS(500) then
+						owner.blinkTimer:Reset();
 
-							for _, actor in ipairs(affectedActors) do
-								actor:FlashWhite(25);
-							end
+						for _, actor in ipairs(affectedActors) do
+							actor:FlashWhite(25);
 						end
 					end
 				end
@@ -298,23 +293,21 @@ function Create(self)
 			self.repairSkillItem = skill;
 		end
 		
+		local healOnPress = function(self, parent, owner)
+			local target = owner.affectedActors[1];
+
+			if owner.quantumStorage >= self.Price and owner.healTarget == nil and MovableMan:IsActor(target) then
+				owner.healTarget = target;
+				owner.healSkillTimer:Reset();
+				owner.healingSwarm = SwarmCreate(owner, target);
+				owner.quantumStorage = owner.quantumStorage - self.Price;
+
+				owner:SetNumberValue("VW_QuantumStorage", owner.quantumStorage);
+			end
+		end;
+
 		if self.healLevel > 0 then
 			local price = 20 - 2 * self.healLevel;
-		
-			local healUnitOnPress = function(self, parent, owner)
-				if owner.healLevel > 0 and owner.quantumStorage >= price and owner.healTarget == nil then
-					local target = owner.affectedActors[1];
-
-					if target and IsActor(target) then
-						owner.healTarget = target;
-						owner.healSkillTimer:Reset();
-						owner.healingSwarm = SwarmCreate(owner, target);
-						owner.quantumStorage = owner.quantumStorage - price;
-
-						owner:SetNumberValue("VW_QuantumStorage", owner.quantumStorage);
-					end
-				end
-			end;
 
 			local skill = {
 				Left = "Heal unit",
@@ -323,7 +316,8 @@ function Create(self)
 				SubMenu = nil,
 				DetectRange = self.healRange,
 				Detection = self.skillDetectionTypes.NEAREST,
-				Function = healUnitOnPress
+				Function = healOnPress,
+				Price = price
 			};
 
 			table.insert(self.skillMenu, skill);
@@ -332,22 +326,7 @@ function Create(self)
 
 		if self.selfHealLevel > 0 then
 			local price = 30 - 2 * self.selfHealLevel;
-		
-			local healSelfOnPress = function(self, parent, owner)
-				if owner.selfHealLevel > 0 and owner.quantumStorage >= price and owner.healTarget == nil then
-					local target = owner.affectedActors[1];
 
-					if target and IsActor(target) then
-						owner.healTarget = target;
-						owner.healSkillTimer:Reset();
-						owner.healingSwarm = SwarmCreate(owner, target);
-						owner.quantumStorage = owner.quantumStorage - price;
-
-						owner:SetNumberValue("VW_QuantumStorage", owner.quantumStorage);
-					end
-				end
-			end;
-		
 			local skill = {
 				Left = "Heal self",
 				Center = "",
@@ -355,7 +334,8 @@ function Create(self)
 				SubMenu = nil,
 				DetectRange = 0.1,
 				Detection = self.skillDetectionTypes.SELF,
-				Function = healSelfOnPress
+				Function = healOnPress,
+				Price = price
 			};
 
 			table.insert(self.skillMenu, skill);
@@ -400,19 +380,14 @@ function Create(self)
 
 	do
 		local synthesizeOnPress = function(self, parent, owner)
-			if owner.quantumStorage >= owner.activeMenu[owner.selectedMenuItem].Price then
-				local preset = owner.activeMenu[owner.selectedMenuItem].Preset;
-				local class = owner.activeMenu[owner.selectedMenuItem].Class;
-				local module = owner.activeMenu[owner.selectedMenuItem].Module;
+			if owner.quantumStorage >= self.Price then
+				local item = owner.spawning.makeItem(self.Class, self.Preset, self.Module);
 
-				local newgun = owner.spawning.makeItem(class, preset, module):Clone();
-
-				if newgun ~= nil then
-					owner:AddInventoryItem(newgun);
+				if item then
+					owner:AddInventoryItem(item);
 					owner:GetController():SetState(Controller.WEAPON_CHANGE_PREV, true);
 
-					owner.quantumStorage = owner.quantumStorage - owner.activeMenu[owner.selectedMenuItem].Price;
-					owner.quantumMenuItem.Count = owner.quantumStorage;
+					owner.quantumStorage = owner.quantumStorage - self.Price;
 
 					owner:SetNumberValue("VW_QuantumStorage", owner.quantumStorage);
 				end
@@ -426,9 +401,7 @@ function Create(self)
 			BottomCenter = "Scroll - Item, Fire - Select",
 			NextMenu = nil,
 			PrevMenu = nil,
-			Update = function(self, owner)
-				self.TopRight = owner.quantumStorage .. " / " .. owner.quantumCapacity .. " \242";
-
+			Enter = function(self, owner)
 				for i = 2, #self do
 					self[i] = nil;
 				end
@@ -465,6 +438,9 @@ function Create(self)
 						table.insert(self, item);
 					end
 				end
+			end,
+			Update = function(self, owner)
+				self.TopRight = owner.quantumStorage .. " / " .. owner.quantumCapacity .. " \242";
 			end
 		};
 	end
@@ -684,7 +660,7 @@ function Create(self)
 			};
 
 			table.insert(self.telekenesisMenu, skill);
-			self.telekineticStealItem = skill;
+			self.telekineticTeleportItem = skill;
 		end
 
 		if self.weaponStealEnabled then
@@ -692,7 +668,7 @@ function Create(self)
 				local threat = owner.telekineticTargets[1];
 
 				if
-					owner.energy >= owner.weaponSteal
+					owner.energy >= owner.weaponStealCost
 					and owner.weaponStealEnabled
 					and owner.telekineticCoolDownTimer:IsPastSimMS(owner.telekeneticCoolDown)
 					and MovableMan:IsActor(threat)
@@ -726,7 +702,7 @@ function Create(self)
 						MovableMan:AddParticle(pix);
 
 						owner.telekineticCoolDownTimer:Reset();
-						owner.energy = owner.energy - owner.weaponSteal;
+						owner.energy = owner.energy - owner.weaponStealCost;
 					end
 				end
 			end;
@@ -819,7 +795,7 @@ function Create(self)
 	local item = {
 		Left = "",
 		Center = "[ BACK ]",
-		Left = "",
+		Right = "",
 		SubMenu = self.skillMenu,
 		Function = nil
 	};
@@ -875,10 +851,8 @@ function Update(self)
 	end
 
 	if MovableMan:IsActor(self.damageThreat) and not self.telekineticCoolDownTimer:IsPastSimMS(self.telekeneticCoolDown) then
-		if self.damageDistortEnabled then
-			self.damageThreat:GetController():SetState(Controller.BODY_CROUCH, true);
-			self.damageThreat:GetController():SetState(Controller.AIM_DOWN, true);
-		end
+		self.damageThreat:GetController():SetState(Controller.BODY_CROUCH, true);
+		self.damageThreat:GetController():SetState(Controller.AIM_DOWN, true);
 	else
 		self.damageThreat = nil;
 	end
@@ -1018,6 +992,7 @@ function Update(self)
 
 				self.selectedMenuItem = 1;
 				self.activeMenu = self.skillMenu;
+				self.enteredMenu = nil;
 			end
 
 			self:RemoveNumberValue("VW_TogglePDA");
@@ -1129,37 +1104,44 @@ function Update(self)
 		local lineOffset = -36;
 
 		local menu = self.activeMenu;
-		local selectedItem = menu[self.selectedMenuItem];
-		
-		if menu then
-			if menu.Update ~= nil then
-				menu:Update(self);
+
+		if menu ~= self.enteredMenu then
+			self.enteredMenu = menu;
+
+			if menu.Enter then
+				menu:Enter(self);
 			end
+		end
 
-			local text = menu.TopLeft or "";
-			self.drawing.drawString(text, pos + Vector(-67, -46), 135, 11, false, 11, 0, 1);
-			local text = menu.TopCenter or "";
-			self.drawing.drawString(text, pos + Vector(0, -46), 135, 11, false, 11, 1, 1);
-			local text = menu.TopRight or "";
-			self.drawing.drawString(text, pos + Vector(68, -46), 135, 11, false, 11, 2, 1);
+		if menu.Update then
+			menu:Update(self);
+		end
 
-			local text = menu.BottomCenter or "";
-			self.drawing.drawString(text, pos + Vector(0, 46), 135, 11, true, 11, 1, 1);
+		local selectedItem = menu[self.selectedMenuItem];
 
-			for i = listStart, listStart + 6 - 1 do
-				local menuItem = menu[i];
+		local text = menu.TopLeft or "";
+		self.drawing.drawString(text, pos + Vector(-67, -46), 135, 11, false, 11, 0, 1);
+		local text = menu.TopCenter or "";
+		self.drawing.drawString(text, pos + Vector(0, -46), 135, 11, false, 11, 1, 1);
+		local text = menu.TopRight or "";
+		self.drawing.drawString(text, pos + Vector(68, -46), 135, 11, false, 11, 2, 1);
 
-				if menuItem then
-					local prefix = i == self.selectedMenuItem and "> " or "";
-					local text = (prefix .. menuItem.Left) or "";
-					self.drawing.drawString(text, pos + Vector(-67, lineOffset), 135, 11, false, 11, 0);
-					local text = menuItem.Center or "";
-					self.drawing.drawString(text, pos + Vector(0, lineOffset), 135, 11, false, 11, 1);
-					local text = menuItem.Right or "";
-					self.drawing.drawString(text, pos + Vector(68, lineOffset), 135, 11, false, 11, 2);
-					lineOffset = lineOffset + 11;
-				end
-			end 
+		local text = menu.BottomCenter or "";
+		self.drawing.drawString(text, pos + Vector(0, 46), 135, 11, true, 11, 1, 1);
+
+		for i = listStart, listStart + 6 - 1 do
+			local menuItem = menu[i];
+
+			if menuItem then
+				local prefix = i == self.selectedMenuItem and "> " or "";
+				local text = (prefix .. menuItem.Left) or "";
+				self.drawing.drawString(text, pos + Vector(-67, lineOffset), 135, 11, false, 11, 0);
+				local text = menuItem.Center or "";
+				self.drawing.drawString(text, pos + Vector(0, lineOffset), 135, 11, false, 11, 1);
+				local text = menuItem.Right or "";
+				self.drawing.drawString(text, pos + Vector(68, lineOffset), 135, 11, false, 11, 2);
+				lineOffset = lineOffset + 11;
+			end
 		end
 
 		if select then
@@ -1267,56 +1249,38 @@ function Update(self)
 		SwarmUpdate(self.healingSwarm);
 
 		if self.healSkillTimer:IsPastSimMS(6000) then
-			if self.healTarget and IsActor(self.healTarget) then
-				local missingLimbs = {};
-				local replacedLimbs = {};
+			if MovableMan:IsActor(self.healTarget) then
+				local target = self.healTarget;
+				local limbs = {};
 
-				local referenceActor = callInActivity(self, {"spawning", "makeActor"}, {
-					self.healTarget.ClassName,
-					self.healTarget.PresetName,
-					self.healTarget.ModuleName,
-					self.healTarget:GetNumberValue("VW_XP"),
-					self.healTarget:GetNumberValue("Identity"),
-					self.healTarget:GetNumberValue("VW_BrainOfPlayer"),
-					self.healTarget:GetNumberValue("VW_Prestige")
-				});
-
-				if referenceActor then
-					local possibleLimbs = {};
-
-					if referenceActor.ClassName == "AHuman" then
-						self.healTarget = ToAHuman(self.healTarget);
-						self.healTarget:UnequipArms();
-						possibleLimbs = {"Head", "FGArm", "BGArm", "FGLeg", "BGLeg"};
-					elseif referenceActor.ClassName == "ACrab" then
-						self.healTarget = ToACrab(self.healTarget);
-						possibleLimbs = {"Turret", "LeftFGLeg", "LeftBGLeg", "RightFGLeg", "RightBGLeg"};
-					end
-
-					for i = 1, #possibleLimbs do
-						missingLimbs[i] = false;
-						replacedLimbs[i] = false;
-
-						if self.healTarget[possibleLimbs[i]] then
-							if referenceActor[possibleLimbs[i]] and referenceActor[possibleLimbs[i]].PresetName ~= self.healTarget[possibleLimbs[i]].PresetName then
-								replacedLimbs[i] = true;
-								self.healTarget[possibleLimbs[i]] = referenceActor[possibleLimbs[i]]:Clone();
-							end
-						else
-							missingLimbs[i] = true;
-						end
-					end
-
-					if referenceActor.ClassName == "AHuman" then
-						self.healTarget:GetController():SetState(Controller.WEAPON_CHANGE_PREV, true);
-					end
-
-					referenceActor.ToDelete = true;
+				if IsAHuman(target) then
+					target = ToAHuman(target);
+					limbs = {"Head", "FGArm", "BGArm", "FGLeg", "BGLeg"};
+				elseif IsACrab(target) then
+					target = ToACrab(target);
+					limbs = {"Turret", "LeftFGLeg", "LeftBGLeg", "RightFGLeg", "RightBGLeg"};
 				end
 
-				self.healTarget = nil;
+				local preset = PresetMan:GetPreset(target.ClassName, target.PresetName, target.ModuleName);
+				local reference = preset and _G["To" .. target.ClassName](preset);
+				local armRestored = false;
+
+				for _, limb in ipairs(limbs) do
+					if not target[limb] and reference and reference[limb] then
+						target[limb] = reference[limb]:Clone();
+						armRestored = armRestored or limb == "FGArm" or limb == "BGArm";
+					end
+				end
+
+				target:RemoveWounds(target.WoundCount);
+				target.Health = target.MaxHealth;
+
+				if armRestored then
+					target:GetController():SetState(Controller.WEAPON_CHANGE_PREV, true);
+				end
 			end
 
+			self.healTarget = nil;
 			SwarmDestroy(self.healingSwarm);
 			self.healingSwarm = nil;
 		end
@@ -1325,30 +1289,31 @@ function Update(self)
 	if self.Team ~= Activity.TEAM_1 then
 		local healThreshold = 40;
 		
-		if self.Health < healThreshold then
+		if self.selfHealSkillItem and self.Health < healThreshold then
 			self.affectedActors = { self };
-			self.healSkillItem:Function(self.skillMenu, self);
+			self.selfHealSkillItem:Function(self.skillMenu, self);
 		end
 
-		local nearestTarget = nil;
-		local dist = self.healRange;
+		if self.healSkillItem then
+			local neediestTarget = nil;
+			local dist = self.healRange;
 
-		for actor in MovableMan.Actors do
-			if actor.Team == self.Team and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
-				local d = SceneMan:ShortestDistance(self.Pos, actor.Pos, true).Magnitude;
-				if d <= dist then
-					if actor.Health < healThreshold then
-						nearestTarget = actor;
+			for actor in MovableMan.Actors do
+				if actor.Team == self.Team and actor.ID ~= self.ID and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
+					local d = SceneMan:ShortestDistance(self.Pos, actor.Pos, true).Magnitude;
+
+					if d <= dist and actor.Health < healThreshold then
+						neediestTarget = actor;
 						dist = d;
 						healThreshold = actor.Health;
 					end
 				end
 			end
-		end
-				
-		if nearestTarget ~= nil then
-			self.affectedActors = { nearestTarget };
-			self.healSkillItem:Function(self.skillMenu, self);
+
+			if neediestTarget ~= nil then
+				self.affectedActors = { neediestTarget };
+				self.healSkillItem:Function(self.skillMenu, self);
+			end
 		end
 
 		if self.shieldLevel > 0 then
@@ -1462,13 +1427,13 @@ function SwarmUpdate(self)
 
 				local target = self.CloudTarget.Pos + self.WaspOffsets[i];
 				local baseVector = SceneMan:ShortestDistance(wasp.Pos, target, true);
-				local dirVector = baseVector / baseVector.Largest;
 				local dist = baseVector.Magnitude;
-				local modifier = math.max(dist / 5);
 
-				wasp.Vel = wasp.Vel + dirVector * math.random() * modifier;
+				if dist > 0 then
+					wasp.Vel = wasp.Vel + baseVector / baseVector.Largest * math.random() * dist / 5;
+				end
 
-				local speedMod = math.max(1, SceneMan:ShortestDistance(wasp.Pos, target, true).Magnitude / 5);
+				local speedMod = math.max(1, dist / 5);
 
 				wasp.Vel.Y = wasp.Vel.Y - SceneMan.Scene.GlobalAcc.Y * TimerMan.DeltaTimeSecs;
 
@@ -1489,15 +1454,12 @@ function SwarmUpdate(self)
 					MovableMan:AddParticle(flicker);
 				end
 			else
-				if #self.WaspRoster < self.InitialWasps then
-					local wasp = CreateMOPixel("Purple Glow 1", "VoidWanderers.rte");
-					wasp.Pos = self.Pos + self.WaspOffsets[i];
-					wasp.Vel = Vector(math.random(-10, 10), math.random(-10, 10));
-					MovableMan:AddParticle(wasp);
-					self.WaspRoster[i] = wasp;
-				else
-					table.remove(self.WaspRoster, i);
-				end
+				local wasp = CreateMOPixel("Purple Glow 1", "VoidWanderers.rte");
+				wasp:SetEffectStrength(0.25);
+				wasp.Pos = self.CloudTarget.Pos + self.WaspOffsets[i];
+				wasp.Vel = Vector(math.random(-10, 10), math.random(-10, 10));
+				MovableMan:AddParticle(wasp);
+				self.WaspRoster[i] = wasp;
 			end
 		end
 	else

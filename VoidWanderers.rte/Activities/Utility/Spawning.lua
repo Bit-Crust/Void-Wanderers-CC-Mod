@@ -64,6 +64,7 @@ function Spawning.makeRPGBrain(activity, faction, giveWeapons, level)
 		brain:SetNumberValue("VW_ScannerSkill", skillset[7]);
 		brain:SetNumberValue("VW_SplitterSkill", skillset[8]);
 		brain:SetNumberValue("VW_QuantumSkill", skillset[9]);
+		brain:SetNumberValue("VW_QuantumStorage", (1 + skillset[9]) * activity.constants.QuantumCapacityPerLevel);
 
 		activity.units.setBrain(brain, true);
 	end

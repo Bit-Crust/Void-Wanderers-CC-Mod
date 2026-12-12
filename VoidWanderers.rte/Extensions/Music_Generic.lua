@@ -5,4 +5,4 @@ table.insert(CF.Music[CF.MusicTypes.MISSION_CALM], "Base.rte/Music/dBSoundworks/
 table.insert(CF.Music[CF.MusicTypes.MISSION_INTENSE], "Base.rte/Music/dBSoundworks/bossfight.ogg");
 table.insert(CF.Music[CF.MusicTypes.VICTORY], "Base.rte/Music/dBSoundworks/uwinfinal.ogg");
 table.insert(CF.Music[CF.MusicTypes.DEFEAT], "Base.rte/Music/dBSoundworks/udiedfinal.ogg");
-table.insert(CF.Music[CF.MusicTypes.COMMERCE], "VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Shop.flac");
+table.insert(CF.Music[CF.MusicTypes.COMMERCE], "VoidWanderers.rte/Music/Shop.flac");

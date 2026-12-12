@@ -169,10 +169,10 @@ function CloneShopPanel:Update()
 			local linesPerPage = 12;
 			local topOfPage = -68;
 
-			activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 70, pos.X, pos.Y + 71, menuPalette);
+			activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 70, pos.X, pos.Y + 70, menuPalette);
 
 			if self.tradeStar or self.blackMarket then
-				activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X, pos.Y - 70, pos.X + 180, pos.Y + 70);
+				activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X + 1, pos.Y - 70, pos.X + 180, pos.Y + 70, menuPalette);
 			end
 			if self.tradeStar then
 				local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_CloneShop_Description.png";
@@ -263,8 +263,8 @@ function CloneShopPanel:Update()
 				end
 			end
 
-			activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 77 - 7, pos.X + 181, pos.Y - 77 + 7, highBarPalette);
-			activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y + 78 - 7, pos.X + 181, pos.Y + 78 + 7, lowBarPalette);
+			activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 77 - 7, pos.X + 180, pos.Y - 77 + 6, highBarPalette);
+			activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y + 78 - 7, pos.X + 180, pos.Y + 78 + 6, lowBarPalette);
 
 			activity.drawing.drawString(highBarLeftText, pos + Vector(-138, -77), 316, 11, nil, nil, 0, 1);
 			activity.drawing.drawString(highBarCenterText, pos + Vector(20, -77), 316, 11, nil, nil, 1, 1);

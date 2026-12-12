@@ -292,8 +292,9 @@ function Drawing.drawMenuBox(player, x1, y1, x2, y2, palette)
 	PrimitiveMan:DrawPrimitives(Drawing.menuBlendMode, Drawing.menuBlendAmount, { outter, inner, panel });
 end
 
-function Drawing.drawPanelIcon(player, pos, path)
-	Drawing.drawMenuBox(player, pos.X - 24, pos.Y - 24, pos.X + 24, pos.Y + 24);
+function Drawing.drawPanelIcon(player, pos, path, radius)
+	radius = radius or 24;
+	Drawing.drawMenuBox(player, pos.X - radius, pos.Y - radius, pos.X + radius, pos.Y + radius);
 	PrimitiveMan:DrawBitmapPrimitive(player, pos, path, 0, false, false);
 end
 

@@ -186,16 +186,16 @@ function ItemShopPanel:Update()
 
 			activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 70, pos.X, pos.Y + 70, menuPalette);
 
+			local index = self.filters[mode][itemSelected];
+			local item = self.items[index];
+
 			if self.tradeStar or self.blackMarket then
-				activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X + 1, pos.Y - 70, pos.X + 181, pos.Y + 70);
+				activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X + 1, item and pos.Y - 22 or pos.Y - 70, pos.X + 180, pos.Y + 70, menuPalette);
 			end
 			if self.tradeStar then
 				local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_ItemShop_Description.png";
 				PrimitiveMan:DrawPrimitives(activity.drawing.menuBlendMode, activity.drawing.menuBlendAmount, { BitmapPrimitive(Activity.PLAYER_NONE, pos + Vector(91, 0), path, 0, false, false) });
 			end
-
-			local index = self.filters[mode][itemSelected];
-			local item = self.items[index];
 			local isBomb = item and item.Type == activity.constants.WeaponTypes.BOMB;
 			local category, usage, capacity;
 
@@ -287,8 +287,8 @@ function ItemShopPanel:Update()
 					lineOffset = lineOffset + 22;
 					local drawPos = pos + Vector(90, lineOffset);
 					local palette = discarding and activity.drawing.menuDeniedMouseOver or activity.drawing.menuSelectIdle;
-					activity.drawing.drawMenuBox(Activity.PLAYER_NONE, drawPos.X - 87, drawPos.Y - 22, drawPos.X + 88, drawPos.Y + 23, palette);
-					PrimitiveMan:DrawPrimitives(activity.drawing.menuBlendMode, activity.drawing.menuBlendAmount, { BitmapPrimitive(Activity.PLAYER_NONE, drawPos, displayPreset, 0, 0, false, false) });
+					activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X + 1, pos.Y - 70, pos.X + 180, pos.Y - 23, palette);
+					PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, drawPos, displayPreset, 0, 0, false, false);
 
 					if manufacturer ~= nil then
 						local text = "Manufacturer: " .. manufacturer;

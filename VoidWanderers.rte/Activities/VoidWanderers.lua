@@ -246,11 +246,7 @@ function VoidWanderers:UpdateActivity()
 			self.saveSlots.writeSlot(self, saveSlotChoice.slot);
 		end
 
-		local pendingPath = self.saveSlots.directory .. "/" .. self.saveSlots.pendingName;
-
-		if LuaMan:DirectoryExists(pendingPath) then
-			LuaMan:DirectoryRemove(pendingPath, true);
-		end
+		self.saveSlots.remove(self.saveSlots.pendingName);
 	end
 
 	--Loading a game starts its activity at once, deleting this one while the engine is still calling into its script, after which

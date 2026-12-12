@@ -181,9 +181,9 @@ function BeamPanel:Update()
 								and actor.Team == Activity.TEAM_1
 							then
 								if self.box:IsWithinBox(actor.Pos) then
-									table.insert(deployed, actor);
+									table.insert(deployed, ToActor(actor));
 								else
-									table.insert(onboard, actor);
+									table.insert(onboard, ToActor(actor));
 								end
 							end
 						end

@@ -208,7 +208,7 @@ function ShipPanel:Update()
 
 							for _, set in ipairs{ MovableMan.Actors, MovableMan.Particles } do for actor in set do
 								if actor.PresetName ~= "Brain Case" and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
-									table.insert(actors, actor);
+									table.insert(actors, ToActor(actor));
 								end
 							end end
 
@@ -1181,7 +1181,7 @@ function ShipPanel:Update()
 
 							for _, set in ipairs{ MovableMan.Actors, MovableMan.Particles } do for actor in set do
 								if actor.PresetName ~= "Brain Case" and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
-									table.insert(actors, actor);
+									table.insert(actors, ToActor(actor));
 								end
 							end end
 

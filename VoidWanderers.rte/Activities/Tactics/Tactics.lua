@@ -58,7 +58,7 @@ function tactics.start(self, isNewGame)
 	self.vesselData = {};
 	self.pinnedCorpses = {};
 	self.mission = nil;
-	self.ambience = nil;
+	self.sceneScript = nil;
 	self.encounter = nil;
 
 	self.playersWithBrains = {};
@@ -519,7 +519,7 @@ function tactics.start(self, isNewGame)
 		end
 
 		if not isNewGame then
-			self.ambience = self:loadObject("ambientData");
+			self.sceneScript = self:loadObject("sceneScriptData") or self:loadObject(self.legacyCF.renamedSaveKeys.sceneScriptData);
 		else
 			local mission = {};
 			mission.deploySet = self.MissionDeploySet;
@@ -570,13 +570,15 @@ function tactics.start(self, isNewGame)
 				end
 			end
 
-			local ambience = {};
-			ambience.scriptPath = self.registry.LocationAmbientScript[self.GS["Location"]] or "VoidWanderers.rte/Activities/Tactics/Ambience/Generic.lua";
+			local sceneScriptPath = self.registry.LocationSceneScript[self.GS["Location"]];
 
 			self.mission = setmetatable(mission, { __index = dofile(mission.scriptPath) });
-			self.ambience = setmetatable(ambience, { __index = dofile(ambience.scriptPath) });
 			self.mission:create(self);
-			self.ambience:create(self);
+
+			if sceneScriptPath then
+				self.sceneScript = setmetatable({ scriptPath = sceneScriptPath }, { __index = dofile(sceneScriptPath) });
+				self.sceneScript:create(self);
+			end
 		end
 
 		if isNewGame then
@@ -1211,9 +1213,9 @@ function tactics.update(self)
 	end
 	tracy.ZoneEnd();
 
-	tracy.ZoneBeginN("Ambience");
-	if self.ambience then
-		self.ambience:update(self);
+	tracy.ZoneBeginN("Scene Script");
+	if self.sceneScript then
+		self.sceneScript:update(self);
 	end
 	tracy.ZoneEnd();
 

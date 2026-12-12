@@ -46,7 +46,7 @@ CF.LocationScript[id] = {
 	"VoidWanderers.rte/Activities/Tactics/Missions/AbandonedVessel_Zombies.lua",
 	"VoidWanderers.rte/Activities/Tactics/Missions/AbandonedVessel_Firefight.lua",
 };
-CF.LocationAmbientScript[id] = "VoidWanderers.rte/Activities/Tactics/Ambience/Smokes.lua";
+CF.LocationSceneScript[id] = "VoidWanderers.rte/Activities/Tactics/SceneScripts/AbandonedVessel.lua";
 CF.LocationPlanet[id] = "";
 CF.LocationPlayable[id] = true;
 CF.LocationMissions[id] = { "Assassinate", "Zombies" };
@@ -67,7 +67,6 @@ CF.LocationSecurity[id] = 0;
 CF.LocationGoldPresent[id] = false;
 CF.LocationScenes[id] = { "Vessel Carryall" };
 CF.LocationScript[id] = { "VoidWanderers.rte/Activities/Tactics/Missions/Counterattack.lua" };
-CF.LocationAmbientScript[id] = "VoidWanderers.rte/Activities/Tactics/Ambience/Space.lua";
 CF.LocationPlanet[id] = "";
 CF.LocationPlayable[id] = true;
 CF.LocationMissions[id] = { "Assassinate", "Zombies" };

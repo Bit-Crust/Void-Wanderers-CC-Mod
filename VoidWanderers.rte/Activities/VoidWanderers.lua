@@ -308,7 +308,8 @@ function VoidWanderers:OnSave()
 	end
 
 	self:saveObject("missionData", self.mission);
-	self:saveObject("ambientData", self.ambience);
+	self:saveObject("sceneScriptData", self.sceneScript);
+	self:saveObject(self.legacyCF.renamedSaveKeys.sceneScriptData, nil);
 	self:saveObject("encounterData", self.encounter);
 
 	if self.vesselData then
@@ -478,6 +479,11 @@ end
 
 function VoidWanderers:loadObject(name)
 	local object = self.saveLoadHandler:ReadSavedStringAsTable(name);
+	local movedScriptPath = self.legacyCF.movedScriptPaths[object.scriptPath];
+
+	if movedScriptPath ~= nil then
+		object.scriptPath = movedScriptPath or nil;
+	end
 
 	if not object.scriptPath then
 		return nil;

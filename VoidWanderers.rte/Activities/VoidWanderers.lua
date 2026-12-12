@@ -247,7 +247,8 @@ function VoidWanderers:UpdateActivity()
 
 	--Loading a game starts its activity at once, deleting this one while the engine is still running its update, which it reads
 	--again after; so the load is the last thing done.
-	--TODO: For the next release, LoadGame should start the loaded game between updates, as a restart is.
+	--TODO: For the next release, loading a game should only ever be requested, by Lua, menu or key alike, and fulfilled by the
+	--engine between updates, as a restart is.
 	local saveToLoad = self.saveToLoad;
 
 	if saveToLoad then

@@ -1371,9 +1371,9 @@ function Storage.getTurretsArray(activity)
 	return arr;
 end
 -----------------------------------------------------------------------
---	Counts used clones in clone array
+--
 -----------------------------------------------------------------------
-function Storage.countUsedTurretsInArray(arr)
+function Storage.sumCountsInArray(arr)
 	local count = 0;
 
 	for i = 1, #arr do
@@ -1469,18 +1469,6 @@ function Storage.getBombsArray(activity)
 	end
 
 	return arr;
-end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
-function Storage.countUsedBombsInArray(arr)
-	local count = 0;
-
-	for i = 1, #arr do
-		count = count + arr[i].Count;
-	end
-
-	return count;
 end
 -----------------------------------------------------------------------
 --

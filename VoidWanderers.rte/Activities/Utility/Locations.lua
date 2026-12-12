@@ -37,11 +37,5 @@ end
 function Locations.setLocationSecurity(activity, location, securityLevel)
 	activity.GS["Security_" .. location] = securityLevel;
 end
------------------------------------------------------------------------
--- Change the security of a location
------------------------------------------------------------------------
-function Locations.changeLocationSecurity(activity, location, increment)
-	Locations.setLocationSecurity(activity, location, Locations.getLocationSecurity(activity, location) + increment);
-end
 
 return Locations;

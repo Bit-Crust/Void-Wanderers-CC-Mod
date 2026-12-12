@@ -211,7 +211,7 @@ function ItemShopPanel:Update()
 
 			if isBomb or mode == self.modes.BOMB then
 				category = "Bombs storage: ";
-				usage = activity.storage.countUsedBombsInArray(activity.Bombs);
+				usage = activity.storage.sumCountsInArray(activity.Bombs);
 				capacity = tonumber(activity.GS["PlayerVesselBombStorage"]);
 			else
 				category = "Items storage: ";

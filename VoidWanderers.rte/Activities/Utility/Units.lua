@@ -294,8 +294,8 @@ function Units.randomizeLimbs(actor, limbs)
 				end
 			end
 
-			if math.random() <= actor:GetNumberValue("VW_XP") / Units.ranks[#Units.ranks] then
-				Units.setRandomName(actor);
+			if math.random() <= actor:GetNumberValue("VW_XP") / Units.ranks[#Units.ranks] and not actor:StringValueExists("VW_Name") then
+				actor:SetStringValue("VW_Name", Units.generateRandomName());
 			end
 		end
 
@@ -305,14 +305,6 @@ function Units.randomizeLimbs(actor, limbs)
 		return false;
 	end
 	return false;
-end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
-function Units.setRandomName(actor)
-	if not actor:StringValueExists("VW_Name") then
-		actor:SetStringValue("VW_Name", Units.generateRandomName());
-	end
 end
 -----------------------------------------------------------------------
 --

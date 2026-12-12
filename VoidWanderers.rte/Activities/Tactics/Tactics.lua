@@ -578,7 +578,7 @@ function tactics.start(self, isNewGame)
 			end
 
 			-- Increase location security every time deployment happens
-			self.locations.changeLocationSecurity(self, self.GS["Location"], self.constants.SecurityIncrementPerDeployment);
+			self.locations.setLocationSecurity(self, self.GS["Location"], self.locations.getLocationSecurity(self, self.GS["Location"]) + self.constants.SecurityIncrementPerDeployment);
 
 			-- Backup mission script
 			if mission.scriptPath == nil then

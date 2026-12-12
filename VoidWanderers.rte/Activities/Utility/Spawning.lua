@@ -15,7 +15,7 @@ function Spawning.makeBrainWithPreset(activity, faction, class, preset, module, 
 			if weapons ~= nil then
 				local factionIndex = weapons[1].Faction;
 				local itemIndex = weapons[1].Item;
-				weapon = Spawning.makeItemAtIndex(activity, factionIndex, itemIndex);
+				weapon = Spawning.makeItem(activity.registry.ItmClasses[factionIndex][itemIndex], activity.registry.ItmPresets[factionIndex][itemIndex], activity.registry.ItmModules[factionIndex][itemIndex]);
 
 				if weapon ~= nil then
 					actor:AddInventoryItem(weapon);
@@ -379,12 +379,6 @@ function Spawning.makeItem(class, preset, module)
 	end
 
 	return item;
-end
------------------------------------------------------------------------
--- Make item of specified faction and index
------------------------------------------------------------------------
-function Spawning.makeItemAtIndex(activity, faction, index)
-	return Spawning.makeItem(activity.registry.ItmClasses[faction][index], activity.registry.ItmPresets[faction][index], activity.registry.ItmModules[faction][index]);
 end
 -----------------------------------------------------------------------
 -- Make actor of specified preset, class, module, rank, identity, and player, and prestige, name, and limbs, wow

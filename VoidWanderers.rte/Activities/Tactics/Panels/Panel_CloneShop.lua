@@ -197,7 +197,7 @@ function CloneShopPanel:Update()
 
 			if isTurret or mode == self.modes.TURRET then
 				category = "Turrets: ";
-				usage = activity.storage.countUsedTurretsInArray(activity.Turrets);
+				usage = activity.storage.sumCountsInArray(activity.Turrets);
 				capacity = tonumber(activity.GS["PlayerVesselTurretStorage"]);
 			else
 				category = "Capacity: ";

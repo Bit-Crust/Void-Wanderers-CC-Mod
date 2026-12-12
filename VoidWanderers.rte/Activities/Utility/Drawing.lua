@@ -308,24 +308,6 @@ function Drawing.drawMenuBox(player, x1, y1, x2, y2, palette, blendMode, blend)
 	PrimitiveMan:DrawPrimitives(blendMode, blend[1], blend[2], blend[3], blend[4], { outter, inner, panel });
 end
 -----------------------------------------------------------------------
--- Draw questionable frames for menus
------------------------------------------------------------------------
-function Drawing.drawMenuFrame(player, x1, y1, x2, y2, palette, blendMode, blend)
-	player = player or Activity.PLAYER_NONE;
-	palette = palette or Drawing.menuNormalIdle;
-	blendMode = blendMode or DrawBlendMode.NoBlend;
-	blend = blend or Drawing.emptyBlend;
-
-	PrimitiveMan:DrawPrimitives(blendMode, blend[1], blend[2], blend[3], blend[4], {
-		BoxPrimitive(player, Vector(x1, y1), Vector(x2, y2), palette[1]),
-		BoxPrimitive(player, Vector(x1 + 1, y1 + 1), Vector(x2 - 1, y2 - 1), palette[2]),
-		BoxFillPrimitive(player, Vector(x1 + 2, y1 + 2), Vector(x2 - 2, y1 + 11), palette[3]),
-		BoxFillPrimitive(player, Vector(x1 + 2, y1 + 11), Vector(x1 + 11, y2 - 11), palette[3]),
-		BoxFillPrimitive(player, Vector(x2 - 11, y1 + 11), Vector(x2 - 2, y2 - 11), palette[3]),
-		BoxFillPrimitive(player, Vector(x1 + 2, y2 - 11), Vector(x2 - 2, y2 - 2), palette[3]),
-	});
-end
------------------------------------------------------------------------
 -- Draw progress bars for menus
 -----------------------------------------------------------------------
 function Drawing.drawProgressBar(player, left, top, right, bottom, progress, palette, blendMode, blend)
@@ -442,7 +424,16 @@ function Drawing.drawButton(el, player)
 	if el.Backdrop ~= false then
 		Drawing.drawMenuBox(player, x - w / 2, y - h / 2, x + w / 2 - 1, y + h / 2 - 1, palettes[state]);
 	else
-		Drawing.drawMenuFrame(player, x - w / 2, y - h / 2, x + w / 2 - 1, y + h / 2 - 1, palettes[state]);
+		local x1, y1, x2, y2 = x - w / 2, y - h / 2, x + w / 2 - 1, y + h / 2 - 1;
+		local palette = palettes[state];
+		PrimitiveMan:DrawPrimitives(DrawBlendMode.NoBlend, 0, 0, 0, 0, {
+			BoxPrimitive(player, Vector(x1, y1), Vector(x2, y2), palette[1]),
+			BoxPrimitive(player, Vector(x1 + 1, y1 + 1), Vector(x2 - 1, y2 - 1), palette[2]),
+			BoxFillPrimitive(player, Vector(x1 + 2, y1 + 2), Vector(x2 - 2, y1 + 11), palette[3]),
+			BoxFillPrimitive(player, Vector(x1 + 2, y1 + 11), Vector(x1 + 11, y2 - 11), palette[3]),
+			BoxFillPrimitive(player, Vector(x2 - 11, y1 + 11), Vector(x2 - 2, y2 - 11), palette[3]),
+			BoxFillPrimitive(player, Vector(x1 + 2, y2 - 11), Vector(x2 - 2, y2 - 2), palette[3]),
+		});
 	end
 
 	if el.Text then

@@ -172,7 +172,7 @@ function TurretsPanel:Update()
 										and activity.GS["DeployedTurret" .. turr .. "Class"] ~= nil
 									then
 										if
-											activity.storage.countUsedTurretsInArray(activity.Turrets)
+											activity.storage.sumCountsInArray(activity.Turrets)
 											< tonumber(activity.GS["PlayerVesselTurretStorage"])
 										then
 											if activity.Turrets[#activity.Turrets]["Preset"] == "Remove turret" then
@@ -237,7 +237,7 @@ function TurretsPanel:Update()
 						else
 							activity.drawing.drawString(
 								"Storage: "
-									.. activity.storage.countUsedTurretsInArray(activity.Turrets)
+									.. activity.storage.sumCountsInArray(activity.Turrets)
 									.. " / "
 									.. activity.GS["PlayerVesselTurretStorage"],
 								pos + Vector(-60, -24),

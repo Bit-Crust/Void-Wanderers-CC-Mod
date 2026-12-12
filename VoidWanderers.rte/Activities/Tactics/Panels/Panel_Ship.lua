@@ -189,7 +189,7 @@ function ShipPanel:Update()
 						activity.drawing.drawString(fullReport, pos + Vector(0, lineOffset), 276, 110, nil, nil, 1, 0);
 
 						--The game is saved as it is, and stowed for the save form's way back to it only should that save fail to load.
-						if cont:IsState(Controller.PRESS_DOWN) and activity.saveSlots.save(activity.saveSlots.pendingName) then
+						if cont:IsState(Controller.PRESS_DOWN) and activity.saveSlots.save(activity, activity.saveSlots.pendingName) then
 							local items = {};
 
 							for item in MovableMan.Items do

@@ -12,13 +12,44 @@ function SaveSlots.slotName(slot)
 	return "Slot " .. slot;
 end
 
+function SaveSlots.loadedModules()
+	local modules = {};
+
+	for id = 0, PresetMan:GetTotalModuleCount() - 1 do
+		local module = PresetMan:GetDataModule(id);
+
+		if module then
+			table.insert(modules, module.FileName);
+		end
+	end
+
+	return modules;
+end
+
 --The engine makes only the last folder of a save's path.
-function SaveSlots.save(name)
+function SaveSlots.save(activity, name)
 	if not LuaMan:DirectoryExists(SaveSlots.directory) then
 		LuaMan:DirectoryCreate(SaveSlots.directory, true);
 	end
 
-	return ActivityMan:SaveGame("../" .. SaveSlots.directory .. "/" .. name);
+	if not ActivityMan:SaveGame("../" .. SaveSlots.directory .. "/" .. name) then
+		return false;
+	end
+
+	local summary = {
+		Name = activity.registry.FactionNames[activity.GS["PlayerFaction"]],
+		Gold = activity.GS["PlayerGold"],
+		Time = activity.GS["Time"],
+		Planet = activity.GS["Planet"],
+	};
+
+	for i, module in ipairs(SaveSlots.loadedModules()) do
+		summary["Module" .. i] = module;
+	end
+
+	activity.dataFiles.writeDataFile(summary, SaveSlots.directory .. "/" .. name .. "/" .. SaveSlots.summaryFileName);
+
+	return true;
 end
 
 function SaveSlots.load(name)
@@ -35,9 +66,7 @@ function SaveSlots.writeSlot(activity, slot)
 		LuaMan:DirectoryRename(slotPath, slotPath .. " Replaced");
 	end
 
-	if SaveSlots.save(SaveSlots.slotName(slot)) then
-		activity.dataFiles.writeDataFile(activity.GS, slotPath .. "/" .. SaveSlots.summaryFileName);
-	else
+	if not SaveSlots.save(activity, SaveSlots.slotName(slot)) then
 		ConsoleMan:PrintString("ERROR: Void Wanderers failed to save to " .. SaveSlots.slotName(slot));
 	end
 
@@ -63,19 +92,57 @@ function SaveSlots.recover(slot)
 	end
 end
 
---A slot holds a game saved by the engine, summarized by its GS, or else may hold a release's .dat save, which is only ever read.
-function SaveSlots.read(activity, slot)
-	SaveSlots.recover(slot);
+function SaveSlots.describe(activity, saved, name, reason, planet, time, gold)
+	saved.text = name .. "\n" .. reason
+		.. "\n" .. (activity.registry.PlanetName[planet or ""] or planet or "N/A")
+		.. "\n" .. activity.formatting.convertTimeToString(tonumber(time) or 0)
+		.. "\n" .. "\198 " .. (gold or "NaN") .. " oz";
+	saved.palettes = saved.isDangerous and activity.drawing.menuDeniedPalette or saved.isLegacy and activity.drawing.menuSelectPalette or nil;
 
-	local gameState = activity.dataFiles.readDataFile(SaveSlots.directory .. "/" .. SaveSlots.slotName(slot) .. "/" .. SaveSlots.summaryFileName);
-	local isLegacy = gameState == nil;
+	return saved;
+end
 
-	if isLegacy then
-		gameState = activity.dataFiles.readDataFile("Mods/VoidWanderers.rte/CampaignData/savegame" .. slot .. ".dat");
+function SaveSlots.readSave(activity, name)
+	local summary = activity.dataFiles.readDataFile(SaveSlots.directory .. "/" .. name .. "/" .. SaveSlots.summaryFileName);
+
+	if not summary then
+		return nil;
 	end
 
+	local loaded = {};
+
+	for _, module in ipairs(SaveSlots.loadedModules()) do
+		loaded[module] = true;
+	end
+
+	local missing = {};
+	local i = 1;
+
+	while summary["Module" .. i] do
+		if not loaded[summary["Module" .. i]] then
+			table.insert(missing, summary["Module" .. i]);
+		end
+
+		i = i + 1;
+	end
+
+	local reason = "";
+
+	if #missing > 0 then
+		reason = "NO " .. missing[1] .. (#missing > 1 and (" +" .. (#missing - 1)) or "");
+	end
+
+	local saved = { name = name, isDangerous = #missing > 0 };
+
+	return SaveSlots.describe(activity, saved, summary.Name or name, reason, summary.Planet, summary.Time, summary.Gold);
+end
+
+--A release's .dat save is only ever read, into a game state from which a game is launched anew.
+function SaveSlots.readLegacy(activity, slot)
+	local gameState = activity.dataFiles.readDataFile("Mods/VoidWanderers.rte/CampaignData/savegame" .. slot .. ".dat");
+
 	if not gameState then
-		return { text = "EMPTY" };
+		return nil;
 	end
 
 	gameState = activity.saveSalvage.salvage(activity, gameState);
@@ -100,17 +167,26 @@ function SaveSlots.read(activity, slot)
 		end
 	end
 
-	if isLegacy then
-		reason = reason == "" and "LEGACY" or reason .. ", LEGACY";
+	reason = reason == "" and "LEGACY" or reason .. ", LEGACY";
+
+	local name = isBroken and ("Broken slot #" .. slot) or activity.registry.FactionNames[gameState["PlayerFaction"]];
+	local saved = { gameState = gameState, isLegacy = true, isDangerous = isBroken };
+
+	return SaveSlots.describe(activity, saved, name, reason, gameState["Planet"], gameState.Time, gameState["PlayerGold"]);
+end
+
+function SaveSlots.read(activity, slot)
+	SaveSlots.recover(slot);
+
+	return SaveSlots.readSave(activity, SaveSlots.slotName(slot)) or SaveSlots.readLegacy(activity, slot) or { isEmpty = true, text = "EMPTY" };
+end
+
+function SaveSlots.readPending(activity)
+	if not LuaMan:DirectoryExists(SaveSlots.directory .. "/" .. SaveSlots.pendingName) then
+		return nil;
 	end
 
-	local text = isBroken and ("Broken slot #" .. slot) or activity.registry.FactionNames[gameState["PlayerFaction"]];
-	text = text .. "\n" .. reason;
-	text = text .. "\n" .. (activity.registry.PlanetName[gameState["Planet"] or ""] or "N/A");
-	text = text .. "\n" .. activity.formatting.convertTimeToString(tonumber(gameState.Time) or 0);
-	text = text .. "\n" .. "\198 " .. (gameState["PlayerGold"] or "NaN") .. " oz";
-
-	return { gameState = gameState, isLegacy = isLegacy, isBroken = isBroken, text = text };
+	return SaveSlots.readSave(activity, SaveSlots.pendingName) or { name = SaveSlots.pendingName, isDangerous = true, text = "No summary" };
 end
 
 return SaveSlots;

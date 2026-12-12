@@ -184,6 +184,7 @@ function LZPanel:Update()
 					if
 						(actor.ClassName == "AHuman" or actor.ClassName == "ACrab")
 						and actor.Team ~= Activity.NOTEAM
+						and not actor:IsDead()
 					then
 						if actor.Team ~= Activity.TEAM_1 then
 							enemyPos[#enemyPos + 1] = actor.Pos;
@@ -200,7 +201,7 @@ function LZPanel:Update()
 					end
 				end
 
-				for actor in MovableMan:GetMOsInBox(self.box, Activity.NOTEAM, true) do
+				for actor in MovableMan:GetMOsInBox(self.box, Activity.NOTEAM, false) do
 					if
 						(actor.ClassName == "AHuman" or actor.ClassName == "ACrab")
 						and actor.Team == Activity.TEAM_1
@@ -301,6 +302,7 @@ function LZPanel:Update()
 								if
 									actor.Team == Activity.TEAM_1
 									and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab")
+									and not actor:IsDead()
 									and actor.PresetName ~= "LZ Control Panel"
 									and not activity.units.isAlly(actor)
 									and (isSafe or self:IsInProximity(actor.Pos))
@@ -309,7 +311,7 @@ function LZPanel:Update()
 								end
 							end
 
-							for actor in MovableMan:GetMOsInBox(self.box, Activity.NOTEAM, true) do
+							for actor in MovableMan:GetMOsInBox(self.box, Activity.NOTEAM, false) do
 								if
 									(actor.Team == Activity.TEAM_1 and (not actor:NumberValueExists("VW_CarryingTeam") or actor:GetNumberValue("VW_CarryingTeam") == Activity.TEAM_1))
 									and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab")

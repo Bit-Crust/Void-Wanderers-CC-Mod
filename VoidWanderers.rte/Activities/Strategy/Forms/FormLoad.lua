@@ -1,3 +1,5 @@
+local LoadForm = {};
+
 local function saveOnClick(element, form, activity)
 	local saved = element.Metadata.saved;
 

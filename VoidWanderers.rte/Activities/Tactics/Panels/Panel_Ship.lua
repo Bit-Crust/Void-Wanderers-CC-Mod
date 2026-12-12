@@ -206,11 +206,11 @@ function ShipPanel:Update()
 
 							local actors = {};
 
-							for actor in MovableMan.Actors do
+							for _, set in ipairs{ MovableMan.Actors, MovableMan.Particles } do for actor in set do
 								if actor.PresetName ~= "Brain Case" and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
 									table.insert(actors, actor);
 								end
-							end
+							end end
 
 							activity.formToLoad = "FormSave.lua";
 							activity.sceneToLaunch = "Void Wanderers";
@@ -1179,11 +1179,11 @@ function ShipPanel:Update()
 							end
 							local actors = {};
 
-							for actor in MovableMan.Actors do
+							for _, set in ipairs{ MovableMan.Actors, MovableMan.Particles } do for actor in set do
 								if actor.PresetName ~= "Brain Case" and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
 									table.insert(actors, actor);
 								end
-							end
+							end end
 
 							activity.sceneToLaunch = activity.GS["Scene"];
 							activity.modeToLaunch = "Tactics";

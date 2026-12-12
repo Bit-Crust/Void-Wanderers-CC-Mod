@@ -11,27 +11,6 @@ local function findInScene(id)
 	return cast and cast(object) or object;
 end
 
-local function letGo(self)
-	if self.standinPresetName then
-		local carried = self.carriedID and MovableMan:FindObjectByUniqueID(self.carriedID);
-
-		if carried then
-			carried.Team = carried:GetNumberValue("VW_CarryingTeam");
-		end
-
-		self:RemoveInventoryItem(self.standinPresetName);
-
-		if self.EquippedItem and self.EquippedItem.PresetName == self.standinPresetName then
-			self.EquippedItem.ToDelete = true;
-		end
-
-		self.standinPresetName = nil;
-		self:SetWhichMOToNotHit(nil, -1);
-	end
-
-	self.carriedID = nil;
-end
-
 function Create(self)
 	self.carriedID = nil;
 	self.standinPresetName = nil;
@@ -91,7 +70,24 @@ function Update(self)
 			self:RemoveInventoryItem(self.standinPresetName);
 		end
 	else
-		letGo(self);
+		if self.standinPresetName then
+			local released = self.carriedID and MovableMan:FindObjectByUniqueID(self.carriedID);
+
+			if released then
+				released.Team = released:GetNumberValue("VW_CarryingTeam");
+			end
+
+			self:RemoveInventoryItem(self.standinPresetName);
+
+			if self.EquippedItem and self.EquippedItem.PresetName == self.standinPresetName then
+				self.EquippedItem.ToDelete = true;
+			end
+
+			self.standinPresetName = nil;
+			self:SetWhichMOToNotHit(nil, -1);
+		end
+
+		self.carriedID = nil;
 
 		if self:IsPlayerControlled() and self.Status == Actor.STABLE then
 			if self.ItemInReach then

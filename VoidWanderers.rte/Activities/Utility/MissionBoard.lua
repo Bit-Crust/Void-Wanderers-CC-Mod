@@ -28,16 +28,14 @@ function MissionBoard.getFullMissionDifficulty(activity, location, missionID)
 	return MissionBoard.normalizeDifficulty(activity, locationDifficulty + missionDifficulty - 1);
 end
 
-function MissionBoard.generateRandomMission(activity, ally, enemy, prohibitedLocations)
+function MissionBoard.generateRandomMissions(activity)
+	local missions = {};
 	local cpus = tonumber(activity.GS["ActiveCPUs"]);
+	local maxMissions = math.max(activity.constants.MaxMissions, math.floor(cpus / 4));
+	local usedLocations = {};
 
-	if not prohibitedLocations then
-		prohibitedLocations = {};
-	end
-
-	local contractor = ally;
-
-	if not contractor then
+	for i = 1, maxMissions do
+		local contractor;
 		local candidateContractors = {};
 		local sum = 0;
 
@@ -56,13 +54,10 @@ function MissionBoard.generateRandomMission(activity, ally, enemy, prohibitedLoc
 				break;
 			end
 		end
-	end
-	
-	local target = enemy;
 
-	if not target then
+		local target;
 		local candidateTargets = {};
-		local sum = 0;
+		sum = 0;
 
 		for id = 1, cpus do
 			if id ~= contractor then
@@ -73,7 +68,7 @@ function MissionBoard.generateRandomMission(activity, ally, enemy, prohibitedLoc
 			end
 		end
 
-		local pick = math.random() * sum;
+		pick = math.random() * sum;
 
 		for id = 1, #candidateTargets do
 			if pick <= candidateTargets[id][1] then
@@ -81,81 +76,65 @@ function MissionBoard.generateRandomMission(activity, ally, enemy, prohibitedLoc
 				break;
 			end
 		end
-	end
 
-	local reputation = tonumber(activity.GS["Participant" .. contractor .. "Reputation"]);
-	local illReputation = tonumber(activity.GS["Participant" .. target .. "Reputation"]);
-	local validMissionTypes = {};
+		local reputation = tonumber(activity.GS["Participant" .. contractor .. "Reputation"]);
+		local illReputation = tonumber(activity.GS["Participant" .. target .. "Reputation"]);
+		local validMissionTypes = {};
 
-	for _, missionType in pairs(activity.registry.Mission) do
-		if activity.registry.MissionMinReputation[missionType] <= reputation then
-			local missionTypeCandidate = {};
-			missionTypeCandidate.MissionID = missionType;
-			missionTypeCandidate.Scenes = {};
+		for _, missionType in pairs(activity.registry.Mission) do
+			if activity.registry.MissionMinReputation[missionType] <= reputation then
+				local missionTypeCandidate = {};
+				missionTypeCandidate.MissionID = missionType;
+				missionTypeCandidate.Scenes = {};
 
-			for _, locationName in pairs(activity.registry.Location) do
-				local locationProhibited = false;
+				for _, locationName in pairs(activity.registry.Location) do
+					local locationProhibited = false;
 
-				for _, prohibitedLocation in pairs(prohibitedLocations) do
-					if locationName == prohibitedLocation then
-						locationProhibited = true;
-						break;
-					end
-				end
-
-				if
-					not locationProhibited
-					and activity.registry.LocationPlayable[locationName] ~= false
-					and activity.GS.Location ~= locationName
-					and not activity.locations.isLocationHasAttribute(activity, locationName, activity.constants.LocationAttributeTypes.NOTMISSIONASSIGNABLE)
-				then
-					for _, allowedType in pairs(activity.registry.LocationMissions[locationName]) do
-						if missionType == allowedType then
-							table.insert(missionTypeCandidate.Scenes, locationName);
+					for _, prohibitedLocation in pairs(usedLocations) do
+						if locationName == prohibitedLocation then
+							locationProhibited = true;
 							break;
 						end
 					end
+
+					if
+						not locationProhibited
+						and activity.registry.LocationPlayable[locationName] ~= false
+						and activity.GS.Location ~= locationName
+						and not activity.locations.isLocationHasAttribute(activity, locationName, activity.constants.LocationAttributeTypes.NOTMISSIONASSIGNABLE)
+					then
+						for _, allowedType in pairs(activity.registry.LocationMissions[locationName]) do
+							if missionType == allowedType then
+								table.insert(missionTypeCandidate.Scenes, locationName);
+								break;
+							end
+						end
+					end
+				end
+
+				if #missionTypeCandidate.Scenes > 0 then
+					table.insert(validMissionTypes, missionTypeCandidate);
 				end
 			end
-
-			if #missionTypeCandidate.Scenes > 0 then
-				table.insert(validMissionTypes, missionTypeCandidate);
-			end
 		end
-	end
 
-	local randomMissionType = validMissionTypes[math.random(#validMissionTypes)];
+		local randomMissionType = validMissionTypes[math.random(#validMissionTypes)];
 
-	if randomMissionType == nil then
-		return nil;
-	end
-
-	local typeScenes = randomMissionType.Scenes;
-	local randomMissionScene = typeScenes[math.random(#typeScenes)];
-
-	local mission = {};
-	mission.SourcePlayer = contractor;
-	mission.TargetPlayer = target;
-	mission.Type = randomMissionType.MissionID;
-	mission.Location = randomMissionScene;
-	mission.Difficulty = tonumber(activity.GS["MissionDifficultyBonus"]) + math.random(-1, 1) + math.max(math.abs(reputation), math.abs(illReputation)) / activity.constants.ReputationPerDifficulty;
-
-	return mission;
-end
-
-function MissionBoard.generateRandomMissions(activity)
-	local missions = {};
-	local maxMissions = math.max(activity.constants.MaxMissions, math.floor(tonumber(activity.GS["ActiveCPUs"]) / 4));
-	local usedLocations = {};
-
-	for i = 1, maxMissions do
-		missions[i] = MissionBoard.generateRandomMission(activity, nil, nil, usedLocations);
-
-		if not missions[i] then
+		if randomMissionType == nil then
 			break;
 		end
 
-		table.insert(usedLocations, missions[i].Location);
+		local typeScenes = randomMissionType.Scenes;
+		local randomMissionScene = typeScenes[math.random(#typeScenes)];
+
+		local mission = {};
+		mission.SourcePlayer = contractor;
+		mission.TargetPlayer = target;
+		mission.Type = randomMissionType.MissionID;
+		mission.Location = randomMissionScene;
+		mission.Difficulty = tonumber(activity.GS["MissionDifficultyBonus"]) + math.random(-1, 1) + math.max(math.abs(reputation), math.abs(illReputation)) / activity.constants.ReputationPerDifficulty;
+		missions[i] = mission;
+		table.insert(usedLocations, mission.Location);
 	end
 
 	for i = 1, maxMissions do

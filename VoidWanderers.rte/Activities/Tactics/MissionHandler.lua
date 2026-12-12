@@ -327,7 +327,55 @@ function MissionHandler:ProcessExplorationPoints()
 			for actor in MovableMan.Actors do
 				if actor.Team == activity.constants.PlayerTeam and SceneMan:ShortestDistance(actor.Pos, pos, true).Magnitude < 25 then
 					if activity.units.isCommander(actor) then
-						mission.explorationText = self:GiveRandomExplorationReward();
+						local difficulty = mission.difficulty;
+						local rewards = { gold = 1, experience = 2, reputation = 3, blueprints = 4, nothing = 5 };
+						local text = { "Nothing of value was found." };
+
+						local r = math.random(rewards.gold, rewards.nothing);
+
+						if r == rewards.gold then
+							local amount = math.floor(math.random(difficulty * 200, difficulty * 400));
+							activity.economy.changePlayerGold(activity, amount);
+
+							text = {
+								"Bank account access codes found.",
+								tostring(amount) .. "oz of gold received."
+							};
+						elseif r == rewards.experience then
+							local exppts = math.floor(math.random(difficulty * 25, difficulty * 50));
+							local levelUp = activity.experienceHandler:AwardBrainExperience(exppts);
+
+							text = {
+								"Captain's log found.",
+								"+" .. exppts .. " exp",
+								levelUp and "LEVEL UP!" or ""
+							};
+						elseif r == rewards.reputation then
+							local amount = math.floor(math.random(difficulty * 50, difficulty * 100));
+							local plr = math.random(tonumber(GS["ActiveCPUs"]));
+							local rep = tonumber(GS["Participant" .. plr .. "Reputation"]);
+							GS["Participant" .. plr .. "Reputation"] = rep + amount;
+
+							text = {
+								"Intelligence data found.",
+								"+" .. amount .. " " .. activity.factions.getPlayerFaction(activity, plr) .. " reputation."
+							};
+						elseif r == rewards.blueprints then
+							local id = activity.economy.unlockRandomQuantumItems(activity);
+
+							text = {
+								"Quantum schematic found.",
+								activity.registry.QuantumItmPresets[id] .. " unlocked. "
+							};
+						end
+
+						for i = 1, #text do
+							activity.reportData[#activity.reportData + 1] = text[i];
+						end
+
+						activity.missionBoard.saveMissionReport(activity, activity.reportData);
+
+						mission.explorationText = text;
 						mission.explorationRecovered = true;
 						local hologram = mission.explorationHologram();
 
@@ -356,60 +404,6 @@ function MissionHandler:ProcessExplorationPoints()
 
 		activity:AddObjectivePoint(text, pos + Vector(0, -30), activity.constants.PlayerTeam, GameActivity.ARROWDOWN);
 	end
-end
-
-function MissionHandler:GiveRandomExplorationReward()
-	local activity = self.activity;
-	local GS = activity.GS;
-	local difficulty = activity.mission.difficulty;
-	local rewards = { gold = 1, experience = 2, reputation = 3, blueprints = 4, nothing = 5 };
-	local text = { "Nothing of value was found." };
-
-	local r = math.random(rewards.gold, rewards.nothing);
-
-	if r == rewards.gold then
-		local amount = math.floor(math.random(difficulty * 200, difficulty * 400));
-		activity.economy.changePlayerGold(activity, amount);
-
-		text = {
-			"Bank account access codes found.",
-			tostring(amount) .. "oz of gold received."
-		};
-	elseif r == rewards.experience then
-		local exppts = math.floor(math.random(difficulty * 25, difficulty * 50));
-		local levelUp = activity.experienceHandler:AwardBrainExperience(exppts);
-
-		text = {
-			"Captain's log found.",
-			"+" .. exppts .. " exp",
-			levelUp and "LEVEL UP!" or ""
-		};
-	elseif r == rewards.reputation then
-		local amount = math.floor(math.random(difficulty * 50, difficulty * 100));
-		local plr = math.random(tonumber(GS["ActiveCPUs"]));
-		local rep = tonumber(GS["Participant" .. plr .. "Reputation"]);
-		GS["Participant" .. plr .. "Reputation"] = rep + amount;
-
-		text = {
-			"Intelligence data found.",
-			"+" .. amount .. " " .. activity.factions.getPlayerFaction(activity, plr) .. " reputation."
-		};
-	elseif r == rewards.blueprints then
-		local id = activity.economy.unlockRandomQuantumItems(activity);
-
-		text = {
-			"Quantum schematic found.",
-			activity.registry.QuantumItmPresets[id] .. " unlocked. "
-		};
-	end
-
-	for i = 1, #text do
-		activity.reportData[#activity.reportData + 1] = text[i];
-	end
-
-	activity.missionBoard.saveMissionReport(activity, activity.reportData);
-
-	return text;
 end
 
 return MissionHandler;

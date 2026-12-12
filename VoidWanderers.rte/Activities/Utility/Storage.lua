@@ -922,9 +922,35 @@ function Storage.getClonesArray(activity)
 	return clones;
 end
 
-function Storage.readClonesBackup(activity)
-	local clones = {};
+-----------------------------------------------------------------------
+--	Makes a clone off-scene from a record. Its preset's scripts will give it their items when it first enters a scene.
+-----------------------------------------------------------------------
+function Storage.makeClone(activity, clone)
+	local limbData = {};
 
+	for _, limbName in ipairs(activity.units.limbIDs[clone.Class]) do
+		limbData[limbName] = clone[limbName];
+	end
+
+	local actor = activity.spawning.makeActor(activity, clone.Class, clone.Preset, clone.Module, clone.XP, clone.Identity, clone.Player, clone.Prestige, clone.Name, limbData);
+
+	if actor then
+		actor.Team = activity.constants.PlayerTeam;
+		actor:SetNumberValue("VW_PreEquippedItemsPending", 1);
+
+		for _, item in ipairs(clone.Items) do
+			local object = activity.spawning.makeItem(item.Class, item.Preset, item.Module);
+
+			if object then
+				actor:AddInventoryItem(object);
+			end
+		end
+	end
+
+	return actor;
+end
+
+function Storage.restoreCloneStoreBackup(activity, store)
 	for i = 1, activity.constants.MaxClones do
 		if activity.GS["ClonesStorage" .. i .. "Preset"] ~= nil then
 			local clone = {};
@@ -955,48 +981,13 @@ function Storage.readClonesBackup(activity)
 				end
 			end
 
-			table.insert(clones, clone);
+			local actor = Storage.makeClone(activity, clone);
+
+			if actor then
+				store:AddInventoryItem(actor);
+			end
 		else
 			break;
-		end
-	end
-
-	return clones;
-end
------------------------------------------------------------------------
---	Makes a clone off-scene from a record. Its preset's scripts will give it their items when it first enters a scene.
------------------------------------------------------------------------
-function Storage.makeClone(activity, clone)
-	local limbData = {};
-
-	for _, limbName in ipairs(activity.units.limbIDs[clone.Class]) do
-		limbData[limbName] = clone[limbName];
-	end
-
-	local actor = activity.spawning.makeActor(activity, clone.Class, clone.Preset, clone.Module, clone.XP, clone.Identity, clone.Player, clone.Prestige, clone.Name, limbData);
-
-	if actor then
-		actor.Team = activity.constants.PlayerTeam;
-		actor:SetNumberValue("VW_PreEquippedItemsPending", 1);
-
-		for _, item in ipairs(clone.Items) do
-			local object = activity.spawning.makeItem(item.Class, item.Preset, item.Module);
-
-			if object then
-				actor:AddInventoryItem(object);
-			end
-		end
-	end
-
-	return actor;
-end
-
-function Storage.restoreCloneStoreBackup(activity, store)
-	for _, clone in ipairs(Storage.readClonesBackup(activity)) do
-		local actor = Storage.makeClone(activity, clone);
-
-		if actor then
-			store:AddInventoryItem(actor);
 		end
 	end
 end

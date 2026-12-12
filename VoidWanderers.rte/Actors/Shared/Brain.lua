@@ -971,203 +971,6 @@ function Update(self)
 		end
 	end
 
-	ProcessShield(self);
-
-	ProcessScanner(self);
-
-	ProcessPDA(self);
-
-	ProcessPassiveHealing(self);
-	
-	ProcessActiveHealing(self);
-		
-	if self.Team ~= Activity.TEAM_1 then
-		local healThreshold = 40;
-		
-		if self.Health < healThreshold then
-			self.affectedActors = { self };
-			self.healSkillItem:Function(self.skillMenu, self);
-		end
-
-		local nearestTarget = nil;
-		local dist = self.healRange;
-
-		for actor in MovableMan.Actors do
-			if actor.Team == self.Team and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
-				local d = SceneMan:ShortestDistance(self.Pos, actor.Pos, true).Magnitude;
-				if d <= dist then
-					if actor.Health < healThreshold then
-						nearestTarget = actor;
-						dist = d;
-						healThreshold = actor.Health;
-					end
-				end
-			end
-		end
-				
-		if nearestTarget ~= nil then
-			self.affectedActors = { nearestTarget };
-			self.healSkillItem:Function(self.skillMenu, self);
-		end
-	end
-
-	if self:IsPlayerControlled() then
-		local player = self.brainNumber;
-		local camOff = CameraMan:GetOffset(ActivityMan:GetActivity():ScreenOfPlayer(player));
-		local pos, text;
-
-		pos = camOff + Vector(16, 11);
-		text = "\242";
-		self.drawing.drawString(text, pos, 135, 11, false, 11, 0, 0, 0, player);
-		pos = camOff + Vector(27, 11);
-		text = "Matter: " .. self.quantumStorage .. "/" .. self.quantumCapacity .. " q";
-		self.drawing.drawString(text, pos, 135, 11, false, 11, 0, 0, 0, player);
-		pos = camOff + Vector(16, 22);
-		text = "\208";
-		self.drawing.drawString(text, pos, 135, 11, false, 11, 0, 0, 0, player);
-		pos = camOff + Vector(27, 22);
-		text = "Psychic: " .. math.floor(self.energy / self.maxEnergy * 100) .. "%";
-		self.drawing.drawString(text, pos, 135, 11, false, 11, 0, 0, 0, player);
-	end
-end
-
-function ProcessScanner(self)
-	if self.scannerLevel > 0 and self.scannerEnabled then
-		for actor in MovableMan.Actors do
-			if actor.ClassName ~= "ADoor" and actor.ClassName ~= "Actor" and actor.ID ~= self.ID then
-				local shortestDistance = SceneMan:ShortestDistance(self.Head.Pos, actor.Pos, true);
-				local a, d = shortestDistance.AbsRadAngle, shortestDistance.Magnitude;
-
-				if d < self.scannerRange then
-					local relpos = Vector(math.cos(-a) * (20 + (d * 0.1)), math.sin(-a) * (20 + (d * 0.1)));
-					local effect = "Blue Glow";
-
-					if actor.Team ~= self.Team then
-						local pos = self.Head.Pos + Vector(math.cos(-a) * 20, math.sin(-a) * 20);
-						local actorpos = pos;
-						effect = "Yellow Glow";
-						local offsets = { Vector(0, -15), Vector(0, -7), Vector(0, 0), Vector(0, 7), Vector(0, 15) };
-
-						for i = 1, #offsets do
-							local vectortoactor = actor.Pos + offsets[i] - actorpos;
-							local outv = Vector(0, 0);
-
-							if not SceneMan:CastStrengthRay(actorpos, vectortoactor, 1, outv, 6, -1, true) then
-								effect = "Red Glow";
-								break;
-							end
-						end
-					end
-						
-					local pix = CreateMOPixel(effect, "VoidWanderers.rte");
-					pix.Pos = self.Head.Pos + relpos;
-					MovableMan:AddParticle(pix);
-				end
-			end
-		end
-
-		local shortestDistance = SceneMan:ShortestDistance(self.Head.Pos, self.ViewPoint, true);
-		local a, d = shortestDistance.AbsRadAngle, shortestDistance.Magnitude;
-		local relpos = Vector(math.cos(-a) * (20 + (d * 0.1)), math.sin(-a) * (20 + (d * 0.1)));
-		local effect = "Green Glow";
-			
-		local pix = CreateMOPixel(effect, "VoidWanderers.rte");
-		pix.Pos = self.Head.Pos + relpos;
-		MovableMan:AddParticle(pix);
-	end
-end
-
-function ProcessPassiveHealing(self)
-	if self.healLevel > 0 then
-		local healRange = self.maxHealRange;
-		local color = self.visual.Colors[self.visual.CurrentColor];
-		if #self.healTargets > 0 then
-			self.visual.Rotation = self.visual.Rotation - self.visual.RPM / (TimerMan.DeltaTimeMS * 0.5);
-			local angleSize = 180 / self.visual.ArcCount;
-			for i = 0, self.visual.ArcCount - 1 do
-				local arcThin = i * 360 / self.visual.ArcCount + self.visual.Rotation;
-				local arcThick = arcThin + angleSize * 0.1;
-				PrimitiveMan:DrawArcPrimitive(self.Head.Pos, arcThick, arcThick + angleSize * 0.8, healRange, color, 2);
-				PrimitiveMan:DrawArcPrimitive(self.Head.Pos, arcThin, arcThin + angleSize, healRange, color, 1);
-			end
-		end
-		if self.healTimer:IsPastSimTimeLimit() then
-			self.visual.CurrentColor = self.visual.CurrentColor % #self.visual.Colors + 1;
-			self.healTimer:Reset();
-			for _, healTarget in pairs(self.healTargets) do
-				if
-					healTarget
-					and IsActor(healTarget)
-					and (healTarget.Health < healTarget.MaxHealth or healTarget.WoundCount > 0)
-					and (healTarget.Vel - self.Vel).Largest < 10
-				then
-					local trace = SceneMan:ShortestDistance(self.Pos, healTarget.Pos, true);
-					if
-						(trace.Magnitude - healTarget.Radius) < healRange
-						and SceneMan:CastObstacleRay(
-								self.Pos,
-								trace,
-								Vector(),
-								Vector(),
-								self.ID,
-								self.IgnoresWhichTeam,
-								rte.grassID,
-								5
-							)
-							< 0
-					then
-						healTarget.Health = math.min(healTarget.Health + 1, healTarget.MaxHealth);
-						if self.crossTimer:IsPastSimTimeLimit() then
-							local cross = CreateMOSParticle("Particle Heal Effect", "Base.rte");
-							if cross then
-								cross.Pos = healTarget.AboveHUDPos + Vector(0, 4);
-								MovableMan:AddParticle(cross);
-							end
-							healTarget:RemoveWounds(1);
-						end
-					end
-				end
-			end
-			if self.crossTimer:IsPastSimTimeLimit() then
-				self.crossTimer:Reset();
-			end
-			self.healTargets = {};
-			for actor in MovableMan.Actors do
-				if
-					actor.Team == self.Team
-					and actor.ID ~= self.ID
-					and (actor.Health < actor.MaxHealth or actor.WoundCount > 0)
-					and (actor.Vel - self.Vel).Largest < 10
-				then
-					local trace = SceneMan:ShortestDistance(self.Pos, actor.Pos, true);
-					if (trace.Magnitude - actor.Radius) < (healRange * 0.9) then
-						if
-							SceneMan:CastObstacleRay(
-								self.Pos,
-								trace,
-								Vector(),
-								Vector(),
-								self.ID,
-								self.IgnoresWhichTeam,
-								rte.airID,
-								3
-							) < 0
-						then
-							table.insert(self.healTargets, actor);
-						end
-					end
-				end
-			end
-			self.healTimer:SetSimTimeLimitMS(
-				self.baseHealDelay
-					+ (self.healIncrementPerWound * self.WoundCount)
-					+ (self.healIncrementPerTarget * #self.healTargets)
-			);
-		end
-	end
-end
-
-function ProcessShield(self)
 	if self.shieldEnabled and self.shieldLevel > 0 then
 		local maximumPressure = (self.shieldRadius + self.shieldLevel * self.shieldRadiusPerPower) * self.shieldPressureAmp;
 
@@ -1234,9 +1037,51 @@ function ProcessShield(self)
 			self.shieldPressure = math.max(0, math.min(maximumPressure, self.shieldPressure - 3 * self.shieldLevel));
 		end
 	end
-end
 
-function ProcessPDA(self)
+	if self.scannerLevel > 0 and self.scannerEnabled then
+		for actor in MovableMan.Actors do
+			if actor.ClassName ~= "ADoor" and actor.ClassName ~= "Actor" and actor.ID ~= self.ID then
+				local shortestDistance = SceneMan:ShortestDistance(self.Head.Pos, actor.Pos, true);
+				local a, d = shortestDistance.AbsRadAngle, shortestDistance.Magnitude;
+
+				if d < self.scannerRange then
+					local relpos = Vector(math.cos(-a) * (20 + (d * 0.1)), math.sin(-a) * (20 + (d * 0.1)));
+					local effect = "Blue Glow";
+
+					if actor.Team ~= self.Team then
+						local pos = self.Head.Pos + Vector(math.cos(-a) * 20, math.sin(-a) * 20);
+						local actorpos = pos;
+						effect = "Yellow Glow";
+						local offsets = { Vector(0, -15), Vector(0, -7), Vector(0, 0), Vector(0, 7), Vector(0, 15) };
+
+						for i = 1, #offsets do
+							local vectortoactor = actor.Pos + offsets[i] - actorpos;
+							local outv = Vector(0, 0);
+
+							if not SceneMan:CastStrengthRay(actorpos, vectortoactor, 1, outv, 6, -1, true) then
+								effect = "Red Glow";
+								break;
+							end
+						end
+					end
+						
+					local pix = CreateMOPixel(effect, "VoidWanderers.rte");
+					pix.Pos = self.Head.Pos + relpos;
+					MovableMan:AddParticle(pix);
+				end
+			end
+		end
+
+		local shortestDistance = SceneMan:ShortestDistance(self.Head.Pos, self.ViewPoint, true);
+		local a, d = shortestDistance.AbsRadAngle, shortestDistance.Magnitude;
+		local relpos = Vector(math.cos(-a) * (20 + (d * 0.1)), math.sin(-a) * (20 + (d * 0.1)));
+		local effect = "Green Glow";
+			
+		local pix = CreateMOPixel(effect, "VoidWanderers.rte");
+		pix.Pos = self.Head.Pos + relpos;
+		MovableMan:AddParticle(pix);
+	end
+
 	if self:IsPlayerControlled() then
 		if self:NumberValueExists("VW_TogglePDA") then
 			if self.PDAEnabled then
@@ -1404,9 +1249,95 @@ function ProcessPDA(self)
 			self.firePressed = false;
 		end
 	end
-end
 
-function ProcessActiveHealing(self)
+	if self.healLevel > 0 then
+		local healRange = self.maxHealRange;
+		local color = self.visual.Colors[self.visual.CurrentColor];
+		if #self.healTargets > 0 then
+			self.visual.Rotation = self.visual.Rotation - self.visual.RPM / (TimerMan.DeltaTimeMS * 0.5);
+			local angleSize = 180 / self.visual.ArcCount;
+			for i = 0, self.visual.ArcCount - 1 do
+				local arcThin = i * 360 / self.visual.ArcCount + self.visual.Rotation;
+				local arcThick = arcThin + angleSize * 0.1;
+				PrimitiveMan:DrawArcPrimitive(self.Head.Pos, arcThick, arcThick + angleSize * 0.8, healRange, color, 2);
+				PrimitiveMan:DrawArcPrimitive(self.Head.Pos, arcThin, arcThin + angleSize, healRange, color, 1);
+			end
+		end
+		if self.healTimer:IsPastSimTimeLimit() then
+			self.visual.CurrentColor = self.visual.CurrentColor % #self.visual.Colors + 1;
+			self.healTimer:Reset();
+			for _, healTarget in pairs(self.healTargets) do
+				if
+					healTarget
+					and IsActor(healTarget)
+					and (healTarget.Health < healTarget.MaxHealth or healTarget.WoundCount > 0)
+					and (healTarget.Vel - self.Vel).Largest < 10
+				then
+					local trace = SceneMan:ShortestDistance(self.Pos, healTarget.Pos, true);
+					if
+						(trace.Magnitude - healTarget.Radius) < healRange
+						and SceneMan:CastObstacleRay(
+								self.Pos,
+								trace,
+								Vector(),
+								Vector(),
+								self.ID,
+								self.IgnoresWhichTeam,
+								rte.grassID,
+								5
+							)
+							< 0
+					then
+						healTarget.Health = math.min(healTarget.Health + 1, healTarget.MaxHealth);
+						if self.crossTimer:IsPastSimTimeLimit() then
+							local cross = CreateMOSParticle("Particle Heal Effect", "Base.rte");
+							if cross then
+								cross.Pos = healTarget.AboveHUDPos + Vector(0, 4);
+								MovableMan:AddParticle(cross);
+							end
+							healTarget:RemoveWounds(1);
+						end
+					end
+				end
+			end
+			if self.crossTimer:IsPastSimTimeLimit() then
+				self.crossTimer:Reset();
+			end
+			self.healTargets = {};
+			for actor in MovableMan.Actors do
+				if
+					actor.Team == self.Team
+					and actor.ID ~= self.ID
+					and (actor.Health < actor.MaxHealth or actor.WoundCount > 0)
+					and (actor.Vel - self.Vel).Largest < 10
+				then
+					local trace = SceneMan:ShortestDistance(self.Pos, actor.Pos, true);
+					if (trace.Magnitude - actor.Radius) < (healRange * 0.9) then
+						if
+							SceneMan:CastObstacleRay(
+								self.Pos,
+								trace,
+								Vector(),
+								Vector(),
+								self.ID,
+								self.IgnoresWhichTeam,
+								rte.airID,
+								3
+							) < 0
+						then
+							table.insert(self.healTargets, actor);
+						end
+					end
+				end
+			end
+			self.healTimer:SetSimTimeLimitMS(
+				self.baseHealDelay
+					+ (self.healIncrementPerWound * self.WoundCount)
+					+ (self.healIncrementPerTarget * #self.healTargets)
+			);
+		end
+	end
+	
 	if self.healTarget ~= nil then
 		SwarmUpdate(self.healingSwarm);
 
@@ -1464,6 +1395,55 @@ function ProcessActiveHealing(self)
 			SwarmDestroy(self.healingSwarm);
 			self.healingSwarm = nil;
 		end
+	end
+		
+	if self.Team ~= Activity.TEAM_1 then
+		local healThreshold = 40;
+		
+		if self.Health < healThreshold then
+			self.affectedActors = { self };
+			self.healSkillItem:Function(self.skillMenu, self);
+		end
+
+		local nearestTarget = nil;
+		local dist = self.healRange;
+
+		for actor in MovableMan.Actors do
+			if actor.Team == self.Team and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
+				local d = SceneMan:ShortestDistance(self.Pos, actor.Pos, true).Magnitude;
+				if d <= dist then
+					if actor.Health < healThreshold then
+						nearestTarget = actor;
+						dist = d;
+						healThreshold = actor.Health;
+					end
+				end
+			end
+		end
+				
+		if nearestTarget ~= nil then
+			self.affectedActors = { nearestTarget };
+			self.healSkillItem:Function(self.skillMenu, self);
+		end
+	end
+
+	if self:IsPlayerControlled() then
+		local player = self.brainNumber;
+		local camOff = CameraMan:GetOffset(ActivityMan:GetActivity():ScreenOfPlayer(player));
+		local pos, text;
+
+		pos = camOff + Vector(16, 11);
+		text = "\242";
+		self.drawing.drawString(text, pos, 135, 11, false, 11, 0, 0, 0, player);
+		pos = camOff + Vector(27, 11);
+		text = "Matter: " .. self.quantumStorage .. "/" .. self.quantumCapacity .. " q";
+		self.drawing.drawString(text, pos, 135, 11, false, 11, 0, 0, 0, player);
+		pos = camOff + Vector(16, 22);
+		text = "\208";
+		self.drawing.drawString(text, pos, 135, 11, false, 11, 0, 0, 0, player);
+		pos = camOff + Vector(27, 22);
+		text = "Psychic: " .. math.floor(self.energy / self.maxEnergy * 100) .. "%";
+		self.drawing.drawString(text, pos, 135, 11, false, 11, 0, 0, 0, player);
 	end
 end
 

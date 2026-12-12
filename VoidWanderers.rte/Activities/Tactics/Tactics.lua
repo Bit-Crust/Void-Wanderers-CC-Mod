@@ -1733,7 +1733,45 @@ function tactics.update(self)
 	self:YSortObjectivePoints();
 
 	tracy.ZoneBeginN("Per set set up");
-	tactics.updateCorpses(self);
+	--A body spends its first second DYING among the Actors before it is moved to the Particles, colliding all the while.
+	--A revived actor is a copy of its body, marks included. Revival happens during MovableMan's update, which also empties
+	--AddedActors, so the copy is first seen here.
+	--A save keeps the marks but not RestThreshold, IgnoresActorHits or GetsHitByMOs, so what is pinned is known by UniqueID,
+	--which a load renews.
+	local pinned = {};
+
+	for _, list in ipairs{ MovableMan.Actors, MovableMan.Particles } do for mo in list do
+		if IsAHuman(mo) or IsACrab(mo) then
+			local actor = ToActor(mo);
+
+			if actor.Status >= Actor.DYING then
+				if not self.pinnedCorpses[actor.UniqueID] then
+					if not actor:NumberValueExists("VW_RestThreshold") then
+						actor:SetNumberValue("VW_RestThreshold", actor.RestThreshold);
+						actor:SetNumberValue("VW_IgnoresActorHits", actor.IgnoresActorHits and 1 or 0);
+					end
+
+					actor.RestThreshold = -1;
+					actor.IgnoresActorHits = true;
+
+					--A step starts the foot where SceneMan::CastObstacleRay finds footing, and that ray stops on anything
+					--hittable regardless of IgnoresActorHits, standing the walker on a body its foot then sinks through.
+					setCorpsePartsHittable(actor, false);
+				end
+
+				pinned[actor.UniqueID] = true;
+			elseif actor:NumberValueExists("VW_RestThreshold") then
+				actor.RestThreshold = actor:GetNumberValue("VW_RestThreshold");
+				actor.IgnoresActorHits = actor:GetNumberValue("VW_IgnoresActorHits") == 1;
+				actor:RemoveNumberValue("VW_RestThreshold");
+				actor:RemoveNumberValue("VW_IgnoresActorHits");
+				setCorpsePartsHittable(actor, true);
+			end
+		end
+	end end
+
+	self.pinnedCorpses = pinned;
+
 
 	for _, set in pairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
 		if IsAHuman(actor) then
@@ -1776,48 +1814,6 @@ function tactics.update(self)
 		end
 	end
 	tracy.ZoneEnd();
-end
-
-function tactics.updateCorpses(self)
-	--A body spends its first second DYING among the Actors before it is moved to the Particles, colliding all the while.
-	--A revived actor is a copy of its body, marks included. Revival happens during MovableMan's update, which also empties
-	--AddedActors, so the copy is first seen here.
-	--A save keeps the marks but not RestThreshold, IgnoresActorHits or GetsHitByMOs, so what is pinned is known by UniqueID,
-	--which a load renews.
-	local pinned = {};
-
-	for _, list in ipairs{ MovableMan.Actors, MovableMan.Particles } do for mo in list do
-		if IsAHuman(mo) or IsACrab(mo) then
-			local actor = ToActor(mo);
-
-			if actor.Status >= Actor.DYING then
-				if not self.pinnedCorpses[actor.UniqueID] then
-					if not actor:NumberValueExists("VW_RestThreshold") then
-						actor:SetNumberValue("VW_RestThreshold", actor.RestThreshold);
-						actor:SetNumberValue("VW_IgnoresActorHits", actor.IgnoresActorHits and 1 or 0);
-					end
-
-					actor.RestThreshold = -1;
-					actor.IgnoresActorHits = true;
-
-					--A step starts the foot where SceneMan::CastObstacleRay finds footing, and that ray stops on anything
-					--hittable regardless of IgnoresActorHits, standing the walker on a body its foot then sinks through.
-					setCorpsePartsHittable(actor, false);
-				end
-
-				pinned[actor.UniqueID] = true;
-			elseif actor:NumberValueExists("VW_RestThreshold") then
-				actor.RestThreshold = actor:GetNumberValue("VW_RestThreshold");
-				actor.IgnoresActorHits = actor:GetNumberValue("VW_IgnoresActorHits") == 1;
-				actor:RemoveNumberValue("VW_RestThreshold");
-				actor:RemoveNumberValue("VW_IgnoresActorHits");
-				setCorpsePartsHittable(actor, true);
-
-			end
-		end
-	end end
-
-	self.pinnedCorpses = pinned;
 end
 
 function tactics.craftEnteredOrbit(self, orbitedCraft)

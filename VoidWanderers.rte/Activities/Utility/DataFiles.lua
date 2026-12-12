@@ -1,20 +1,5 @@
 local DataFiles = {};
 
-function DataFiles.parseLine(s)
-	local pos = string.find(s, "=");
-
-	if pos ~= nil then
-		local param, value;
-		s = string.gsub(s, "\n", "");
-		s = string.gsub(s, "\r", "");
-		param = string.sub(s, 1, pos - 1);
-		value = string.sub(s, pos + 1, string.len(s));
-		return param, value;
-	else
-		return nil;
-	end
-end
-
 function DataFiles.readDataFile(filePath)
 	local config = nil;
 
@@ -23,10 +8,12 @@ function DataFiles.readDataFile(filePath)
 		local file = LuaMan:FileOpen(filePath, "r");
 
 		while not LuaMan:FileEOF(file) do
-			local param, value = DataFiles.parseLine(LuaMan:FileReadLine(file));
+			local line = LuaMan:FileReadLine(file);
+			local pos = string.find(line, "=");
 
-			if param then
-				config[param] = value;
+			if pos ~= nil then
+				line = string.gsub(line, "[\r\n]", "");
+				config[string.sub(line, 1, pos - 1)] = string.sub(line, pos + 1);
 			end
 		end
 
@@ -38,34 +25,19 @@ end
 
 function DataFiles.writeDataFile(data, filePath)
 	local file = LuaMan:FileOpen(filePath, "w");
-	local sorted = DataFiles.getSortedListFromTable(data);
+	local keys = {};
 
-	for i = 1, #sorted do
-		LuaMan:FileWriteLine(file, tostring(sorted[i].Key) .. "=" .. tostring(sorted[i].Value) .. "\n");
+	for key in pairs(data) do
+		keys[#keys + 1] = key;
+	end
+
+	table.sort(keys);
+
+	for _, key in ipairs(keys) do
+		LuaMan:FileWriteLine(file, tostring(key) .. "=" .. tostring(data[key]) .. "\n");
 	end
 
 	return LuaMan:FileClose(file);
-end
-
-function DataFiles.getSortedListFromTable(arr)
-	local newArray = {};
-
-	for key, value in pairs(arr) do
-		table.insert(newArray, {
-			Key = key,
-			Value = value,
-		});
-	end
-
-	for i = 1, #newArray do
-		for j = 1, #newArray - 1 do
-			if newArray[j].Key > newArray[j + 1].Key then
-				table.insert(newArray, j + 1, table.remove(newArray, j));
-			end
-		end
-	end
-
-	return newArray;
 end
 
 return DataFiles;

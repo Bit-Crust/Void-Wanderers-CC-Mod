@@ -56,7 +56,13 @@ function VoidWanderers:StartActivity(isNewGame)
 		self.modeToLaunch = "Strategy";
 	else
 		print("VoidWanderers:StartActivity: Detected load game");
-		self.GS = self:loadSaveData();
+		local gameState = self.saveLoadHandler:ReadSavedStringAsTable("gameState");
+
+		if next(gameState) ~= nil then
+			self.GS = gameState;
+			self:updateGameState();
+		end
+
 		self.offSceneHolderInScene = true;
 		self.magazineCapacitiesToRestore = true;
 		self.modeToResume = "Tactics";
@@ -205,7 +211,12 @@ function VoidWanderers:UpdateActivity()
 	end
 
 	if self.formToLoad then
-		self:loadForm(self.formToLoad);
+		if self.form then
+			self.form:Close(self.document, self);
+		end
+
+		self.form = dofile(self.formPath .. self.formToLoad);
+		self.document.ui = self.form:Load(self.document, self);
 		self.formToLoad = nil;
 	end
 	
@@ -524,25 +535,6 @@ function VoidWanderers:launchMode(name, isNewGame)
 
 	self.mode = dofile(self.basePath .. name .. "/" .. name .. ".lua");
 	self.mode.start(self, isNewGame);
-end
-
-function VoidWanderers:loadForm(formToLoad)
-	if self.form then
-		self.form:Close(self.document, self);
-	end
-
-	self.form = dofile(self.formPath .. formToLoad);
-	self.document.ui = self.form:Load(self.document, self);
-end
-
-function VoidWanderers:loadSaveData()
-	local gsRead = self.saveLoadHandler:ReadSavedStringAsTable("gameState");
-
-	if next(gsRead) ~= nil then
-		self.GS = gsRead;
-		self:updateGameState();
-		return gsRead;
-	end
 end
 
 function VoidWanderers:updateGameState()

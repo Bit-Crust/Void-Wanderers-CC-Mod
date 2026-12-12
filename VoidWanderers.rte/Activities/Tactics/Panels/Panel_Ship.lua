@@ -510,11 +510,32 @@ function ShipPanel:Update()
 					end
 
 					if locpos ~= nil and shppos ~= nil then
-						local sx, sy = locpos.X, locpos.Y;
-						local dx, dy = shppos.X, shppos.Y;
-						local cx, cy = pos.X + 70, pos.Y;
-						local gap = 3;
-						self:DrawWanderingDottedLine(cx + sx, cy + sy, cx + dx, cy + dy, Activity.PLAYER_NONE, gap, math.fmod(sx - dx, 6) - 3, math.fmod(sy - dy, 2 * math.pi), 10);
+						local x1, y1 = pos.X + 70 + locpos.X, pos.Y + locpos.Y;
+						local x2, y2 = pos.X + 70 + shppos.X, pos.Y + shppos.Y;
+						local interval = 3;
+						local w = math.fmod(locpos.X - shppos.X, 6) - 3;
+						local p = math.fmod(locpos.Y - shppos.Y, 2 * math.pi);
+						local scale = 10;
+						local i = SceneMan:ShortestDistance(Vector(x1, y1), Vector(x2, y2), true).Magnitude;
+						local t = 0;
+
+						local startOffsetX, startOffsetY = -math.cos(p) * scale, -math.sin(p) * scale;
+						local endOffsetX, endOffsetY = -math.cos(p + w) * scale, -math.sin(p + w) * scale;
+
+						while t < 1 do
+							local dotPos = Vector(
+								x1 + (x2 - x1) * t + startOffsetX + (endOffsetX - startOffsetX) * t + math.cos(p + w * t) * scale,
+								y1 + (y2 - y1) * t + startOffsetY + (endOffsetY - startOffsetY) * t + math.sin(p + w * t) * scale
+							);
+
+							local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship_RouteDot.png";
+							PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, dotPos, path, 0, false, false);
+
+							t = t + interval / math.min(math.abs(math.sqrt(
+								((x2 - x1) + (endOffsetX - startOffsetX) - math.sin(p + w * t) * w * scale) ^ 2 +
+								((y2 - y1) + (endOffsetY - startOffsetY) + math.cos(p + w * t) * w * scale) ^ 2
+							)), i);
+						end
 					end
 					
 					local lineOffset = topOfPage;
@@ -1306,29 +1327,6 @@ function ShipPanel:DrawDottedLine(x1, y1, x2, y2, player, interval)
 
 		x = x + ax;
 		y = y + ay;
-	end
-end
-
-function ShipPanel:DrawWanderingDottedLine(x1, y1, x2, y2, player, interval, w, p, scale)
-	local i = SceneMan:ShortestDistance(Vector(x1, y1), Vector(x2, y2), true).Magnitude;
-	local t = 0;
-
-	local startOffsetX, startOffsetY = -math.cos(p) * scale, -math.sin(p) * scale;
-	local endOffsetX, endOffsetY = -math.cos(p + w) * scale, -math.sin(p + w) * scale;
-
-	while t < 1 do
-		local pos = Vector(
-			x1 + (x2 - x1) * t + startOffsetX + (endOffsetX - startOffsetX) * t + math.cos(p + w * t) * scale,
-			y1 + (y2 - y1) * t + startOffsetY + (endOffsetY - startOffsetY) * t + math.sin(p + w * t) * scale
-		);
-		
-		local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship_RouteDot.png";
-		PrimitiveMan:DrawBitmapPrimitive(player, pos, path, 0, false, false);
-
-		t = t + interval / math.min(math.abs(math.sqrt(
-			((x2 - x1) + (endOffsetX - startOffsetX) - math.sin(p + w * t) * w * scale) ^ 2 +
-			((y2 - y1) + (endOffsetY - startOffsetY) + math.cos(p + w * t) * w * scale) ^ 2
-		)), i);
 	end
 end
 

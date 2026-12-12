@@ -216,211 +216,203 @@ function Registry.load(activity)
 		dofile("Mods/VoidWanderers.rte/Factions/Factions.lua");
 
 		if factionCount ~= #registry.Factions then
-			Registry.verifyFaction(registry, registry.Factions[#registry.Factions]);
+			local id = registry.Factions[#registry.Factions];
+
+			for m = 1, #registry.RequiredModules[id] do
+				local module = registry.RequiredModules[id][m];
+
+				if module ~= nil then
+					if PresetMan:GetModuleID(module) == -1 then
+						registry.FactionPlayable[id] = false;
+						print("ERROR!!! " .. id .. " DISABLED!!! " .. registry.RequiredModules[id][m] .. " NOT FOUND!!!");
+					end
+				end
+			end
+
+			local factionok = true;
+			local err = "";
+
+			for i = 1, #registry.ItmNames[id] do
+				if registry.ItmClasses[id][i] == nil then
+					factionok = false;
+					err = "CF.ItmClasses is missing.";
+				end
+
+				if registry.ItmPresets[id][i] == nil then
+					factionok = false;
+					err = "CF.ItmPresets is missing.";
+				end
+
+				if registry.ItmModules[id][i] == nil then
+					factionok = false;
+					err = "CF.ItmModules is missing.";
+				end
+
+				if registry.ItmPrices[id][i] == nil then
+					factionok = false;
+					err = "CF.ItmPrices is missing.";
+				end
+
+				if registry.ItmDescriptions[id][i] == nil then
+					factionok = false;
+					err = "CF.ItmDescriptions is missing.";
+				end
+
+				if registry.ItmUnlockData[id][i] == nil then
+					factionok = false;
+					err = "CF.ItmUnlockData is missing.";
+				end
+
+				if registry.ItmTypes[id][i] == nil then
+					factionok = false;
+					err = "CF.ItmTypes is missing.";
+				end
+
+				if registry.ItmPowers[id][i] == nil then
+					factionok = false;
+					err = "CF.ItmPowers is missing.";
+				end
+
+				if not factionok then
+					registry.FactionPlayable[id] = false;
+					print("ERROR!!! " .. id .. " DISABLED!!! " .. registry.ItmNames[id][i] .. " : " .. err);
+					break;
+				end
+			end
+
+			local info = {};
+			local data = {};
+
+			info[#info + 1] = "CF['FactionNames']";
+			data[#info] = registry.FactionNames[id];
+
+			info[#info + 1] = "CF['FactionDescriptions']";
+			data[#info] = registry.FactionDescriptions[id];
+
+			info[#info + 1] = "CF['FactionPlayable']";
+			data[#info] = registry.FactionPlayable[id];
+
+			info[#info + 1] = "CF['RequiredModules']";
+			data[#info] = registry.RequiredModules[id];
+
+			info[#info + 1] = "CF['FactionNatures']";
+			data[#info] = registry.FactionNatures[id];
+
+			info[#info + 1] = "CF['Brains']";
+			data[#info] = registry.BrainPresets[id];
+
+			info[#info + 1] = "CF['BrainModules']";
+			data[#info] = registry.BrainModules[id];
+
+			info[#info + 1] = "CF['BrainClasses']";
+			data[#info] = registry.BrainClasses[id];
+
+			info[#info + 1] = "CF['BrainPrices']";
+			data[#info] = registry.BrainPrices[id];
+
+			info[#info + 1] = "CF['Crafts']";
+			data[#info] = registry.CraftPresets[id];
+
+			info[#info + 1] = "CF['CraftModules']";
+			data[#info] = registry.CraftModules[id];
+
+			info[#info + 1] = "CF['CraftClasses']";
+			data[#info] = registry.CraftClasses[id];
+
+			info[#info + 1] = "CF['CraftPrices']";
+			data[#info] = registry.CraftPrices[id];
+
+			for i = 1, #info do
+				if data[i] == nil then
+					registry.FactionPlayable[id] = false;
+					print("ERROR!!! " .. id .. " DISABLED!!! " .. info[i] .. " is missing");
+					break;
+				end
+			end
+
+			local factionok = true;
+			local err = "";
+
+			for i = 1, #registry.ActNames[id] do
+				if registry.ActModules[id][i] == nil then
+					factionok = false;
+					err = "CF['ActModules'] is missing.";
+				end
+
+				if registry.ActPrices[id][i] == nil then
+					factionok = false;
+					err = "CF['ActPrices'] is missing.";
+				end
+
+				if registry.ActDescriptions[id][i] == nil then
+					factionok = false;
+					err = "CF['ActDescriptions'] is missing.";
+				end
+
+				if registry.ActUnlockData[id][i] == nil then
+					factionok = false;
+					err = "CF['ActUnlockData'] is missing.";
+				end
+
+				if registry.ActTypes[id][i] == nil then
+					factionok = false;
+					err = "CF['ActTypes'] is missing.";
+				end
+
+				if registry.ActPowers[id][i] == nil then
+					factionok = false;
+					err = "CF['ActPowers'] is missing.";
+				end
+
+				if not factionok then
+					registry.FactionPlayable[id] = false;
+					print("ERROR!!! " .. id .. " DISABLED!!! " .. registry.ActNames[id][i] .. " : " .. err);
+					break;
+				end
+			end
 		end
 
 		local moduleName = activity.constants.ModuleName;
-		local extensionFiles = Registry.readExtensionsList(activity, moduleName .. "/Extensions/Extensions.cfg", moduleName .. "/Extensions/");
+		local extensionFiles = {};
+		local fileid = LuaMan:FileOpen(moduleName .. "/Extensions/Extensions.cfg", "r");
+
+		while not LuaMan:FileEOF(fileid) do
+			local line = LuaMan:FileReadLine(fileid);
+			local s = string.gsub(line, "\n", "");
+			s = string.gsub(s, "\r", "");
+
+			if string.find(s, "*") == nil then
+				extensionFiles[#extensionFiles + 1] = moduleName .. "/Extensions/" .. s;
+			end
+		end
+
+		LuaMan:FileClose(fileid);
+
+		for module in PresetMan.Modules do
+			local supportpath = module.FileName .. "/Support/VoidWanderers.lua";
+
+			if LuaMan:FileExists(supportpath) then
+				print("EXTENSION SUPPORT " .. supportpath .. " FOUND, EXECUTING");
+				local f = loadfile(supportpath);
+
+				if f ~= nil then
+					local paths = f();
+
+					if paths ~= nil then
+						for i = 1, #paths do
+							extensionFiles[#extensionFiles + 1] = paths[i];
+						end
+					end
+				else
+					print("ERR: CAN'T LOAD " .. supportpath .. " SUPPORT, EXTENSIONS DISABLED");
+				end
+			end
+		end
 
 		for i = 1, #extensionFiles do
 			dofile(extensionFiles[i]);
 		end
 	end);
-end
-
-function Registry.verifyFaction(registry, id)
-	for m = 1, #registry.RequiredModules[id] do
-		local module = registry.RequiredModules[id][m];
-
-		if module ~= nil then
-			if PresetMan:GetModuleID(module) == -1 then
-				registry.FactionPlayable[id] = false;
-				print("ERROR!!! " .. id .. " DISABLED!!! " .. registry.RequiredModules[id][m] .. " NOT FOUND!!!");
-			end
-		end
-	end
-
-	local factionok = true;
-	local err = "";
-
-	for i = 1, #registry.ItmNames[id] do
-		if registry.ItmClasses[id][i] == nil then
-			factionok = false;
-			err = "CF.ItmClasses is missing.";
-		end
-
-		if registry.ItmPresets[id][i] == nil then
-			factionok = false;
-			err = "CF.ItmPresets is missing.";
-		end
-
-		if registry.ItmModules[id][i] == nil then
-			factionok = false;
-			err = "CF.ItmModules is missing.";
-		end
-
-		if registry.ItmPrices[id][i] == nil then
-			factionok = false;
-			err = "CF.ItmPrices is missing.";
-		end
-
-		if registry.ItmDescriptions[id][i] == nil then
-			factionok = false;
-			err = "CF.ItmDescriptions is missing.";
-		end
-
-		if registry.ItmUnlockData[id][i] == nil then
-			factionok = false;
-			err = "CF.ItmUnlockData is missing.";
-		end
-
-		if registry.ItmTypes[id][i] == nil then
-			factionok = false;
-			err = "CF.ItmTypes is missing.";
-		end
-
-		if registry.ItmPowers[id][i] == nil then
-			factionok = false;
-			err = "CF.ItmPowers is missing.";
-		end
-
-		if not factionok then
-			registry.FactionPlayable[id] = false;
-			print("ERROR!!! " .. id .. " DISABLED!!! " .. registry.ItmNames[id][i] .. " : " .. err);
-			break;
-		end
-	end
-
-	local info = {};
-	local data = {};
-
-	info[#info + 1] = "CF['FactionNames']";
-	data[#info] = registry.FactionNames[id];
-
-	info[#info + 1] = "CF['FactionDescriptions']";
-	data[#info] = registry.FactionDescriptions[id];
-
-	info[#info + 1] = "CF['FactionPlayable']";
-	data[#info] = registry.FactionPlayable[id];
-
-	info[#info + 1] = "CF['RequiredModules']";
-	data[#info] = registry.RequiredModules[id];
-
-	info[#info + 1] = "CF['FactionNatures']";
-	data[#info] = registry.FactionNatures[id];
-
-	info[#info + 1] = "CF['Brains']";
-	data[#info] = registry.BrainPresets[id];
-
-	info[#info + 1] = "CF['BrainModules']";
-	data[#info] = registry.BrainModules[id];
-
-	info[#info + 1] = "CF['BrainClasses']";
-	data[#info] = registry.BrainClasses[id];
-
-	info[#info + 1] = "CF['BrainPrices']";
-	data[#info] = registry.BrainPrices[id];
-
-	info[#info + 1] = "CF['Crafts']";
-	data[#info] = registry.CraftPresets[id];
-
-	info[#info + 1] = "CF['CraftModules']";
-	data[#info] = registry.CraftModules[id];
-
-	info[#info + 1] = "CF['CraftClasses']";
-	data[#info] = registry.CraftClasses[id];
-
-	info[#info + 1] = "CF['CraftPrices']";
-	data[#info] = registry.CraftPrices[id];
-
-	for i = 1, #info do
-		if data[i] == nil then
-			registry.FactionPlayable[id] = false;
-			print("ERROR!!! " .. id .. " DISABLED!!! " .. info[i] .. " is missing");
-			break;
-		end
-	end
-
-	local factionok = true;
-	local err = "";
-
-	for i = 1, #registry.ActNames[id] do
-		if registry.ActModules[id][i] == nil then
-			factionok = false;
-			err = "CF['ActModules'] is missing.";
-		end
-
-		if registry.ActPrices[id][i] == nil then
-			factionok = false;
-			err = "CF['ActPrices'] is missing.";
-		end
-
-		if registry.ActDescriptions[id][i] == nil then
-			factionok = false;
-			err = "CF['ActDescriptions'] is missing.";
-		end
-
-		if registry.ActUnlockData[id][i] == nil then
-			factionok = false;
-			err = "CF['ActUnlockData'] is missing.";
-		end
-
-		if registry.ActTypes[id][i] == nil then
-			factionok = false;
-			err = "CF['ActTypes'] is missing.";
-		end
-
-		if registry.ActPowers[id][i] == nil then
-			factionok = false;
-			err = "CF['ActPowers'] is missing.";
-		end
-
-		if not factionok then
-			registry.FactionPlayable[id] = false;
-			print("ERROR!!! " .. id .. " DISABLED!!! " .. registry.ActNames[id][i] .. " : " .. err);
-			break;
-		end
-	end
-end
-
-function Registry.readExtensionsList(activity, filename, defaultpath)
-	local config = {};
-	local fileid = LuaMan:FileOpen(filename, "r");
-
-	while not LuaMan:FileEOF(fileid) do
-		local line = LuaMan:FileReadLine(fileid);
-		local s = string.gsub(line, "\n", "");
-		s = string.gsub(s, "\r", "");
-
-		if string.find(s, "*") == nil then
-			config[#config + 1] = defaultpath .. s;
-		end
-	end
-
-	LuaMan:FileClose(fileid);
-
-	for module in PresetMan.Modules do
-		local supportpath = module.FileName .. "/Support/VoidWanderers.lua";
-
-		if LuaMan:FileExists(supportpath) then
-			print("EXTENSION SUPPORT " .. supportpath .. " FOUND, EXECUTING");
-			local f = loadfile(supportpath);
-
-			if f ~= nil then
-				local paths = f();
-
-				if paths ~= nil then
-					for i = 1, #paths do
-						config[#config + 1] = paths[i];
-					end
-				end
-			else
-				print("ERR: CAN'T LOAD " .. supportpath .. " SUPPORT, EXTENSIONS DISABLED");
-			end
-		end
-	end
-
-	return config;
 end
 
 return Registry;

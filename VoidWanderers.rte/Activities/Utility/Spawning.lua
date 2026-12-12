@@ -1,10 +1,9 @@
 local Spawning = {};
 
-function Spawning.makeBrainWithPreset(activity, faction, class, preset, module, giveWeapons)
-	local actor = Spawning.makeActor(activity, class, preset, module);
+function Spawning.makeBrain(activity, faction, giveWeapons)
+	local actor = Spawning.makeActor(activity, activity.registry.BrainClasses[faction], activity.registry.BrainPresets[faction], activity.registry.BrainModules[faction]);
 
-	if actor ~= nil and giveWeapons then
-		local weapon = nil;
+	if actor ~= nil and giveWeapons ~= false then
 		local list = activity.registry.PreferedBrainInventory[faction] or { activity.constants.WeaponTypes.RIFLE, activity.constants.WeaponTypes.DIGGER };
 
 		for i = 1, #list do
@@ -13,7 +12,7 @@ function Spawning.makeBrainWithPreset(activity, faction, class, preset, module, 
 			if weapons ~= nil then
 				local factionIndex = weapons[1].Faction;
 				local itemIndex = weapons[1].Item;
-				weapon = Spawning.makeItem(activity.registry.ItmClasses[factionIndex][itemIndex], activity.registry.ItmPresets[factionIndex][itemIndex], activity.registry.ItmModules[factionIndex][itemIndex]);
+				local weapon = Spawning.makeItem(activity.registry.ItmClasses[factionIndex][itemIndex], activity.registry.ItmPresets[factionIndex][itemIndex], activity.registry.ItmModules[factionIndex][itemIndex]);
 
 				if weapon ~= nil then
 					actor:AddInventoryItem(weapon);
@@ -23,10 +22,6 @@ function Spawning.makeBrainWithPreset(activity, faction, class, preset, module, 
 	end
 
 	return actor;
-end
-
-function Spawning.makeBrain(activity, faction, giveWeapons)
-	return Spawning.makeBrainWithPreset(activity, faction, activity.registry.BrainClasses[faction], activity.registry.BrainPresets[faction], activity.registry.BrainModules[faction], giveWeapons ~= false);
 end
 
 function Spawning.makeRPGBrain(activity, faction, giveWeapons, level)

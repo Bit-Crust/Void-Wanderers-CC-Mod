@@ -171,12 +171,12 @@ function CloneShopPanel:Update()
 
 			activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 70, pos.X, pos.Y + 71, menuPalette);
 
+			if self.tradeStar or self.blackMarket then
+				activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X, pos.Y - 70, pos.X + 180, pos.Y + 70);
+			end
 			if self.tradeStar then
 				local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_CloneShop_Description.png";
-				PrimitiveMan.DrawPrimitives(PrimitiveMan, DrawBlendMode.NoBlend, 080, 080, 080, 080, { BitmapPrimitive(Activity.PLAYER_NONE, pos + Vector(90, 0), path, 0, false, false) });
-			elseif self.blackMarket then
-				local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_CloneBlackMarket_Description.png";
-				PrimitiveMan.DrawPrimitives(PrimitiveMan, DrawBlendMode.NoBlend, 080, 080, 080, 080, { BitmapPrimitive(Activity.PLAYER_NONE, pos + Vector(90, 0), path, 0, false, false) });
+				PrimitiveMan:DrawPrimitives(activity.drawing.menuBlendMode, activity.drawing.menuBlendAmount, { BitmapPrimitive(Activity.PLAYER_NONE, pos + Vector(90, 0), path, 0, false, false) });
 			end
 
 			local index = self.filters[mode][itemSelected];
@@ -277,8 +277,7 @@ function CloneShopPanel:Update()
 	if showIdle and panelActor and panelActor.Team == Activity.TEAM_1 then
 		local player = Activity.PLAYER_NONE;
 		local pos = panelActor.Pos;
-		local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_CloneShop.png";
-		PrimitiveMan.DrawPrimitives(PrimitiveMan, DrawBlendMode.NoBlend, 080, 080, 080, 080, { BitmapPrimitive(player, pos, path, 0, false, false) });
+		activity.drawing.drawPanelIcon(player, pos, "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_CloneShop_Icon.png");
 	end
 
 	if panelActor then

@@ -222,11 +222,7 @@ function BeamPanel:Update()
 	if showIdle and panelActor and panelActor.Team == Activity.TEAM_1 then
 		local player = Activity.PLAYER_NONE;
 		local pos = panelActor.Pos;
-		local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Beam.png";
-		local rotation = 0;
-		local hflip = false;
-		local vflip = false;
-		PrimitiveMan.DrawPrimitives(PrimitiveMan, DrawBlendMode.NoBlend, 080, 080, 080, 080, { BitmapPrimitive(player, pos, path, rotation, hflip, vflip) });
+		activity.drawing.drawPanelIcon(player, pos, "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Beam_Icon.png");
 	end
 
 	if panelActor then

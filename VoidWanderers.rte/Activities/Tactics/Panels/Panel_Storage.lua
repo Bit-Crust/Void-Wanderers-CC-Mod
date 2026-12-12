@@ -347,7 +347,7 @@ function StoragePanel:Update()
 						local drawPos = pos + Vector(90, lineOffset);
 						local palette = discarding and activity.drawing.menuDeniedMouseOver or activity.drawing.menuSelectIdle;
 						activity.drawing.drawMenuBox(Activity.PLAYER_NONE, drawPos.X - 87, drawPos.Y - 22, drawPos.X + 88, drawPos.Y + 23, palette);
-						PrimitiveMan:DrawBitmapPrimitive(drawPos, displayPreset, 0, 0);
+						PrimitiveMan:DrawPrimitives(activity.drawing.menuBlendMode, activity.drawing.menuBlendAmount, { BitmapPrimitive(Activity.PLAYER_NONE, drawPos, displayPreset, 0, 0, false, false) });
 
 						if manufacturer ~= nil then
 							local text = "Manufacturer: " .. manufacturer;
@@ -397,8 +397,7 @@ function StoragePanel:Update()
 	if showIdle and panelActor and panelActor.Team == Activity.TEAM_1 then
 		local player = Activity.PLAYER_NONE;
 		local pos = panelActor.Pos;
-		local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Storage.png";
-		PrimitiveMan.DrawPrimitives(PrimitiveMan, DrawBlendMode.NoBlend, 080, 080, 080, 080, { BitmapPrimitive(player, pos, path, 0, false, false) });
+		activity.drawing.drawPanelIcon(player, pos, "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Storage_Icon.png");
 
 		local text = "Capacity: " .. activity.storage.countUsedStorageInArray(activity.StorageItems) .. " / " .. activity.GS["PlayerVesselStorageCapacity"];
 		activity.drawing.drawString(text, pos + Vector(0, -40), 100, 11, nil, nil, 1);

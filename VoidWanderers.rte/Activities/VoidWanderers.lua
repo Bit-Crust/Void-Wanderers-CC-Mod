@@ -110,6 +110,13 @@ function VoidWanderers:UpdateActivity()
 		for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
 			if actor.PresetName == "Off-Scene Holder" then
 				self.offSceneHolder = MovableMan:RemoveActor(actor);
+
+				--Adding an actor to the scene gives every actor in its inventory its team (MovableMan::AddActorToTeamRoster calling
+				--Actor::SetTeam), and the holder has none, so each held actor is given back the team it was held with.
+				for held in self.offSceneHolder.Inventory do
+					held.Team = held:GetNumberValue("VW_HeldTeam");
+				end
+
 				break;
 			end
 		end end
@@ -569,6 +576,7 @@ function VoidWanderers:putIntoScene(object)
 end
 
 function VoidWanderers:holdOffScene(actor)
+	actor:SetNumberValue("VW_HeldTeam", actor.Team);
 	self.offSceneHolder = self.offSceneHolder or CreateActor("Off-Scene Holder", "VoidWanderers.rte");
 	self.offSceneHolder:AddInventoryItem(actor);
 end
@@ -583,6 +591,10 @@ function VoidWanderers:takeFromOffScene(accepts)
 	end
 
 	local actor = self:takeFromInventory(holder, accepts);
+
+	if actor then
+		actor:RemoveNumberValue("VW_HeldTeam");
+	end
 
 	if holder:IsInventoryEmpty() then
 		self.offSceneHolder = nil;

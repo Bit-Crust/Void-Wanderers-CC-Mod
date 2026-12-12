@@ -125,11 +125,11 @@ function mission:update(activity)
 			end
 		end
 		
-		if actor.Team ~= activity.constants.PlayerTeam and actor.ClassName == "ACDropShip" then
+		if actor.Team ~= Activity.TEAM_1 and actor.ClassName == "ACDropShip" then
 			activity:AddObjectivePoint(
 				"INCOMING\nDROP SHIP",
 				actor.Pos + Vector(0, -50),
-				activity.constants.PlayerTeam,
+				Activity.TEAM_1,
 				GameActivity.ARROWDOWN
 			);
 		end
@@ -187,7 +187,7 @@ function mission:update(activity)
 					
 					if math.random(100) <= self.difficulty then
 						actor:AddInventoryItem(
-							CreateHeldDevice((math.random() < 0.25 and "Black" or "Blue") .. "print", activity.constants.ModuleName)
+							CreateHeldDevice((math.random() < 0.25 and "Black" or "Blue") .. "print", "VoidWanderers.rte")
 						);
 					end
 

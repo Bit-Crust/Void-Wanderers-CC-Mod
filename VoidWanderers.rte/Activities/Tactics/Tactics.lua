@@ -158,9 +158,9 @@ function tactics.start(self, isNewGame)
 	end
 	
 	-- Display gold like normal since the buy menu is disabled
-	self:SetTeamFunds(self.economy.getPlayerGold(self), self.constants.PlayerTeam);
+	self:SetTeamFunds(self.economy.getPlayerGold(self), Activity.TEAM_1);
 
-	self:SetTeamAISkill(self.constants.PlayerTeam, tonumber(self.GS["AISkillPlayer"]) or 50);
+	self:SetTeamAISkill(Activity.TEAM_1, tonumber(self.GS["AISkillPlayer"]) or 50);
 	self.Difficulty = tonumber(self.GS["Difficulty"]) or 50;
 	
 	local cpuSkill = tonumber(self.GS["AISkillCPU"]);
@@ -248,7 +248,7 @@ function tactics.start(self, isNewGame)
 					if actor then
 						actor.AIMode = Actor.AIMODE_SENTRY;
 						actor:ClearAIWaypoints();
-						actor.Team = self.constants.PlayerTeam;
+						actor.Team = Activity.TEAM_1;
 
 						for j = 1, self.constants.MaxSavedItemsPerActor do
 							if self.GS["Onboard" .. i .. "Item" .. j .. "Preset"] then
@@ -337,7 +337,7 @@ function tactics.start(self, isNewGame)
 						actor.AIMode = Actor.AIMODE_SENTRY;
 						actor:ClearAIWaypoints();
 
-						actor.Team = self.constants.PlayerTeam;
+						actor.Team = Activity.TEAM_1;
 						for j = 1, self.constants.MaxSavedItemsPerActor do
 							if self.GS["Deployed" .. i .. "Item" .. j .. "Preset"] then
 								local itm = self.spawning.makeItem(
@@ -462,7 +462,7 @@ function tactics.start(self, isNewGame)
 					if actor then
 						actor.AIMode = Actor.AIMODE_SENTRY;
 						actor:ClearAIWaypoints();
-						actor.Team = self.constants.PlayerTeam;
+						actor.Team = Activity.TEAM_1;
 
 						for j = 1, self.constants.MaxSavedItemsPerActor do
 							if self.GS["Deployed" .. i .. "Item" .. j .. "Preset"] then
@@ -646,8 +646,8 @@ function tactics.start(self, isNewGame)
 			end
 
 			if self:GetFogOfWarEnabled() then
-				SceneMan:MakeAllUnseen(Vector(self.constants.FogOfWarResolution, self.constants.FogOfWarResolution), self.constants.CPUTeam);
-				SceneMan:MakeAllUnseen(Vector(self.constants.FogOfWarResolution, self.constants.FogOfWarResolution), self.constants.PlayerTeam);
+				SceneMan:MakeAllUnseen(Vector(self.constants.FogOfWarResolution, self.constants.FogOfWarResolution), Activity.TEAM_2);
+				SceneMan:MakeAllUnseen(Vector(self.constants.FogOfWarResolution, self.constants.FogOfWarResolution), Activity.TEAM_1);
 
 				if not self.vesselData["initialized"] then
 					for x = 0, SceneMan.SceneWidth - 1, self.constants.FogOfWarResolution do
@@ -655,8 +655,8 @@ function tactics.start(self, isNewGame)
 						SceneMan:CastTerrainPenetrationRay(Vector(x, 0), Vector(0, SceneMan.Scene.Height), altitude, 50, 0);
 
 						if altitude.Y > 1 then
-							SceneMan:RevealUnseenBox(x - 10, 0, self.constants.FogOfWarResolution + 20, altitude.Y + 10, self.constants.CPUTeam);
-							SceneMan:RevealUnseenBox(x - 10, 0, self.constants.FogOfWarResolution + 20, altitude.Y + 10, self.constants.PlayerTeam);
+							SceneMan:RevealUnseenBox(x - 10, 0, self.constants.FogOfWarResolution + 20, altitude.Y + 10, Activity.TEAM_2);
+							SceneMan:RevealUnseenBox(x - 10, 0, self.constants.FogOfWarResolution + 20, altitude.Y + 10, Activity.TEAM_1);
 
 							if false and math.random(1, 1000) <= 4 then
 								local onScreen = false;
@@ -711,7 +711,7 @@ function tactics.start(self, isNewGame)
 					self.playerBrains[player + 1] = actor;
 
 					if isNewGame then
-						self:SwitchToActor(actor, player, self.constants.PlayerTeam);
+						self:SwitchToActor(actor, player, Activity.TEAM_1);
 					end
 
 					self.units.setPlayerBrainSkills(self, actor, player);
@@ -738,7 +738,7 @@ function tactics.start(self, isNewGame)
 			local actor = previouslyControlledActors[player + 1];
 
 			if type(actor) == "userdata" and IsActor(actor) then
-				self:SwitchToActor(actor, player, self.constants.PlayerTeam);
+				self:SwitchToActor(actor, player, Activity.TEAM_1);
 			end
 
 			--The engine leaves a screen wherever the last activity had it, the scene's top left corner at first. The scroll target is
@@ -899,7 +899,7 @@ function tactics.update(self)
 			local killerDistances = {};
 
 			for actor in MovableMan.Actors do
-				if actor.Team == self.constants.PlayerTeam and (IsAHuman(actor) or IsACrab(actor)) and not self.units.isAlly(actor) then
+				if actor.Team == Activity.TEAM_1 and (IsAHuman(actor) or IsACrab(actor)) and not self.units.isAlly(actor) then
 					local dist = SceneMan:ShortestDistance(actor.ViewPoint, hit.ViewPoint, true);
 
 					if dist:MagnitudeIsLessThan(self.killClaimRange) then
@@ -950,7 +950,7 @@ function tactics.update(self)
 
 	for actor in MovableMan.Actors do
 		local actorTeam = actor.Team;
-		local isFriendly = actorTeam == self.constants.PlayerTeam;
+		local isFriendly = actorTeam == Activity.TEAM_1;
 
 		if not isFriendly then
 			if actor.Pos.Y > 0 then
@@ -980,7 +980,7 @@ function tactics.update(self)
 			and IsAHuman(actor)
 			and ToAHuman(actor).EquippedItem
 			and not ToAHuman(actor).EquippedItem.ToDelete
-			and ToAHuman(actor).EquippedItem.ModuleName == self.constants.ModuleName
+			and ToAHuman(actor).EquippedItem.ModuleName == "VoidWanderers.rte"
 		then
 			local human = ToAHuman(actor);
 			
@@ -1013,7 +1013,7 @@ function tactics.update(self)
 			end
 		end
 
-		local isVisible = not SceneMan:IsUnseen(actor.Pos.X, actor.Pos.Y, self.constants.PlayerTeam);
+		local isVisible = not SceneMan:IsUnseen(actor.Pos.X, actor.Pos.Y, Activity.TEAM_1);
 		actor.HUDVisible = ToActor(PresetMan:GetPreset(actor.ClassName, actor.PresetName, actor.ModuleName)).HUDVisible and isVisible;
 
 		if self.constants.EnableIcons then
@@ -1030,7 +1030,7 @@ function tactics.update(self)
 				local velOffset = actor.Vel * rte.PxTravelledPerFrame;
 				local offsetY = (actor:IsPlayerControlled() and actor.ItemInReach) and -8 or -1;
 				local nameToDisplay = (name and name ~= "") or (namingActor and namingActor.UniqueID == actor.UniqueID);
-				local rankToDisplay = not self.units.isBrain(actor) and (actor.Team == self.constants.PlayerTeam or rank > 0 or prestige > 0);
+				local rankToDisplay = not self.units.isBrain(actor) and (actor.Team == Activity.TEAM_1 or rank > 0 or prestige > 0);
 
 				if (not nameToDisplay) and isFriendly then
 					local icons = {};
@@ -1166,10 +1166,10 @@ function tactics.update(self)
 		self.experienceHandler:LevelUp(actor);
 
 		local actorMaxxed = actor:GetNumberValue("VW_Rank") >= #self.units.ranks;
-		local pie = actor.PieMenu:GetFirstPieSliceByPresetName(self.constants.PrestigeSlice.PresetName);
+		local pie = actor.PieMenu:GetFirstPieSliceByPresetName("Claim Prestige PieSlice");
 
 		if actorMaxxed and not pie then
-			pie = self.constants.PrestigeSlice:Clone();
+			pie = CreatePieSlice("Claim Prestige PieSlice", "VoidWanderers.rte");
 
 			if not actor.PieMenu:AddPieSliceIfPresetNameIsUnique(pie, self) then
 				pie = nil;
@@ -1233,7 +1233,7 @@ function tactics.update(self)
 		local brainCount = 0;
 
 		for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
-			if actor.Team == self.constants.PlayerTeam and not self.units.isAlly(actor) then
+			if actor.Team == Activity.TEAM_1 and not self.units.isAlly(actor) then
 				if actor:GetNumberValue("VW_BrainOfPlayer") ~= 0 then
 					brainCount = brainCount + 1;
 				end
@@ -1269,7 +1269,7 @@ function tactics.update(self)
 							cont:SetState(Controller.WEAPON_PICKUP, true);
 						end
 
-						self:AddObjectivePoint("CONNECTION LOST", actor.AboveHUDPos, self.constants.PlayerTeam, GameActivity.ARROWUP);
+						self:AddObjectivePoint("CONNECTION LOST", actor.AboveHUDPos, Activity.TEAM_1, GameActivity.ARROWUP);
 					end
 				end
 			end
@@ -1278,7 +1278,7 @@ function tactics.update(self)
 		if self.ActivityState ~= Activity.OVER then
 			if self.GS["BrainsOnMission"] == "True" then
 				if brainCount < self.PlayerCount then
-					self.WinnerTeam = self.constants.CPUTeam;
+					self.WinnerTeam = Activity.TEAM_2;
 					ActivityMan:EndActivity();
 					self.soundHandler:StartMusic(self.constants.MusicTypes.DEFEAT);
 				end
@@ -1441,7 +1441,7 @@ function tactics.update(self)
 			background.AutoScrollStepX = scroll + math.min(acceleration, math.max(-acceleration, targetVel - scroll));
 		end
 
-		local overCrowd = self.units.countActors(self.constants.PlayerTeam) - tonumber(self.GS["PlayerVesselLifeSupport"]);
+		local overCrowd = self.units.countActors(Activity.TEAM_1) - tonumber(self.GS["PlayerVesselLifeSupport"]);
 
 		if isUserVessel and overCrowd > 0 then
 			local text = "LIFE SUPPORT OVERLOADED\nSTORE OR DUMP " .. overCrowd .. (overCrowd == 1 and " BODY" or " BODIES");
@@ -1497,7 +1497,7 @@ function tactics.update(self)
 						if false and IsAHuman(mo) then
 							local actor = ToAHuman(mo);
 							local stillness = 1 / (1 + (actor.Vel.Magnitude + math.abs(actor.AngularVel) * 0.1) * 0.1);
-							if actor.Team ~= self.constants.PlayerTeam then
+							if actor.Team ~= Activity.TEAM_1 then
 								if actor.Status == Actor.STABLE then
 									actor.Vel = actor.Vel + Vector(0, 0.1 * stillness);
 								end
@@ -1650,7 +1650,7 @@ function tactics.update(self)
 		self.TickTimer:Reset();
 
 		for actor in MovableMan.Actors do
-			if self.units.isCommonUnit(actor) and actor.Team == self.constants.PlayerTeam then
+			if self.units.isCommonUnit(actor) and actor.Team == Activity.TEAM_1 then
 				local damage = (actor.PrevHealth - actor.Health) / actor.MaxHealth;
 				local gains = damage * math.sqrt(25 + (actor.Vel + actor.PrevVel).Magnitude);
 
@@ -1768,7 +1768,7 @@ function tactics.update(self)
 			end
 		end
 
-		if self.units.isCommonUnit(actor) and actor.Team == self.constants.PlayerTeam then
+		if self.units.isCommonUnit(actor) and actor.Team == Activity.TEAM_1 then
 			if actor:GetNumberValue("VW_Prestige") ~= 0 then
 				if actor:HasScript("Base.rte/Actors/Shared/Scripts/SelfHeal.lua") then
 					actor:EnableScript("Base.rte/Actors/Shared/Scripts/SelfHeal.lua");
@@ -1807,9 +1807,9 @@ function tactics.craftEnteredOrbit(self, orbitedCraft)
 		self.mission:craftEnteredOrbit(self, orbitedCraft);
 	end
 
-	if orbitedCraft.Team == self.constants.PlayerTeam then
+	if orbitedCraft.Team == Activity.TEAM_1 then
 		--The engine pays the craft's team for whatever reaches orbit, but the campaign keeps its own gold.
-		self:SetTeamFunds(self.economy.getPlayerGold(self), self.constants.PlayerTeam);
+		self:SetTeamFunds(self.economy.getPlayerGold(self), Activity.TEAM_1);
 		FrameMan:ClearScreenText(0);
 	end
 end
@@ -1825,7 +1825,7 @@ function tactics.onMessage(self, message, context)
 
 			for actor in MovableMan.Actors do
 				if (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") and actor.Team ~= Activity.NOTEAM then
-					if actor.Team ~= self.constants.PlayerTeam then
+					if actor.Team ~= Activity.TEAM_1 then
 						enemyPos[#enemyPos + 1] = actor.Pos;
 					elseif not self.units.isAlly(actor) and actor.PresetName ~= "LZ Control Panel" then
 						if self.panels.lz:IsInProximity(actor.Pos) then
@@ -1844,7 +1844,7 @@ function tactics.onMessage(self, message, context)
 			for actor in MovableMan:GetMOsInBox(self.panels.lz.box, Activity.NOTEAM, true) do
 				if
 					(actor.ClassName == "AHuman" or actor.ClassName == "ACrab")
-					and actor.Team == self.constants.PlayerTeam
+					and actor.Team == Activity.TEAM_1
 					and ToActor(actor):IsDead()
 					and not self.units.isAlly(ToActor(actor))
 					and self.panels.lz:IsInProximity(actor.Pos)

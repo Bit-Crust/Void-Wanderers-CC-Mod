@@ -133,31 +133,17 @@ function Create(self)
 	self.GibWoundLimit = reference.GibWoundLimit * toughnessFactor;
 	self.GibImpulseLimit = reference.GibImpulseLimit * toughnessFactor;
 
-	if self.BGArm and reference.BGArm then
-		self.BGArm.GibWoundLimit = reference.BGArm.GibWoundLimit * toughnessFactor;
-		self.BGArm.GibImpulseLimit = reference.BGArm.GibImpulseLimit * toughnessFactor;
-		self.BGArm.GripStrength = 400000;
+	for _, limb in ipairs({"Head", "FGArm", "BGArm", "FGLeg", "BGLeg", "Turret", "LeftFGLeg", "LeftBGLeg", "RightFGLeg", "RightBGLeg"}) do
+		if self[limb] and reference[limb] then
+			self[limb].GibWoundLimit = reference[limb].GibWoundLimit * toughnessFactor;
+			self[limb].GibImpulseLimit = reference[limb].GibImpulseLimit * toughnessFactor;
+		end
 	end
 
-	if self.FGArm and reference.FGArm then
-		self.FGArm.GibWoundLimit = reference.FGArm.GibWoundLimit * toughnessFactor;
-		self.FGArm.GibImpulseLimit = reference.FGArm.GibImpulseLimit * toughnessFactor;
-		self.FGArm.GripStrength = 400000;
-	end
-
-	if self.BGLeg and reference.BGLeg then
-		self.BGLeg.GibWoundLimit = reference.BGLeg.GibWoundLimit * toughnessFactor;
-		self.BGLeg.GibImpulseLimit = reference.BGLeg.GibImpulseLimit * toughnessFactor;
-	end
-
-	if self.FGLeg and reference.FGLeg then
-		self.FGLeg.GibWoundLimit = reference.FGLeg.GibWoundLimit * toughnessFactor;
-		self.FGLeg.GibImpulseLimit = reference.FGLeg.GibImpulseLimit * toughnessFactor;
-	end
-
-	if self.Head and reference.Head then
-		self.Head.GibWoundLimit = reference.Head.GibWoundLimit * toughnessFactor;
-		self.Head.GibImpulseLimit = reference.Head.GibImpulseLimit * toughnessFactor;
+	for _, arm in ipairs({"FGArm", "BGArm"}) do
+		if self[arm] then
+			self[arm].GripStrength = 400000;
+		end
 	end
 
 	if self.Jetpack and reference.Jetpack then
@@ -640,7 +626,7 @@ function Create(self)
 					end
 			
 					local pix = CreateMOPixel("Huge Glow");
-					pix.Pos = owner.Head.Pos;
+					pix.Pos = owner.focalPart.Pos;
 					MovableMan:AddParticle(pix);
 
 					owner.telekineticCoolDownTimer:Reset();
@@ -673,7 +659,7 @@ function Create(self)
 					and MovableMan:IsDevice(threat)
 				then
 					local pix = CreateMOPixel("Huge Glow");
-					pix.Pos = owner.Head.Pos;
+					pix.Pos = owner.focalPart.Pos;
 					MovableMan:AddParticle(pix);
 			
 					local pix = CreateMOPixel("Huge Glow");
@@ -867,9 +853,11 @@ function Update(self)
 		return;
 	end
 
-	if self.Health <= 0 or (not self.Head) or self.Status >= Actor.DYING then
+	if self.Health <= 0 or self.Status >= Actor.DYING or (IsAHuman(self) and not self.Head) then
 		return;
 	end
+
+	self.focalPart = self.Head or self.Turret or self;
 
 	if MovableMan:IsActor(self.aimDistortTarget) then
 		if not self.telekineticCoolDownTimer:IsPastSimMS(self.telekeneticCoolDown) then
@@ -898,12 +886,12 @@ function Update(self)
 	self.energy = math.min(self.maxEnergy, self.energy + self.telekinesisLevel * 1/60);
 	self.Health = math.min(self.MaxHealth, self.Health + 1/60 / self.regenInterval);
 
-	if self.telekinesisLevel > 0 and self.Head then
+	if self.telekinesisLevel > 0 then
 		local glownum = math.min(10, math.ceil(self.telekinesisLevel * 2 * (self.energy / 100)));
 
 		if glownum > 0 then
 			local pix = CreateMOPixel("Purple Glow " .. glownum, "VoidWanderers.rte");
-			pix.Pos = self.Head.Pos + self.Vel / 3;
+			pix.Pos = self.focalPart.Pos + self.Vel / 3;
 			MovableMan:AddParticle(pix);
 		end
 	end
@@ -921,7 +909,7 @@ function Update(self)
 		if radius > self.shieldIneffectiveRadius then
 			for i = 1, math.max(1, 2 * math.pi * radius / 100) do
 				local angle = math.random() * math.pi * 2;
-				local pos = self.Head.Pos + Vector(math.cos(angle) * radius, math.sin(angle) * radius);
+				local pos = self.focalPart.Pos + Vector(math.cos(angle) * radius, math.sin(angle) * radius);
 				if SceneMan:GetTerrMatter(pos.X, pos.Y) == 0 then
 					local pix = CreateMOPixel("Purple Glow 1", "VoidWanderers.rte");
 					pix.Pos = pos;
@@ -930,9 +918,9 @@ function Update(self)
 			end
 
 			local pressureTotal = 0;
-			for projectile in MovableMan:GetMOsInRadius(self.Head.Pos, radius, self.Team, false) do
+			for projectile in MovableMan:GetMOsInRadius(self.focalPart.Pos, radius, self.Team, false) do
 				if projectile.HitsMOs and projectile.Vel:MagnitudeIsGreaterThan(self.shieldMinVelocity) then
-					local incidentOffset = SceneMan:ShortestDistance(self.Head.Pos, projectile.Pos, true);
+					local incidentOffset = SceneMan:ShortestDistance(self.focalPart.Pos, projectile.Pos, true);
 					local incidentAngle = incidentOffset.AbsRadAngle;
 					local tempVel = (projectile.Vel * 1):GetRadRotatedCopy(-incidentAngle); 
 
@@ -962,7 +950,7 @@ function Update(self)
 		else
 			local angle = math.random() * math.pi * 2;
 			local radius = math.random(self.shieldIneffectiveRadius);
-			local pos = self.Head.Pos + Vector(math.cos(angle) * radius, math.sin(angle) * radius);
+			local pos = self.focalPart.Pos + Vector(math.cos(angle) * radius, math.sin(angle) * radius);
 			if SceneMan:GetTerrMatter(pos.X, pos.Y) == 0 then
 				local pix = CreateMOPixel("Purple Glow 1", "VoidWanderers.rte");
 				pix.Pos = pos;
@@ -978,7 +966,7 @@ function Update(self)
 	if self.scannerLevel > 0 and self.scannerEnabled then
 		for actor in MovableMan.Actors do
 			if actor.ClassName ~= "ADoor" and actor.ClassName ~= "Actor" and actor.ID ~= self.ID then
-				local shortestDistance = SceneMan:ShortestDistance(self.Head.Pos, actor.Pos, true);
+				local shortestDistance = SceneMan:ShortestDistance(self.focalPart.Pos, actor.Pos, true);
 				local a, d = shortestDistance.AbsRadAngle, shortestDistance.Magnitude;
 
 				if d < self.scannerRange then
@@ -986,7 +974,7 @@ function Update(self)
 					local effect = "Blue Glow";
 
 					if actor.Team ~= self.Team then
-						local pos = self.Head.Pos + Vector(math.cos(-a) * 20, math.sin(-a) * 20);
+						local pos = self.focalPart.Pos + Vector(math.cos(-a) * 20, math.sin(-a) * 20);
 						local actorpos = pos;
 						effect = "Yellow Glow";
 						local offsets = { Vector(0, -15), Vector(0, -7), Vector(0, 0), Vector(0, 7), Vector(0, 15) };
@@ -1003,19 +991,19 @@ function Update(self)
 					end
 						
 					local pix = CreateMOPixel(effect, "VoidWanderers.rte");
-					pix.Pos = self.Head.Pos + relpos;
+					pix.Pos = self.focalPart.Pos + relpos;
 					MovableMan:AddParticle(pix);
 				end
 			end
 		end
 
-		local shortestDistance = SceneMan:ShortestDistance(self.Head.Pos, self.ViewPoint, true);
+		local shortestDistance = SceneMan:ShortestDistance(self.focalPart.Pos, self.ViewPoint, true);
 		local a, d = shortestDistance.AbsRadAngle, shortestDistance.Magnitude;
 		local relpos = Vector(math.cos(-a) * (20 + (d * 0.1)), math.sin(-a) * (20 + (d * 0.1)));
 		local effect = "Green Glow";
 			
 		local pix = CreateMOPixel(effect, "VoidWanderers.rte");
-		pix.Pos = self.Head.Pos + relpos;
+		pix.Pos = self.focalPart.Pos + relpos;
 		MovableMan:AddParticle(pix);
 	end
 
@@ -1196,8 +1184,8 @@ function Update(self)
 			for i = 0, self.visual.ArcCount - 1 do
 				local arcThin = i * 360 / self.visual.ArcCount + self.visual.Rotation;
 				local arcThick = arcThin + angleSize * 0.1;
-				PrimitiveMan:DrawArcPrimitive(self.Head.Pos, arcThick, arcThick + angleSize * 0.8, healRange, color, 2);
-				PrimitiveMan:DrawArcPrimitive(self.Head.Pos, arcThin, arcThin + angleSize, healRange, color, 1);
+				PrimitiveMan:DrawArcPrimitive(self.focalPart.Pos, arcThick, arcThick + angleSize * 0.8, healRange, color, 2);
+				PrimitiveMan:DrawArcPrimitive(self.focalPart.Pos, arcThin, arcThin + angleSize, healRange, color, 1);
 			end
 		end
 		if self.healTimer:IsPastSimTimeLimit() then
@@ -1302,7 +1290,7 @@ function Update(self)
 						possibleLimbs = {"Head", "FGArm", "BGArm", "FGLeg", "BGLeg"};
 					elseif referenceActor.ClassName == "ACrab" then
 						self.healTarget = ToACrab(self.healTarget);
-						possibleLimbs = {"Turret", "LFGLeg", "LBGLeg", "RFGLeg", "RBGLeg"};
+						possibleLimbs = {"Turret", "LeftFGLeg", "LeftBGLeg", "RightFGLeg", "RightBGLeg"};
 					end
 
 					for i = 1, #possibleLimbs do
@@ -1363,15 +1351,15 @@ function Update(self)
 			self.healSkillItem:Function(self.skillMenu, self);
 		end
 
-		if self.shieldLevel > 0 and self.Head then
+		if self.shieldLevel > 0 then
 			local threatened = self.Health < self.shieldLastHealth;
 			self.shieldLastHealth = self.Health;
 
 			if not threatened then
 				local watchRadius = (self.shieldRadius + self.shieldLevel * self.shieldRadiusPerPower) * 2;
 
-				for projectile in MovableMan:GetMOsInRadius(self.Head.Pos, watchRadius, self.Team, false) do
-					if projectile.HitsMOs and projectile.Vel:MagnitudeIsGreaterThan(self.shieldMinVelocity) and projectile.Vel:Dot(SceneMan:ShortestDistance(projectile.Pos, self.Head.Pos, true)) > 0 then
+				for projectile in MovableMan:GetMOsInRadius(self.focalPart.Pos, watchRadius, self.Team, false) do
+					if projectile.HitsMOs and projectile.Vel:MagnitudeIsGreaterThan(self.shieldMinVelocity) and projectile.Vel:Dot(SceneMan:ShortestDistance(projectile.Pos, self.focalPart.Pos, true)) > 0 then
 						threatened = true;
 						break;
 					end

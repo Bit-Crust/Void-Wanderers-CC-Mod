@@ -92,7 +92,7 @@ function MissionHandler:DeployGenericMissionEnemies(setnumber, setname, plr, tea
 			newUnit.Team = team;
 			newUnit.Player = plr;
 			newUnit.Pos = positions[j];
-			newUnit.Ally = team == self.activity.constants.PlayerTeam;
+			newUnit.Ally = team == Activity.TEAM_1;
 			newUnit.AIMode = (not SceneMan:CastStrengthRay(positions[j] + Vector(-50, 0), Vector(100, 0), 40, Vector(), 10, rte.grassID, true)) and Actor.AIMODE_PATROL or Actor.AIMODE_SENTRY;
 
 			self:SpawnViaTable(newUnit);
@@ -218,7 +218,7 @@ function MissionHandler:GiveMissionRewards(disablepenalties)
 	local actors = {};
 
 	for actor in MovableMan.Actors do
-		if activity.units.isCommonUnit(actor) and actor.Team == activity.constants.PlayerTeam then
+		if activity.units.isCommonUnit(actor) and actor.Team == Activity.TEAM_1 then
 			table.insert(actors, actor);
 		end
 	end
@@ -280,7 +280,7 @@ function MissionHandler:GiveMissionPenalties()
 	activity.missionCombo = 0;
 	local loss = math.floor((mission.reputationReward + mission.goldReward) * 0.005);
 	for actor in MovableMan.Actors do
-		if activity.units.isCommonUnit(actor) and actor.Team == activity.constants.PlayerTeam then
+		if activity.units.isCommonUnit(actor) and actor.Team == Activity.TEAM_1 then
 			activity.experienceHandler:GiveXP(actor, -(loss + actor:GetNumberValue("VW_XP") * 0.1));
 		end
 	end
@@ -325,7 +325,7 @@ function MissionHandler:ProcessExplorationPoints()
 	if pos ~= nil then
 		if not mission.explorationRecovered then
 			for actor in MovableMan.Actors do
-				if actor.Team == activity.constants.PlayerTeam and SceneMan:ShortestDistance(actor.Pos, pos, true).Magnitude < 25 then
+				if actor.Team == Activity.TEAM_1 and SceneMan:ShortestDistance(actor.Pos, pos, true).Magnitude < 25 then
 					if activity.units.isCommander(actor) then
 						local difficulty = mission.difficulty;
 						local rewards = { gold = 1, experience = 2, reputation = 3, blueprints = 4, nothing = 5 };
@@ -390,7 +390,7 @@ function MissionHandler:ProcessExplorationPoints()
 						break;
 					else
 						local text = "Only a commander can decrypt this holorecord";
-						activity:AddObjectivePoint(text, pos + Vector(0, -30), activity.constants.PlayerTeam, GameActivity.ARROWDOWN);
+						activity:AddObjectivePoint(text, pos + Vector(0, -30), Activity.TEAM_1, GameActivity.ARROWDOWN);
 					end
 				end
 			end
@@ -404,7 +404,7 @@ function MissionHandler:ProcessExplorationPoints()
 			text = text .. mission.explorationText[i] .. "\n";
 		end
 
-		activity:AddObjectivePoint(text, pos + Vector(0, -30), activity.constants.PlayerTeam, GameActivity.ARROWDOWN);
+		activity:AddObjectivePoint(text, pos + Vector(0, -30), Activity.TEAM_1, GameActivity.ARROWDOWN);
 	end
 end
 

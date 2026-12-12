@@ -15,7 +15,7 @@ function BombsPanel:Create()
 	local panelActor = CreateActor("Bomb Control Panel");
 	if panelActor ~= nil then
 		panelActor.Pos = Vector(0, 0);
-		panelActor.Team = self.activity.constants.PlayerTeam;
+		panelActor.Team = Activity.TEAM_1;
 		MovableMan:AddActor(panelActor);
 		self.actor = MOHandle(panelActor);
 	end
@@ -100,7 +100,7 @@ function BombsPanel:Update()
 
 				local range;
 
-				if SceneMan:IsUnseen(bombpos.X, bombpos.Y, activity.constants.PlayerTeam) then
+				if SceneMan:IsUnseen(bombpos.X, bombpos.Y, Activity.TEAM_1) then
 					range = activity.constants.BombUnseenRange;
 				else
 					range = activity.constants.BombSeenRange;
@@ -120,35 +120,35 @@ function BombsPanel:Update()
 				else
 					self.lastKnownPosition = bombpos;
 				end
-				activity:AddObjectivePoint(s, bombpos, activity.constants.PlayerTeam, GameActivity.ARROWDOWN);
+				activity:AddObjectivePoint(s, bombpos, Activity.TEAM_1, GameActivity.ARROWDOWN);
 
 				local x = pos.X - range / 4;
 				if x < 0 then
 					x = SceneMan.Scene.Width - math.abs(x);
 				end
 				local targetpos = SceneMan:MovePointToGround(Vector(x, 0), 20, 3);
-				activity:AddObjectivePoint("", targetpos, activity.constants.PlayerTeam, GameActivity.ARROWDOWN);
+				activity:AddObjectivePoint("", targetpos, Activity.TEAM_1, GameActivity.ARROWDOWN);
 
 				local x = pos.X - range / 2;
 				if x < 0 then
 					x = SceneMan.Scene.Width - math.abs(x);
 				end
 				local targetpos = SceneMan:MovePointToGround(Vector(x, 0), 20, 3);
-				activity:AddObjectivePoint("", targetpos, activity.constants.PlayerTeam, GameActivity.ARROWDOWN);
+				activity:AddObjectivePoint("", targetpos, Activity.TEAM_1, GameActivity.ARROWDOWN);
 
 				local x = pos.X + range / 4;
 				if x > SceneMan.Scene.Width then
 					x = x - SceneMan.Scene.Width;
 				end
 				local targetpos = SceneMan:MovePointToGround(Vector(x, 0), 20, 3);
-				activity:AddObjectivePoint("", targetpos, activity.constants.PlayerTeam, GameActivity.ARROWDOWN);
+				activity:AddObjectivePoint("", targetpos, Activity.TEAM_1, GameActivity.ARROWDOWN);
 
 				local x = pos.X + range / 2;
 				if x > SceneMan.Scene.Width then
 					x = x - SceneMan.Scene.Width;
 				end
 				local targetpos = SceneMan:MovePointToGround(Vector(x, 0), 20, 3);
-				activity:AddObjectivePoint("", targetpos, activity.constants.PlayerTeam, GameActivity.ARROWDOWN);
+				activity:AddObjectivePoint("", targetpos, Activity.TEAM_1, GameActivity.ARROWDOWN);
 
 				if activity.firePressState[player] == activity.pressStates.FRESH then
 					if self.target == nil then
@@ -207,7 +207,7 @@ function BombsPanel:Update()
 				if self.count == 2 and #self.payload > 1 then
 					for actor in MovableMan.Actors do
 						if
-							actor.Team ~= activity.constants.PlayerTeam
+							actor.Team ~= Activity.TEAM_1
 							and actor.AIMode == Actor.AIMODE_SENTRY
 							and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab")
 						then

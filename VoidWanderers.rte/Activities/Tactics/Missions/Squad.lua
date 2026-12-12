@@ -1,7 +1,7 @@
 local mission = {};
 
 -----------------------------------------------------------------------
---	Objective: 	Kill all CF.CPUTeam enemies
+--	Objective: 	Kill all enemies
 --	Set used: 	Squad
 --	Events:
 --
@@ -49,7 +49,7 @@ function mission:create(activity)
 	local brain = activity.spawning.makeRPGBrain(activity, faction, true, math.floor((diff + math.random()) * 21));
 
 	if brain then
-		brain.Team = activity.constants.CPUTeam;
+		brain.Team = Activity.TEAM_2;
 		brain.Pos = brainPoints[math.random(#brainPoints)];
 		MovableMan:AddActor(brain);
 		brain:AddInventoryItem(activity.spawning.createBluePrint(activity, self.missionContractor));
@@ -64,7 +64,7 @@ function mission:create(activity)
 	for i = 1, diff + 2 do
 		local actor = activity.missionHandler:SpawnViaTable{
 			Preset = squad[math.random(#squad)],
-			Team = activity.constants.CPUTeam,
+			Team = Activity.TEAM_2,
 			Player = self.missionTarget,
 			AIMode = Actor.AIMODE_GOTO,
 			Pos = troops[(i - 1) % #troops + 1]
@@ -83,17 +83,17 @@ function mission:update(activity)
 		local enemydist = 100000;
 
 		for actor in MovableMan.Actors do
-			if actor.Team == activity.constants.CPUTeam and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
+			if actor.Team == Activity.TEAM_2 and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
 				count = count + 1;
 
 				if tonumber(activity.GS["Time"]) % 4 == 1 then
-					if not SceneMan:IsUnseen(actor.Pos.X, actor.Pos.Y, activity.constants.PlayerTeam) then
-						activity:AddObjectivePoint("KILL", actor.AboveHUDPos, activity.constants.PlayerTeam, GameActivity.ARROWDOWN);
+					if not SceneMan:IsUnseen(actor.Pos.X, actor.Pos.Y, Activity.TEAM_1) then
+						activity:AddObjectivePoint("KILL", actor.AboveHUDPos, Activity.TEAM_1, GameActivity.ARROWDOWN);
 					end
 				end
 			end
 
-			if actor.Team == activity.constants.PlayerTeam and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
+			if actor.Team == Activity.TEAM_1 and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
 				if brain then
 					local dist = SceneMan:ShortestDistance(brain.Pos, actor.Pos, true);
 
@@ -170,7 +170,7 @@ function mission:update(activity)
 			local brainwasfound = false;
 
 			for actor in MovableMan.Actors do
-				if actor.Team == activity.constants.CPUTeam and activity.units.isAnyBrain(actor) then
+				if actor.Team == Activity.TEAM_2 and activity.units.isAnyBrain(actor) then
 					self.brain = MOHandle(actor);
 					brain = actor;
 					brainwasfound = true;
@@ -181,7 +181,7 @@ function mission:update(activity)
 			if not brainwasfound then
 				if not self.brainHuntTriggered then
 					for actor in MovableMan.Actors do
-						if actor.Team == activity.constants.CPUTeam then
+						if actor.Team == Activity.TEAM_2 then
 							actor.AIMode = Actor.AIMODE_BRAINHUNT;
 						end
 					end

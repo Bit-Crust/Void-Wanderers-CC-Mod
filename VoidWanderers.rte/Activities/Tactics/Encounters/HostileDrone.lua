@@ -77,7 +77,7 @@ function encounter:update(activity)
 		local actorTable = {};
 		
 		for actor in MovableMan.Actors do
-			if activity.units.isCommonUnit(actor) and actor.Team == activity.constants.PlayerTeam then
+			if activity.units.isCommonUnit(actor) and actor.Team == Activity.TEAM_1 then
 				table.insert(actorTable, actor);
 			end
 		end
@@ -117,7 +117,7 @@ function encounter:update(activity)
 		if tonumber(activity.GS["Time"]) > self.droneNextShot - self.droneChargeInterval then
 			for i = self.droneShotsFired , 2 do
 				local a = self.droneTargetAngle;
-				activity:AddObjectivePoint("DANGER!!!", self.droneTargetImpactZone + Vector(-math.cos(a + math.pi) * (i * 50), -math.sin(a + math.pi) * (i * 50)) , activity.constants.PlayerTeam, GameActivity.ARROWDOWN);
+				activity:AddObjectivePoint("DANGER!!!", self.droneTargetImpactZone + Vector(-math.cos(a + math.pi) * (i * 50), -math.sin(a + math.pi) * (i * 50)) , Activity.TEAM_1, GameActivity.ARROWDOWN);
 			end
 		end
 		

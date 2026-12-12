@@ -55,7 +55,7 @@ function mission:create(activity)
 	for group = 1, 2 do
 		local groupHasBrain = math.random() <= self.difficulty / activity.constants.MaxDifficulty / 2;
 		self.groupUnits[group] = {};
-		self.groupTeams[group] = self.allyPlayer[group] and activity.constants.PlayerTeam or group;
+		self.groupTeams[group] = self.allyPlayer[group] and Activity.TEAM_1 or group;
 
 		local groupUnitSpawns = activity.missionPoints.getPointsArray(activity.Pts, "Firefight", set, "Team " .. group);
 		self.groupUnitSpawns[group] = groupUnitSpawns;
@@ -192,7 +192,7 @@ function mission:update(activity)
 				for actor in MovableMan.Actors do
 					if activity.units.isAlly(actor) then
 						actor.AIMode = math.random() < 0.5 and Actor.AIMODE_SENTRY or Actor.AIMODE_PATROL;
-					elseif actor.Team ~= activity.constants.PlayerTeam then
+					elseif actor.Team ~= Activity.TEAM_1 then
 						actor.AIMode = math.random() < 0.5 and Actor.AIMODE_BRAINHUNT or Actor.AIMODE_PATROL;
 					end
 				end

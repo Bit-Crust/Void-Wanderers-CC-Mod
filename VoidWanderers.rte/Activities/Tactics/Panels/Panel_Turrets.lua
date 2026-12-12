@@ -44,7 +44,7 @@ function TurretsPanel:Create()
 		if not panelActor and self.positions[i] then
 			panelActor = CreateActor("Turret Control Panel");
 			panelActor.Pos = self.positions[i];
-			panelActor.Team = activity.constants.PlayerTeam;
+			panelActor.Team = Activity.TEAM_1;
 			MovableMan:AddActor(panelActor);
 		end
 
@@ -425,7 +425,7 @@ function TurretsPanel:DeployTurrets()
 		if preset ~= nil and class ~= nil and self.positions[turr] then
 			local actor = activity.spawning.makeActor(activity, class, preset, module);
 			if actor then
-				actor.Team = activity.constants.PlayerTeam;
+				actor.Team = Activity.TEAM_1;
 				actor.Pos = self.positions[turr];
 				actor.AIMode = Actor.AIMODE_SENTRY;
 				activity.units.setAlly(actor, true);

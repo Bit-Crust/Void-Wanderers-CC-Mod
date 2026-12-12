@@ -44,14 +44,14 @@ function LZPanel:Create()
 
 				if panelActor ~= nil then
 					panelActor.Pos = self.positions[player + 1];
-					panelActor.Team = activity.constants.PlayerTeam;
+					panelActor.Team = Activity.TEAM_1;
 					MovableMan:AddActor(panelActor);
 					panelActor:SetNumberValue("VW_PanelNumber", player + 1);
 					self.actors[player + 1] = MOHandle(panelActor);
 
 					if brainsAbsent then
 						activity:SetPlayerBrain(panelActor, player);
-						activity:SwitchToActor(panelActor, player, activity.constants.PlayerTeam);
+						activity:SwitchToActor(panelActor, player, Activity.TEAM_1);
 					end
 				end
 			end
@@ -185,7 +185,7 @@ function LZPanel:Update()
 						(actor.ClassName == "AHuman" or actor.ClassName == "ACrab")
 						and actor.Team ~= Activity.NOTEAM
 					then
-						if actor.Team ~= activity.constants.PlayerTeam then
+						if actor.Team ~= Activity.TEAM_1 then
 							enemyPos[#enemyPos + 1] = actor.Pos;
 						elseif not activity.units.isAlly(actor) and actor.PresetName ~= "LZ Control Panel" then
 							if self:IsInProximity(actor.Pos) then
@@ -203,7 +203,7 @@ function LZPanel:Update()
 				for actor in MovableMan:GetMOsInBox(self.box, Activity.NOTEAM, true) do
 					if
 						(actor.ClassName == "AHuman" or actor.ClassName == "ACrab")
-						and actor.Team == activity.constants.PlayerTeam
+						and actor.Team == Activity.TEAM_1
 						and ToActor(actor):IsDead()
 						and not activity.units.isAlly(ToActor(actor))
 						and self:IsInProximity(actor.Pos)
@@ -275,11 +275,11 @@ function LZPanel:Update()
 					activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 80, pos.Y - 24, pos.X + 80, pos.Y + 24, activity.drawing.menuDeniedIdle);
 					if tonumber(activity.GS["Time"]) % 2 == 0 then
 						for returningUnits = 1, #enemyPos do
-							activity:AddObjectivePoint("HOSTILE", enemyPos[returningUnits] + Vector(0, -30), activity.constants.PlayerTeam, GameActivity.ARROWDOWN);
+							activity:AddObjectivePoint("HOSTILE", enemyPos[returningUnits] + Vector(0, -30), Activity.TEAM_1, GameActivity.ARROWDOWN);
 						end
 					else
 						for returningUnits = 1, #unsafeUnits do
-							activity:AddObjectivePoint("ABANDONED", unsafeUnits[returningUnits].Pos + Vector(0, -40), activity.constants.PlayerTeam, GameActivity.ARROWDOWN);
+							activity:AddObjectivePoint("ABANDONED", unsafeUnits[returningUnits].Pos + Vector(0, -40), Activity.TEAM_1, GameActivity.ARROWDOWN);
 						end
 					end
 				end
@@ -299,7 +299,7 @@ function LZPanel:Update()
 
 							for actor in MovableMan.Actors do
 								if
-									actor.Team == activity.constants.PlayerTeam
+									actor.Team == Activity.TEAM_1
 									and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab")
 									and actor.PresetName ~= "LZ Control Panel"
 									and not activity.units.isAlly(actor)
@@ -311,7 +311,7 @@ function LZPanel:Update()
 
 							for actor in MovableMan:GetMOsInBox(self.box, Activity.NOTEAM, true) do
 								if
-									(actor.Team == activity.constants.PlayerTeam and (not actor:NumberValueExists("VW_CarryingTeam") or actor:GetNumberValue("VW_CarryingTeam") == activity.constants.PlayerTeam))
+									(actor.Team == Activity.TEAM_1 and (not actor:NumberValueExists("VW_CarryingTeam") or actor:GetNumberValue("VW_CarryingTeam") == Activity.TEAM_1))
 									and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab")
 									and ToActor(actor):IsDead()
 									and not activity.units.isAlly(ToActor(actor))
@@ -508,7 +508,7 @@ function LZPanel:Update()
 									bombsActor.Pos = bombs.lastKnownPosition;
 								end
 
-								activity:SwitchToActor(bombsActor, player, activity.constants.PlayerTeam);
+								activity:SwitchToActor(bombsActor, player, Activity.TEAM_1);
 								return;
 							end
 						else

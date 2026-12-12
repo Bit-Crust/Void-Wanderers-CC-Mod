@@ -30,7 +30,7 @@ function ShipPanel:Create()
 		if not panelActor then
 			panelActor = CreateActor(self.presetName);
 			panelActor.Pos = self.pos;
-			panelActor.Team = activity.constants.PlayerTeam;
+			panelActor.Team = Activity.TEAM_1;
 			MovableMan:AddActor(panelActor);
 		end
 

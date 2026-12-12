@@ -39,7 +39,7 @@ function mission:create(activity)
 
 	for actor in MovableMan.AddedActors do
 		if actor.ClassName == "ADoor" then
-			actor.Team = activity.constants.PlayerTeam;
+			actor.Team = Activity.TEAM_1;
 		end
 	end
 
@@ -51,7 +51,7 @@ function mission:create(activity)
 		set,
 		"Enemy",
 		self.missionContractor,
-		activity.constants.PlayerTeam,
+		Activity.TEAM_1,
 		self.spawnRate
 	);
 
@@ -63,7 +63,7 @@ function mission:create(activity)
 
 	if brain then
 		brain.Pos = cpos;
-		brain.Team = activity.constants.PlayerTeam;
+		brain.Team = Activity.TEAM_1;
 		MovableMan:AddActor(brain);
 		activity.units.setAlly(brain, true);
 		brain:AddToGroup("MissionBrain");
@@ -116,7 +116,7 @@ function mission:update(activity)
 					activity:AddObjectivePoint(
 						"EVACUATE",
 						brain.AboveHUDPos,
-						activity.constants.PlayerTeam,
+						Activity.TEAM_1,
 						GameActivity.ARROWUP
 					);
 					if
@@ -131,7 +131,7 @@ function mission:update(activity)
 					activity:AddObjectivePoint(
 						"BOARD SHIP",
 						brain.AboveHUDPos,
-						activity.constants.PlayerTeam,
+						Activity.TEAM_1,
 						GameActivity.ARROWUP
 					);
 					if activity.units.isAlly(brain) and brain.AIMode ~= Actor.AIMODE_GOTO then
@@ -154,7 +154,7 @@ function mission:update(activity)
 					end
 				end
 			elseif brain.ClassName ~= "ACDropShip" and brain.ClassName ~= "ACRocket" then
-				activity:AddObjectivePoint("EVACUATE", brain.AboveHUDPos, activity.constants.PlayerTeam, GameActivity.ARROWDOWN);
+				activity:AddObjectivePoint("EVACUATE", brain.AboveHUDPos, Activity.TEAM_1, GameActivity.ARROWDOWN);
 				if self.craft then
 					-- Craft is defined but not an actor - that means it has been destroyed, so delay the next one
 					self.craftCheckTime = tonumber(activity.GS["Time"]) + 10;
@@ -262,17 +262,17 @@ function mission:update(activity)
 			self.missionStatus = "COMMANDER ALIVE";
 
 			if tonumber(activity.GS["Time"]) >= self.reinforcementsNext then
-				local actorCount = { [activity.constants.PlayerTeam] = 0, [activity.constants.CPUTeam] = 0 };
+				local actorCount = { [Activity.TEAM_1] = 0, [Activity.TEAM_2] = 0 };
 				for actor in MovableMan.Actors do
 					if actor.ID ~= brain.ID then
 						if actor.ClassName == "AHuman" or actor.ClassName == "ACrab" then
-							if actor.Team == activity.constants.CPUTeam then
-								actorCount[activity.constants.CPUTeam] = actorCount[activity.constants.CPUTeam] + 1;
+							if actor.Team == Activity.TEAM_2 then
+								actorCount[Activity.TEAM_2] = actorCount[Activity.TEAM_2] + 1;
 								if actor.AIMode ~= Actor.AIMODE_GOTO then
 									activity.units.hunt(actor, { brain });
 								end
-							elseif actor.Team == activity.constants.PlayerTeam then
-								actorCount[activity.constants.PlayerTeam] = actorCount[activity.constants.PlayerTeam] + 1;
+							elseif actor.Team == Activity.TEAM_1 then
+								actorCount[Activity.TEAM_1] = actorCount[Activity.TEAM_1] + 1;
 								if
 									self.craft == nil
 									and activity.units.isAlly(actor)
@@ -285,10 +285,10 @@ function mission:update(activity)
 								end
 							end
 						elseif actor.ClassName == "ACDropShip" or actor.ClassName == "ACRocket" then
-							if actor.Team == activity.constants.CPUTeam then
-								actorCount[activity.constants.CPUTeam] = actorCount[activity.constants.CPUTeam] + actor.InventorySize;
-							elseif actor.Team == activity.constants.PlayerTeam then
-								actorCount[activity.constants.PlayerTeam] = actorCount[activity.constants.PlayerTeam] + actor.InventorySize;
+							if actor.Team == Activity.TEAM_2 then
+								actorCount[Activity.TEAM_2] = actorCount[Activity.TEAM_2] + actor.InventorySize;
+							elseif actor.Team == Activity.TEAM_1 then
+								actorCount[Activity.TEAM_1] = actorCount[Activity.TEAM_1] + actor.InventorySize;
 							end
 						end
 					end
@@ -309,7 +309,7 @@ function mission:update(activity)
 								local actor = activity.spawning.makeUnit(activity, self.missionTarget);
 
 								if actor then
-									actor.Team = activity.constants.CPUTeam;
+									actor.Team = Activity.TEAM_2;
 
 									if actor.AIMode == Actor.AIMODE_BRAINHUNT then
 										activity.units.hunt(actor, { brain });
@@ -319,11 +319,11 @@ function mission:update(activity)
 										actor:AddInventoryItem(CreateTDExplosive("Timed Explosive"));
 									end
 
-									actorCount[activity.constants.CPUTeam] = actorCount[activity.constants.CPUTeam] + 1;
+									actorCount[Activity.TEAM_2] = actorCount[Activity.TEAM_2] + 1;
 									ship:AddInventoryItem(actor);
 								end
 							end
-							ship.Team = activity.constants.CPUTeam;
+							ship.Team = Activity.TEAM_2;
 							ship.Pos = Vector(self.landingZones[math.random(#self.landingZones)].X, -10);
 							ship.AIMode = Actor.AIMODE_DELIVER;
 							MovableMan:AddActor(ship);
@@ -337,7 +337,7 @@ function mission:update(activity)
 				end
 				self.reinforcementsNext = tonumber(activity.GS["Time"])
 					+ self.interval
-					+ math.ceil(actorCount[activity.constants.CPUTeam] / math.sqrt(math.max(actorCount[activity.constants.PlayerTeam], 1)));
+					+ math.ceil(actorCount[Activity.TEAM_2] / math.sqrt(math.max(actorCount[Activity.TEAM_1], 1)));
 			end
 		end
 	elseif self.stage == activity.constants.MissionStages.FAILED then

@@ -17,7 +17,7 @@ function ExperienceHandler:GiveXP(actor, xp)
 
 			local levelUp = self:LevelUp(actor);
 
-			if not SceneMan:IsUnseen(actor.Pos.X, actor.Pos.Y, self.activity.constants.PlayerTeam) then
+			if not SceneMan:IsUnseen(actor.Pos.X, actor.Pos.Y, Activity.TEAM_1) then
 				local effect = self.activity.spawning.createTextEffect("+" .. xp .. " xp" .. (levelUp and "\nLEVEL UP!" or ""));
 
 				if

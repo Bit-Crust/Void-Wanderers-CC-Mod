@@ -35,14 +35,14 @@ for module in PresetMan.Modules do
 	then
 		local factionid = module.FriendlyName;
 		local pathNative = module.FileName .. "/FactionFiles/" .. string.gsub(module.FileName, ".rte", ".lua");
-		local pathSupport = CF.ModuleName .. "/Support/" .. string.gsub(module.FileName, ".rte", ".lua");
+		local pathSupport = "VoidWanderers.rte/Support/" .. string.gsub(module.FileName, ".rte", ".lua");
 		if LuaMan:FileExists(pathNative) then
 			print("Loading native faction file: " .. factionid);
 			dofile(pathNative);
 		elseif LuaMan:FileExists(pathSupport) then
 			print("Loading supported faction file: " .. factionid);
 			dofile(pathSupport);
-		elseif module.FileName ~= CF.ModuleName and module.IsFaction then
+		elseif module.FileName ~= "VoidWanderers.rte" and module.IsFaction then
 			print("Autoloading: " .. factionid);
 
 			CF.Factions[#CF.Factions + 1] = factionid;

@@ -106,7 +106,7 @@ function encounter:update(activity)
 	local unitsRemaining = self.enemiesToSpawn > 0;
 
 	if unitsRemaining and tonumber(activity.GS["Time"]) > self.nextSpawnTime - self.ambushWarningPeriod then
-		activity:AddObjectivePoint("INTRUDER\nALERT", self.nextSpawnPos, activity.constants.PlayerTeam, GameActivity.ARROWDOWN);
+		activity:AddObjectivePoint("INTRUDER\nALERT", self.nextSpawnPos, Activity.TEAM_1, GameActivity.ARROWDOWN);
 
 		if activity.TeleportEffectTimer:IsPastSimMS(50) then
 			local p = CreateMOSParticle("Tiny Blue Glow", "VoidWanderers.rte");
@@ -127,7 +127,7 @@ function encounter:update(activity)
 				local actor = activity.spawning.makeUnit(activity, self.ambushAssailant);
 
 				if actor then
-					actor.Team = activity.constants.CPUTeam;
+					actor.Team = Activity.TEAM_2;
 					actor.Pos = self.nextSpawnPos + Vector(math.random(-4, 4), math.random(-2, 2));
 					actor.AIMode = Actor.AIMODE_BRAINHUNT;
 					actor.HFlipped = cnt == 1 and math.random() < 0.5 or i % 2 == 0;

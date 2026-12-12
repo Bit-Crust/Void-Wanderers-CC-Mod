@@ -61,7 +61,7 @@ function mission:create(activity)
 		set,
 		"Enemy",
 		self.missionContractor,
-		activity.constants.CPUTeam,
+		Activity.TEAM_2,
 		self.spawnRate
 	);
 
@@ -84,7 +84,7 @@ function mission:create(activity)
 	
 	for actor in MovableMan.AddedActors do
 		if actor.ClassName == "ADoor" then
-			actor.Team = activity.constants.CPUTeam;
+			actor.Team = Activity.TEAM_2;
 		end
 	end
 
@@ -100,8 +100,8 @@ function mission:update(activity)
 		local brain = self.brain and self.brain:actor();
 
 		if brain then
-			if not SceneMan:IsUnseen(brain.Pos.X, brain.Pos.Y, activity.constants.PlayerTeam) then
-				activity:AddObjectivePoint("KILL", brain.AboveHUDPos, activity.constants.PlayerTeam, GameActivity.ARROWDOWN);
+			if not SceneMan:IsUnseen(brain.Pos.X, brain.Pos.Y, Activity.TEAM_1) then
+				activity:AddObjectivePoint("KILL", brain.AboveHUDPos, Activity.TEAM_1, GameActivity.ARROWDOWN);
 			end
 			if
 				self.reinforcementsTriggered
@@ -116,7 +116,7 @@ function mission:update(activity)
 			end
 		else
 			for actor in MovableMan.Actors do
-				if actor.Team == activity.constants.CPUTeam then
+				if actor.Team == Activity.TEAM_2 then
 					if math.random() * actor.MaxHealth * 1.5 > actor.Health then
 						if math.random() < 0.5 then
 							if math.random() < 0.5 and IsAHuman(actor) and ToAHuman(actor).Head then
@@ -147,7 +147,7 @@ function mission:update(activity)
 		end
 
 		for actor in MovableMan.Actors do
-			if actor.Team == activity.constants.CPUTeam and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
+			if actor.Team == Activity.TEAM_2 and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
 				if
 					not self.reinforcementsTriggered
 					and (
@@ -177,20 +177,18 @@ function mission:update(activity)
 			and self.reinforcements > 0
 			and tonumber(activity.GS["Time"]) >= self.reinforcementsLast + self.interval
 		then
-			if MovableMan:GetMOIDCount() < activity.constants.MOIDLimit then
-				self.reinforcementsLast = tonumber(activity.GS["Time"]);
+			self.reinforcementsLast = tonumber(activity.GS["Time"]);
 
-				local count = math.min(math.random(2), self.reinforcements);
-				for i = 1, count do
-					self.reinforcements = self.reinforcements - 1;
-					local actor = activity.spawning.makeUnit(activity, self.missionContractor);
-					
-					if actor then
-						actor.Team = activity.constants.CPUTeam;
-						actor.Pos = self.cloneSpawn;
-						actor.AIMode = Actor.AIMODE_BRAINHUNT;
-						MovableMan:AddActor(actor);
-					end
+			local count = math.min(math.random(2), self.reinforcements);
+			for i = 1, count do
+				self.reinforcements = self.reinforcements - 1;
+				local actor = activity.spawning.makeUnit(activity, self.missionContractor);
+				
+				if actor then
+					actor.Team = Activity.TEAM_2;
+					actor.Pos = self.cloneSpawn;
+					actor.AIMode = Actor.AIMODE_BRAINHUNT;
+					MovableMan:AddActor(actor);
 				end
 			end
 		end
@@ -205,8 +203,8 @@ function mission:update(activity)
 			local count = 0;
 
 			for actor in MovableMan.Actors do
-				if actor.Team == activity.constants.CPUTeam and not activity.units.isAnyBrain(actor) then
-					activity.units.huntForActors(actor, activity.constants.PlayerTeam);
+				if actor.Team == Activity.TEAM_2 and not activity.units.isAnyBrain(actor) then
+					activity.units.huntForActors(actor, Activity.TEAM_1);
 				end
 			end
 		end
@@ -226,7 +224,7 @@ function mission:update(activity)
 		end
 
 		for actor in MovableMan.Actors do
-			if actor.Team == activity.constants.CPUTeam then
+			if actor.Team == Activity.TEAM_2 then
 				if actor.AIMode == Actor.AIMODE_SENTRY then
 					actor.AIMode = Actor.AIMODE_PATROL;
 				end

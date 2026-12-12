@@ -299,7 +299,7 @@ function SceneEditorForm:Draw(document, activity)
 					if self.selectedPointType == pointType then
 						local arrow = self.selectedPoint == i and GameActivity.ARROWDOWN or GameActivity.ARROWUP;
 						local offset = self.selectedPoint == i and Vector(0, -15) or Vector(0, 15);
-						activity:AddObjectivePoint(label, point + offset, activity.constants.PlayerTeam, arrow);
+						activity:AddObjectivePoint(label, point + offset, Activity.TEAM_1, arrow);
 					end
 				end
 			end

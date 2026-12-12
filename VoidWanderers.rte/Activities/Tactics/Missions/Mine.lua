@@ -64,7 +64,7 @@ function mission:create(activity)
 
 	for actor in MovableMan.AddedActors do
 		if actor.ClassName == "ADoor" then
-			actor.Team = activity.constants.PlayerTeam;
+			actor.Team = Activity.TEAM_1;
 		end
 	end
 
@@ -88,7 +88,7 @@ function mission:create(activity)
 	for i = 1, #miners do
 		local nw = {};
 		nw["Preset"] = activity.constants.PresetTypes.ENGINEER;
-		nw["Team"] = activity.constants.PlayerTeam;
+		nw["Team"] = Activity.TEAM_1;
 		nw["Player"] = self.missionContractor;
 		nw["AIMode"] = Actor.AIMODE_GOLDDIG;
 		nw["Pos"] = miners[i];
@@ -100,7 +100,7 @@ function mission:create(activity)
 	self.enoughMiners = false;
 	self.dropshipWarningStart = 0;
 
-	activity:SetTeamFunds(0, activity.constants.CPUTeam);
+	activity:SetTeamFunds(0, Activity.TEAM_2);
 end
 
 function mission:update(activity)
@@ -109,20 +109,20 @@ function mission:update(activity)
 		local enemies = 0;
 
 		for actor in MovableMan.Actors do
-			if actor.Team == activity.constants.PlayerTeam then
+			if actor.Team == Activity.TEAM_1 then
 				if actor:HasObjectInGroup("Tools - Diggers") and activity.units.isAlly(actor) then
 					friends = friends + 1;
 
-					activity:AddObjectivePoint("PROTECT", actor.AboveHUDPos, activity.constants.PlayerTeam, GameActivity.ARROWDOWN);
+					activity:AddObjectivePoint("PROTECT", actor.AboveHUDPos, Activity.TEAM_1, GameActivity.ARROWDOWN);
 
 					if not IsACraft(actor) then
 						actor.AIMode = Actor.AIMODE_GOLDDIG;
 					end
 				end
-			elseif actor.Team == activity.constants.CPUTeam then
+			elseif actor.Team == Activity.TEAM_2 then
 				enemies = enemies + 1;
 				if actor.ClassName == "AHuman" or actor.ClassName == "ACrab" then
-					activity.units.huntForActors(actor, activity.constants.PlayerTeam);
+					activity.units.huntForActors(actor, Activity.TEAM_1);
 				end
 			end
 		end
@@ -219,10 +219,10 @@ function mission:update(activity)
 					local actor;
 					if i == 1 then
 						actor = activity.spawning.makeUnitWithPreset(activity, self.missionContractor, activity.constants.PresetTypes.ENGINEER);
-						actor.Team = activity.constants.PlayerTeam;
+						actor.Team = Activity.TEAM_1;
 						actor.AIMode = Actor.AIMODE_GOLDDIG;
 					else
-						actor = activity.spawning.spawnRandomInfantry(activity, activity.constants.PlayerTeam, nil, f, Actor.AIMODE_GOLDDIG);
+						actor = activity.spawning.spawnRandomInfantry(activity, Activity.TEAM_1, nil, f, Actor.AIMODE_GOLDDIG);
 						if actor then
 							actor:AddInventoryItem(CreateHDFirearm("Heavy Digger", "Base.rte"));
 						end
@@ -233,7 +233,7 @@ function mission:update(activity)
 					end
 				end
 				activity.units.setAlly(ship, true);
-				ship.Team = activity.constants.PlayerTeam;
+				ship.Team = Activity.TEAM_1;
 				ship.Pos = Vector(self.minerLandingZones[math.random(#self.minerLandingZones)].X, -10);
 				ship:SetGoldValue(0);
 				ship.AIMode = Actor.AIMODE_DELIVER;
@@ -292,7 +292,7 @@ function mission:update(activity)
 					local actor = activity.spawning.makeUnitWithPreset(activity, self.missionTarget, math.random(activity.constants.PresetTypes.HEAVY2));
 
 					if actor then
-						actor.Team = activity.constants.CPUTeam;
+						actor.Team = Activity.TEAM_2;
 						actor.AIMode = Actor.AIMODE_SENTRY;
 
 						if self.stage ~= activity.constants.MissionStages.ACTIVE then
@@ -302,7 +302,7 @@ function mission:update(activity)
 						ship:AddInventoryItem(actor);
 					end
 				end
-				ship.Team = activity.constants.CPUTeam;
+				ship.Team = Activity.TEAM_2;
 				ship.Pos = Vector(self.minerLandingZones[math.random(#self.minerLandingZones)].X, -10);
 				ship.AIMode = Actor.AIMODE_DELIVER;
 				MovableMan:AddActor(ship);

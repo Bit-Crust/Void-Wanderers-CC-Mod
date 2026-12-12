@@ -372,7 +372,7 @@ function Registry.load(activity)
 			end
 		end
 
-		local moduleName = activity.constants.ModuleName;
+		local moduleName = "VoidWanderers.rte";
 		local extensionFiles = {};
 		local fileid = LuaMan:FileOpen(moduleName .. "/Extensions/Extensions.cfg", "r");
 

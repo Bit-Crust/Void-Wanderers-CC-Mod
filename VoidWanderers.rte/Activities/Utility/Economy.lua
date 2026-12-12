@@ -6,11 +6,11 @@ end
 
 function Economy.setPlayerGold(activity, funds)
 	activity.GS["PlayerGold"] = math.ceil(funds);
-	activity:SetTeamFunds(Economy.getPlayerGold(activity), activity.constants.PlayerTeam);
+	activity:SetTeamFunds(Economy.getPlayerGold(activity), Activity.TEAM_1);
 end
 
 function Economy.changePlayerGold(activity, amount)
-	local currentGold = activity:GetTeamFunds(activity.constants.PlayerTeam) + amount;
+	local currentGold = activity:GetTeamFunds(Activity.TEAM_1) + amount;
 	Economy.setPlayerGold(activity, currentGold);
 	return currentGold;
 end

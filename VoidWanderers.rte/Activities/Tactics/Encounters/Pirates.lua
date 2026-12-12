@@ -157,7 +157,7 @@ function encounter:update(activity)
 			local cnt = math.random(math.ceil(bandEncountered.Burst * 0.5), bandEncountered.Burst);
 
 			for i = 1, cnt do
-				if MovableMan:GetMOIDCount() < activity.constants.MOIDLimit and self.unitsWithheld > 0 then
+				if self.unitsWithheld > 0 then
 					self.unitsWithheld = self.unitsWithheld - 1;
 
 					local actorIndex = math.random(#bandEncountered.Act);
@@ -268,7 +268,7 @@ function encounter:update(activity)
 		end
 
 		if self.unitsWithheld > 0 and tonumber(activity.GS["Time"]) > self.attackNextSpawnTime - self.attackWarningPeriod then
-			activity:AddObjectivePoint("INTRUDER\nALERT", self.attackNextSpawnPos, activity.constants.PlayerTeam, GameActivity.ARROWDOWN);
+			activity:AddObjectivePoint("INTRUDER\nALERT", self.attackNextSpawnPos, Activity.TEAM_1, GameActivity.ARROWDOWN);
 
 			if activity.TeleportEffectTimer:IsPastSimMS(50) then
 				local p = CreateMOSParticle("Tiny Blue Glow", activity.ModuleName);

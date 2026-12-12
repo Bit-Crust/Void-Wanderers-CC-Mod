@@ -39,11 +39,11 @@ function BrainPanel:Create()
 				end
 			end
 
-			jar.Team = activity.constants.PlayerTeam;
+			jar.Team = Activity.TEAM_1;
 			jar.Pos = activity.BrainPos[player + 1];
 			activity.units.restoreBrainStateBackup(activity, jar, player);
 			activity:SetPlayerBrain(jar, player);
-			activity:SwitchToActor(jar, player, activity.constants.PlayerTeam);
+			activity:SwitchToActor(jar, player, Activity.TEAM_1);
 		end
 	end
 end
@@ -104,7 +104,7 @@ function BrainPanel:Update()
 
 						MovableMan:AddActor(brain);
 
-						activity:SwitchToActor(brain, player, activity.constants.PlayerTeam);
+						activity:SwitchToActor(brain, player, Activity.TEAM_1);
 						activity:SetPlayerBrain(brain, player);
 						activity.units.setPlayerBrainSkills(activity, brain, player);
 						activity.units.setBrain(brain, true);
@@ -125,7 +125,7 @@ function BrainPanel:Update()
 					local brain = CreateActor("Brain Case", "Base.rte");
 
 					if brain then
-						brain.Team = activity.constants.PlayerTeam;
+						brain.Team = Activity.TEAM_1;
 						brain.Pos = activity.BrainPos[player + 1] + Vector(0, 8);
 						brain.Health = actor.Health/actor.MaxHealth * brain.MaxHealth;
 						brain:SetNumberValue("VW_BrainOfPlayer", player + 1);
@@ -149,7 +149,7 @@ function BrainPanel:Update()
 
 						actor.ToDelete = true;
 						MovableMan:AddActor(brain);
-						activity:SwitchToActor(brain, player, activity.constants.PlayerTeam);
+						activity:SwitchToActor(brain, player, Activity.TEAM_1);
 						activity:SetPlayerBrain(brain, player);
 					end
 				end

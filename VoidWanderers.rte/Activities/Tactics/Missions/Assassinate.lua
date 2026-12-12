@@ -48,11 +48,11 @@ function mission:create(activity)
 
 	local pointSetIndex = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Enemy");
 
-	activity.missionHandler:DeployGenericMissionEnemies(pointSetIndex, "Enemy", self.missionTarget, activity.constants.CPUTeam, self.spawnRate);
+	activity.missionHandler:DeployGenericMissionEnemies(pointSetIndex, "Enemy", self.missionTarget, Activity.TEAM_2, self.spawnRate);
 	self.landingZones = activity.missionPoints.getPointsArray(activity.Pts, "Enemy", pointSetIndex, "LZ");
 	self.baseSet = pointSetIndex;
 	self.missionBase = activity.missionHandler:ObtainBaseBoxes("Enemy", self.baseSet);
-	activity.missionHandler:DeployInfantryMines(activity.constants.CPUTeam, math.min(-tonumber(activity.GS["Participant" .. self.missionTarget .. "Reputation"]) / (activity.constants.MaxDifficulty * activity.constants.ReputationPerDifficulty), 1) - 0.5);
+	activity.missionHandler:DeployInfantryMines(Activity.TEAM_2, math.min(-tonumber(activity.GS["Participant" .. self.missionTarget .. "Reputation"]) / (activity.constants.MaxDifficulty * activity.constants.ReputationPerDifficulty), 1) - 0.5);
 
 	local cmndrpts = activity.missionPoints.getPointsArray(activity.Pts, "Assassinate", pointSetIndex, "Commander");
 	local cpos = cmndrpts[math.random(#cmndrpts)];
@@ -61,7 +61,7 @@ function mission:create(activity)
 	local brain = activity.spawning.makeRPGBrain(activity, faction, true, math.floor((diff + math.random()) * 12));
 
 	if brain then
-		brain.Team = activity.constants.CPUTeam;
+		brain.Team = Activity.TEAM_2;
 		brain.Pos = cpos;
 		brain.AIMode = Actor.AIMODE_SENTRY;
 		MovableMan:AddActor(brain);
@@ -77,7 +77,7 @@ function mission:create(activity)
 
 	for actor in MovableMan.AddedActors do
 		if actor.ClassName == "ADoor" then
-			actor.Team = activity.constants.CPUTeam;
+			actor.Team = Activity.TEAM_2;
 		end
 	end
 
@@ -109,14 +109,14 @@ function mission:update(activity)
 					activity:AddObjectivePoint(
 						"DESTROY!",
 						craft.AboveHUDPos,
-						activity.constants.PlayerTeam,
+						Activity.TEAM_1,
 						GameActivity.ARROWDOWN
 					);
 				else
 					activity:AddObjectivePoint(
 						"KILL",
 						brain.AboveHUDPos,
-						activity.constants.PlayerTeam,
+						Activity.TEAM_1,
 						GameActivity.ARROWDOWN
 					);
 					if
@@ -133,11 +133,11 @@ function mission:update(activity)
 					end
 				end
 			elseif brain.ClassName ~= "ACDropShip" and brain.ClassName ~= "ACRocket" then
-				if not SceneMan:IsUnseen(brain.Pos.X, brain.Pos.Y, activity.constants.PlayerTeam) then
+				if not SceneMan:IsUnseen(brain.Pos.X, brain.Pos.Y, Activity.TEAM_1) then
 					activity:AddObjectivePoint(
 						"KILL",
 						brain.AboveHUDPos,
-						activity.constants.PlayerTeam,
+						Activity.TEAM_1,
 						GameActivity.ARROWDOWN
 					);
 				end
@@ -154,7 +154,7 @@ function mission:update(activity)
 							print("The enemy has destroyed the evidence!");
 						end
 
-						if brain.AIMode ~= Actor.AIMODE_GOTO and activity.units.countActors(activity.constants.CPUTeam) == 0 then
+						if brain.AIMode ~= Actor.AIMODE_GOTO and activity.units.countActors(Activity.TEAM_2) == 0 then
 							print("The enemy is making a run for it!");
 							brain.AIMode = Actor.AIMODE_GOTO;
 							brain:ClearMovePath();
@@ -216,7 +216,7 @@ function mission:update(activity)
 				activity.missionHandler:GiveMissionRewards();
 
 				for actor in MovableMan.Actors do
-					if actor.Team == activity.constants.CPUTeam then
+					if actor.Team == Activity.TEAM_2 then
 						if math.random(actor.MaxHealth * 1.5) > actor.Health then
 							if math.random() < 0.5 then
 								if math.random() < 0.5 and IsAHuman(actor) and ToAHuman(actor).Head then
@@ -239,7 +239,7 @@ function mission:update(activity)
 		end
 
 		for actor in MovableMan.Actors do
-			if actor.Team == activity.constants.CPUTeam and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
+			if actor.Team == Activity.TEAM_2 and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
 				if
 					not self.reinforcementsTriggered
 					and actor.Status == Actor.STABLE
@@ -274,11 +274,11 @@ function mission:update(activity)
 						for i = 1, count do
 							local actor = activity.spawning.makeUnit(activity, self.missionTarget);
 							if actor then
-								actor.Team = activity.constants.CPUTeam;
+								actor.Team = Activity.TEAM_2;
 								ship:AddInventoryItem(actor);
 							end
 						end
-						ship.Team = activity.constants.CPUTeam;
+						ship.Team = Activity.TEAM_2;
 						ship.Pos = Vector(self.landingZones[math.random(#self.landingZones)].X, -10);
 						ship.AIMode = Actor.AIMODE_DELIVER;
 						MovableMan:AddActor(ship);
@@ -299,11 +299,11 @@ function mission:update(activity)
 			local count = 0;
 
 			for actor in MovableMan.Actors do
-				if actor.Team == activity.constants.CPUTeam and not activity.units.isAnyBrain(actor) then
+				if actor.Team == Activity.TEAM_2 and not activity.units.isAnyBrain(actor) then
 					count = count + 1;
 
 					if count % 2 == 0 then
-						activity.units.huntForActors(actor, activity.constants.PlayerTeam);
+						activity.units.huntForActors(actor, Activity.TEAM_1);
 					end
 				end
 			end
@@ -339,7 +339,7 @@ function mission:update(activity)
 
 		if tonumber(activity.GS["Time"]) < self.missionEndTime + 25 then
 			for actor in MovableMan.Actors do
-				if actor.Team == activity.constants.CPUTeam and math.random() < 0.1 then
+				if actor.Team == Activity.TEAM_2 and math.random() < 0.1 then
 					actor:GetController():SetState(Controller.WEAPON_FIRE, true);
 					if actor.AIMode == Actor.AIMODE_SENTRY then
 						actor.AIMode = Actor.AIMODE_PATROL;

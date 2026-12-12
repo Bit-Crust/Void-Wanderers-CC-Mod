@@ -49,7 +49,7 @@ function StoragePanel:Create()
 			end) or activity.storage.makeStore(activity, "Storage Control Panel", activity.storage.restoreItemStoreBackup);
 
 			panelActor.Pos = self.pos;
-			panelActor.Team = activity.constants.PlayerTeam;
+			panelActor.Team = Activity.TEAM_1;
 			MovableMan:AddMO(panelActor);
 		end
 
@@ -437,7 +437,7 @@ function StoragePanel:Update()
 
 				if showIdle then
 					local text = "Store in " .. timeLeft;
-					activity:AddObjectivePoint(text, foundItem.Pos + Vector(0, -40), activity.constants.PlayerTeam, GameActivity.ARROWDOWN);
+					activity:AddObjectivePoint(text, foundItem.Pos + Vector(0, -40), Activity.TEAM_1, GameActivity.ARROWDOWN);
 				end
 				
 				if timeLeft <= 0 then

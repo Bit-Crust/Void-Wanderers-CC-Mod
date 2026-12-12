@@ -3,7 +3,7 @@ local SoundHandler = {};
 function SoundHandler:Initialize(activity)
 	self.activity = activity;
 	self.alarmTimer = Timer();
-	self.alarmSound = CreateSoundContainer("Alarm", activity.constants.ModuleName);
+	self.alarmSound = CreateSoundContainer("Alarm", "VoidWanderers.rte");
 end
 
 function SoundHandler:MakeAlertSound(volume)
@@ -21,7 +21,7 @@ function SoundHandler:MakeAlertSound(volume)
 		end
 
 		if activity.GS["Mode"] == "Mission" then
-			local brain = MovableMan:GetFirstBrainActor(activity.constants.CPUTeam);
+			local brain = MovableMan:GetFirstBrainActor(Activity.TEAM_2);
 			if brain then
 				pos = brain.Pos;
 			end

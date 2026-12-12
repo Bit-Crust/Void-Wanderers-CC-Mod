@@ -107,7 +107,7 @@ function mission:update(activity)
 				activity:AddObjectivePoint(
 					"DESTROY",
 					vat.Pos + Vector(0, -10),
-					activity.constants.PlayerTeam,
+					Activity.TEAM_1,
 					GameActivity.ARROWDOWN
 				);
 			else

@@ -46,7 +46,7 @@ function mission:create(activity)
 	
 	for actor in MovableMan.AddedActors do
 		if actor.ClassName == "ADoor" then
-			actor.Team = activity.constants.PlayerTeam;
+			actor.Team = Activity.TEAM_1;
 		end
 	end
 
@@ -57,7 +57,7 @@ function mission:create(activity)
 	self.baseSet = set;
 	self.missionBase = activity.missionHandler:ObtainBaseBoxes("Enemy", self.baseSet);
 
-	activity.missionHandler:DeployGenericMissionEnemies(set, "Enemy", self.missionContractor, activity.constants.PlayerTeam, self.spawnRate);
+	activity.missionHandler:DeployGenericMissionEnemies(set, "Enemy", self.missionContractor, Activity.TEAM_1, self.spawnRate);
 
 	self.reinforcementsTriggered = false;
 	self.reinforcementsNext = tonumber(activity.GS["Time"]) + math.ceil(self.interval * 0.5);
@@ -80,7 +80,7 @@ function mission:update(activity)
 		end
 		for _, actor in ipairs(actorList) do
 			if IsAHuman(actor) or IsACrab(actor) or IsACraft(actor) then
-				if actor.Team == activity.constants.PlayerTeam then
+				if actor.Team == Activity.TEAM_1 then
 					local inside = false;
 
 					for i = 1, #self.missionBase do
@@ -92,11 +92,11 @@ function mission:update(activity)
 					end
 
 					if inside and tonumber(activity.GS["Time"]) % 5 == 0 then
-						activity:AddObjectivePoint("HOLD POSITION", actor.AboveHUDPos, activity.constants.PlayerTeam, GameActivity.ARROWDOWN);
+						activity:AddObjectivePoint("HOLD POSITION", actor.AboveHUDPos, Activity.TEAM_1, GameActivity.ARROWDOWN);
 					end
-				elseif actor.Team == activity.constants.CPUTeam then
+				elseif actor.Team == Activity.TEAM_2 then
 					enemies = enemies + 1;
-					activity.units.huntForActors(actor, activity.constants.PlayerTeam);
+					activity.units.huntForActors(actor, Activity.TEAM_1);
 				end
 			end
 		end
@@ -108,7 +108,7 @@ function mission:update(activity)
 
 		if not self.reinforcementsTriggered or friends < 2 then
 			for i = 1, #self.missionBase do
-				activity:AddObjectivePoint("DEFEND BASE", self.missionBase[i].Center, activity.constants.PlayerTeam, GameActivity.ARROWDOWN);
+				activity:AddObjectivePoint("DEFEND BASE", self.missionBase[i].Center, Activity.TEAM_1, GameActivity.ARROWDOWN);
 			end
 
 			if self.baseEffectTimer:IsPastSimMS(25) then
@@ -140,30 +140,28 @@ function mission:update(activity)
 			and self.enemyDropShips > 0
 			and tonumber(activity.GS["Time"]) >= self.reinforcementsNext
 		then
-			if MovableMan:GetMOIDCount() < activity.constants.MOIDLimit then
-				local count = math.random(
-					math.ceil(self.troopCount * 0.5),
-					self.troopCount
-				);
-				local f = activity.factions.getPlayerFaction(activity, self.missionTarget);
-				local ship = activity.spawning.makeActor(activity, activity.registry.CraftClasses[f], activity.registry.CraftPresets[f], activity.registry.CraftModules[f]);
-				if ship then
-					for i = 1, count do
-						local actor = activity.spawning.makeUnit(activity, self.missionTarget);
-						if actor then
-							actor.Team = activity.constants.CPUTeam;
-							actor.AIMode = Actor.AIMODE_SENTRY;
-							ship:AddInventoryItem(actor);
-						end
+			local count = math.random(
+				math.ceil(self.troopCount * 0.5),
+				self.troopCount
+			);
+			local f = activity.factions.getPlayerFaction(activity, self.missionTarget);
+			local ship = activity.spawning.makeActor(activity, activity.registry.CraftClasses[f], activity.registry.CraftPresets[f], activity.registry.CraftModules[f]);
+			if ship then
+				for i = 1, count do
+					local actor = activity.spawning.makeUnit(activity, self.missionTarget);
+					if actor then
+						actor.Team = Activity.TEAM_2;
+						actor.AIMode = Actor.AIMODE_SENTRY;
+						ship:AddInventoryItem(actor);
 					end
-					ship.Team = activity.constants.CPUTeam;
-					ship.Pos = Vector(self.landingZones[math.random(#self.landingZones)].X, -10);
-					ship.AIMode = Actor.AIMODE_DELIVER;
-					MovableMan:AddActor(ship);
 				end
-				-- Remove one and a half drop ships on every spawn so that the enemy eventually runs out
-				self.enemyDropShips = self.enemyDropShips - 1.5;
+				ship.Team = Activity.TEAM_2;
+				ship.Pos = Vector(self.landingZones[math.random(#self.landingZones)].X, -10);
+				ship.AIMode = Actor.AIMODE_DELIVER;
+				MovableMan:AddActor(ship);
 			end
+			-- Remove one and a half drop ships on every spawn so that the enemy eventually runs out
+			self.enemyDropShips = self.enemyDropShips - 1.5;
 			self.reinforcementsNext = tonumber(activity.GS["Time"])
 				+ self.interval
 				+ math.ceil(enemies / math.sqrt(math.max(friends, 1)));

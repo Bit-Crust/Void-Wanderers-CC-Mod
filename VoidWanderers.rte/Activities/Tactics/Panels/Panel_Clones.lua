@@ -56,7 +56,7 @@ function ClonesPanel:Create()
 			end) or activity.storage.makeStore(activity, "Clones Control Panel", activity.storage.restoreCloneStoreBackup);
 
 			panelActor.Pos = self.pos;
-			panelActor.Team = activity.constants.PlayerTeam;
+			panelActor.Team = Activity.TEAM_1;
 			MovableMan:AddMO(panelActor);
 		end
 
@@ -304,7 +304,7 @@ function ClonesPanel:Update()
 					end
 				end
 
-				highBarRightText = "Life support usage: " .. activity.units.countActors(activity.constants.PlayerTeam) .. "/" .. activity.GS["PlayerVesselLifeSupport"];
+				highBarRightText = "Life support usage: " .. activity.units.countActors(Activity.TEAM_1) .. "/" .. activity.GS["PlayerVesselLifeSupport"];
 
 				local clone = activity.Clones[cloneSelected];
 
@@ -480,7 +480,7 @@ function ClonesPanel:Update()
 
 				if activity.firePressState[player] == activity.pressStates.FRESH then
 					if #activity.Clones ~= 0 then
-						if activity.units.countActors(activity.constants.PlayerTeam) < tonumber(activity.GS["PlayerVesselLifeSupport"]) then
+						if activity.units.countActors(Activity.TEAM_1) < tonumber(activity.GS["PlayerVesselLifeSupport"]) then
 							local object = activity.storage.takeClone(activity, activity.Clones[cloneSelected].UniqueID);
 
 							if object then
@@ -491,7 +491,7 @@ function ClonesPanel:Update()
 
 								if IsAHuman(actor) then
 									local human = ToAHuman(actor);
-									local limbScript = activity.constants.ModuleName .. "/Devices/Prosthetics/Limb.lua";
+									local limbScript = "VoidWanderers.rte/Devices/Prosthetics/Limb.lua";
 									local fitted = {};
 
 									if human.EquippedItem and human.EquippedItem:HasScript(limbScript) then
@@ -520,7 +520,7 @@ function ClonesPanel:Update()
 									activity.missionHandler:AddPreEquippedItemsToRemovalQueue(actor);
 								end
 
-								actor.Team = activity.constants.PlayerTeam;
+								actor.Team = Activity.TEAM_1;
 								actor.Pos = self.deployPos or self.pos;
 								actor.RestThreshold = -1;
 								activity:putIntoScene(object);
@@ -547,7 +547,7 @@ function ClonesPanel:Update()
 					end
 				end
 
-				highBarRightText = "Life support usage: " .. activity.units.countActors(activity.constants.PlayerTeam) .. "/" .. activity.GS["PlayerVesselLifeSupport"];
+				highBarRightText = "Life support usage: " .. activity.units.countActors(Activity.TEAM_1) .. "/" .. activity.GS["PlayerVesselLifeSupport"];
 
 				local clone = activity.Clones[cloneSelected];
 
@@ -918,7 +918,7 @@ function ClonesPanel:Update()
 			local foundActor = false;
 
 			for actor in MovableMan:GetMOsInRadius(self.inputPos, self.inputRange, Activity.NOTEAM, true) do
-				if IsActor(actor) and actor.Team == activity.constants.PlayerTeam then
+				if IsActor(actor) and actor.Team == Activity.TEAM_1 then
 					actor = ToActor(actor);
 					local controller = actor:GetController();
 					local moving = controller:IsState(Controller.MOVE_LEFT)
@@ -959,7 +959,7 @@ function ClonesPanel:Update()
 									< tonumber(activity.GS["PlayerVesselClonesCapacity"])
 							then
 								if actor:IsPlayerControlled() then
-									activity:SwitchToActor(panelActor, controller.Player, activity.constants.PlayerTeam);
+									activity:SwitchToActor(panelActor, controller.Player, Activity.TEAM_1);
 								end
 
 								if actor.GoldCarried > 0 then
@@ -1009,7 +1009,7 @@ function ClonesPanel:Update()
 			if showIdle then
 				if foundActor and self.lastDetectedBodyTime ~= nil then
 					local text = "Store in " .. self.lastDetectedBodyTime + self.inputDelay - tonumber(activity.GS["Time"]);
-					activity:AddObjectivePoint(text, foundActor.EyePos + Vector(0, -10), activity.constants.PlayerTeam, GameActivity.ARROWDOWN);
+					activity:AddObjectivePoint(text, foundActor.EyePos + Vector(0, -10), Activity.TEAM_1, GameActivity.ARROWDOWN);
 				end
 			end
 		else

@@ -46,7 +46,7 @@ function mission:create(activity)
 
 	for actor in MovableMan.AddedActors do
 		if actor.ClassName == "ADoor" then
-			actor.Team = activity.constants.CPUTeam;
+			actor.Team = Activity.TEAM_2;
 		end
 	end
 
@@ -59,7 +59,7 @@ function mission:create(activity)
 		local pre = math.random(activity.constants.PresetTypes.ENGINEER);
 		local nw = {};
 		nw["Preset"] = pre;
-		nw["Team"] = activity.constants.CPUTeam;
+		nw["Team"] = Activity.TEAM_2;
 		nw["Player"] = self.missionTarget;
 		nw["AIMode"] = Actor.AIMODE_SENTRY;
 		nw["Pos"] = enmpos[i];
@@ -81,7 +81,7 @@ function mission:create(activity)
 	for i = 1, self.deviceCount do
 		local device = CreateActor("Computer Actor", activity.ModuleName);
 		device.Pos = missionDevicePos[i] + Vector(0, 30);
-		device.Team = activity.constants.CPUTeam;
+		device.Team = Activity.TEAM_2;
 		MovableMan:AddActor(device);
 		self.devices[i] = MOHandle(device);
 		self.alertsTrigged[i] = false;
@@ -104,11 +104,11 @@ function mission:update(activity)
 			if device then
 				vats = vats + 1;
 
-				if not SceneMan:IsUnseen(device.Pos.X, device.Pos.Y, activity.constants.PlayerTeam) then
+				if not SceneMan:IsUnseen(device.Pos.X, device.Pos.Y, Activity.TEAM_1) then
 					activity:AddObjectivePoint(
 						"DESTROY",
 						device.Pos + Vector(0, -10),
-						activity.constants.PlayerTeam,
+						Activity.TEAM_1,
 						GameActivity.ARROWDOWN
 					);
 				end
@@ -122,11 +122,11 @@ function mission:update(activity)
 
 					for actor in MovableMan.Actors do
 						if
-							actor.Team == activity.constants.CPUTeam
+							actor.Team == Activity.TEAM_2
 							and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab")
 							and SceneMan:ShortestDistance(device.Pos, actor.Pos, true).Magnitude < self.alertRange
 						then
-							activity.units.huntForActors(actor, activity.constants.PlayerTeam);
+							activity.units.huntForActors(actor, Activity.TEAM_1);
 						end
 					end
 				end
@@ -139,7 +139,7 @@ function mission:update(activity)
 			self.alertTriggered = true;
 
 			for actor in MovableMan.Actors do
-				if actor.Team == activity.constants.CPUTeam and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
+				if actor.Team == Activity.TEAM_2 and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
 					activity.units.huntForActors(actor);
 				end
 			end
@@ -153,26 +153,24 @@ function mission:update(activity)
 			and self.reinforcements > 0
 			and tonumber(activity.GS["Time"]) >= self.reinforcementsLast + self.interval
 		then
-			if MovableMan:GetMOIDCount() < activity.constants.MOIDLimit then
-				self.reinforcementsLast = tonumber(activity.GS["Time"]);
-				self.reinforcements = self.reinforcements - 1;
+			self.reinforcementsLast = tonumber(activity.GS["Time"]);
+			self.reinforcements = self.reinforcements - 1;
 
-				local count = 3;
-				local f = activity.factions.getPlayerFaction(activity, self.missionTarget);
-				local ship = activity.spawning.makeActor(activity, activity.registry.CraftClasses[f], activity.registry.CraftPresets[f], activity.registry.CraftModules[f]);
-				if ship then
-					for i = 1, count do
-						local actor = activity.spawning.makeUnit(activity, self.missionTarget);
-						if actor then
-							actor.Team = activity.constants.CPUTeam;
-							ship:AddInventoryItem(actor);
-						end
+			local count = 3;
+			local f = activity.factions.getPlayerFaction(activity, self.missionTarget);
+			local ship = activity.spawning.makeActor(activity, activity.registry.CraftClasses[f], activity.registry.CraftPresets[f], activity.registry.CraftModules[f]);
+			if ship then
+				for i = 1, count do
+					local actor = activity.spawning.makeUnit(activity, self.missionTarget);
+					if actor then
+						actor.Team = Activity.TEAM_2;
+						ship:AddInventoryItem(actor);
 					end
-					ship.Team = activity.constants.CPUTeam;
-					ship.Pos = Vector(self.enemyLandingZones[math.random(#self.enemyLandingZones)].X, -10);
-					ship.AIMode = Actor.AIMODE_DELIVER;
-					MovableMan:AddActor(ship);
 				end
+				ship.Team = Activity.TEAM_2;
+				ship.Pos = Vector(self.enemyLandingZones[math.random(#self.enemyLandingZones)].X, -10);
+				ship.AIMode = Actor.AIMODE_DELIVER;
+				MovableMan:AddActor(ship);
 			end
 		end
 

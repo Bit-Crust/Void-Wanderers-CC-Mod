@@ -61,7 +61,7 @@ function encounter:create(activity)
 	end
 
 	self.scanTimeMax = math.ceil(25 / math.sqrt(vessel.onboard));
-	self.scanTime = math.random(math.min(activity.units.countActors(activity.constants.PlayerTeam) * 5 + 10, self.scanTimeMax - 1), self.scanTimeMax);
+	self.scanTime = math.random(math.min(activity.units.countActors(Activity.TEAM_1) * 5 + 10, self.scanTimeMax - 1), self.scanTimeMax);
 
 	local scene = SceneMan.Scene;
 
@@ -151,7 +151,7 @@ function encounter:update(activity)
 		local prob = math.min(
 			math.floor(
 				self.playerGoldScalar
-					+ activity.units.countActors(activity.constants.PlayerTeam) * math.max(self.playerGoldScalar, 5)
+					+ activity.units.countActors(Activity.TEAM_1) * math.max(self.playerGoldScalar, 5)
 			),
 			99
 		);
@@ -272,7 +272,7 @@ function encounter:update(activity)
 			self.NextAttackTime = tonumber(activity.GS["Time"]) + self.reaversInterval;
 
 			-- Create assault bot
-			if MovableMan:GetMOIDCount() < activity.constants.MOIDLimit and vessel.onboard > 0 then
+			if vessel.onboard > 0 then
 				local rocket = CreateACRocket("Reaver Rocklet");
 				if rocket then
 					rocket.HFlipped = rocket.RandomEncounterDir == 1;
@@ -283,7 +283,7 @@ function encounter:update(activity)
 					rocket.Vel = Vector(-math.random(8, 16), 0);
 					rocket.RotAngle = math.pi * 0.49;
 
-					rocket.Team = activity.constants.CPUTeam;
+					rocket.Team = Activity.TEAM_2;
 					rocket.AIMode = Actor.AIMODE_DELIVER;
 					rocket.Health = math.random(33, 66);
 
@@ -299,7 +299,7 @@ function encounter:update(activity)
 								self.reaversActMod[r1]
 							);
 							if actor then
-								actor.Team = activity.constants.CPUTeam;
+								actor.Team = Activity.TEAM_2;
 								actor.RotAngle = rocket.RotAngle;
 								actor.HFlipped = rocket.HFlipped;
 								actor.Jetpack.JetTimeTotal = actor.Jetpack.JetTimeTotal * 3;
@@ -392,7 +392,7 @@ function encounter:update(activity)
 								startPos,
 								Vector(-(50 + self.gateDistance), 0),
 								rocket.ID,
-								activity.constants.CPUTeam,
+								Activity.TEAM_2,
 								rte.grassID,
 								true,
 								5
@@ -401,7 +401,7 @@ function encounter:update(activity)
 
 						if findMO and findMO:GetRootParent().ClassName == "ADoor" then
 							local expl = CreateAEmitter("Reaver RPG");
-							expl.Team = activity.constants.CPUTeam;
+							expl.Team = Activity.TEAM_2;
 							expl.IgnoresTeamHits = true;
 							expl.Pos = startPos;
 							expl.LifeTime = self.gateDistance;
@@ -465,7 +465,7 @@ function encounter:update(activity)
 		if
 			vessel.onboard <= 0
 			and self.Rocket == nil
-			and activity.units.countActors(activity.constants.CPUTeam) == 0
+			and activity.units.countActors(Activity.TEAM_2) == 0
 		then
 			activity.reportData = {};
 			activity.reportData[#activity.reportData + 1] = "Those were the last of them.";
@@ -490,7 +490,7 @@ function encounter:update(activity)
 			for actor in MovableMan.Actors do
 				local boundsDist = self.gateDistance - actor.IndividualRadius;
 				--Reavers in danger of flying out of bounds
-				if actor.Team == activity.constants.CPUTeam and IsAHuman(actor) and not activity.vesselData["ship"]:IsInside(actor.Pos) then --(actor.Pos.X > SceneMan.SceneWidth - boundsDist or actor.Pos.X < boundsDist) then
+				if actor.Team == Activity.TEAM_2 and IsAHuman(actor) and not activity.vesselData["ship"]:IsInside(actor.Pos) then --(actor.Pos.X > SceneMan.SceneWidth - boundsDist or actor.Pos.X < boundsDist) then
 					local active = actor.Status < Actor.INACTIVE;
 					if active then
 						actor.Status = Actor.UNSTABLE;

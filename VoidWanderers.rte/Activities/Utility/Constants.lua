@@ -1,11 +1,5 @@
 local Constants = {};
 
-Constants.PlayerTeam = Activity.TEAM_1;
-Constants.CPUTeam = Activity.TEAM_2;
-Constants.RogueTeam = Activity.NOTEAM;
-Constants.MOIDLimit = math.huge;
-Constants.ModuleName = "VoidWanderers.rte";
-
 Constants.KmPerPixel = 100;
 
 Constants.BlackMarketRefreshInterval = 1200;
@@ -44,8 +38,6 @@ Constants.MoveUnitsAcrossScenes = true;
 
 Constants.MaxLevel = 150;
 Constants.ExpPerLevel = 250;
-
-Constants.PrestigeSlice = CreatePieSlice("Claim Prestige PieSlice", Constants.ModuleName);
 
 Constants.QuantumCapacityPerLevel = 50;
 Constants.QuantumSplitterEffectiveness = 1 / 6;

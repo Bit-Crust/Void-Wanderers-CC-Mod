@@ -30,7 +30,7 @@ function ItemShopPanel:Create()
 		if not panelActor then
 			panelActor = CreateActor("Item Shop Control Panel");
 			panelActor.Pos = self.pos;
-			panelActor.Team = activity.constants.PlayerTeam;
+			panelActor.Team = Activity.TEAM_1;
 			MovableMan:AddActor(panelActor);
 		end
 

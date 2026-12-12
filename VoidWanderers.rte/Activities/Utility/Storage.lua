@@ -949,7 +949,7 @@ function Storage.makeClone(activity, clone)
 	local actor = activity.spawning.makeActor(activity, clone.Class, clone.Preset, clone.Module, clone.XP, clone.Identity, clone.Player, clone.Prestige, clone.Name, limbData);
 
 	if actor then
-		actor.Team = activity.constants.PlayerTeam;
+		actor.Team = Activity.TEAM_1;
 		actor:SetNumberValue("VW_PreEquippedItemsPending", 1);
 
 		for _, item in ipairs(clone.Items) do

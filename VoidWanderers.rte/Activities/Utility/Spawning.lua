@@ -426,7 +426,7 @@ end
 -- Returns the blueprint, and whether an unlock could be found.
 -----------------------------------------------------------------------
 function Spawning.createBluePrint(activity, faction)
-	local blueprint = CreateHeldDevice("Blueprint", activity.constants.ModuleName);
+	local blueprint = CreateHeldDevice("Blueprint", "VoidWanderers.rte");
 
 	local participant = faction or math.random(tonumber(activity.GS["ActiveCPUs"]));
 	local factionName = activity.GS["Participant" .. participant .. "Faction"];
@@ -491,7 +491,7 @@ end
 -- Returns the blackprint, and whether an unlock was found.
 -----------------------------------------------------------------------
 function Spawning.createBlackPrint(activity)
-	local blackprint = CreateHeldDevice("Blackprint", activity.constants.ModuleName);
+	local blackprint = CreateHeldDevice("Blackprint", "VoidWanderers.rte");
 	
 	local unlock = nil;
 	local classes, presets, modules;

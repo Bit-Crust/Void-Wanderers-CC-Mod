@@ -122,7 +122,7 @@ function VoidWanderers:UpdateActivity()
 		local returningUnits = 0;
 
 		for _, actor in ipairs(deploymentToSerialize) do
-			if MovableMan:ValidMO(actor) and actor.Team == self.constants.PlayerTeam and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
+			if MovableMan:ValidMO(actor) and actor.Team == Activity.TEAM_1 and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
 				returningUnits = returningUnits + 1;
 				self.GS["Deployed" .. returningUnits .. "Preset"] = actor.PresetName;
 				self.GS["Deployed" .. returningUnits .. "Class"] = actor.ClassName;
@@ -161,7 +161,7 @@ function VoidWanderers:UpdateActivity()
 		local returningUnits = 0;
 
 		for _, actor in ipairs(onboardToSerialize) do
-			if MovableMan:ValidMO(actor) and actor.Team == self.constants.PlayerTeam and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
+			if MovableMan:ValidMO(actor) and actor.Team == Activity.TEAM_1 and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
 				returningUnits = returningUnits + 1;
 				self.GS["Onboard" .. returningUnits .. "Preset"] = actor.PresetName;
 				self.GS["Onboard" .. returningUnits .. "Class"] = actor.ClassName;

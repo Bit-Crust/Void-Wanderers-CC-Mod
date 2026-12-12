@@ -26,7 +26,7 @@ function SaveSlots.loadedModules()
 end
 
 function SaveSlots.savePath(name)
-	return SaveSlots.directory .. "/" .. name;
+	return SaveSlots.directory .. "/" .. name .. ".ccsave";
 end
 
 function SaveSlots.summaryPath(name)
@@ -34,12 +34,12 @@ function SaveSlots.summaryPath(name)
 end
 
 function SaveSlots.exists(name)
-	return LuaMan:DirectoryExists(SaveSlots.savePath(name));
+	return LuaMan:FileExists(SaveSlots.savePath(name));
 end
 
 function SaveSlots.remove(name)
 	if SaveSlots.exists(name) then
-		LuaMan:DirectoryRemove(SaveSlots.savePath(name), true);
+		LuaMan:FileRemove(SaveSlots.savePath(name));
 	end
 
 	if LuaMan:FileExists(SaveSlots.summaryPath(name)) then
@@ -49,7 +49,7 @@ end
 
 function SaveSlots.rename(name, newName)
 	if SaveSlots.exists(name) then
-		LuaMan:DirectoryRename(SaveSlots.savePath(name), SaveSlots.savePath(newName));
+		LuaMan:FileRename(SaveSlots.savePath(name), SaveSlots.savePath(newName));
 	end
 
 	if LuaMan:FileExists(SaveSlots.summaryPath(name)) then
@@ -57,7 +57,7 @@ function SaveSlots.rename(name, newName)
 	end
 end
 
---The engine makes only the last folder of a save's path.
+--The engine makes no folder of a save's path.
 function SaveSlots.save(activity, name)
 	if not LuaMan:DirectoryExists(SaveSlots.directory) then
 		LuaMan:DirectoryCreate(SaveSlots.directory, true);

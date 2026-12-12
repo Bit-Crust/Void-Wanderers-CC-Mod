@@ -805,7 +805,7 @@ function tactics.start(self, isNewGame)
 	end
 
 	-- Icon display data
-	self.Icon = CreateMOSRotating("Icon_Generic", self.ModuleName);
+	self.Icon = CreateMOSRotating("Icon Generic", self.ModuleName);
 	self.IconFrame = {};
 	self.IconFrame[1] = { comboOf = { 4, 5, 6 }, findByGroup = { "Tools - Breaching", "Tools - Diggers" } };
 	self.IconFrame[2] = { comboOf = { 3, 7, 8 }, findByGroup = { "Weapons - Sniper", "Weapons - Explosive" } };

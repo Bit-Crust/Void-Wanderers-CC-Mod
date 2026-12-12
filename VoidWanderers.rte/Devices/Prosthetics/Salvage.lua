@@ -2,9 +2,7 @@ function Update(self)
 	local parent = self:GetParent();
 	if not (parent and IsActor(parent) and ToActor(parent).Status < Actor.DYING) then
 		if self.WoundCount < self.GibWoundLimit / 2 then
-			local newLimb = CreateHeldDevice(
-				(IsHeldDevice(self) and self.PresetName or string.sub(self.PresetName, 0, -4))
-			);
+			local newLimb = CreateHeldDevice(IsHeldDevice(self) and self.PresetName or self:GetStringValue("SalvageDevice"));
 			newLimb.Team = self.Team;
 			newLimb.IgnoresTeamHits = true;
 			newLimb.HUDVisible = false;

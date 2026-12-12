@@ -159,7 +159,6 @@ function Units.attemptReplaceLimb(actor, limb)
 	local isArm = string.find(limb.PresetName, " Arm");
 	local isLeg = string.find(limb.PresetName, " Leg");
 	local isHead = string.find(limb.PresetName, " Head");
-	local limbName = limb:StringValueExists("LimbName") and limb:GetStringValue("LimbName") or limb.PresetName;
 
 	if isArm then
 		j = not actor.FGArm and 1 or (not actor.BGArm and 2 or j);
@@ -189,9 +188,9 @@ function Units.attemptReplaceLimb(actor, limb)
 		local newLimb;
 
 		if isArm then
-			newLimb = CreateArm(limbName .. (j == 1 and " FG" or " BG"));
+			newLimb = CreateArm(limb:GetStringValue(j == 1 and "FGLimb" or "BGLimb"));
 		elseif isLeg then
-			newLimb = CreateLeg(limbName .. (j == 3 and " FG" or " BG"));
+			newLimb = CreateLeg(limb:GetStringValue(j == 3 and "FGLimb" or "BGLimb"));
 		else
 			newLimb = limb:Clone();
 		end

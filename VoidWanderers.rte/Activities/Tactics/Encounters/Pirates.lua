@@ -189,43 +189,47 @@ function encounter:update(activity)
 						if bandEncountered.Captain == "Apone" then
 							if math.random() < 0.3 then
 								if math.random() < 0.5 then
-									local arm = CreateArm("Prosthetic Arm FG");
+									local arm = CreateArm("Base.rte/Brainbot Arm FG");
 
 									if actor.FGArm then
 										arm.ParentOffset = actor.FGArm.ParentOffset;
 									end
 
 									arm:AddScript("VoidWanderers.rte/Devices/Prosthetics/Salvage.lua");
+									arm:SetStringValue("SalvageDevice", "VoidWanderers.rte/Prosthetic Arm");
 									actor.FGArm = arm;
 								else
-									local arm = CreateArm("Prosthetic Arm BG");
+									local arm = CreateArm("Base.rte/Brainbot Arm BG");
 
 									if actor.BGArm then
 										arm.ParentOffset = actor.BGArm.ParentOffset;
 									end
 
 									arm:AddScript("VoidWanderers.rte/Devices/Prosthetics/Salvage.lua");
+									arm:SetStringValue("SalvageDevice", "VoidWanderers.rte/Prosthetic Arm");
 									actor.BGArm = arm;
 								end
 							end
 							if math.random() < 0.3 then
 								if math.random() < 0.5 then
-									local leg = CreateLeg("Prosthetic Leg FG");
+									local leg = CreateLeg("Base.rte/Brainbot Leg FG");
 
 									if actor.FGLeg then
 										leg.ParentOffset = actor.FGLeg.ParentOffset;
 									end
 
 									leg:AddScript("VoidWanderers.rte/Devices/Prosthetics/Salvage.lua");
+									leg:SetStringValue("SalvageDevice", "VoidWanderers.rte/Prosthetic Leg");
 									actor.FGLeg = leg;
 								else
-									local leg = CreateLeg("Prosthetic Leg BG");
+									local leg = CreateLeg("Base.rte/Brainbot Leg BG");
 
 									if actor.BGLeg then
 										leg.ParentOffset = actor.BGLeg.ParentOffset;
 									end
 
 									leg:AddScript("VoidWanderers.rte/Devices/Prosthetics/Salvage.lua");
+									leg:SetStringValue("SalvageDevice", "VoidWanderers.rte/Prosthetic Leg");
 									actor.BGLeg = leg;
 								end
 							end

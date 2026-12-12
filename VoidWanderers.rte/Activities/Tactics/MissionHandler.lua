@@ -327,7 +327,7 @@ function MissionHandler:InitExplorationPoints()
 
 	mission.explorationRecovered = false;
 
-	local hologram = ToMOSRotating(PresetMan:GetPreset("MOSRotating", "Hologram", "VoidWanderers.rte")):Clone();
+	local hologram = CreateMOSRotating("Hologram", "VoidWanderers.rte");
 	hologram.Frame = math.random(hologram.FrameCount - 1);
 	hologram.Pos = mission.explorationPoint * 1;
 	MovableMan:AddParticle(hologram);

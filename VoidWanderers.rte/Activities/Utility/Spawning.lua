@@ -542,7 +542,7 @@ end
 -- Returns the blackprint, and whether an unlock was found.
 -----------------------------------------------------------------------
 function Spawning.createBlackPrint(activity)
-	local blackprint = CreateHeldDevice("Blueprint", activity.constants.ModuleName);
+	local blackprint = CreateHeldDevice("Blackprint", activity.constants.ModuleName);
 	
 	local unlock = nil;
 	local classes, presets, modules;
@@ -565,7 +565,7 @@ function Spawning.createBlackPrint(activity)
 	unlock = { objectClass, objectPreset, objectModule };
 				
 	if unlock ~= nil then
-		blackprint:SetStringValue("VW_Text", unlock[2] .. " blackprint unlocked!\nThe Black Market will update their catalog shortly.");
+		blackprint:SetStringValue("VW_Text", unlock[2] .. " blackprint unlocked!\\nThe Black Market will update their catalog shortly.");
 		blackprint:SetStringValue("VW_ClassUnlock", unlock[1]);
 		blackprint:SetStringValue("VW_PresetUnlock", unlock[2]);
 		blackprint:SetStringValue("VW_ModuleUnlock", unlock[3]);

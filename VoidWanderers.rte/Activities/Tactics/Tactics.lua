@@ -1036,7 +1036,7 @@ function tactics.update(self)
 
 				if (not nameToDisplay) and isFriendly and not pieMenuOpen then
 					local icons = {};
-					local teamIconPos = actor.Pos + velOffset + Vector(-8, -math.ceil(actor.Height * 0.5) + 8);
+					local teamIconPos = (actor.Pos + velOffset + Vector(-8, -math.ceil(actor.Height * 0.5) + 8)).Floored;
 					if self.units.isAlly(actor) then
 						drawIcon(self, 0, teamIconPos);
 					else
@@ -1113,11 +1113,11 @@ function tactics.update(self)
 				end
 
 				if nameToDisplay or rankToDisplay then
-					local aboveHeadPos = actor.Pos + velOffset + Vector(-20, 8 - actor.Height * 0.5);
+					local aboveHeadPos = (actor.Pos + velOffset + Vector(-20, 8 - actor.Height * 0.5)).Floored;
 					local actorPlayer = actor:GetController().Player;
 
 					if actorPlayer == Activity.PLAYER_NONE then
-						PrimitiveMan:DrawTextPrimitive(actorPlayer, actor.AboveHUDPos + velOffset + Vector(1, offsetY - 7), name, false, 1);
+						PrimitiveMan:DrawTextPrimitive(actorPlayer, (actor.AboveHUDPos + velOffset + Vector(1, offsetY - 7)).Floored, name, false, 1);
 
 						if rankToDisplay then
 							self.drawing.drawRankIcon(actorPlayer, aboveHeadPos, rank, prestige);
@@ -1147,7 +1147,7 @@ function tactics.update(self)
 									self.drawing.drawProgressBar(player, topLeft.X, topLeft.Y, bottomRight.X, bottomRight.Y, progress, palette);
 								end
 							else
-								PrimitiveMan:DrawTextPrimitive(player, actor.AboveHUDPos + velOffset + Vector(1, offsetY - 7), name, false, 1);
+								PrimitiveMan:DrawTextPrimitive(player, (actor.AboveHUDPos + velOffset + Vector(1, offsetY - 7)).Floored, name, false, 1);
 
 								if rankToDisplay then
 									self.drawing.drawRankIcon(player, aboveHeadPos, rank, prestige);

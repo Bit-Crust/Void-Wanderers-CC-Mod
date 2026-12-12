@@ -36,6 +36,7 @@ function VoidWanderers:StartActivity(isNewGame)
 	self.formatting = dofile("VoidWanderers.rte/Activities/Utility/Formatting.lua");
 	self.dataFiles = dofile("VoidWanderers.rte/Activities/Utility/DataFiles.lua");
 	self.saveSalvage = dofile("VoidWanderers.rte/Activities/Utility/SaveSalvage.lua");
+	self.saveSlots = dofile("VoidWanderers.rte/Activities/Utility/SaveSlots.lua");
 	self.units = dofile("VoidWanderers.rte/Activities/Utility/Units.lua");
 	self.factions = dofile("VoidWanderers.rte/Activities/Utility/Factions.lua");
 	self.spawning = dofile("VoidWanderers.rte/Activities/Utility/Spawning.lua");
@@ -48,6 +49,11 @@ function VoidWanderers:StartActivity(isNewGame)
 	self.legacyCF.install(self);
 	dofile("VoidWanderers.rte/Activities/Utility/Registry.lua").load(self);
 	
+	--A loaded game is a new activity, which has of the one that loaded it only the master Lua state's globals, so the slot it is
+	--to be saved in is handed over in one.
+	self.saveSlotChoice = not isNewGame and VoidWanderersSaveSlotChoice or nil;
+	VoidWanderersSaveSlotChoice = nil;
+
 	-- If this is a new game, IE restart or initial start, then open the correct form and scene
 	-- Otherwise, the engine has already restored the saved scene and its MOs, so only the tactics script resumes
 	if isNewGame then
@@ -220,8 +226,41 @@ function VoidWanderers:UpdateActivity()
 		self.document.ui = self.form:Load(self.document, self);
 		self.formToLoad = nil;
 	end
-	
+
 	self.mode.update(self);
+
+	local saveSlotChoice = self.saveSlotChoice;
+
+	if saveSlotChoice then
+		self.saveSlotChoice = nil;
+
+		if saveSlotChoice.slot then
+			self.saveSlots.writeSlot(self, saveSlotChoice.slot);
+		end
+
+		local pendingPath = self.saveSlots.directory .. "/" .. self.saveSlots.pendingName;
+
+		if LuaMan:DirectoryExists(pendingPath) then
+			LuaMan:DirectoryRemove(pendingPath, true);
+		end
+	end
+
+	--Loading a game starts its activity at once, deleting this one while the engine is still running its update, which it reads
+	--again after; so the load is the last thing done.
+	--TODO: For the next release, LoadGame should start the loaded game between updates, as a restart is.
+	local saveToLoad = self.saveToLoad;
+
+	if saveToLoad then
+		self.saveToLoad = nil;
+
+		if not self.saveSlots.load(saveToLoad.name) then
+			VoidWanderersSaveSlotChoice = nil;
+
+			if saveToLoad.onFailure then
+				saveToLoad.onFailure();
+			end
+		end
+	end
 end
 
 function VoidWanderers:OnSave()

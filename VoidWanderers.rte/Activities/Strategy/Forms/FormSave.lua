@@ -1,15 +1,23 @@
 local SaveForm = {};
 
+--A save that fails to load leaves the game stowed in the GS on the way here, which it goes back to.
+local function resumeFromPending(activity, choice)
+	VoidWanderersSaveSlotChoice = choice;
+	activity.saveToLoad = {
+		name = activity.saveSlots.pendingName,
+		onFailure = function()
+			activity.sceneToLaunch = activity.GS["Scene"];
+			activity.modeToLaunch = "Tactics";
+		end,
+	};
+end
+
 local function saveSlotOnClick(element, form, activity)
-	activity.storage.writeBackups(activity);
-	activity.dataFiles.writeDataFile(activity.GS, "Mods/VoidWanderers.rte/CampaignData/savegame" .. element.Metadata.slotId .. ".dat");
-	activity.sceneToLaunch = activity.GS["Scene"];
-	activity.modeToLaunch = "Tactics";
+	resumeFromPending(activity, { slot = element.Metadata.slotId });
 end
 
 local function backButtonOnClick(element, form, activity)
-	activity.sceneToLaunch = activity.GS["Scene"];
-	activity.modeToLaunch = "Tactics";
+	resumeFromPending(activity, {});
 end
 
 function SaveForm:Load(document, activity)
@@ -24,51 +32,7 @@ function SaveForm:Load(document, activity)
 	local ytile = 1;
 
 	for i = 1, activity.constants.MaxSaveGames do
-		local text = "EMPTY";
-		local gameState = activity.dataFiles.readDataFile("Mods/VoidWanderers.rte/CampaignData/savegame" .. i .. ".dat");
-
-		if gameState then
-			gameState = activity.saveSalvage.salvage(activity, gameState);
-		end
-		
-		if gameState then
-			local isbroken = false;
-			local reason = "";
-
-			if not gameState["PlayerGold"] then
-				isbroken = true;
-			end
-
-			for j = 1, activity.constants.MaxCPUPlayers do
-				if gameState["Participant" .. j .. "Active"] == "True" then
-					local f = gameState["Participant" .. j .. "Faction"];
-
-					if f == nil then
-						isbroken = true;
-						break;
-					else
-						if activity.registry.FactionNames[f] == nil then
-							isbroken = true;
-							reason = "NO " .. f;
-						elseif activity.registry.FactionPlayable[f] == false then
-							isbroken = true;
-							reason = f .. " NOT PLAYABLE";
-						end
-					end
-				end
-			end
-
-			if not isbroken then
-				text = activity.registry.FactionNames[gameState["PlayerFaction"]];
-			else
-				text = "Broken slot #" .. i .. "";
-			end
-			
-			text = text .. "\n" .. reason;
-			text = text .. "\n" .. activity.registry.PlanetName[gameState["Planet"] or ""] or "N/A";
-			text = text .. "\n" .. activity.formatting.convertTimeToString(tonumber(gameState.Time) or 0);
-			text = text .. "\n" .. "\198 " .. (gameState["PlayerGold"] or "NaN") .. " oz";
-		end
+		local text = activity.saveSlots.read(activity, i).text;
 
 		local columnsThisRow = columns;
 

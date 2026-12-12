@@ -1034,12 +1034,11 @@ function tactics.update(self)
 				local nameToDisplay = (name and name ~= "") or (namingActor and namingActor.UniqueID == actor.UniqueID);
 				local rankToDisplay = not self.units.isBrain(actor) and (actor.Team == Activity.TEAM_1 or rank > 0 or prestige > 0);
 
-				if (not nameToDisplay) and isFriendly then
+				if (not nameToDisplay) and isFriendly and not pieMenuOpen then
 					local icons = {};
+					local teamIconPos = actor.Pos + velOffset + Vector(-8, -math.ceil(actor.Height * 0.5) + 8);
 					if self.units.isAlly(actor) then
-						if not pieMenuOpen then
-							drawIcon(self, 0, actor.Pos + velOffset + Vector(-8, -math.ceil(actor.Height * 0.5) + 8));
-						end
+						drawIcon(self, 0, teamIconPos);
 					else
 						local skip = {};
 						for i = 1, #self.IconFrame do
@@ -1101,14 +1100,9 @@ function tactics.update(self)
 						end
 						if #icons > 0 then
 							if #icons > 3 then
-								drawIcon(self, 
-									self.Icon.FrameCount - 1,
-									actor.AboveHUDPos + velOffset + Vector(0, offsetY)
-								);
+								drawIcon(self, self.Icon.FrameCount - 1, teamIconPos + Vector(-13, 0));
 							else
-								local pos = actor.AboveHUDPos
-									+ velOffset
-									+ Vector(-(13 * #icons * 0.5) + 7, offsetY);
+								local pos = teamIconPos + Vector(-13 * #icons, 0);
 								for _, frame in pairs(icons) do
 									drawIcon(self, frame, pos);
 									pos = pos + Vector(13, 0);

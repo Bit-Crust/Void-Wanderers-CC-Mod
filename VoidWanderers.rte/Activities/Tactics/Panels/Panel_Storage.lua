@@ -1,13 +1,9 @@
 local StoragePanel = {};
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function StoragePanel:Initialize(activity)
 	self.activity = activity;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function StoragePanel:Create()
 	local activity = self.activity;
 	local x, y;
@@ -33,7 +29,6 @@ function StoragePanel:Create()
 	end
 
 	if self.pos ~= nil then
-
 		local panelActor = nil;
 
 		for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
@@ -61,21 +56,6 @@ function StoragePanel:Create()
 		self.actor = MOHandle(panelActor);
 	end
 
-	--[[Crate debug
-	local crt = CreateMOSRotating("Case", activity.ModuleName)
-	if crt then
-		crt.Pos = self.pos
-		MovableMan:AddParticle(crt)
-	end
-
-	local crt = CreateMOSRotating("Crate", activity.ModuleName)
-	if crt then
-		crt.Pos = self.pos + Vector(30,0)
-		MovableMan:AddParticle(crt)
-	end
-	--]]
-
-	-- Init variables
 	self.itemsPerPage = 10;
 	self.inputRange = 150;
 	self.inputDelay = 3;
@@ -116,9 +96,7 @@ function StoragePanel:Create()
 	activity.StorageItems, activity.StorageFilters = activity.storage.getStorageArray(activity, true);
 	activity.Bombs = activity.storage.getBombsArray(activity);
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function StoragePanel:Destroy()
 	local panelActors = {};
 
@@ -134,9 +112,7 @@ function StoragePanel:Destroy()
 
 	self.actor = nil;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function StoragePanel:Update()
 	local activity = self.activity;
 	local panelActor = self.actor and self.actor:actor();
@@ -234,7 +210,6 @@ function StoragePanel:Update()
 				
 				lowBarCenterText = "L/R - Change filter, U/D - Select, FIRE - Dispense";
 
-				-- Sell mode UI shift
 				local discarding = mode == self.modes.SELL;
 				local blackMarket = activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], activity.constants.LocationAttributeTypes.BLACKMARKET);
 				local tradeStar = activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], activity.constants.LocationAttributeTypes.TRADESTAR);
@@ -264,7 +239,6 @@ function StoragePanel:Update()
 					itemSelected = #activity.StorageFilters[mode];
 				end
 
-				-- Dispense/sell/dump items
 				if activity.firePressState[player] == activity.pressStates.FRESH then
 					local index = activity.StorageFilters[mode][itemSelected];
 					local item = activity.StorageItems[index];
@@ -347,12 +321,10 @@ function StoragePanel:Update()
 					end
 				end
 
-				-- Get selected item info
 				local index = activity.StorageFilters[mode][itemSelected];
 				local item = activity.StorageItems[index];
 
 				if item then
-					-- Get item description
 					local displayPreset = ToMOSprite(PresetMan:GetPreset(item.Class or "HDFirearm", item.Preset, item.Module));
 					local sellCoeff = blackMarket and math.sqrt(activity.constants.SellPriceCoeff) or activity.constants.SellPriceCoeff;
 					local description, manufacturer, price;
@@ -395,7 +367,6 @@ function StoragePanel:Update()
 						end
 					end
 
-					-- Print description
 					local text = description or "--Description Unavailable--";
 					text = activity.drawing.splitStringToFitWidth(text, 165, false);
 					activity.drawing.drawString(text, pos + Vector(92, (lineOffset - topOfPage) / 2), 175, 88, nil, nil, 1, 1);
@@ -433,9 +404,7 @@ function StoragePanel:Update()
 		activity.drawing.drawString(text, pos + Vector(0, -40), 100, 11, nil, nil, 1);
 	end
 
-	-- Process weapons input
 	if self.inputBox ~= nil and panelActor ~= nil then
-		--PrimitiveMan:DrawBoxPrimitive(Activity.PLAYER_NONE, self.inputBox.Corner, self.inputBox.Corner + (self.inputBox.Center - self.inputBox.Corner) * 2, 5)
 		local count = activity.storage.countUsedStorageInArray(activity.StorageItems);
 
 		if count < tonumber(activity.GS["PlayerVesselStorageCapacity"]) then
@@ -486,10 +455,5 @@ function StoragePanel:Update()
 		panelActor.Health = 100;
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 return StoragePanel;

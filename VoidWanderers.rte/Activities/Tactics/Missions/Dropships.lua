@@ -9,7 +9,6 @@ local mission = {};
 function mission:create(activity)
 	print("DROPSHIPS CREATE");
 	
-	-- Mission difficulty settings
 	local diff = self.difficulty;
 	
 	if diff == 1 then
@@ -62,31 +61,25 @@ function mission:create(activity)
 
 	activity:SetTeamFunds(self.enemyBudget, activity.constants.CPUTeam);
 
-	-- Use random sets
 	local minerSet = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Mine");
 	local enemySet = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Enemy");
 
-	-- Get LZs
 	self.minerLandingZones = activity.missionPoints.getPointsArray(activity.Pts, "Mine", minerSet, "MinerLZ");
 
 	local count = nil;
 
-	-- Get miner locations
 	local miners = activity.missionPoints.getPointsArray(activity.Pts, "Mine", minerSet, "Miners");
 	count = math.max(1, math.ceil(#miners * self.spawnRate * 2));
 	miners = activity.selection.randomSampleOfList(miners, count);
 
-	-- Get security locations
 	local security = activity.missionPoints.getPointsArray(activity.Pts, "Mine", minerSet, "MinerSentries");
 	count = math.max(1, math.ceil(#security * self.spawnRate));
 	security = activity.selection.randomSampleOfList(security, count);
 
-	-- Get sniper locations
 	local snipers = activity.missionPoints.getPointsArray(activity.Pts, "Enemy", enemySet, "Sniper");
 	count = math.max(1, math.ceil(#snipers * self.spawnRate / 2));
 	snipers = activity.selection.randomSampleOfList(snipers, count);
 
-	-- Spawn miners
 	for i = 1, #miners do
 		activity.missionHandler:SpawnViaTable{
 			Preset = activity.constants.PresetTypes.ENGINEER,
@@ -97,7 +90,6 @@ function mission:create(activity)
 		};
 	end
 
-	-- Spawn security
 	for i = 1, #security do
 		activity.missionHandler:SpawnViaTable{
 			Preset = math.random(activity.constants.PresetTypes.HEAVY2),
@@ -108,7 +100,6 @@ function mission:create(activity)
 		};
 	end
 		
-	-- Spawn snipers
 	for i = 1, #snipers do
 		activity.missionHandler:SpawnViaTable{
 			Preset = activity.constants.PresetTypes.SNIPER,
@@ -119,9 +110,7 @@ function mission:create(activity)
 		};
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:update(activity)
 	if self.stage == activity.constants.MissionStages.ACTIVE then
 		local minerCount = 0;
@@ -129,13 +118,11 @@ function mission:update(activity)
 		local enemyFunds = activity:GetTeamFunds(activity.constants.CPUTeam);
 
 		if enemyFunds > 0 then
-			-- Show gold warnings from time to time
 			if enemyFunds > self.nextGoldWarning then
 				self.nextGoldWarning = self.nextGoldWarning + self.targetGold * 0.20;
 				self.lastFailWarning = tonumber(activity.GS["Time"]) + 5;
 			end
 
-			-- Always show last warning
 			if enemyFunds > self.targetGold * 0.95 then
 				self.lastFailWarning = tonumber(activity.GS["Time"]) + 5;
 			end
@@ -150,7 +137,6 @@ function mission:update(activity)
 				end
 			end
 
-			-- Mission failed
 			if enemyFunds >= self.targetGold then
 				self.stage = activity.constants.MissionStages.FAILED;
 				self.statusShowStart = tonumber(activity.GS["Time"]);
@@ -193,7 +179,6 @@ function mission:update(activity)
 			self.statusShowStart = tonumber(activity.GS["Time"]);
 		end
 
-		-- Send reinforcements if available
 		if
 			#self.minerLandingZones > 0
 			and self.enemyDropShips > 0

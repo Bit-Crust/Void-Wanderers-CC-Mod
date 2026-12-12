@@ -12,7 +12,6 @@ local mission = {};
 function mission:create(activity)
 	print("ASSASSINATE CREATE");
 
-	-- Mission difficulty settings
 	local diff = self.difficulty;
 
 	if diff == 1 then
@@ -49,17 +48,12 @@ function mission:create(activity)
 
 	local pointSetIndex = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Enemy");
 
-	-- Use generic enemy set
 	activity.missionHandler:DeployGenericMissionEnemies(pointSetIndex, "Enemy", self.missionTarget, activity.constants.CPUTeam, self.spawnRate);
-	-- Get LZs
 	self.landingZones = activity.missionPoints.getPointsArray(activity.Pts, "Enemy", pointSetIndex, "LZ");
-	-- Get base
 	self.baseSet = pointSetIndex;
 	self.missionBase = activity.missionHandler:ObtainBaseBoxes("Enemy", self.baseSet);
-	-- Deploy mines
 	activity.missionHandler:DeployInfantryMines(activity.constants.CPUTeam, math.min(-tonumber(activity.GS["Participant" .. self.missionTarget .. "Reputation"]) / (activity.constants.MaxDifficulty * activity.constants.ReputationPerDifficulty), 1) - 0.5);
 
-	-- Spawn commander
 	local cmndrpts = activity.missionPoints.getPointsArray(activity.Pts, "Assassinate", pointSetIndex, "Commander");
 	local cpos = cmndrpts[math.random(#cmndrpts)];
 
@@ -94,9 +88,7 @@ function mission:create(activity)
 	self.reinforcementsLast = 0;
 	self.counterAttackTriggered = false;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:update(activity)
 	if self.stage == activity.constants.MissionStages.ACTIVE then
 		FrameMan:ClearScreenText(Activity.PLAYER_1);
@@ -107,7 +99,6 @@ function mission:update(activity)
 		brain = brain and not brain:IsDead() and brain or nil;
 		local craft = self.craft and self.craft:actor();
 
-		-- Start checking for victory only when all units were spawned
 		if brain then
 			if craft then
 				if craft:HasObjectInGroup(self.brain.tag) then
@@ -247,7 +238,6 @@ function mission:update(activity)
 			self.missionEndTime = tonumber(activity.GS["Time"]);
 		end
 
-		-- Trigger reinforcements
 		for actor in MovableMan.Actors do
 			if actor.Team == activity.constants.CPUTeam and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
 				if
@@ -268,7 +258,6 @@ function mission:update(activity)
 
 		self.missionStatus = "COMMANDER ALIVE";
 
-		-- Send reinforcements if available
 		if self.reinforcementsTriggered then
 			if tonumber(activity.GS["Time"]) >= self.reinforcementsLast + self.interval then
 				self.reinforcementsLast = tonumber(activity.GS["Time"]);
@@ -296,15 +285,8 @@ function mission:update(activity)
 					end
 				end
 			end
-			--[[
-			if tonumber(activity.GS["Time"]) < self.reinforcementsLast + self.interval and tonumber(activity.GS["Time"]) % 3 == 0 then
-				activity.soundHandler:MakeAlertSound()
-			end
-			]]
-			--
 		end
 
-		-- Trigger 'counterattack', send every second actor to attack player troops
 		if
 			not self.counterAttackTriggered
 			and self.counterAttackDelay > 0
@@ -367,25 +349,19 @@ function mission:update(activity)
 		end
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:craftEnteredOrbit(activity, orbitedCraft)
 	if self.brain and orbitedCraft:HasObjectInGroup(self.brain.tag) then
 		self.evacuated = true;
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:save(activity, saved)
 	saved.brain = self.brain and self.brain.tag;
 	saved.craft = self.craft and self.craft.tag;
 	saved.missionBase = nil;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:hydrate(activity)
 	self.brain = self.brain and MOHandle(self.brain);
 	self.craft = self.craft and MOHandle(self.craft);

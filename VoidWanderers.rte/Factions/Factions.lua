@@ -34,7 +34,6 @@ for module in PresetMan.Modules do
 		and module.FileName ~= "UserScenes.rte"
 	then
 		local factionid = module.FriendlyName;
-		-- Find faction files in either the module or VoidWanderers support folder
 		local pathNative = module.FileName .. "/FactionFiles/" .. string.gsub(module.FileName, ".rte", ".lua");
 		local pathSupport = CF.ModuleName .. "/Support/" .. string.gsub(module.FileName, ".rte", ".lua");
 		if LuaMan:FileExists(pathNative) then
@@ -49,27 +48,21 @@ for module in PresetMan.Modules do
 			CF.Factions[#CF.Factions + 1] = factionid;
 			CF.FactionNames[factionid] = module.FriendlyName;
 			CF.FactionDescriptions[factionid] = module.Description;
-			-- Set true if faction is selectable by player or AI
 			CF.FactionPlayable[factionid] = true;
 			CF.RequiredModules[factionid] = { "Base.rte", module.FileName };
-			-- Available values ORGANIC, SYNTHETIC
 			CF.FactionNatures[factionid] = CF.FactionNatureTypes.SYNTHETIC;
 			-- Percentage of troops sent to brainhunt or attack player LZ when AI is defending (default - CF.DefaultBrainHuntRatio)
 			-- If this value is less then default then faction is marked as Defensive if it's more, then as Offensive
 			CF.BrainHuntRatios[factionid] = 40;
-			-- Prefered brain inventory items. Brain gets the best available items of the classes specified in list for free.
 			CF.PreferedBrainInventory[factionid] = { CF.WeaponTypes.DIGGER, CF.WeaponTypes.RIFLE };
-			-- Define brain unit
 			CF.BrainPresets[factionid] = "Brain Robot";
 			CF.BrainModules[factionid] = "Base.rte";
 			CF.BrainClasses[factionid] = "AHuman";
 			CF.BrainPrices[factionid] = 500;
-			-- Define dropship
 			CF.CraftPresets[factionid] = "Dropship MK1";
 			CF.CraftModules[factionid] = "Base.rte";
 			CF.CraftClasses[factionid] = "ACDropShip";
 			CF.CraftPrices[factionid] = 500;
-			-- Define buyable actors available for purchase or unlocks
 			CF.ActNames[factionid] = {};
 			CF.ActPresets[factionid] = {};
 			CF.ActModules[factionid] = {};
@@ -80,7 +73,6 @@ for module in PresetMan.Modules do
 			CF.ActTypes[factionid] = {}; -- AI will select different weapons based on this value
 			CF.ActPowers[factionid] = {}; -- AI will select weapons based on this value 1 - weakest, 10 toughest, 0 never use
 			CF.ActOffsets[factionid] = {};
-			-- Define buyable items available for purchase or unlocks
 			CF.ItmNames[factionid] = {};
 			CF.ItmPresets[factionid] = {};
 			CF.ItmModules[factionid] = {};
@@ -92,7 +84,6 @@ for module in PresetMan.Modules do
 			CF.ItmPowers[factionid] = {}; -- AI will select weapons based on this value 1 - weakest, 10 toughest, 0 never use
 			local i = 0;
 			local starterPrimary, starterSecondary, starterActor;
-			-- Add so-called "basic" actors and items from Base.rte
 			for j = 1, #baseActors do
 				local actor;
 				i = #CF.ActNames[factionid] + 1;
@@ -146,7 +137,6 @@ for module in PresetMan.Modules do
 					DeleteEntity(item);
 				end
 			end
-			--Add every item found in the module
 			for entity in module.Presets do
 				-- the MissionCritical check was added for pre6 compat to dodge an issue with an unused mission item not being Buyable = 0
 				-- everyone was being given one...
@@ -177,11 +167,8 @@ for module in PresetMan.Modules do
 						CF.ItmModules[factionid][i] = module.FileName;
 						CF.ItmPrices[factionid][i] = entity:GetGoldValue(0, 1, 1);
 						CF.ItmDescriptions[factionid][i] = entity.Description;
-						--[[CF.ItmDescriptions[factionid][i] = 	"Weight = ".. math.floor(entity.Mass + 0.5)
-														..	"\n Durability = ".. entity.GibWoundLimit]]
-						--
 						CF.ItmUnlockData[factionid][i] = CF.ItmPrices[factionid][i] * 18;
-						CF.ItmTypes[factionid][i] = CF.WeaponTypes.RIFLE; --Default setting
+						CF.ItmTypes[factionid][i] = CF.WeaponTypes.RIFLE;
 
 						CF.ItmClasses[factionid][i] = entity.ClassName;
 
@@ -192,14 +179,6 @@ for module in PresetMan.Modules do
 						end
 						if IsHDFirearm(entity) then
 							entity = ToHDFirearm(entity);
-							--Force set onehanded weapons to be secondary?
-							--	if entity:IsOneHanded() then
-							--		CF.ItmTypes[factionid][i] = CF.WeaponTypes.PISTOL
-							--	end
-							--Display stats?
-							--	local fireRate = entity.RateOfFire > 3600 and "Maximum" or "".. entity.RateOfFire
-							--	local ammoCap = entity.RoundInMagCount > 0 and "\n Ammo capacity = ".. entity.RoundInMagCount or ""
-							--	CF.ItmDescriptions[factionid][i] = CF.ItmDescriptions[factionid][i] .."\n Rate of Fire = ".. fireRate .."".. ammoCap
 
 							--Secondary weapons require more data because they're cheap already
 							if entity:HasObjectInGroup("Weapons - Secondary") then
@@ -211,7 +190,6 @@ for module in PresetMan.Modules do
 							if entity.FullAuto then
 								CF.ItmUnlockData[factionid][i] = CF.ItmUnlockData[factionid][i] * 1.1;
 							end
-							--Estimate if a weapon resembles a shotgun
 							if
 								entity:HasObjectInGroup("Weapons - CQB")
 								or (
@@ -236,11 +214,9 @@ for module in PresetMan.Modules do
 							end
 							entity = ToTDExplosive(entity);
 							CF.ItmTypes[factionid][i] = CF.WeaponTypes.GRENADE;
-							--CF.ItmDescriptions[factionid][i] = CF.ItmDescriptions[factionid][i] .."\n Throw distance = ".. entity.MinThrowVel .."-".. entity.MaxThrowVel
 						end
 						CF.ItmPowers[factionid][i] = math.ceil((CF.ItmUnlockData[factionid][i] + 1) / 250);
 						CF.ItmUnlockData[factionid][i] = math.floor(CF.ItmUnlockData[factionid][i] + 0.5);
-						--ConsoleMan:PrintString(entity.PresetName .. " Data: " .. CF.ItmUnlockData[factionid][i] .. ", Powers: " .. CF.ItmPowers[factionid][i])
 
 						if
 							not starterPrimary
@@ -292,10 +268,6 @@ for module in PresetMan.Modules do
 						CF.ActModules[factionid][i] = module.FileName;
 						CF.ActPrices[factionid][i] = entity:GetGoldValue(0, 1, 1);
 						CF.ActDescriptions[factionid][i] = entity.Description;
-						--Display stats?
-						--	CF.ActDescriptions[factionid][i] =	"Weight = ".. math.floor(entity.Mass + 0.5)
-						--									..	"\n Bullet resistance = ".. math.floor(entity:GetGibWoundLimit(true, false, false) + 0.5)
-						--									..	"\n Impact resistance = ".. math.floor(entity.ImpulseDamageThreshold * 0.1 + entity.GibImpulseLimit * 0.05 + 0.5)
 						CF.ActUnlockData[factionid][i] = CF.ActPrices[factionid][i] * 14;
 						CF.ActTypes[factionid][i] = CF.ActorTypes.LIGHT;
 						CF.ActClasses[factionid][i] = entity.ClassName;
@@ -307,7 +279,6 @@ for module in PresetMan.Modules do
 							end
 						end
 						CF.ActPowers[factionid][i] = math.ceil((CF.ActUnlockData[factionid][i] + 1) / 400);
-						--Pick a starter actor, but always try to find the cheapest AHuman actor
 						if
 							not starterActor
 							or (

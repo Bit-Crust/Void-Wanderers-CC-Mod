@@ -67,17 +67,7 @@ function Update(self)
 					self.flashTimer:Reset();
 				end
 				if #targets > 0 then
-					if not self.cooldown:IsPastSimMS(self.portTime) then --Cooldown indicates that a teleportation happened
-						--[[Telefrag??
-						for actor in MovableMan.Actors do
-							for _, target in pairs(targets) do
-								if SceneMan:ShortestDistance(actor.Pos, pos, true):MagnitudeIsLessThan(5) then
-									actor:GibThis()
-									break
-								end
-							end
-						end]]
-						--
+					if not self.cooldown:IsPastSimMS(self.portTime) then
 						for _, actor in pairs(targets) do
 							actor.Pos = self.partner.Pos
 								+ SceneMan:ShortestDistance(self.Pos, actor.Pos, true);

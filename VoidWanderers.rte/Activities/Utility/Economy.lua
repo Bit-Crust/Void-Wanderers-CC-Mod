@@ -1,28 +1,20 @@
 local Economy = {};
------------------------------------------------------------------------
---	Get the registered amount of gold in the player's ownership
------------------------------------------------------------------------
+
 function Economy.getPlayerGold(activity)
 	return tonumber(activity.GS["PlayerGold"]);
 end
------------------------------------------------------------------------
---	Notify the game state that the player's gold has changed to a particular value
------------------------------------------------------------------------
+
 function Economy.setPlayerGold(activity, funds)
 	activity.GS["PlayerGold"] = math.ceil(funds);
 	activity:SetTeamFunds(Economy.getPlayerGold(activity), activity.constants.PlayerTeam);
 end
------------------------------------------------------------------------
---	Notify the game state of a change in player gold
------------------------------------------------------------------------
+
 function Economy.changePlayerGold(activity, amount)
 	local currentGold = activity:GetTeamFunds(activity.constants.PlayerTeam) + amount;
 	Economy.setPlayerGold(activity, currentGold);
 	return currentGold;
 end
------------------------------------------------------------------------
--- 
------------------------------------------------------------------------
+
 function Economy.getAvailableQuantumItems(activity)
 	local items = {};
 	local qItems = activity.registry.QuantumItems;
@@ -47,9 +39,7 @@ function Economy.getAvailableQuantumItems(activity)
 
 	return items;
 end
------------------------------------------------------------------------
--- 
------------------------------------------------------------------------
+
 function Economy.randomLockedQuantumItems(activity, count)
 	local lockedItems = {};
 	local qItems = activity.registry.QuantumItems;
@@ -73,9 +63,7 @@ function Economy.randomLockedQuantumItems(activity, count)
 
 	return returnItems;
 end
------------------------------------------------------------------------
--- 
------------------------------------------------------------------------
+
 function Economy.unlockRandomQuantumItems(activity, count)
 	count = count or 1;
 	local classes = activity.registry.QuantumItmClasses;

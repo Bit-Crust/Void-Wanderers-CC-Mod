@@ -1,23 +1,17 @@
 local SaveForm = {};
------------------------------------------------------------------------
---	
------------------------------------------------------------------------
+
 local function saveSlotOnClick(element, form, activity)
 	activity.storage.writeBackups(activity);
 	activity.dataFiles.writeDataFile(activity.GS, "Mods/VoidWanderers.rte/CampaignData/savegame" .. element.Metadata.slotId .. ".dat");
 	activity.sceneToLaunch = activity.GS["Scene"];
 	activity.modeToLaunch = "Tactics";
 end
------------------------------------------------------------------------
---	
------------------------------------------------------------------------
+
 local function backButtonOnClick(element, form, activity)
 	activity.sceneToLaunch = activity.GS["Scene"];
 	activity.modeToLaunch = "Tactics";
 end
------------------------------------------------------------------------
---	Load event. Put all UI element initializations here.
------------------------------------------------------------------------
+
 function SaveForm:Load(document, activity)
 	local ui = {};
 
@@ -41,7 +35,6 @@ function SaveForm:Load(document, activity)
 				isbroken = true;
 			end
 
-			-- Check that all used factions are installed
 			for j = 1, activity.constants.MaxCPUPlayers do
 				if gameState["Participant" .. j .. "Active"] == "True" then
 					local f = gameState["Participant" .. j .. "Faction"];
@@ -128,31 +121,17 @@ function SaveForm:Load(document, activity)
 	
 	return ui;
 end
------------------------------------------------------------------------
--- When a click occurs anywhere without catching in an element
------------------------------------------------------------------------
+
 function SaveForm:Click()
-	--print("Default form click handling.");
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function SaveForm:Update()
-	--print("Default form update handling.");
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function SaveForm:Draw()
-	--print("Default form draw handling.");
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function SaveForm:Close()
-	--print("Default form close handling.");
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 return SaveForm;

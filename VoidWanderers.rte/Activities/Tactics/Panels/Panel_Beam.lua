@@ -1,13 +1,9 @@
 local BeamPanel = {};
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function BeamPanel:Initialize(activity)
 	self.activity = activity;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function BeamPanel:Create()
 	local activity = self.activity;
 	local x, y;
@@ -40,7 +36,6 @@ function BeamPanel:Create()
 		self.actor = MOHandle(panelActor);
 	end
 
-	-- Init variables
 	local x1, y1, x2, y2;
 
 	x1 = tonumber(activity.SceneConfig["BeamBoxX1"]);
@@ -54,9 +49,7 @@ function BeamPanel:Create()
 		self.box = nil;
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function BeamPanel:Destroy()
 	for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
 		if actor.PresetName == "Beam Control Panel" then
@@ -66,9 +59,7 @@ function BeamPanel:Destroy()
 	
 	self.actor = nil;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function BeamPanel:Update()
 	local activity = self.activity;
 	local panelActor = self.actor and self.actor:actor();
@@ -93,7 +84,6 @@ function BeamPanel:Update()
 				local count = 0;
 				for actor in MovableMan.Actors do
 					if actor.GetsHitByMOs and self.box:IsWithinBox(actor.Pos) then
-						-- Create particle effect around actors
 						local part = CreateMOSParticle("Tiny Blue Glow", activity.ModuleName);
 						part.Pos = actor.Pos
 							+ Vector(0, actor.IndividualRadius * 0.5)
@@ -108,20 +98,13 @@ function BeamPanel:Update()
 					end
 				end
 
-				-- Create teleport effects
-				--if activity.TeleportEffectTimer:IsPastSimMS(50) then
-				-- Create particle
 				local p = CreateMOSParticle("Tiny Blue Glow", activity.ModuleName);
 				p.Pos = self.box:GetRandomPoint();
 				p.Vel = p.Vel * 0.5;
 				MovableMan:AddParticle(p);
-				--	activity.TeleportEffectTimer:Reset()
-				--end
 
 				local locationID = activity.GS["Location"];
-				--print (CF.LocationName[ locationID ])
 
-				-- Search for detached brains
 				local anybraindetached = false;
 
 				for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
@@ -164,9 +147,7 @@ function BeamPanel:Update()
 					end
 				end
 
-				-- Deploy units
 				if activity.firePressState[player] == activity.pressStates.FRESH and canbeam then
-					-- Save ground items
 					local storageCapacity = tonumber(activity.GS["PlayerVesselStorageCapacity"]);
 					local items = {};
 
@@ -185,14 +166,12 @@ function BeamPanel:Update()
 						end
 					end
 
-					-- Clean previously saved actors and inventories in config
 					activity.storage.clearDeployed(activity);
 					activity.storage.clearOnboard(activity);
 
 					local deployed = {};
 					local onboard = {};
 
-					-- Save actors to config and transfer them to scene
 					for _, set in pairs{MovableMan.Actors, MovableMan.Particles} do
 						for actor in set do
 							if
@@ -215,7 +194,6 @@ function BeamPanel:Update()
 					local locationScenes = activity.registry.LocationScenes[locationID];
 					local scene = locationScenes[math.random(#locationScenes)];
 
-					-- Set new operating mode
 					activity.GS["BrainsOnMission"] = brainCount == activity.PlayerCount and "True" or "False";
 					activity.GS["Mode"] = "Mission";
 					activity.GS["Scene"] = scene;
@@ -227,7 +205,6 @@ function BeamPanel:Update()
 					activity.modeToLaunch = "Tactics";
 				end
 
-				-- Draw background
 				local player = Activity.PLAYER_NONE;
 				activity.drawing.drawMenuBox(player, pos.X - 70, pos.Y - 24, pos.X + 70, pos.Y + 24, canbeam and activity.drawing.menuNormalIdle or activity.drawing.menuDeniedIdle);
 
@@ -256,7 +233,5 @@ function BeamPanel:Update()
 		panelActor.Health = 100;
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 return BeamPanel;

@@ -10,7 +10,6 @@ function encounter:create(activity)
 
 	local locations = {};
 
-	-- Find usable scene
 	for i = 1, #activity.registry.Location do
 		local id = activity.registry.Location[i];
 
@@ -34,9 +33,7 @@ function encounter:create(activity)
 	activity.vesselHandler:GiveFocusToBridge();
 	activity.GS["Location"] = self.location;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function encounter:update(activity)
 	local variant = activity.vesselData["dialogOptionChosen"];
 
@@ -68,7 +65,6 @@ function encounter:update(activity)
 			activity.shipDamageSound:Play(activity.panels.ship.pos);
 
 			if r == 1 then
-				-- Destroy stored clone if any
 				local clones = activity.storage.getClonesArray(activity);
 				local hitCell = math.random(tonumber(activity.GS["PlayerVesselClonesCapacity"]));
 
@@ -82,7 +78,6 @@ function encounter:update(activity)
 
 				losstext = "and destroyed one of our cryo-chambers.";
 			elseif r == 2 then
-				-- Destroy storage cells
 				local items = activity.storage.getStorageArray(activity, false);
 				local damage = math.random(3, 9);
 
@@ -99,7 +94,6 @@ function encounter:update(activity)
 
 				activity.GS["PlayerVesselStorageCapacity"] = math.max(tonumber(activity.GS["PlayerVesselStorageCapacity"]) - damage, 1);
 
-				-- If we have some items left in nonexisting cell then throw them around
 				while activity.storage.countUsedStorageInArray(items) > activity.GS["PlayerVesselStorageCapacity"] do
 					local item = items[math.random(#items)];
 
@@ -126,7 +120,6 @@ function encounter:update(activity)
 
 				losstext = "and destroyed some of our storage cells.";
 			elseif r == 3 then
-				-- Destroy life support
 				activity.GS["PlayerVesselLifeSupport"] = tonumber(activity.GS["PlayerVesselLifeSupport"]) - 1;
 
 				if activity.GS["PlayerVesselLifeSupport"] <= 0 then
@@ -135,7 +128,6 @@ function encounter:update(activity)
 
 				losstext = "and destroyed our oxygen regeneration tank. Our life support system degraded.";
 			elseif r == 4 then
-				-- Destroy life support
 				activity.GS["PlayerVesselCommunication"] = tonumber(activity.GS["PlayerVesselCommunication"]) - 1;
 
 				if activity.GS["PlayerVesselCommunication"] <= 0 then
@@ -144,7 +136,6 @@ function encounter:update(activity)
 
 				losstext = "and destroyed one of our antennas. Communications to ground will suffer.";
 			elseif r == 5 then
-				-- Destroy engine
 				activity.GS["PlayerVesselSpeed"] = math.floor(tonumber(activity.GS["PlayerVesselSpeed"]) * 0.9 + 0.5)
 					- math.random(5);
 
@@ -175,7 +166,6 @@ function encounter:update(activity)
 			activity.missionBoard.saveMissionReport(activity, activity.reportData);
 		end
 
-		-- Finish encounter
 		self.encounterConcluded = true;
 		activity.vesselData["flightDisabled"] = false;
 		activity.vesselData["flightAimless"] = false;
@@ -185,10 +175,9 @@ function encounter:update(activity)
 
 	if variant == 2 then
 		activity.reportData = {};
-		activity.reportData[#activity.reportData + 1] = "Farewell, silent wanderer of the void."; --"Adios, lone nomad of the unknown."
+		activity.reportData[#activity.reportData + 1] = "Farewell, silent wanderer of the void.";
 		activity.missionBoard.saveMissionReport(activity, activity.reportData);
 
-		-- Finish encounter
 		self.encounterConcluded = true;
 		activity.vesselData["flightDisabled"] = false;
 		activity.vesselData["flightAimless"] = false;

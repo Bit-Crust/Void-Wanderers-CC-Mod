@@ -1,9 +1,6 @@
 local MissionBoard = {};
------------------------------------------------------------------------
--- Save mission report
------------------------------------------------------------------------
+
 function MissionBoard.saveMissionReport(activity, rep)
-	-- Dump mission report to game state to be saved
 	for i = 1, activity.constants.MaxMissionReportLines do
 		activity.GS["MissionReport" .. i] = nil;
 	end
@@ -12,21 +9,15 @@ function MissionBoard.saveMissionReport(activity, rep)
 		activity.GS["MissionReport" .. i] = rep[i];
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function MissionBoard.calculateReward(activity, base, diff)
 	return math.floor(base * (1 + (diff - 1) / (activity.constants.MaxDifficulty - 1) * 2));
 end
------------------------------------------------------------------------
--- Puts a difficulty within the normal integer range (should be 1-6)
------------------------------------------------------------------------
+
 function MissionBoard.normalizeDifficulty(activity, difficulty)
 	return math.floor(math.min(activity.constants.MaxDifficulty, math.max(1, difficulty)));
 end
------------------------------------------------------------------------
--- 
------------------------------------------------------------------------
+
 function MissionBoard.getFullMissionDifficulty(activity, location, missionID)
 	if not activity.GS["Mission" .. missionID .. "Difficulty"] then
 		error("No mission at ID " .. tostring(missionID), 2);
@@ -36,9 +27,7 @@ function MissionBoard.getFullMissionDifficulty(activity, location, missionID)
 	local missionDifficulty = tonumber(activity.GS["Mission" .. missionID .. "Difficulty"]);
 	return MissionBoard.normalizeDifficulty(activity, locationDifficulty + missionDifficulty - 1);
 end
------------------------------------------------------------------------
--- Generate a random mission with ally/enemy/location overrides
------------------------------------------------------------------------
+
 function MissionBoard.generateRandomMission(activity, ally, enemy, prohibitedLocations)
 	local cpus = tonumber(activity.GS["ActiveCPUs"]);
 
@@ -46,11 +35,9 @@ function MissionBoard.generateRandomMission(activity, ally, enemy, prohibitedLoc
 		prohibitedLocations = {};
 	end
 
-	-- Determine for whom we're working
 	local contractor = ally;
 
 	if not contractor then
-		-- Build list of potential contractors' cumulative weights
 		local candidateContractors = {};
 		local sum = 0;
 
@@ -71,11 +58,9 @@ function MissionBoard.generateRandomMission(activity, ally, enemy, prohibitedLoc
 		end
 	end
 	
-	-- Determine for whom the bell tolls
 	local target = enemy;
 
 	if not target then
-		-- Build list of potential targets' cumulative weights
 		local candidateTargets = {};
 		local sum = 0;
 
@@ -98,7 +83,6 @@ function MissionBoard.generateRandomMission(activity, ally, enemy, prohibitedLoc
 		end
 	end
 
-	-- Make list of valid mission types and where they can occur
 	local reputation = tonumber(activity.GS["Participant" .. contractor .. "Reputation"]);
 	local illReputation = tonumber(activity.GS["Participant" .. target .. "Reputation"]);
 	local validMissionTypes = {};
@@ -140,18 +124,15 @@ function MissionBoard.generateRandomMission(activity, ally, enemy, prohibitedLoc
 		end
 	end
 
-	-- Pick some random mission type
 	local randomMissionType = validMissionTypes[math.random(#validMissionTypes)];
 
 	if randomMissionType == nil then
 		return nil;
 	end
 
-	-- Pick scene
 	local typeScenes = randomMissionType.Scenes;
 	local randomMissionScene = typeScenes[math.random(#typeScenes)];
 
-	-- Return mission
 	local mission = {};
 	mission.SourcePlayer = contractor;
 	mission.TargetPlayer = target;
@@ -161,9 +142,7 @@ function MissionBoard.generateRandomMission(activity, ally, enemy, prohibitedLoc
 
 	return mission;
 end
------------------------------------------------------------------------
--- Generate a new set of missions
------------------------------------------------------------------------
+
 function MissionBoard.generateRandomMissions(activity)
 	local missions = {};
 	local maxMissions = math.max(activity.constants.MaxMissions, math.floor(tonumber(activity.GS["ActiveCPUs"]) / 4));
@@ -179,7 +158,6 @@ function MissionBoard.generateRandomMissions(activity)
 		table.insert(usedLocations, missions[i].Location);
 	end
 
-	-- Put missions to activity.GS, clearing the slots of an earlier, longer board
 	for i = 1, maxMissions do
 		local mission = missions[i] or {};
 		activity.GS["Mission" .. i .. "SourcePlayer"] = mission.SourcePlayer;

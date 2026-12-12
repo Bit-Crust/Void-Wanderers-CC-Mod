@@ -10,7 +10,6 @@ function Storage.getStorageArray(activity, makefilters)
 		Storage.putItemToStorageArray(arr, item.PresetName, item.ClassName, item.ModuleName);
 	end
 
-	-- Sort items
 	for i = 1, #arr do
 		for j = 1, #arr - 1 do
 			if arr[j].Preset > arr[j + 1].Preset then
@@ -25,13 +24,9 @@ function Storage.getStorageArray(activity, makefilters)
 	if makefilters then
 		arr2 = {};
 
-		-- Array for all items
 		arr2[-1] = {};
-		-- Array for unknown items
 		arr2[-2] = {};
-		-- Array for sell items
 		arr2[-3] = {};
-		-- Arrays for items by types
 		arr2[activity.constants.WeaponTypes.PISTOL] = {};
 		arr2[activity.constants.WeaponTypes.RIFLE] = {};
 		arr2[activity.constants.WeaponTypes.SHOTGUN] = {};
@@ -46,35 +41,25 @@ function Storage.getStorageArray(activity, makefilters)
 		for itm = 1, #arr do
 			local f, i = activity.factions.findItemInFactions(activity, arr[itm].Preset, arr[itm].Class, arr[itm].Module);
 
-			-- Add item to 'all' list
 			local indx = #arr2[-1] + 1;
 			arr2[-1][indx] = itm;
 
-			-- Add item to 'sell' list
 			local indx = #arr2[-3] + 1;
 			arr2[-3][indx] = itm;
 
 			if f and i then
-				-- Add item to specific list
 				local indx = #arr2[activity.registry.ItmTypes[f][i]] + 1;
 				arr2[activity.registry.ItmTypes[f][i]][indx] = itm;
 			else
-				-- Add item to unknown list
 				local indx = #arr2[-2] + 1;
 				arr2[-2][indx] = itm;
 			end
 		end
 	end
 
-	--for i = 1, #arr do
-	--	print (arr[i].Preset)
-	--end
-
 	return arr, arr2;
 end
------------------------------------------------------------------------
---	Returns the actor whose inventory is a panel's storage, the panel itself, in the scene or held off-scene; or nil.
------------------------------------------------------------------------
+
 function Storage.findStore(activity, panelName, presetName)
 	local handle = activity.panels and activity.panels[panelName].actor;
 	local panelActor = handle and handle:actor();
@@ -93,18 +78,14 @@ function Storage.findStore(activity, panelName, presetName)
 
 	return nil;
 end
------------------------------------------------------------------------
---	Makes a panel anew, holding what the game state's backup record of its storage lists.
------------------------------------------------------------------------
+
 function Storage.makeStore(activity, presetName, restoreBackup)
 	local store = CreateActor(presetName, "VoidWanderers.rte");
 	restoreBackup(activity, store);
 
 	return store;
 end
------------------------------------------------------------------------
---	Returns a panel's store, made anew from the backup and held off-scene if there is none.
------------------------------------------------------------------------
+
 function Storage.getStore(activity, panelName, presetName, restoreBackup)
 	local store = Storage.findStore(activity, panelName, presetName);
 
@@ -115,9 +96,7 @@ function Storage.getStore(activity, panelName, presetName, restoreBackup)
 
 	return store;
 end
------------------------------------------------------------------------
---	Writes the game state's backup records of every store found, from which a store is made anew when none is found.
------------------------------------------------------------------------
+
 function Storage.writeBackups(activity)
 	if Storage.findStore(activity, "storage", "Storage Control Panel") then
 		Storage.setStorageArray(activity, Storage.getStorageArray(activity, false));
@@ -127,9 +106,7 @@ function Storage.writeBackups(activity)
 		Storage.setClonesArray(activity, Storage.getClonesArray(activity));
 	end
 end
------------------------------------------------------------------------
---	Fills an item store with what the game state's backup record of storage lists.
------------------------------------------------------------------------
+
 function Storage.restoreItemStoreBackup(activity, store)
 	for i = 1, activity.constants.MaxStorageItems do
 		local preset = activity.GS["ItemStorage" .. i .. "Preset"];
@@ -147,9 +124,7 @@ function Storage.restoreItemStoreBackup(activity, store)
 		end
 	end
 end
------------------------------------------------------------------------
---	Returns the item store, the storage panel.
------------------------------------------------------------------------
+
 function Storage.getItemStore(activity)
 	return Storage.getStore(activity, "storage", "Storage Control Panel", Storage.restoreItemStoreBackup);
 end
@@ -180,17 +155,12 @@ function Storage.takeItem(activity, preset, module)
 		return item.PresetName == preset and item.ModuleName == module;
 	end);
 end
------------------------------------------------------------------------
---	Deletes an item of the given preset from storage.
------------------------------------------------------------------------
+
 function Storage.discardItem(activity, preset, module)
 	Storage.getItemStore(activity):RemoveInventoryItem(module, preset);
 end
------------------------------------------------------------------------
---	Saves array of stored items to game state
------------------------------------------------------------------------
+
 function Storage.setStorageArray(activity, arr)
-	-- Clear stored array data
 	for i = 1, activity.constants.MaxStorageItems do
 		activity.GS["ItemStorage" .. i .. "Preset"] = nil;
 		activity.GS["ItemStorage" .. i .. "Module"] = nil;
@@ -198,7 +168,6 @@ function Storage.setStorageArray(activity, arr)
 		activity.GS["ItemStorage" .. i .. "Count"] = nil;
 	end
 
-	-- Copy items
 	local itm = 1;
 
 	for i = 1, #arr do
@@ -211,16 +180,13 @@ function Storage.setStorageArray(activity, arr)
 		end
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function Storage.getItemShopArray(activity, makefilters)
 	local arr = {};
 
 	for i = 1, tonumber(activity.GS["ActiveCPUs"]) do
 		local f = activity.factions.getPlayerFaction(activity, i);
 
-		-- Add generic items
 		for itm = 1, #activity.registry.ItmNames[f] do
 			local applicable = false;
 
@@ -265,16 +231,6 @@ function Storage.getItemShopArray(activity, makefilters)
 							* (tonumber(activity.GS["Participant" .. i .. "Reputation"]) >= activity.registry.ItmUnlockData[f][itm] and 1 or activity.constants.TechPriceMultiplier)
 						+ 0.5
 				);
-				--[[
-				local repRatio = math.max((CF.ItmUnlockData[f][itm] * CF.TechPriceMultiplier)/tonumber(activity.GS["Player"..i.."Reputation"]), 1)
-				if repRatio == 1 then
-					price = CF.ItmPrices[f][itm]
-				else
-					price = CF.ItmPrices[f][itm] * repRatio + 4
-					price = price - (price % 5)
-				end
-				]]
-				--
 				if price >= 1000 then
 					if price >= 10000 then
 						price = math.floor(price * 0.001) * 1000;
@@ -286,12 +242,9 @@ function Storage.getItemShopArray(activity, makefilters)
 				arr[ii]["Price"] = math.floor(price);
 				arr[ii]["Type"] = activity.registry.ItmTypes[f][itm];
 
-				--print(arr[ii]["Preset"])
-				--print(arr[ii]["Class"])
 			end
 		end
 
-		-- Add bombs
 		for itm = 1, #activity.registry.BombNames do
 			local allowed = true;
 			local owner = "";
@@ -299,11 +252,7 @@ function Storage.getItemShopArray(activity, makefilters)
 			if #activity.registry.BombOwnerFactions[itm] > 0 then
 				allowed = false;
 				for of = 1, #activity.registry.BombOwnerFactions[itm] do
-					--print(CF.BombOwnerFactions[itm][of])
 					if activity.registry.BombOwnerFactions[itm][of] == f then
-						--print ("OK")
-						--print (tonumber(activity.GS["Player"..i.."Reputation"]))
-						--print (CF.BombUnlockData[itm])
 						if tonumber(activity.GS["Participant" .. i .. "Reputation"]) >= activity.registry.BombUnlockData[itm] then
 							allowed = true;
 							owner = f;
@@ -347,7 +296,6 @@ function Storage.getItemShopArray(activity, makefilters)
 		end
 	end
 
-	-- Sort items
 	for i = 1, #arr do
 		for j = 1, #arr - 1 do
 			if arr[j]["Preset"] > arr[j + 1]["Preset"] then
@@ -358,18 +306,11 @@ function Storage.getItemShopArray(activity, makefilters)
 		end
 	end
 
-	--for i = 1, #arr do
-	--	print(arr[i]["Preset"])
-	--	print(arr[i]["Class"])
-	--end
-
 	local arr2;
 	if makefilters then
 		arr2 = {};
 
-		-- Array for all items
 		arr2[-1] = {};
-		-- Arrays for items by types
 		arr2[activity.constants.WeaponTypes.PISTOL] = {};
 		arr2[activity.constants.WeaponTypes.RIFLE] = {};
 		arr2[activity.constants.WeaponTypes.SHOTGUN] = {};
@@ -379,16 +320,14 @@ function Storage.getItemShopArray(activity, makefilters)
 		arr2[activity.constants.WeaponTypes.DIGGER] = {};
 		arr2[activity.constants.WeaponTypes.GRENADE] = {};
 		arr2[activity.constants.WeaponTypes.TOOL] = {};
-		arr2[activity.constants.WeaponTypes.BOMB] = {}; -- Bombs
+		arr2[activity.constants.WeaponTypes.BOMB] = {};
 
 		for itm = 1, #arr do
-			-- Add item to 'all' list
 			if arr[itm].Type ~= activity.constants.WeaponTypes.BOMB then
 				local indx = #arr2[-1] + 1;
 				arr2[-1][indx] = itm;
 			end
 
-			-- Add item to specific list
 			local tp = arr[itm].Type;
 			local indx = #arr2[tp] + 1;
 			arr2[tp][indx] = itm;
@@ -397,9 +336,7 @@ function Storage.getItemShopArray(activity, makefilters)
 
 	return arr, arr2;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function Storage.getCloneShopArray(activity, makefilters)
 	local clones = {};
 
@@ -465,7 +402,6 @@ function Storage.getCloneShopArray(activity, makefilters)
 		end
 	end
 
-	-- Sort items
 	for i = 1, #clones do
 		for j = 1, #clones - 1 do
 			if clones[j].Preset > clones[j + 1].Preset then
@@ -498,9 +434,7 @@ function Storage.getCloneShopArray(activity, makefilters)
 
 	return clones, filterSets;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function Storage.refreshBlackMarketItems(activity, location)
 	local registeredCharacteristics = {};
 	local count = 1;
@@ -513,8 +447,6 @@ function Storage.refreshBlackMarketItems(activity, location)
 		activity.GS["BlackMarket" .. location .. "Item" .. i .. "Index"] = nil;
 	end
 
-	-- Add Black Market exclusives
-	-- Only store index of black market native items
 	if #activity.registry.BlackMarketItmPresets > 0 then
 		for i = 1, math.random(math.floor(math.sqrt(#activity.registry.BlackMarketItmPresets))) do
 			local index = math.random(#activity.registry.BlackMarketItmPresets);
@@ -539,7 +471,6 @@ function Storage.refreshBlackMarketItems(activity, location)
 		end
 	end
 
-	-- Add known artifact items
 	-- Store artifacts precisely, they are not stable between loads
 	if #activity.registry.ArtItmPresets > 0 then
 		for index = 1, #activity.registry.ArtItmPresets do
@@ -556,7 +487,6 @@ function Storage.refreshBlackMarketItems(activity, location)
 			end
 		end
 
-		-- Add random artifact items
 		for i = 1, math.random(math.floor(math.sqrt(#activity.registry.ArtItmPresets))) do
 			local index = math.random(#activity.registry.ArtItmPresets);
 			local class = activity.registry.ArtItmClasses[index];
@@ -582,8 +512,6 @@ function Storage.refreshBlackMarketItems(activity, location)
 		end
 	end
 
-	-- Add completely random items
-	-- Store faction and index of generic participant faction items
 	for i = 1, tonumber(activity.GS["ActiveCPUs"]) do
 		local faction = activity.factions.getPlayerFaction(activity, i);
 
@@ -615,9 +543,7 @@ function Storage.refreshBlackMarketItems(activity, location)
 	activity.GS["BlackMarket" .. location .. "ItemCount"] = count;
 	activity.GS["BlackMarket" .. location .. "ItemsLastRefresh"] = activity.GS["Time"];
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function Storage.refreshBlackMarketActors(activity, location)
 	local registeredCharacteristics = {};
 	local count = 1;
@@ -630,7 +556,6 @@ function Storage.refreshBlackMarketActors(activity, location)
 		activity.GS["BlackMarket" .. location .. "Actor" .. i .. "Index"] = nil;
 	end
 
-	-- Add known artifact actors
 	-- Store artifacts precisely, they are not stable between loads
 	if #activity.registry.ArtActPresets > 0 then
 		for index = 1, #activity.registry.ArtActPresets do
@@ -647,7 +572,6 @@ function Storage.refreshBlackMarketActors(activity, location)
 			end
 		end
 
-		-- Add random artifact actors
 		for i = 1, math.random(math.floor(math.sqrt(#activity.registry.ArtActPresets))) do
 			local index = math.random(#activity.registry.ArtActPresets);
 			local class = activity.registry.ArtActClasses[index];
@@ -673,8 +597,6 @@ function Storage.refreshBlackMarketActors(activity, location)
 		end
 	end
 
-	-- Add completely random actors
-	-- Store faction and index of generic participant faction actors
 	for i = 1, tonumber(activity.GS["ActiveCPUs"]) do
 		local faction = activity.factions.getPlayerFaction(activity, i);
 
@@ -710,22 +632,17 @@ function Storage.refreshBlackMarketActors(activity, location)
 	activity.GS["BlackMarket" .. location .. "ActorsCount"] = count;
 	activity.GS["BlackMarket" .. location .. "ActorsLastRefresh"] = activity.GS["Time"];
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function Storage.getItemBlackMarketArray(activity, makefilters)
-	-- Find out if we need to create a list of available items for this black market
 	local location = activity.GS["Location"];
 	local time = tonumber(activity.GS["Time"]);
 	local lastRefresh = tonumber(activity.GS["BlackMarket" .. location .. "ItemsLastRefresh"]);
 	local refreshNeeded = lastRefresh == nil or lastRefresh + activity.constants.BlackMarketRefreshInterval < time;
 
-	-- Refresh black market listings
 	if refreshNeeded then
 		Storage.refreshBlackMarketItems(activity, location);
 	end
 
-	-- Fill array
 	local count = tonumber(activity.GS["BlackMarket" .. location .. "ItemCount"]) or 0;
 	local items = {};
 
@@ -793,7 +710,6 @@ function Storage.getItemBlackMarketArray(activity, makefilters)
 		end
 	end
 
-	-- Sort items
 	for i = 1, #items do
 		for j = 1, #items - 1 do
 			if items[j].Preset > items[j + 1].Preset then
@@ -832,17 +748,13 @@ function Storage.getItemBlackMarketArray(activity, makefilters)
 
 	return items, filterSets;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function Storage.getCloneBlackMarketArray(activity, makefilters)
-	-- Find out if we need to create a list of available actors for this black market
 	local location = activity.GS["Location"];
 	local time = tonumber(activity.GS["Time"]);
 	local lastRefresh = tonumber(activity.GS["BlackMarket" .. location .. "ActorsLastRefresh"]);
 	local refreshNeeded = lastRefresh == nil or lastRefresh + activity.constants.BlackMarketRefreshInterval < time;
 
-	-- Refresh black market listings
 	if refreshNeeded then
 		Storage.refreshBlackMarketActors(activity, location);
 	end
@@ -885,14 +797,12 @@ function Storage.getCloneBlackMarketArray(activity, makefilters)
 				local multiplier = activity.factions.isEntityUnlocked(activity, "Blackprint", class, preset, module) and 0.5 or 1;
 				local truncatedPrice = activity.formatting.truncateNumber(tempEntity:GetGoldValue(0, 1, 1) * activity.constants.BlackMarketPriceMultiplier + fundFactor, 1);
 				actor["Price"] = math.floor(math.max(truncatedPrice, activity.constants.UnknownActorPrice) * multiplier);
-				--actor["Type"] = CF.ActorTypes.ANY;
 
 				table.insert(actors, actor);
 			end
 		end
 	end
 
-	-- Sort actors
 	for i = 1, #actors do
 		for j = 1, #actors - 1 do
 			if actors[j]["Preset"] > actors[j + 1]["Preset"] then
@@ -907,7 +817,6 @@ function Storage.getCloneBlackMarketArray(activity, makefilters)
 	if makefilters then
 		filterSets = {};
 
-		-- Array for all items
 		filterSets[activity.constants.ActorTypes.ANY] = {};
 		filterSets[activity.constants.ActorTypes.LIGHT] = {};
 		filterSets[activity.constants.ActorTypes.HEAVY] = {};
@@ -917,7 +826,6 @@ function Storage.getCloneBlackMarketArray(activity, makefilters)
 		for index = 1, #actors do
 			table.insert(filterSets[activity.constants.ActorTypes.ANY], index);
 
-			-- Add item to specific list
 			local type = actors[index]["Type"];
 			if type ~= nil and type ~= activity.constants.ActorTypes.ANY then
 				table.insert(filterSets[type], index);
@@ -927,9 +835,7 @@ function Storage.getCloneBlackMarketArray(activity, makefilters)
 
 	return actors, filterSets;
 end
------------------------------------------------------------------------
---	Counts used storage units in storage array
------------------------------------------------------------------------
+
 function Storage.countUsedStorageInArray(arr)
 	local count = 0;
 
@@ -948,12 +854,8 @@ end
 --	Returns true if added item is new item and you need to sort and update filters
 -----------------------------------------------------------------------
 function Storage.putItemToStorageArray(arr, preset, class, module)
-	-- Find item in storage array
 	local found = 0;
 	local isnew = false;
-
-	--print (preset)
-	--print (class)
 
 	for j = 1, #arr do
 		if arr[j].Preset == preset and arr[j].Module == module then
@@ -976,9 +878,7 @@ function Storage.putItemToStorageArray(arr, preset, class, module)
 
 	return isnew;
 end
------------------------------------------------------------------------
---	Returns a sorted array of the stored clones' records, each with the UniqueID of the clone it describes.
------------------------------------------------------------------------
+
 function Storage.getClonesArray(activity)
 	local clones = {};
 
@@ -1009,7 +909,6 @@ function Storage.getClonesArray(activity)
 		table.insert(clones, clone);
 	end
 
-	-- Sort clones
 	for i = 1, #clones do
 		for j = 1, #clones - 1 do
 			if clones[j].Preset > clones[j + 1].Preset then
@@ -1022,13 +921,10 @@ function Storage.getClonesArray(activity)
 
 	return clones;
 end
------------------------------------------------------------------------
---	Returns the game state's backup records of clone storage.
------------------------------------------------------------------------
+
 function Storage.readClonesBackup(activity)
 	local clones = {};
 
-	-- Copy clones
 	for i = 1, activity.constants.MaxClones do
 		if activity.GS["ClonesStorage" .. i .. "Preset"] ~= nil then
 			local clone = {};
@@ -1094,9 +990,7 @@ function Storage.makeClone(activity, clone)
 
 	return actor;
 end
------------------------------------------------------------------------
---	Fills a clone store with what the game state's backup record of clone storage lists.
------------------------------------------------------------------------
+
 function Storage.restoreCloneStoreBackup(activity, store)
 	for _, clone in ipairs(Storage.readClonesBackup(activity)) do
 		local actor = Storage.makeClone(activity, clone);
@@ -1106,23 +1000,17 @@ function Storage.restoreCloneStoreBackup(activity, store)
 		end
 	end
 end
------------------------------------------------------------------------
---	Returns the clone store, the clones panel.
------------------------------------------------------------------------
+
 function Storage.getCloneStore(activity)
 	return Storage.getStore(activity, "clones", "Clones Control Panel", Storage.restoreCloneStoreBackup);
 end
------------------------------------------------------------------------
---	Puts in clone storage an actor out of every scene, owned by Lua.
------------------------------------------------------------------------
+
 function Storage.storeClone(activity, actor)
 	if actor then
 		Storage.getCloneStore(activity):AddInventoryItem(actor);
 	end
 end
------------------------------------------------------------------------
---	Returns the stored clone of the given UniqueID, left in storage.
------------------------------------------------------------------------
+
 function Storage.findClone(activity, uniqueID)
 	for object in Storage.getCloneStore(activity).Inventory do
 		if object.UniqueID == uniqueID then
@@ -1183,17 +1071,12 @@ function Storage.takeCloneItem(activity, uniqueID, preset, module)
 
 	return item;
 end
------------------------------------------------------------------------
---	Counts used clones in clone array
------------------------------------------------------------------------
+
 function Storage.countUsedClonesInArray(arr)
 	return #arr;
 end
------------------------------------------------------------------------
---	Saves array of stored items to game state
------------------------------------------------------------------------
+
 function Storage.setClonesArray(activity, clones)
-	-- Clean clones
 	for i = 1, activity.constants.MaxClones do
 		activity.GS["ClonesStorage" .. i .. "Preset"] = nil;
 		activity.GS["ClonesStorage" .. i .. "Class"] = nil;
@@ -1217,7 +1100,6 @@ function Storage.setClonesArray(activity, clones)
 		end
 	end
 
-	-- Save clones
 	for i = 1, #clones do
 		local clone = clones[i];
 		activity.GS["ClonesStorage" .. i .. "Preset"] = clone.Preset;
@@ -1241,9 +1123,7 @@ function Storage.setClonesArray(activity, clones)
 		end
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function Storage.clearOnboard(activity)
 	for i = 1, tonumber(activity.GS["Onboard#"]) or activity.constants.MaxSavedActors do
 		activity.GS["Onboard" .. i .. "Preset"] = nil;
@@ -1274,9 +1154,7 @@ function Storage.clearOnboard(activity)
 
 	activity.GS["Onboard#"] = nil;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function Storage.clearDeployed(activity)
 	for i = 1, tonumber(activity.GS["Deployed#"]) or activity.constants.MaxSavedActors do
 		activity.GS["Deployed" .. i .. "Preset"] = nil;
@@ -1307,16 +1185,10 @@ function Storage.clearDeployed(activity)
 
 	activity.GS["Deployed#"] = nil;
 end
------------------------------------------------------------------------
---	
------------------------------------------------------------------------
+
 function Storage.putTurretToStorageArray(arr, preset, class, module)
-	-- Find item in storage array
 	local found = 0;
 	local isnew = false;
-
-	--print (preset)
-	--print (class)
 
 	for j = 1, #arr do
 		if arr[j].Preset == preset then
@@ -1338,13 +1210,10 @@ function Storage.putTurretToStorageArray(arr, preset, class, module)
 
 	return isnew;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function Storage.getTurretsArray(activity)
 	local arr = {};
 
-	-- Copy
 	for i = 1, activity.constants.MaxTurrets do
 		if activity.GS["TurretsStorage" .. i .. "Preset"] ~= nil then
 			arr[i] = {};
@@ -1357,7 +1226,6 @@ function Storage.getTurretsArray(activity)
 		end
 	end
 
-	-- Sort
 	for i = 1, #arr do
 		for j = 1, #arr - 1 do
 			if arr[j].Preset > arr[j + 1].Preset then
@@ -1370,9 +1238,7 @@ function Storage.getTurretsArray(activity)
 
 	return arr;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function Storage.sumCountsInArray(arr)
 	local count = 0;
 
@@ -1382,11 +1248,8 @@ function Storage.sumCountsInArray(arr)
 
 	return count;
 end
------------------------------------------------------------------------
---	Saves array of stored items to game state
------------------------------------------------------------------------
+
 function Storage.setTurretsArray(activity, arr)
-	-- Clean clones
 	for i = 1, activity.constants.MaxTurrets do
 		activity.GS["TurretsStorage" .. i .. "Preset"] = nil;
 		activity.GS["TurretsStorage" .. i .. "Class"] = nil;
@@ -1394,7 +1257,6 @@ function Storage.setTurretsArray(activity, arr)
 		activity.GS["TurretsStorage" .. i .. "Count"] = nil;
 	end
 
-	-- Save
 	for i = 1, #arr do
 		if activity.GS["TurretsStorage" .. i .. "Preset"] == "Remove turret" then
 			break;
@@ -1406,16 +1268,10 @@ function Storage.setTurretsArray(activity, arr)
 		end
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function Storage.putBombToStorageArray(arr, preset, class, module)
-	-- Find item in storage array
 	local found = 0;
 	local isnew = false;
-
-	--print (preset)
-	--print (class)
 
 	for j = 1, #arr do
 		if arr[j].Preset == preset then
@@ -1438,13 +1294,10 @@ function Storage.putBombToStorageArray(arr, preset, class, module)
 
 	return isnew;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function Storage.getBombsArray(activity)
 	local arr = {};
 
-	-- Copy
 	for i = 1, activity.constants.MaxBombs do
 		if activity.GS["BombsStorage" .. i .. "Preset"] ~= nil then
 			arr[i] = {};
@@ -1457,7 +1310,6 @@ function Storage.getBombsArray(activity)
 		end
 	end
 
-	-- Sort
 	for i = 1, #arr do
 		for j = 1, #arr - 1 do
 			if arr[j].Preset > arr[j + 1].Preset then
@@ -1470,11 +1322,8 @@ function Storage.getBombsArray(activity)
 
 	return arr;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function Storage.setBombsArray(activity, arr)
-	-- Clean clones
 	for i = 1, activity.constants.MaxBombs do
 		activity.GS["BombsStorage" .. i .. "Preset"] = nil;
 		activity.GS["BombsStorage" .. i .. "Class"] = nil;
@@ -1482,7 +1331,6 @@ function Storage.setBombsArray(activity, arr)
 		activity.GS["BombsStorage" .. i .. "Count"] = nil;
 	end
 
-	-- Save
 	for i = 1, #arr do
 		if activity.GS["BombsStorage" .. i .. "Preset"] == "Remove Bomb" then
 			break;

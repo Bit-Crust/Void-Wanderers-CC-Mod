@@ -22,9 +22,7 @@ local function setCorpsePartsHittable(part, hittable)
 		setCorpsePartsHittable(attachable, hittable);
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 local function drawIcon(self, preset, pos)
 	if preset then
 		for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
@@ -32,9 +30,7 @@ local function drawIcon(self, preset, pos)
 		end
 	end
 end
------------------------------------------------------------------------
--- Start
------------------------------------------------------------------------
+
 function tactics.start(self, isNewGame)
 	print("VoidWanderers:Tactics:start");
 
@@ -91,7 +87,6 @@ function tactics.start(self, isNewGame)
 
 	self.PlayerFaction = self.GS["PlayerFaction"];
 	
-	-- Load generic level data
 	self.SceneConfig = self.dataFiles.readDataFile("Mods/VoidWanderers.rte/Scenes/Data/" .. SceneMan.Scene.PresetName .. ".dat");
 	local vesselArea = SceneMan.Scene:GetArea("Vessel");
 	
@@ -120,7 +115,6 @@ function tactics.start(self, isNewGame)
 
 			self.vesselData["dialogDefaultTimer"] = Timer();
 
-			-- Create emitters
 			self.vesselData["engines"] = {};
 			for i = 1, 10 do
 				local x, y;
@@ -149,7 +143,6 @@ function tactics.start(self, isNewGame)
 
 	self.vesselData["spaceDeck"] = SceneMan.Scene:GetArea("Vessel Spacedeck") or Area("Vessel Spacedeck");
 
-	-- Load pre-spawned enemy locations. These locations also used during assaults to place teleported units
 	self.EnemySpawn = {};
 
 	for i = 1, 32 do
@@ -166,7 +159,6 @@ function tactics.start(self, isNewGame)
 	
 	-- Display gold like normal since the buy menu is disabled
 	self:SetTeamFunds(self.economy.getPlayerGold(self), self.constants.PlayerTeam);
-	--self.FogOfWarEnabled = self.GS["FogOfWar"] == "True";
 
 	self:SetTeamAISkill(self.constants.PlayerTeam, tonumber(self.GS["AISkillPlayer"]) or 50);
 	self.Difficulty = tonumber(self.GS["Difficulty"]) or 50;
@@ -178,11 +170,8 @@ function tactics.start(self, isNewGame)
 		end
 	end
 
-	-- Read brain location data
 	if self.GS["Mode"] == "Vessel" then
 		print("VoidWanderers:Tactics:StartActivity:Vessel");
-
-		--self.dialog = {message="This is a test, heed my warning!This is a test, heed my warning!This is a test, heed my warning!", options={"This is option 1.This is option 1.This is option 1.This is option 1.This is option 1." , "This is OPTIONS"}}
 
 		if self.GS["Location"] ~= "Station Ypsilon-2" then
 			local newLoc = Vector(48, 48):DegRotate(tonumber(self.GS["Time"]) * 0.01);
@@ -215,7 +204,6 @@ function tactics.start(self, isNewGame)
 
 		local dest = 1;
 
-		-- Spawn previously saved actors
 		if tonumber(self.GS["Onboard#"]) ~= 0 then
 			for i = 1, tonumber(self.GS["Onboard#"]) or self.constants.MaxSavedActors do
 				local actor = self:takeFromOffScene(function(object)
@@ -305,7 +293,6 @@ function tactics.start(self, isNewGame)
 			self.storage.clearOnboard(self);
 		end
 
-		-- Spawn previously deployed actors
 		if tonumber(self.GS["Deployed#"]) ~= 0 then
 			for i = 1, tonumber(self.GS["Deployed#"]) or self.constants.MaxSavedActors do
 				if self.deployedActors and self.deployedActors[i] then
@@ -401,7 +388,6 @@ function tactics.start(self, isNewGame)
 		self.panels.beam:Create();
 		self.panels.turrets:Create();
 
-		-- If we're on temp-location then cancel this location
 		if isNewGame and self.locations.isLocationHasAttribute(self, self.GS["Location"], self.constants.LocationAttributeTypes.TEMPLOCATION) then
 			self.GS["Location"] = nil;
 		end
@@ -425,10 +411,8 @@ function tactics.start(self, isNewGame)
 
 		self.MissionDeploySet = self.mission and self.mission.deploySet or self.missionPoints.getRandomMissionPointsSet(self.Pts, "Deploy");
 
-		-- Init LZs
 		self.panels.lz:Create();
 
-		-- Spawn player troops
 		local dest = 1;
 		local dsts = self.missionPoints.getPointsArray(self.Pts, "Deploy", self.MissionDeploySet, "PlayerUnit");
 
@@ -534,11 +518,9 @@ function tactics.start(self, isNewGame)
 			end
 		end
 
-		-- Load ambience and mission data if possible
 		if not isNewGame then
 			self.ambience = self:loadObject("ambientData");
 		else
-			-- Generic mission data, some may be overwritten
 			local mission = {};
 			mission.deploySet = self.MissionDeploySet;
 			mission.endMusicPlayed = false;
@@ -550,7 +532,6 @@ function tactics.start(self, isNewGame)
 			mission.reputationReward = 0;
 			mission.goldReward = 0;
 
-			-- Find available mission
 			for index = 1, self.constants.MaxMissions do
 				if self.GS["Location"] == self.GS["Mission" .. index .. "Location"] then
 					local missionType = self.GS["Mission" .. index .. "Type"];
@@ -577,10 +558,8 @@ function tactics.start(self, isNewGame)
 				end
 			end
 
-			-- Increase location security every time deployment happens
 			self.locations.setLocationSecurity(self, self.GS["Location"], self.locations.getLocationSecurity(self, self.GS["Location"]) + self.constants.SecurityIncrementPerDeployment);
 
-			-- Backup mission script
 			if mission.scriptPath == nil then
 				local defaultScripts = self.registry.LocationScript[self.GS["Location"]];
 
@@ -591,7 +570,6 @@ function tactics.start(self, isNewGame)
 				end
 			end
 
-			-- Generic ambient bits, I don't think they're ever used
 			local ambience = {};
 			ambience.scriptPath = self.registry.LocationAmbientScript[self.GS["Location"]] or "VoidWanderers.rte/Activities/Tactics/Ambience/Generic.lua";
 
@@ -602,7 +580,6 @@ function tactics.start(self, isNewGame)
 		end
 
 		if isNewGame then
-			-- Spawn crates
 			local crts = self.missionPoints.getPointsArray(self.Pts, "Deploy", self.MissionDeploySet, "Crates");
 			local amount = math.min(math.ceil(self.constants.CratesRate * #crts), #crts);
 			local crtspos = self.selection.randomSampleOfList(crts, amount);
@@ -668,13 +645,11 @@ function tactics.start(self, isNewGame)
 				end
 			end
 
-			-- Set unseen
 			if self:GetFogOfWarEnabled() then
 				SceneMan:MakeAllUnseen(Vector(self.constants.FogOfWarResolution, self.constants.FogOfWarResolution), self.constants.CPUTeam);
 				SceneMan:MakeAllUnseen(Vector(self.constants.FogOfWarResolution, self.constants.FogOfWarResolution), self.constants.PlayerTeam);
 
 				if not self.vesselData["initialized"] then
-					-- Reveal outside areas for everyone.
 					for x = 0, SceneMan.SceneWidth - 1, self.constants.FogOfWarResolution do
 						local altitude = Vector(0, 0);
 						SceneMan:CastTerrainPenetrationRay(Vector(x, 0), Vector(0, SceneMan.Scene.Height), altitude, 50, 0);
@@ -683,7 +658,6 @@ function tactics.start(self, isNewGame)
 							SceneMan:RevealUnseenBox(x - 10, 0, self.constants.FogOfWarResolution + 20, altitude.Y + 10, self.constants.CPUTeam);
 							SceneMan:RevealUnseenBox(x - 10, 0, self.constants.FogOfWarResolution + 20, altitude.Y + 10, self.constants.PlayerTeam);
 
-							-- ambient crabs
 							if false and math.random(1, 1000) <= 4 then
 								local onScreen = false;
 								local platonicCrab = ToACrab(PresetMan:GetPreset("ACrab", "Crab", "Base.rte"));
@@ -720,7 +694,6 @@ function tactics.start(self, isNewGame)
 				end
 			end
 
-			-- Set unseen for AI (maybe some day it will matter ))))
 			for team = Activity.TEAM_2, Activity.MAXTEAMCOUNT - 1 do
 				SceneMan:MakeAllUnseen(Vector(self.constants.FogOfWarResolution, self.constants.FogOfWarResolution), team);
 			end
@@ -749,7 +722,6 @@ function tactics.start(self, isNewGame)
 	end
 
 	if self.GS["Mode"] == "Vessel" then
-		-- Create any necessary brains
 		self.createdBrainCases = {};
 
 		for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
@@ -769,7 +741,6 @@ function tactics.start(self, isNewGame)
 		end
 	end
 
-	-- Load encounter data if non-empty
 	if not isNewGame then
 		self.encounter = self:loadObject("encounterData");
 	end
@@ -804,7 +775,6 @@ function tactics.start(self, isNewGame)
 		end
 	end
 
-	-- Icon display data
 	self.Icon = CreateMOSRotating("Icon Generic", self.ModuleName);
 	self.IconFrame = {};
 	self.IconFrame[1] = { comboOf = { 4, 5, 6 }, findByGroup = { "Tools - Breaching", "Tools - Diggers" } };
@@ -818,7 +788,6 @@ function tactics.start(self, isNewGame)
 			"Scanner",
 			"Disarmer",
 		} };
-	-- Normal icons
 	self.IconFrame[5] =
 		{ findByName = { "Remote Explosive", "Timed Explosive" }, findByGroup = {
 			"Tools - Breaching",
@@ -827,10 +796,8 @@ function tactics.start(self, isNewGame)
 	self.IconFrame[7] = { findByGroup = { "Weapons - Explosive" } };
 	self.IconFrame[8] = { findByGroup = { "Weapons - Sniper" } };
 	self.IconFrame[9] = { findByName = { "Scanner", "Disarmer" } };
-	self.IconFrame[10] = { findByName = { "Medikit", "Medical Dart Gun", "First Aid Kit", "Medical Healer Mk3" } }; --findByGroup = {"Tools - Healing"}
-	--self.IconFrame[11] = {findByName = {"Grapple Gun", "Warp Grenade", "Dov Translocator", "Feather"}}
+	self.IconFrame[10] = { findByName = { "Medikit", "Medical Dart Gun", "First Aid Kit", "Medical Healer Mk3" } };
 
-	-- Typing
 	self.namingActor = nil;
 	self.namingPlayer = nil;
 	self.keyString = {
@@ -921,9 +888,7 @@ function tactics.start(self, isNewGame)
 		end
 	end
 end
------------------------------------------------------------------------
--- Update
------------------------------------------------------------------------
+
 function tactics.update(self)
 	self:ClearObjectivePoints();
 
@@ -1065,7 +1030,6 @@ function tactics.update(self)
 		local isVisible = not SceneMan:IsUnseen(actor.Pos.X, actor.Pos.Y, self.constants.PlayerTeam);
 		actor.HUDVisible = ToActor(PresetMan:GetPreset(actor.ClassName, actor.PresetName, actor.ModuleName)).HUDVisible and isVisible;
 
-		-- Display icons
 		if self.constants.EnableIcons then
 			if
 				actor.HUDVisible
@@ -1149,7 +1113,6 @@ function tactics.update(self)
 						end
 						if #icons > 0 then
 							if #icons > 3 then
-								-- Only if you are very special
 								drawIcon(self, 
 									self.Icon.FrameCount - 1,
 									actor.AboveHUDPos + velOffset + Vector(0, offsetY)
@@ -1167,13 +1130,10 @@ function tactics.update(self)
 					end
 				end
 
-				-- If not a brain, and if enemy, then at least one rank,
 				if nameToDisplay or rankToDisplay then
-					-- Get a reasonable position for the overhead, and the whose player it is,
 					local aboveHeadPos = actor.Pos + velOffset + Vector(-20, 8 - actor.Height * 0.5);
 					local actorPlayer = actor:GetController().Player;
 
-					-- Then if we're not user controlled, all players have the same regular view,
 					if actorPlayer == Activity.PLAYER_NONE then
 						PrimitiveMan:DrawTextPrimitive(actorPlayer, actor.AboveHUDPos + velOffset + Vector(1, offsetY - 7), name, false, 1);
 
@@ -1181,7 +1141,6 @@ function tactics.update(self)
 							self.drawing.drawRankIcon(actorPlayer, aboveHeadPos, rank, prestige);
 						end
 					else
-						-- Otherwise, display in the top left for the controlling player, and regularly otherwise.
 						for player = Activity.PLAYER_NONE + 1, Activity.MAXPLAYERCOUNT - 1 do
 							if actorPlayer == player then
 								local camOff = CameraMan:GetOffset(player);
@@ -1220,7 +1179,6 @@ function tactics.update(self)
 
 		self.experienceHandler:LevelUp(actor);
 
-		-- Enable prestige where needed
 		local actorMaxxed = actor:GetNumberValue("VW_Rank") >= #self.units.ranks;
 		local pie = actor.PieMenu:GetFirstPieSliceByPresetName(self.constants.PrestigeSlice.PresetName);
 
@@ -1240,7 +1198,6 @@ function tactics.update(self)
 			end
 		end
 
-		-- Process prestige request
 		if actorMaxxed and actor:NumberValueExists("VW_AttemptPrestige") then
 			actor:RemoveNumberValue("VW_AttemptPrestige");
 			actor:RemoveWounds(actor.WoundCount);
@@ -1284,7 +1241,6 @@ function tactics.update(self)
 		tracy.ZoneEnd();
 	end
 
-	-- Make actors glitch if there are too many of them
 	tracy.ZoneBeginN("Connection Glitches");
 	if self.GS["Mode"] ~= "Vessel" then
 		local count = 0;
@@ -1345,14 +1301,12 @@ function tactics.update(self)
 	end
 	tracy.ZoneEnd();
 
-	-- Clear the banner if there are brains
 	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT do
 		if self:GetPlayerBrain(player) then
 			self:GetBanner(GUIBanner.RED, player):ClearText();
 		end
 	end
 	
-	-- Generate artificial gravity inside the ship
 	if self.vesselData["initialized"] then
 		if self.vesselData["team"] == 0 then
 			self.panels.brain:Update();
@@ -1432,7 +1386,6 @@ function tactics.update(self)
 		local engineBoost = 0;
 		local isUserVessel = self.vesselData["team"] == 0;
 
-		-- Fly to new location
 		if isUserVessel and self.GS["Destination"] ~= nil and not self.vesselData["flightDisabled"] then
 			local dx = tonumber(self.GS["DestX"]);
 			local dy = tonumber(self.GS["DestY"]);
@@ -1486,7 +1439,6 @@ function tactics.update(self)
 			end
 		end
 
-		-- Enable emitters
 		for i, handle in ipairs(self.vesselData["engines"]) do
 			local engine = handle();
 
@@ -1503,7 +1455,6 @@ function tactics.update(self)
 			background.AutoScrollStepX = scroll + math.min(acceleration, math.max(-acceleration, targetVel - scroll));
 		end
 
-		-- Auto heal all actors when not in combat or random encounter
 		local overCrowd = self.units.countActors(self.constants.PlayerTeam) - tonumber(self.GS["PlayerVesselLifeSupport"]);
 
 		if isUserVessel and overCrowd > 0 then
@@ -1557,22 +1508,6 @@ function tactics.update(self)
 					end
 
 					if engineBoost > 0 then
-						--[[if not artGrav then
-							mo.Vel = mo.Vel + Vector(engineBoost / 400, 0)
-						else
-							if not inShip then
-								if onDeck then
-									mo.Vel = mo.Vel + Vector(engineBoost / 800, 0)
-								else
-									mo.Vel = mo.Vel + Vector(engineBoost / 400, 0)
-								end
-							end
-						end
-						for _, engine in pairs(self.vesselData["engines"]) do
-							if mo.Pos.X - engine.Pos.X + 48 - 4 * math.abs(mo.Pos.Y - engine.Pos.Y) > 0 then
-								mo.AngularVel = mo.AngularVel * 0.9 + math.random(-0.5, 0.5) * engineBoost / 10
-							end
-						end--]]
 						if false and IsAHuman(mo) then
 							local actor = ToAHuman(mo);
 							local stillness = 1 / (1 + (actor.Vel.Magnitude + math.abs(actor.AngularVel) * 0.1) * 0.1);
@@ -1642,17 +1577,14 @@ function tactics.update(self)
 									moveSpeed = moveSpeed * stillness;
 
 									if actor.Status == Actor.UNSTABLE then
-										targetAngle = math.pi * 0.5; -- + (actor.Jetpack and (actor.Jetpack.EmitAngle - math.pi * 1.5) or 0)
+										targetAngle = math.pi * 0.5;
 									end
-									--actor.Status = math.abs(aimAngle) > 1 and Actor.UNSTABLE or actor.Status
 
 									if controller:IsState(Controller.BODY_JUMP) then
-										--controller:SetState(Controller.BODY_JUMP, false)
 										actor.Vel = actor.Vel
 											+ Vector(0, -moveSpeed * 0.5)
 											+ Vector(moveSpeed * 0.5, 0):RadRotate(actor:GetAimAngle(true));
 									elseif controller:IsState(Controller.BODY_CROUCH) then
-										--controller:SetState(Controller.BODY_CROUCH, false)
 										actor.Vel = actor.Vel
 											+ Vector(0, moveSpeed * 0.5)
 											- Vector(moveSpeed * 0.5, 0):RadRotate(actor:GetAimAngle(true));
@@ -1673,7 +1605,6 @@ function tactics.update(self)
 										end
 									end
 								end
-								--actor.Status = stillness < 0.66 and Actor.UNSTABLE or actor.Status
 								actor.AngularVel = actor.AngularVel * (1 - stillness)
 									- (actor.RotAngle - (aimAngle - targetAngle) * actor.FlipFactor)
 										/ (1 + actor.TravelImpulse.Magnitude / actor.Mass)
@@ -1728,12 +1659,10 @@ function tactics.update(self)
 		end
 	end
 
-	-- Tick timer
 	if self.TickTimer:IsPastRealMS(self.TickInterval) then
 		self.GS["Time"] = tostring(tonumber(self.GS["Time"]) + 1);
 		self.TickTimer:Reset();
 
-		-- Give passive experience points for non-brain actors
 		for actor in MovableMan.Actors do
 			if self.units.isCommonUnit(actor) and actor.Team == self.constants.PlayerTeam then
 				local damage = (actor.PrevHealth - actor.Health) / actor.MaxHealth;
@@ -1760,7 +1689,7 @@ function tactics.update(self)
 		local controlledActor = self:GetControlledActor(namingPlayer);
 		local controller = controlledActor:GetController();
 
-		for i = 0, Controller.CONTROLSTATECOUNT - 1 do -- Go through and disable the gameplay-related controller states
+		for i = 0, Controller.CONTROLSTATECOUNT - 1 do
 			controller:SetState(i, false);
 		end
 
@@ -1807,7 +1736,6 @@ function tactics.update(self)
 	tactics.updateCorpses(self);
 
 	for _, set in pairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
-		-- All can carry others, though most can't use it
 		if IsAHuman(actor) then
 			if actor:HasScript("VoidWanderers.rte/Actors/Shared/Carry.lua") then
 				actor:EnableScript("VoidWanderers.rte/Actors/Shared/Carry.lua");
@@ -1816,7 +1744,6 @@ function tactics.update(self)
 			end
 		end
 
-		-- Active units of standing have the ability to fix their wounds
 		if self.units.isCommonUnit(actor) and actor.Team == self.constants.PlayerTeam then
 			if actor:GetNumberValue("VW_Prestige") ~= 0 then
 				if actor:HasScript("Base.rte/Actors/Shared/Scripts/SelfHeal.lua") then
@@ -1829,7 +1756,6 @@ function tactics.update(self)
 	end end
 
 	for actor in MovableMan.AddedActors do
-		-- Space out spawned-in craft
 		if actor.Pos.Y <= 0 then
 			local dir = 0;
 
@@ -1851,9 +1777,7 @@ function tactics.update(self)
 	end
 	tracy.ZoneEnd();
 end
------------------------------------------------------------------------
--- Keep bodies from settling and from obstructing the living
------------------------------------------------------------------------
+
 function tactics.updateCorpses(self)
 	--A body spends its first second DYING among the Actors before it is moved to the Particles, colliding all the while.
 	--A revived actor is a copy of its body, marks included. Revival happens during MovableMan's update, which also empties
@@ -1889,22 +1813,13 @@ function tactics.updateCorpses(self)
 				actor:RemoveNumberValue("VW_IgnoresActorHits");
 				setCorpsePartsHittable(actor, true);
 
-				-- Had this fun idea that if you revive an actor, you may conscript them for a hefty fee
-				-- However, this goes poorly if your team is not the one to revive them, as they start shooting their own
-				--[[if false and actor.Team > Activity.TEAM_1 then
-					actor.Team = Activity.TEAM_1;
-					actor:SetNumberValue("VW_ConscriptPrice", math.ceil(actor:GetTotalValue(0, 1, 1) * (8 + 2 * math.random())));
-					CF.SetAlly(actor, true);
-				end]]
 			end
 		end
 	end end
 
 	self.pinnedCorpses = pinned;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function tactics.craftEnteredOrbit(self, orbitedCraft)
 	if self.mission and self.mission.craftEnteredOrbit then
 		self.mission:craftEnteredOrbit(self, orbitedCraft);
@@ -1916,9 +1831,7 @@ function tactics.craftEnteredOrbit(self, orbitedCraft)
 		FrameMan:ClearScreenText(0);
 	end
 end
------------------------------------------------------------------------
--- Message handling.
------------------------------------------------------------------------
+
 function tactics.onMessage(self, message, context)
 	if message == "request_immediate_return" then
 		if self.GS["Mode"] == "Mission" then
@@ -1970,7 +1883,5 @@ function tactics.onMessage(self, message, context)
 		end
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 return tactics;

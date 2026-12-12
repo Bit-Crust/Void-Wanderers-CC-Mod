@@ -10,7 +10,6 @@ local mission = {};
 function mission:create(activity)
 	print("DESTROY CREATE");
 	
-	-- Mission difficulty settings
 	local diff = self.difficulty;
 
 	if diff == 1 then
@@ -51,7 +50,6 @@ function mission:create(activity)
 		end
 	end
 
-	-- Spawn enemies
 	local enmset = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Deploy");
 	local enm = activity.missionPoints.getPointsArray(activity.Pts, "Deploy", enmset, "AmbientEnemy");
 	local enmpos = activity.selection.randomSampleOfList(enm, math.floor(self.spawnRate * #enm));
@@ -70,23 +68,17 @@ function mission:create(activity)
 	end
 
 	local amount = math.ceil(activity.constants.AmbientEnemyRate * #enm);
-	--print ("Crates: "..amount)
 	local enmpos = activity.selection.randomSampleOfList(enm, amount);
 
-	-- Select set
 	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Zombies");
 
-	-- Get LZs
 	local missionDevicePos = activity.missionPoints.getPointsArray(activity.Pts, "Zombies", set, "Vat");
 	missionDevicePos = activity.selection.randomSampleOfList(missionDevicePos, self.deviceCount);
 
 	self.devices = {};
 	self.alertsTrigged = {};
 
-	-- Spawn vats
 	for i = 1, self.deviceCount do
-		--self.devices[i] = CreateActor("Factory Actor", activity.ModuleName)
-		--self.devices[i].Pos = missionDevicePos[i] + Vector(0,42)
 		local device = CreateActor("Computer Actor", activity.ModuleName);
 		device.Pos = missionDevicePos[i] + Vector(0, 30);
 		device.Team = activity.constants.CPUTeam;
@@ -101,14 +93,11 @@ function mission:create(activity)
 	self.alertRange = 450;
 	self.alertTriggered = false;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:update(activity)
 	if self.stage == activity.constants.MissionStages.ACTIVE then
 		local vats = 0;
 
-		-- Count vats
 		for i = 1, self.deviceCount do
 			local device = self.devices[i] and self.devices[i]:actor();
 
@@ -187,12 +176,10 @@ function mission:update(activity)
 			end
 		end
 
-		-- Check wining conditions
 		if vats == 0 then
 			activity.missionHandler:GiveMissionRewards();
 			self.stage = activity.constants.MissionStages.COMPLETED;
 
-			-- Remember when we started showing misison status messageaaa
 			self.statusShowStart = tonumber(activity.GS["Time"]);
 		end
 	elseif self.stage == activity.constants.MissionStages.COMPLETED then
@@ -209,11 +196,8 @@ function mission:update(activity)
 			end
 		end
 	end
-	--]]--
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:save(activity, saved)
 	saved.devices = {};
 
@@ -221,9 +205,7 @@ function mission:save(activity, saved)
 		saved.devices[i] = device.tag;
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:hydrate(activity)
 	for i, tag in pairs(self.devices) do
 		self.devices[i] = MOHandle(tag);

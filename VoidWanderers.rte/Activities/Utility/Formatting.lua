@@ -1,7 +1,5 @@
 local Formatting = {};
------------------------------------------------------------------------
--- Converts time in second to string h:mm:ss
------------------------------------------------------------------------
+
 function Formatting.convertTimeToString(period)
 	local timestr = "";
 
@@ -41,9 +39,7 @@ function Formatting.truncateNumber(value, digits)
 	local digitFactor = math.pow(10, math.max(0, math.floor(math.log10(value)) - digits));
 	return math.ceil(value / digitFactor) * digitFactor;
 end
------------------------------------------------------------------------
---	Format a large quantity for display
------------------------------------------------------------------------
+
 function Formatting.formatLargeQuantity(value)
 	local number = Formatting.truncateNumber(value, 2);
 	local thousands = math.min(1, math.max(0, math.floor(math.log10(number) / 3)));

@@ -9,7 +9,6 @@ local mission = {};
 function mission:create(activity)
 	print("ZOMBIES CREATE");
 	
-	-- Mission difficulty settings
 	local diff = self.difficulty;
 	
 	if diff == 1 then
@@ -51,16 +50,13 @@ function mission:create(activity)
 		end
 	end
 
-	-- Select set
 	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Zombies");
 
-	-- Get LZs
 	local missionVatsPos = activity.missionPoints.getPointsArray(activity.Pts, "Zombies", set, "Vat");
 	missionVatsPos = activity.selection.randomSampleOfList(missionVatsPos, self.vatsCount);
 
 	self.vats = {};
 
-	-- Spawn vats
 	for i = 1, self.vatsCount do
 		local vat = CreateAEmitter("Zombie Generator");
 		vat.Pos = missionVatsPos[i] + Vector(0, 46);
@@ -70,7 +66,6 @@ function mission:create(activity)
 		self.vats[i] = MOHandle(vat);
 	end
 
-	-- Build random weapon lists
 	local faction = activity.factions.getPlayerFaction(activity, self.missionContractor);
 	local techLevel = activity.factions.getTechLevelFromDifficulty(activity, faction, self.difficulty);
 
@@ -78,7 +73,6 @@ function mission:create(activity)
 	local snipers = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.SNIPER, techLevel);
 	local pistols = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.PISTOL, techLevel);
 	local grenades = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.GRENADE, techLevel);
-	--local heavies = CF.MakeListOfMostPowerfulWeapons(faction, CF.WeaponTypes.HEAVY, techLevel)
 
 	self.weapons = {};
 
@@ -98,18 +92,12 @@ function mission:create(activity)
 		self.weapons[#self.weapons + 1] = grenades;
 	end
 
-	--if #heavies > 0 then
-	--	self.weapons[#self.weapons + 1] = heavies
-	--end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:update(activity)
 	if self.stage == activity.constants.MissionStages.ACTIVE then
 		local vats = 0;
 
-		-- Count vats
 		for i = 1, self.vatsCount do
 			local vat = self.vats[i] and self.vats[i]();
 
@@ -129,22 +117,18 @@ function mission:update(activity)
 
 		self.missionStatus = "VATS: " .. vats;
 
-		-- Check wining conditions
 		if vats == 0 then
 			activity.missionHandler:GiveMissionRewards();
 			self.stage = activity.constants.MissionStages.COMPLETED;
 
-			-- Remember when we started showing mission status message
 			self.statusShowStart = tonumber(activity.GS["Time"]);
 		end
 
-		-- Control zombie population
 		local zcount = 0;
 		for actor in MovableMan.Actors do
 			if actor.Team == -1 and actor.ClassName == "AHuman" then
 				zcount = zcount + 1;
 
-				-- Arm clones
 				if
 					actor.Age < TimerMan.DeltaTimeMS * 1.5
 					and actor.EquippedItem == nil
@@ -200,9 +184,7 @@ function mission:update(activity)
 		end
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:save(activity, saved)
 	saved.vats = {};
 
@@ -210,9 +192,7 @@ function mission:save(activity, saved)
 		saved.vats[i] = vat.tag;
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:hydrate(activity)
 	for i, tag in pairs(self.vats) do
 		self.vats[i] = MOHandle(tag);

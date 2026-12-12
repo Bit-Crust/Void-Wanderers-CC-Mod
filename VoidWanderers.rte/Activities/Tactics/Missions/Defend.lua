@@ -10,7 +10,6 @@ local mission = {};
 function mission:create(activity)
 	print("DEFEND CREATE");
 	
-	-- Mission difficulty settings
 	local diff = self.difficulty;
 	
 	if diff == 1 then
@@ -51,13 +50,10 @@ function mission:create(activity)
 		end
 	end
 
-	-- Use generic enemy set
 	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Enemy");
 
-	-- Get LZs
 	self.landingZones = activity.missionPoints.getPointsArray(activity.Pts, "Enemy", set, "LZ");
 
-	-- Get base
 	self.baseSet = set;
 	self.missionBase = activity.missionHandler:ObtainBaseBoxes("Enemy", self.baseSet);
 
@@ -69,9 +65,7 @@ function mission:create(activity)
 	self.baseEffectTimer = Timer();
 	self.baseEffectTimer:Reset();
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:update(activity)
 	if self.stage == activity.constants.MissionStages.ACTIVE then
 		local friends = 0;
@@ -107,20 +101,17 @@ function mission:update(activity)
 			end
 		end
 
-		-- As soon as there's at least one defender ready - start assault
 		if friends > 0 and self.reinforcementsTriggered == false then
 			self.reinforcementsTriggered = true;
 			self.reinforcementsNext = tonumber(activity.GS["Time"]) + 10;
 		end
 
 		if not self.reinforcementsTriggered or friends < 2 then
-			-- If nobody was spawned at the base then show player where to go and what to defend
 			for i = 1, #self.missionBase do
 				activity:AddObjectivePoint("DEFEND BASE", self.missionBase[i].Center, activity.constants.PlayerTeam, GameActivity.ARROWDOWN);
 			end
 
 			if self.baseEffectTimer:IsPastSimMS(25) then
-				-- Create particle
 				for i = 1, #self.missionBase do
 					local p = CreateMOSParticle("Tiny Static Blue Glow", activity.ModuleName);
 					p.Pos = self.missionBase[i]:GetRandomPoint();
@@ -128,24 +119,21 @@ function mission:update(activity)
 				end
 				self.baseEffectTimer:Reset();
 			end
-		end --]]--
+		end
 
 		self.missionStatus = "Dropships: " .. math.ceil(self.enemyDropShips);
 
-		-- Start checking for defeat only when all units were spawned
 		if friends == 0 and self.reinforcementsTriggered then
 			self.stage = activity.constants.MissionStages.FAILED;
 			self.statusShowStart = tonumber(activity.GS["Time"]);
 		end
 
-		-- Check for victory
 		if enemies == 0 and self.enemyDropShips <= 0 then
 			activity.missionHandler:GiveMissionRewards();
 			self.stage = activity.constants.MissionStages.COMPLETED;
 			self.statusShowStart = tonumber(activity.GS["Time"]);
 		end
 
-		-- Send reinforcements if available
 		if
 			self.reinforcementsTriggered
 			and #self.landingZones > 0
@@ -210,15 +198,11 @@ function mission:update(activity)
 		end
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:save(activity, saved)
 	saved.missionBase = nil;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:hydrate(activity)
 	self.missionBase = activity.missionHandler:ObtainBaseBoxes("Enemy", self.baseSet);
 end

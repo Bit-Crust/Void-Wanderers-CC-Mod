@@ -11,7 +11,6 @@ local mission = {};
 function mission:create(activity)
 	print("ASSAULT CREATE");
 	
-	-- Mission difficulty settings
 	local diff = self.difficulty;
 
 	if diff == 1 then
@@ -52,21 +51,16 @@ function mission:create(activity)
 		end
 	end
 
-	-- Use generic enemy set
 	local target = self.missionTarget;
 	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Enemy");
 
-	-- Get enemies placed
 	activity.missionHandler:DeployGenericMissionEnemies(set, "Enemy", target, activity.constants.CPUTeam, self.spawnRate);
 
-	-- Get LZs
 	self.landingZones = activity.missionPoints.getPointsArray(activity.Pts, "Enemy", set, "LZ");
 
-	-- Get base
 	self.baseSet = set;
 	self.missionBase = activity.missionHandler:ObtainBaseBoxes("Enemy", self.baseSet);
 
-	-- Deploy mines
 	local rate = math.min(-tonumber(activity.GS["Participant" .. target .. "Reputation"]) / (activity.constants.MaxDifficulty * activity.constants.ReputationPerDifficulty), 1) - 0.75;
 	activity.missionHandler:DeployInfantryMines(activity.constants.CPUTeam, rate);
 	
@@ -78,9 +72,7 @@ function mission:create(activity)
 	self.reinforcementsFirst = 0;
 	self.counterAttackTriggered = false;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:update(activity)
 	if self.stage == activity.constants.MissionStages.ACTIVE then
 		local count = 0;
@@ -113,17 +105,14 @@ function mission:update(activity)
 
 		self.missionStatus = "Enemies left: " .. tostring(count);
 
-		-- Start checking for victory only when all units were spawned
 		if count == 0 then
 			activity.missionHandler:GiveMissionRewards();
 			self.stage = activity.constants.MissionStages.COMPLETED;
 
-			-- Remember when we started showing misison status message
 			self.statusShowStart = tonumber(activity.GS["Time"]);
 			self.missionEndTime = tonumber(activity.GS["Time"]);
 		end
 
-		-- Send reinforcements if available
 		if self.reinforcementsTriggered and tonumber(activity.GS["Time"]) >= self.reinforcementsLast + self.interval then
 			if #self.landingZones > 0 and self.reinforcements > 0 then
 				local count = math.random(2);
@@ -160,7 +149,6 @@ function mission:update(activity)
 			self.reinforcementsLast = tonumber(activity.GS["Time"]);
 		end
 
-		-- Trigger 'counterattack', send every third actor to attack player troops
 		if
 			self.reinforcementsTriggered
 			and not self.counterAttackTriggered
@@ -185,15 +173,11 @@ function mission:update(activity)
 		end
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:save(activity, saved)
 	saved.missionBase = nil;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:hydrate(activity)
 	self.missionBase = activity.missionHandler:ObtainBaseBoxes("Enemy", self.baseSet);
 end

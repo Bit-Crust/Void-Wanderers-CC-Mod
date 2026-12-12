@@ -1,7 +1,5 @@
 local Registry = {};
------------------------------------------------------------------------
--- Make the empty registry which faction files and extensions fill
------------------------------------------------------------------------
+
 function Registry.create(activity)
 	local registry = {};
 
@@ -76,7 +74,6 @@ function Registry.create(activity)
 	registry.ActPowers = {};
 	registry.ActOffsets = {};
 
-	-- Bombs, used only by VoidWanderers
 	registry.BombNames = {};
 	registry.BombPresets = {};
 	registry.BombModules = {};
@@ -105,14 +102,12 @@ function Registry.create(activity)
 
 	registry.Music = {};
 
-	-- Init planet data structures
 	registry.Planet = {};
 	registry.PlanetName = {};
 	registry.PlanetGlow = {};
 	registry.PlanetPos = {};
 	registry.PlanetScale = {}; -- Used just to show realistic km distances when traveling near moons or stations
 
-	-- Init locations data structures
 	registry.Location = {};
 	registry.LocationName = {};
 	registry.LocationPos = {};
@@ -127,20 +122,17 @@ function Registry.create(activity)
 	registry.LocationPlayable = {}; -- Used by scene editor to discard service locations
 	registry.LocationAttributes = {};
 
-	-- Init ship data structures
 	registry.Vessel = {};
 	registry.VesselName = {};
 	registry.VesselScene = {};
 	registry.VesselModule = {};
 
-	-- Price of the vesel
 	registry.VesselPrice = {};
 
 	-- Amount of bodies which can be stored on the ship
 	registry.VesselMaxClonesCapacity = {};
 	registry.VesselStartClonesCapacity = {};
 
-	-- Amount of items which can be stored on the ship
 	registry.VesselMaxStorageCapacity = {};
 	registry.VesselStartStorageCapacity = {};
 
@@ -178,21 +170,18 @@ function Registry.create(activity)
 	registry.MissionReputationRewardPerDifficulty = {};
 	registry.MissionMaxSets = {};
 
-	-- Artifact items
 	registry.ArtItmPresets = {};
 	registry.ArtItmModules = {};
 	registry.ArtItmClasses = {};
 	registry.ArtItmPrices = {};
 	registry.ArtItmDescriptions = {};
 
-	-- Artifact actors
 	registry.ArtActPresets = {};
 	registry.ArtActModules = {};
 	registry.ArtActClasses = {};
 	registry.ArtActPrices = {};
 	registry.ArtActDescriptions = {};
 
-	-- Black Market items
 	registry.BlackMarketItmPresets = {};
 	registry.BlackMarketItmModules = {};
 	registry.BlackMarketItmClasses = {};
@@ -200,14 +189,12 @@ function Registry.create(activity)
 	registry.BlackMarketItmDescriptions = {};
 	registry.BlackMarketItmTypes = {};
 
-	-- Quantum items
 	registry.QuantumItems = {};
 	registry.QuantumItmPresets = {};
 	registry.QuantumItmModules = {};
 	registry.QuantumItmClasses = {};
 	registry.QuantumItmPrices = {};
 
-	-- Random encounters
 	registry.RandomEncounters = {};
 	registry.RandomEncounterScripts = {};
 	registry.RandomEncounterEligibilityTests = {};
@@ -218,9 +205,7 @@ function Registry.create(activity)
 
 	return registry;
 end
------------------------------------------------------------------------
--- Fill the activity's registry from faction files and extensions
------------------------------------------------------------------------
+
 function Registry.load(activity)
 	activity.registry = Registry.create(activity);
 
@@ -242,11 +227,8 @@ function Registry.load(activity)
 		end
 	end);
 end
------------------------------------------------------------------------
--- Disable a faction whose files are missing modules or data
------------------------------------------------------------------------
+
 function Registry.verifyFaction(registry, id)
-	--Check if faction modules installed. Check only works with old v1 or most new v2 faction files.
 	for m = 1, #registry.RequiredModules[id] do
 		local module = registry.RequiredModules[id][m];
 
@@ -258,12 +240,9 @@ function Registry.verifyFaction(registry, id)
 		end
 	end
 
-	-- Assume that faction file is correct
 	local factionok = true;
 	local err = "";
 
-	-- Verify faction file data and add mission values if any
-	-- Verify items
 	for i = 1, #registry.ItmNames[id] do
 		if registry.ItmClasses[id][i] == nil then
 			factionok = false;
@@ -305,7 +284,6 @@ function Registry.verifyFaction(registry, id)
 			err = "CF.ItmPowers is missing.";
 		end
 
-		-- If something is wrong then disable faction and print error message
 		if not factionok then
 			registry.FactionPlayable[id] = false;
 			print("ERROR!!! " .. id .. " DISABLED!!! " .. registry.ItmNames[id][i] .. " : " .. err);
@@ -313,11 +291,9 @@ function Registry.verifyFaction(registry, id)
 		end
 	end
 
-	-- Assume that faction file is correct
 	local info = {};
 	local data = {};
 
-	-- Verify faction generic data
 	info[#info + 1] = "CF['FactionNames']";
 	data[#info] = registry.FactionNames[id];
 
@@ -365,11 +341,9 @@ function Registry.verifyFaction(registry, id)
 		end
 	end
 
-	-- Assume that faction file is correct
 	local factionok = true;
 	local err = "";
 
-	-- Verify actors
 	for i = 1, #registry.ActNames[id] do
 		if registry.ActModules[id][i] == nil then
 			factionok = false;
@@ -401,7 +375,6 @@ function Registry.verifyFaction(registry, id)
 			err = "CF['ActPowers'] is missing.";
 		end
 
-		-- If something is wrong then disable faction and print error message
 		if not factionok then
 			registry.FactionPlayable[id] = false;
 			print("ERROR!!! " .. id .. " DISABLED!!! " .. registry.ActNames[id][i] .. " : " .. err);
@@ -409,9 +382,7 @@ function Registry.verifyFaction(registry, id)
 		end
 	end
 end
------------------------------------------------------------------------
--- Read the extension list, then every loaded module's own support file
------------------------------------------------------------------------
+
 function Registry.readExtensionsList(activity, filename, defaultpath)
 	local config = {};
 	local fileid = LuaMan:FileOpen(filename, "r");

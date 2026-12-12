@@ -1,13 +1,9 @@
 local ClonesPanel = {};
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function ClonesPanel:Initialize(activity)
 	self.activity = activity;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function ClonesPanel:Create()
 	local activity = self.activity;
 	local x, y;
@@ -40,7 +36,6 @@ function ClonesPanel:Create()
 	end
 
 	if self.pos ~= nil then
-
 		local panelActor = nil;
 
 		for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
@@ -68,7 +63,6 @@ function ClonesPanel:Create()
 		self.actor = MOHandle(panelActor);
 	end
 
-	-- Init variables
 	self.modes = {
 		SELL = 0,
 		CLONES = 1,
@@ -106,9 +100,7 @@ function ClonesPanel:Create()
 
 	activity.Clones = activity.storage.getClonesArray(activity);
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function ClonesPanel:Destroy()
 	local panelActors = {};
 
@@ -124,9 +116,7 @@ function ClonesPanel:Destroy()
 
 	self.actor = nil;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function ClonesPanel:Update()
 	local activity = self.activity;
 	local panelActor = self.actor and self.actor:actor();
@@ -142,7 +132,6 @@ function ClonesPanel:Update()
 			local pos = Vector(act.Pos.X, act.Pos.Y);
 			local mode = self.mode;
 
-			-- Process direct input
 			local cont = activity:GetPlayerController(player);
 			
 			local up = false;
@@ -191,7 +180,6 @@ function ClonesPanel:Update()
 				end
 			end
 
-			-- Find bounds for panel modes useable
 			local leftBound = self.modes.SELL;
 			local rightBound = self.modes.STORAGE;
 
@@ -203,7 +191,6 @@ function ClonesPanel:Update()
 				rightBound = self.modes.CLONES;
 			end
 
-			-- Process mode switching
 			if left then
 				mode = mode - 1;
 			end
@@ -220,7 +207,6 @@ function ClonesPanel:Update()
 				mode = rightBound;
 			end
 
-			-- Set up default panel displays and UI info
 			local menuPalette = activity.drawing.menuNormalIdle;
 				
 			local highBarLeftText = self.modeTexts[mode];
@@ -243,7 +229,6 @@ function ClonesPanel:Update()
 			local isTradeStar = activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], activity.constants.LocationAttributeTypes.TRADESTAR);
 			local isSelling = isTradeStar or isBlackMarket;
 
-			-- Sell mode ui effects
 			if isDiscarding then
 				menuPalette = activity.drawing.menuDeniedIdle;
 				highBarPalette = activity.drawing.menuDeniedIdle;
@@ -319,7 +304,6 @@ function ClonesPanel:Update()
 					end
 				end
 
-				-- Print clone storage capacity
 				highBarRightText = "Life support usage: " .. activity.units.countActors(activity.constants.PlayerTeam) .. "/" .. activity.GS["PlayerVesselLifeSupport"];
 
 				local clone = activity.Clones[cloneSelected];
@@ -331,7 +315,6 @@ function ClonesPanel:Update()
 				activity.drawing.drawString(text, pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2);
 				lineOffset = lineOffset + 22;
 
-				-- Draw clones list
 				local listStart = cloneSelected - (cloneSelected - 1) % itemsPerPage;
 
 				for i = listStart, listStart + itemsPerPage - 1 do
@@ -564,7 +547,6 @@ function ClonesPanel:Update()
 					end
 				end
 
-				-- Change panel text to show life support capacity
 				highBarRightText = "Life support usage: " .. activity.units.countActors(activity.constants.PlayerTeam) .. "/" .. activity.GS["PlayerVesselLifeSupport"];
 
 				local clone = activity.Clones[cloneSelected];
@@ -579,7 +561,6 @@ function ClonesPanel:Update()
 				activity.drawing.drawString(text, pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2);
 				lineOffset = lineOffset + 22;
 
-				-- Draw clones list
 				for i = listStart, listStart + clonesPerPage - 1 do
 					local clone = activity.Clones[i];
 
@@ -879,7 +860,6 @@ function ClonesPanel:Update()
 				local itemsPerPage = self.linesPerPage;
 				local liststart = self.storageSelectedItem - (self.storageSelectedItem - 1) % itemsPerPage;
 
-				-- Draw items list
 				for i = liststart, liststart + itemsPerPage - 1 do
 					local item = activity.StorageItems[i];
 
@@ -925,7 +905,6 @@ function ClonesPanel:Update()
 		activity.drawing.drawString(text, pos + Vector(0, -40), 100, 11, nil, nil, 1);
 	end
 
-	-- Process clones input
 	if
 		self.inputPos ~= nil
 		and panelActor ~= nil
@@ -938,7 +917,6 @@ function ClonesPanel:Update()
 		if count < tonumber(activity.GS["PlayerVesselClonesCapacity"]) then
 			local foundActor = false;
 
-			-- Search for body and put it in storage
 			for actor in MovableMan:GetMOsInRadius(self.inputPos, self.inputRange, Activity.NOTEAM, true) do
 				if IsActor(actor) and actor.Team == activity.constants.PlayerTeam then
 					actor = ToActor(actor);
@@ -975,7 +953,6 @@ function ClonesPanel:Update()
 						end
 
 						if self.lastDetectedBodyTime ~= nil then
-							-- Put clone to storage
 							if
 								tonumber(activity.GS["Time"]) >= self.lastDetectedBodyTime + self.inputDelay
 								and activity.storage.countUsedClonesInArray(activity.Clones)
@@ -1048,10 +1025,5 @@ function ClonesPanel:Update()
 		panelActor.Health = 100;
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 return ClonesPanel;

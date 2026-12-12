@@ -1,13 +1,9 @@
 local TurretsPanel = {};
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function TurretsPanel:Initialize(activity)
 	self.activity = activity;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function TurretsPanel:Create()
 	local activity = self.activity;
 	local count = tonumber(activity.GS["PlayerVesselTurrets"]);
@@ -47,9 +43,7 @@ function TurretsPanel:Create()
 	activity.Turrets = activity.storage.getTurretsArray(activity);
 	self.linesPerPage = 4;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function TurretsPanel:Destroy()
 	for _, handle in pairs(self.actors or {}) do
 		local panelActor = handle:actor();
@@ -61,9 +55,7 @@ function TurretsPanel:Destroy()
 
 	self.actors = {};
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function TurretsPanel:Update()
 	local activity = self.activity;
 	local count = tonumber(activity.GS["PlayerVesselTurrets"]);
@@ -105,7 +97,6 @@ function TurretsPanel:Update()
 							self.initialized[turr] = true;
 						end
 
-						-- Add or delete 'remove turret' menu item
 						if activity.GS["DeployedTurret" .. turr .. "Preset"] ~= nil then
 							if activity.Turrets[#activity.Turrets]["Preset"] ~= "Remove turret" then
 								local n = #activity.Turrets + 1;
@@ -165,7 +156,6 @@ function TurretsPanel:Update()
 
 						if activity.firePressState[player] == activity.pressStates.FRESH then
 							if self.selectedTurret > 0 then
-								-- Remove current turret  if 'remove turret' was selected
 								if activity.Turrets[self.selectedTurret]["Preset"] == "Remove turret" then
 									if
 										activity.GS["DeployedTurret" .. turr .. "Preset"] ~= nil
@@ -246,7 +236,6 @@ function TurretsPanel:Update()
 							);
 						end
 
-						-- Draw list
 						for i = self.cloneListStart, self.cloneListStart + self.linesPerPage - 1 do
 							if i <= #activity.Turrets and i > 0 then
 								local loc = i - self.cloneListStart;
@@ -349,7 +338,6 @@ function TurretsPanel:Update()
 								panelActor.Pos.Y + ay * 8
 							);
 
-							--if activity.vesselData["ship"]:IsInside(newpos) and SceneMan:GetTerrMatter(newpos.X, newpos.Y) == 0 then
 							if activity.vesselData["ship"]:IsInside(newpos) then
 								panelActor.Pos = newpos;
 								self.positions[turr] = newpos;
@@ -363,7 +351,6 @@ function TurretsPanel:Update()
 							self.initialized[turr] = false;
 						end
 
-						-- Draw background
 						if empty then
 							activity:PutGlow("ControlPanel_Turret_EmptyMove", self.positions[turr]);
 						else
@@ -403,9 +390,7 @@ function TurretsPanel:Update()
 		end
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function TurretsPanel:DeployTurrets()
 	local activity = self.activity;
 
@@ -463,9 +448,7 @@ function TurretsPanel:DeployTurrets()
 		end
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function TurretsPanel:RemoveDeployedTurrets()
 	local activity = self.activity;
 
@@ -487,10 +470,5 @@ function TurretsPanel:RemoveDeployedTurrets()
 		self.deployedActors = nil;
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 return TurretsPanel;

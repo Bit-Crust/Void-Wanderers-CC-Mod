@@ -126,9 +126,7 @@ function mission:create(activity)
 
 	activity.missionHandler:InitExplorationPoints();
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:update(activity)
 	activity.missionHandler:ProcessExplorationPoints();
 	local groupTeams = self.groupTeams;
@@ -160,21 +158,10 @@ function mission:update(activity)
 						actor:AddAISceneWaypoint(waypoints[i]);
 					end
 				else
-					--CF.HuntForActors(actor, groupTeams[#groupTeams + 1 - group]);
 				end
 			end
 		end
 	end
-
-	--[[
-	for t = 1, 2 do
-		local l = #self.groupWaypoints[t];
-
-		for j = 1, l do
-			CF.DrawString(tostring(t), self.groupWaypoints[t][j], 100, 100);
-		end
-	end
-	--]]
 
 	if tonumber(activity.GS["Time"]) < self.showObjectiveTime then
 		for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
@@ -183,7 +170,6 @@ function mission:update(activity)
 		end
 	end
 
-	-- Count units and switch modes accordingly
 	if false and not self.firefightEnded then
 		local count = {};
 
@@ -199,7 +185,6 @@ function mission:update(activity)
 			end
 		end
 
-		-- Check if we need to stop firefight due to one team termination
 		for t = 1, 2 do
 			if count[t] == 0 then
 				self.firefightEnded = true;
@@ -217,9 +202,7 @@ function mission:update(activity)
 		end
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:save(activity, saved)
 	saved.groupBrains = {};
 
@@ -239,9 +222,7 @@ function mission:save(activity, saved)
 
 	saved.explorationHologram = self.explorationHologram and self.explorationHologram.tag;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:hydrate(activity)
 	for i, tag in pairs(self.groupBrains) do
 		self.groupBrains[i] = MOHandle(tag);

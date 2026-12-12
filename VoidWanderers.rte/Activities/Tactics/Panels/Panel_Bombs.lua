@@ -1,7 +1,5 @@
 local BombsPanel = {};
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function BombsPanel:Initialize(activity)
 	self.activity = activity;
 	self.inBombMode = false;
@@ -12,9 +10,7 @@ function BombsPanel:Initialize(activity)
 	self.range = nil;
 	self.payload = {};
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function BombsPanel:Create()
 	local panelActor = CreateActor("Bomb Control Panel");
 	if panelActor ~= nil then
@@ -24,9 +20,7 @@ function BombsPanel:Create()
 		self.actor = MOHandle(panelActor);
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function BombsPanel:Destroy()
 	local panelActor = self.actor and self.actor:actor();
 
@@ -36,9 +30,7 @@ function BombsPanel:Destroy()
 
 	self.actor = nil;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function BombsPanel:Update()
 	local activity = self.activity;
 	local panelActor = self.actor and self.actor:actor();
@@ -169,14 +161,12 @@ function BombsPanel:Update()
 						self.lastBombShot = tonumber(activity.GS["Time"]);
 						self.count = 1;
 
-						-- Commit bombs to storage
 						activity.storage.setBombsArray(activity, activity.Bombs);
 					end
 				end
 			end
 		end
 
-		-- Destroy bomb actor if it's not selected anymore
 		if not isactive then
 			-- If we started to drop the bombs then LZ update routine will delete bombing actor once everything is finished
 			-- we need to allow player to watch the results of bombing
@@ -214,7 +204,6 @@ function BombsPanel:Update()
 					end
 				end
 
-				-- Alert all enemy units in target area when bombs fall
 				if self.count == 2 and #self.payload > 1 then
 					for actor in MovableMan.Actors do
 						if
@@ -229,7 +218,6 @@ function BombsPanel:Update()
 					end
 				end
 
-				-- Bombing over, clean everything
 				if self.count > #self.payload then
 					self:Destroy();
 
@@ -245,7 +233,5 @@ function BombsPanel:Update()
 	end
 	
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 return BombsPanel;

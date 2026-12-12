@@ -1,15 +1,10 @@
 local mission = {};
 
------------------------------------------------------------------------
------------------------------------------------------------------------
-
------------------------------------------------------------------------
 function mission:create(activity)
 	print("ABANDONED VESSEL ZOMBIES CREATE");
 
 	self.advanceMissions = false;
 
-	-- Spawn random wandering enemies
 	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Deploy");
 	local difficulty = self.difficulty;
 
@@ -18,7 +13,6 @@ function mission:create(activity)
 
 	self.landingZones = activity.missionPoints.getPointsArray(activity.Pts, "Deploy", set, "EnemyLZ");
 
-	-- Select faction
 	self.selectedFaction = activity.factions.getPlayerFaction(activity, math.random(tonumber(activity.GS["ActiveCPUs"])));
 	local faction = self.selectedFaction;
 
@@ -57,7 +51,6 @@ function mission:create(activity)
 		end
 	else
 		self.zombiePresetNames = { "Culled Clone", "Thin Culled Clone", "Fat Culled Clone" };
-		-- Build random weapon lists
 		
 		local techLevel = activity.factions.getTechLevelFromDifficulty(activity, faction, difficulty);
 		rifles = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.RIFLE, techLevel);
@@ -86,7 +79,6 @@ function mission:create(activity)
 
 	self.weaponPresetNames = weaponPresets;
 
-	-- Spawn some random zombies
 	for i = 1, #enmpos do
 		local zombie = CreateAHuman(self.zombiePresetNames[math.random(#self.zombiePresetNames)]);
 		if zombie then
@@ -123,9 +115,7 @@ function mission:create(activity)
 
 	activity.missionHandler:InitExplorationPoints();
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:update(activity)
 	activity.missionHandler:ProcessExplorationPoints();
 	local zombiesLeft = self.zombieCount;
@@ -177,16 +167,12 @@ function mission:update(activity)
 		end
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:save(activity, saved)
 	saved.essentialZombie = self.essentialZombie and self.essentialZombie.tag;
 	saved.explorationHologram = self.explorationHologram and self.explorationHologram.tag;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:hydrate(activity)
 	self.essentialZombie = self.essentialZombie and MOHandle(self.essentialZombie);
 	self.explorationHologram = self.explorationHologram and MOHandle(self.explorationHologram);

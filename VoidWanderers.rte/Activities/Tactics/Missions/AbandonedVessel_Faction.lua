@@ -1,15 +1,10 @@
 local mission = {};
 
------------------------------------------------------------------------
------------------------------------------------------------------------
-
------------------------------------------------------------------------
 function mission:create(activity)
 	print("ABANDONED VESSEL FACTION CREATE");
 
 	self.advanceMissions = false;
 
-	-- Spawn random wandering enemies
 	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Deploy");
 
 	local enm = activity.missionPoints.getPointsArray(activity.Pts, "Deploy", set, "AmbientEnemy");
@@ -22,7 +17,6 @@ function mission:create(activity)
 	
 	local difficulty = self.difficulty;
 
-	-- Create fake player for this random faction
 	self.fakePlayer = activity.constants.MaxCPUPlayers + 1;
 	activity.GS["Participant" .. self.fakePlayer .. "Faction"] = self.selectedFaction;
 	activity.spawning.createAIUnitPresets(activity,
@@ -64,7 +58,6 @@ function mission:create(activity)
 
 		activity.missionHandler:SpawnViaTable(nw);
 		
-		-- Spawn another engineer
 		if math.random() < activity.constants.AmbientEnemyDoubleSpawn then
 			local pre = activity.constants.PresetTypes.HEAVY2;
 
@@ -101,21 +94,15 @@ function mission:create(activity)
 
 	activity.missionHandler:InitExplorationPoints();
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:update(activity)
 	activity.missionHandler:ProcessExplorationPoints();
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:save(activity, saved)
 	saved.explorationHologram = self.explorationHologram and self.explorationHologram.tag;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:hydrate(activity)
 	self.explorationHologram = self.explorationHologram and MOHandle(self.explorationHologram);
 end

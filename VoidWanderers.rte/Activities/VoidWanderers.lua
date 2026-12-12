@@ -1,7 +1,3 @@
------------------------------------------------------------------------
------------------------------------------------------------------------
--- Checks whether the mission can be started from a given scene.
------------------------------------------------------------------------
 function VoidWanderers:isCompatibleScene(scene)
 	return (scene.PresetName == "Void Wanderers" and scene.ModuleName == "VoidWanderers.rte");
 end
@@ -16,19 +12,15 @@ function VoidWanderers:SceneTest()
 		TestScene = nil;
 	end
 end
------------------------------------------------------------------------
--- This starts the whole deal.
------------------------------------------------------------------------
+
 function VoidWanderers:StartActivity(isNewGame)
 	print("VoidWanderers:StartActivity");
 	
 	self.BuyMenuEnabled = false;
 
-	-- Save Load Handler
 	self.saveLoadHandler = dofile("VoidWanderers.rte/Activities/Utility/SaveLoadHandler.lua");
 	self.saveLoadHandler:Initialize(false);
 	
-	-- Whether or not this is the first frame of a fire-press
 	self.firePressState = {};
 	self.pressStates = {
 		NOT_PRESSED = 0,
@@ -70,22 +62,16 @@ function VoidWanderers:StartActivity(isNewGame)
 		self.modeToResume = "Tactics";
 	end
 end
------------------------------------------------------------------------
--- Pause Activity
------------------------------------------------------------------------
+
 function VoidWanderers:PauseActivity(pause)
 	print("PAUSE! -- VoidWanderers:PauseActivity()!");
 end
------------------------------------------------------------------------
--- End Activity
------------------------------------------------------------------------
+
 function VoidWanderers:EndActivity()
 	print("END! -- VoidWanderers:EndActivity()!");
 	self.legacyCF.uninstall(self);
 end
------------------------------------------------------------------------
--- Update Activity
------------------------------------------------------------------------
+
 function VoidWanderers:UpdateActivity()
 	if self.magazineCapacitiesToRestore then
 		self.magazineCapacitiesToRestore = nil;
@@ -225,9 +211,7 @@ function VoidWanderers:UpdateActivity()
 	
 	self.mode.update(self);
 end
------------------------------------------------------------------------
--- Save Activity
------------------------------------------------------------------------
+
 function VoidWanderers:OnSave()
 	print("SAVE! -- VoidWanderers:OnSave()!");
 
@@ -276,7 +260,7 @@ function VoidWanderers:OnSave()
 	end
 end
 -----------------------------------------------------------------------
--- Message handling. The activity and GS bridges serve scripts in other Lua states; the rest is the mode's.
+-- The activity and GS bridges serve scripts in other Lua states; the rest is the mode's.
 -----------------------------------------------------------------------
 function VoidWanderers:OnMessage(message, context)
 	if message == "read_from_activity" then
@@ -347,17 +331,13 @@ function VoidWanderers:OnMessage(message, context)
 		self.mode.onMessage(self, message, context);
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function VoidWanderers:CraftEnteredOrbit(orbitedCraft)
 	if self.mode and self.mode.craftEnteredOrbit then
 		self.mode.craftEnteredOrbit(self, orbitedCraft);
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function VoidWanderers:saveObject(name, object)
 	local saved = {};
 
@@ -373,9 +353,7 @@ function VoidWanderers:saveObject(name, object)
 
 	self.saveLoadHandler:SaveTableAsString(name, saved);
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function VoidWanderers:loadObject(name)
 	local object = self.saveLoadHandler:ReadSavedStringAsTable(name);
 
@@ -430,9 +408,7 @@ function VoidWanderers:takeOutOfScene(actor)
 
 	return MovableMan:RemoveActor(actor);
 end
------------------------------------------------------------------------
--- Puts in the scene whoever was taken out of another.
------------------------------------------------------------------------
+
 function VoidWanderers:putIntoScene(object)
 	local actor = ToActor(object);
 
@@ -463,9 +439,7 @@ function VoidWanderers:putIntoScene(object)
 		end
 	end
 end
------------------------------------------------------------------------
--- Keeps an actor out of every scene, in the inventory of the off-scene holder.
------------------------------------------------------------------------
+
 function VoidWanderers:holdOffScene(actor)
 	self.offSceneHolder = self.offSceneHolder or CreateActor("Off-Scene Holder", "VoidWanderers.rte");
 	self.offSceneHolder:AddInventoryItem(actor);
@@ -540,9 +514,7 @@ function VoidWanderers:takeFromInventory(actor, accepts)
 
 	return nil;
 end
------------------------------------------------------------------------
--- Launches a new mode without leaving current activity.
------------------------------------------------------------------------
+
 function VoidWanderers:launchMode(name, isNewGame)
 	print("VoidWanderers:launchMode: " .. name);
 
@@ -553,9 +525,7 @@ function VoidWanderers:launchMode(name, isNewGame)
 	self.mode = dofile(self.basePath .. name .. "/" .. name .. ".lua");
 	self.mode.start(self, isNewGame);
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function VoidWanderers:loadForm(formToLoad)
 	if self.form then
 		self.form:Close(self.document, self);
@@ -564,9 +534,7 @@ function VoidWanderers:loadForm(formToLoad)
 	self.form = dofile(self.formPath .. formToLoad);
 	self.document.ui = self.form:Load(self.document, self);
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function VoidWanderers:loadSaveData()
 	local gsRead = self.saveLoadHandler:ReadSavedStringAsTable("gameState");
 
@@ -576,9 +544,7 @@ function VoidWanderers:loadSaveData()
 		return gsRead;
 	end
 end
------------------------------------------------------------------------
--- Bring a game state from an older version up to date
------------------------------------------------------------------------
+
 function VoidWanderers:updateGameState()
 	local gameState = self.GS;
 	local registry = self.registry;
@@ -641,9 +607,7 @@ function VoidWanderers:updateGameState()
 	gameState["PlayerVesselBombBays"] = gameState["PlayerVesselBombBays"] or registry.VesselStartBombBays[gameState["PlayerVessel"]];
 	gameState["PlayerVesselBombStorage"] = gameState["PlayerVesselBombStorage"] or registry.VesselStartBombStorage[gameState["PlayerVessel"]];
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function VoidWanderers:makeFreshGameState(playerFaction, cpus)
 	local gameState = {};
 	self.GS = gameState;
@@ -679,7 +643,6 @@ function VoidWanderers:makeFreshGameState(playerFaction, cpus)
 	gameState["ShipX"] = tostring(locpos.X);
 	gameState["ShipY"] = tostring(locpos.Y);
 
-	-- Set vessel attributes
 	local vessel = self.Difficulty == GameActivity.MAXDIFFICULTY and "Mule" or "Lynx";
 	gameState["PlayerVesselStorageCapacity"] = tostring(self.registry.VesselStartStorageCapacity[vessel]);
 	gameState["PlayerVesselClonesCapacity"] = tostring(self.registry.VesselStartClonesCapacity[vessel]);
@@ -695,7 +658,6 @@ function VoidWanderers:makeFreshGameState(playerFaction, cpus)
 	gameState["Scene"] = self.registry.VesselScene[gameState["PlayerVessel"]];
 	gameState["Mode"] = "Vessel";
 
-	-- Difficulty related variables
 	if self.Difficulty <= GameActivity.CAKEDIFFICULTY then
 		gameState["MissionDifficultyBonus"] = -2;
 	elseif self.Difficulty <= GameActivity.EASYDIFFICULTY then
@@ -758,21 +720,17 @@ function VoidWanderers:makeFreshGameState(playerFaction, cpus)
 	local actors = self.factions.makeListOfMostPowerfulActorsOfClass(self, playerFaction, self.constants.ActorTypes.ANY, "AHuman", repBudget * 2);
 
 	if not actors then
-		-- Pricy humans, alright.
 		actors = self.factions.makeListOfMostPowerfulActorsOfClass(self, playerFaction, self.constants.ActorTypes.ANY, "AHuman", math.huge);
 
 		if not actors then
-			-- No humans? That's cool...
 			actors = self.factions.makeListOfMostPowerfulActorsOfClass(self, playerFaction, self.constants.ActorTypes.ANY, "ACrab", math.huge);
 
 			if not actors then
-				-- No limbed actors??? That's hip!
 				actors = self.factions.makeListOfMostPowerfulActorsOfClass(self, playerFaction, self.constants.ActorTypes.ANY, "Any", math.huge);
 			end
 		end
 	end
 
-	-- Assign initial player actors in storage
 	local cloneCapacity = tonumber(gameState["PlayerVesselClonesCapacity"]);
 	local actorPrefix = "ClonesStorage";
 
@@ -815,30 +773,23 @@ function VoidWanderers:makeFreshGameState(playerFaction, cpus)
 		end
 		
 		if slt == 1 then
-			-- coin flip unless guy one, or guy two and no shotguns
 			if rifles and (math.random(2) == 1 or i == 1 or (i == 2 and not shotguns)) then
 				list = rifles;
 				goto insert;
-			-- coin flip unless we're guy two
 			elseif shotguns and (math.random(2) == 1 or i == 2) then
 				list = shotguns;
 				goto insert;
-			-- coin flip
 			elseif snipers and (math.random(2) == 1) then
 				list = snipers;
 				goto insert;
-			-- last chance
 			elseif pistols then
 				list = pistols;
 				goto insert;
-			-- give up
 			else
 				slt = 2;
 			end
 		end
 		if slt == 2 then
-			-- grab one or two pistols if we have none
-			-- grab one if we do have one and we're akimbo inclined
 			if pistols and (list ~= pistols or math.random(2) == 1) then
 				if list ~= pistols then
 					count = math.random(2);
@@ -849,25 +800,20 @@ function VoidWanderers:makeFreshGameState(playerFaction, cpus)
 					list = pistols;
 					goto insert;
 				end
-			-- grab a shield if no pistols or no akimbo inclination and no real gun
 			elseif shields then
 				list = shields;
 				goto insert;
-			-- give up
 			else
 				slt = 3;
 			end
 		end
 		if slt == 3 then
-			-- coin flip unless he's the last guy
 			if diggers and (math.random(2) == 1 or i == 4) then
 				list = diggers;
 				goto insert;
-			-- grenade otherwise
 			elseif grenades then
 				list = grenades;
 				goto insert;
-			-- give up
 			else
 				slt = 4;
 			end
@@ -882,7 +828,6 @@ function VoidWanderers:makeFreshGameState(playerFaction, cpus)
 		end
 	end
 
-	-- Give the starting brains some small arms
 	if self.registry.BrainClasses[playerFaction] ~= "ACrab" then
 		for i = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 			local list = { self.constants.WeaponTypes.PISTOL, self.constants.WeaponTypes.PISTOL, self.constants.WeaponTypes.TOOL };
@@ -904,6 +849,3 @@ function VoidWanderers:makeFreshGameState(playerFaction, cpus)
 
 	return gameState;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------

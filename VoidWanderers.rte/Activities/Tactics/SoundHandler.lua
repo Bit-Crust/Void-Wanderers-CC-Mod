@@ -1,15 +1,11 @@
 local SoundHandler = {};
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function SoundHandler:Initialize(activity)
 	self.activity = activity;
 	self.alarmTimer = Timer();
 	self.alarmSound = CreateSoundContainer("Alarm", activity.constants.ModuleName);
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function SoundHandler:MakeAlertSound(volume)
 	local activity = self.activity;
 
@@ -35,9 +31,7 @@ function SoundHandler:MakeAlertSound(volume)
 		self.alarmSound:Play(pos);
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function SoundHandler:PickTrack(musicType)
 	local tracks = self.activity.registry.Music[musicType];
 	local candidates = {};
@@ -56,9 +50,7 @@ function SoundHandler:PickTrack(musicType)
 
 	return self.lastTrack;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function SoundHandler:StartMusic(musicType)
 	local activity = self.activity;
 	local musicTypes = activity.constants.MusicTypes;
@@ -77,7 +69,5 @@ function SoundHandler:StartMusic(musicType)
 
 	activity.GS["CurrentMusicType"] = musicType;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 return SoundHandler;

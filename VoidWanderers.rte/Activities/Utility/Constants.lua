@@ -6,7 +6,6 @@ Constants.RogueTeam = Activity.NOTEAM;
 Constants.MOIDLimit = math.huge;
 Constants.ModuleName = "VoidWanderers.rte";
 
--- Used in flight mode
 Constants.KmPerPixel = 100;
 
 Constants.BlackMarketRefreshInterval = 1200;
@@ -137,10 +136,10 @@ Constants.MaxDifficulty = 6;
 
 Constants.MaxCPUPlayers = 255;
 Constants.MaxSaveGames = 16;
-Constants.MaxStoredActorInventory = 32; -- Good luck exceeding this haha
-Constants.MaxItemsPerPreset = 3; -- Max items per AI unit preset
+Constants.MaxStoredActorInventory = 32;
+Constants.MaxItemsPerPreset = 3;
 Constants.MaxStorageItems = 1000;
-Constants.MaxClones = 100; -- Max clones in clone storage
+Constants.MaxClones = 100;
 Constants.MaxTurrets = 1000;
 Constants.MaxBombs = 1000;
 Constants.MaxUnitsPerDropship = 3;
@@ -190,7 +189,6 @@ Constants.PresetTypes = {
 	DEFENDER = 10,
 };
 
--- Default presets array, everything is evenly selected by AI
 Constants.DefaultTacticalPresets = {
 	Constants.PresetTypes.INFANTRY1,
 	Constants.PresetTypes.INFANTRY2,

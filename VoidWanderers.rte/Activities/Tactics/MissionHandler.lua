@@ -1,14 +1,10 @@
 local MissionHandler = {};
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function MissionHandler:Initialize(activity)
 	self.activity = activity;
 	self.itemRemoveQueue = {};
 end
------------------------------------------------------------------------
--- Removes one queued pre-equipped item per update
------------------------------------------------------------------------
+
 function MissionHandler:Update()
 	local queued = table.remove(self.itemRemoveQueue, 1);
 
@@ -33,17 +29,13 @@ function MissionHandler:Update()
 		actor:RemoveInventoryItem(itemPreset);
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function MissionHandler:AddPreEquippedItemsToRemovalQueue(actor)
 	for _, preset in ipairs(self.activity.registry.ItemsToRemove[actor.PresetName] or {}) do
 		table.insert(self.itemRemoveQueue, { actor = actor, preset = preset });
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function MissionHandler:SpawnViaTable(nm)
 	local actor = self.activity.spawning.makeUnitWithPreset(self.activity, nm.Player, nm.Preset);
 
@@ -74,9 +66,7 @@ function MissionHandler:SpawnViaTable(nm)
 
 	return actor;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function MissionHandler:DeployGenericMissionEnemies(setnumber, setname, plr, team, spawnrate)
 	local deployments = {};
 
@@ -109,9 +99,7 @@ function MissionHandler:DeployGenericMissionEnemies(setnumber, setname, plr, tea
 		end
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function MissionHandler:ObtainBaseBoxes(setname, setnumber)
 	local boxes = {};
 	local corners = self.activity.missionPoints.getPointsArray(self.activity.Pts, setname, setnumber, "Base");
@@ -141,9 +129,7 @@ function MissionHandler:ObtainBaseBoxes(setname, setnumber)
 
 	return boxes;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function MissionHandler:DeployInfantryMines(team, rate)
 	local points = {};
 
@@ -165,9 +151,7 @@ function MissionHandler:DeployInfantryMines(team, rate)
 		MovableMan:AddParticle(mine);
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function MissionHandler:GiveMissionRewards(disablepenalties)
 	local activity = self.activity;
 	local GS = activity.GS;
@@ -186,7 +170,6 @@ function MissionHandler:GiveMissionRewards(disablepenalties)
 
 	activity.economy.changePlayerGold(activity, mission.goldReward);
 
-	-- Refresh Black Market listing after every completed mission
 	GS["BlackMarket" .. "Station Ypsilon-2" .. "LastRefresh"] = nil;
 
 	if GS["BlackMarket" .. "Station Ypsilon-2" .. "ActorsLastRefresh"] ~= nil then
@@ -273,9 +256,7 @@ function MissionHandler:GiveMissionRewards(disablepenalties)
 		end
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function MissionHandler:GiveMissionPenalties()
 	local activity = self.activity;
 	local GS = activity.GS;
@@ -316,9 +297,7 @@ function MissionHandler:GiveMissionPenalties()
 			.. " reputation";
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function MissionHandler:InitExplorationPoints()
 	local mission = self.activity.mission;
 	local set = self.activity.missionPoints.getRandomMissionPointsSet(self.activity.Pts, "Exploration");
@@ -336,9 +315,7 @@ function MissionHandler:InitExplorationPoints()
 	mission.explorationText = {};
 	mission.explorationTextStart = -100;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function MissionHandler:ProcessExplorationPoints()
 	local activity = self.activity;
 	local GS = activity.GS;
@@ -380,9 +357,7 @@ function MissionHandler:ProcessExplorationPoints()
 		activity:AddObjectivePoint(text, pos + Vector(0, -30), activity.constants.PlayerTeam, GameActivity.ARROWDOWN);
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function MissionHandler:GiveRandomExplorationReward()
 	local activity = self.activity;
 	local GS = activity.GS;
@@ -436,7 +411,5 @@ function MissionHandler:GiveRandomExplorationReward()
 
 	return text;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 return MissionHandler;

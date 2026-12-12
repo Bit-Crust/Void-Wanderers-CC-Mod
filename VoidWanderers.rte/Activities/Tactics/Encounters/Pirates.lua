@@ -18,14 +18,12 @@ function encounter:create(activity)
 	activity.vesselData["cloneStorageEnabled"] = true;
 	activity.vesselData["bridgeEnabled"] = true;
 
-	-- Select random pirate party
 	local bandEncountered = activity.registry.PirateBands[math.random(#activity.registry.PirateBands)];
 	local feeKey = "RandomEncounter_" .. self.encounterName .. "_" .. bandEncountered.Org .. "_" .. "Fee";
 	self.bandEncountered = bandEncountered;
 	self.feeKey = feeKey;
 	local fee = tonumber(activity.GS[feeKey]) or bandEncountered.FeeInc;
 
-	-- If we killed selected pirate then show some info and give player some gold
 	if fee == -1 then
 		local gold = math.random(bandEncountered.FeeInc);
 		activity.reportData = {};
@@ -33,7 +31,6 @@ function encounter:create(activity)
 		activity.missionBoard.saveMissionReport(activity, activity.reportData);
 		activity.economy.changePlayerGold(activity, gold);
 		
-		-- Finish encounter
 		self.encounterConcluded = true;
 		activity.vesselData["dialog"] = nil;
 
@@ -73,9 +70,7 @@ function encounter:create(activity)
 	self.attackWarningPeriod = math.random(5, 6);
 	self.attackSpawn = SceneMan.Scene:GetArea("Vessel Assault Spawn");
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function encounter:update(activity)
 	FrameMan:ClearScreenText(0);
 	
@@ -126,7 +121,6 @@ function encounter:update(activity)
 		end
 
 		if launchAttack then
-			-- Indicate thet we fought this pirate and defeated him
 			activity.GS[self.feeKey] = -1;
 			self.attackLaunched = true;
 			self.attackNextSpawnTime = tonumber(activity.GS["Time"]) + bandEncountered.Interval;
@@ -282,12 +276,10 @@ function encounter:update(activity)
 	end
 
 	if concludeEncounter then
-		-- Report conclusion
 		activity.reportData = {};
 		activity.reportData[#activity.reportData + 1] = conclusionMessage;
 		activity.missionBoard.saveMissionReport(activity, activity.reportData);
 
-		-- Finish encounter
 		self.encounterConcluded = true;
 		activity.vesselData["dialog"] = nil;
 

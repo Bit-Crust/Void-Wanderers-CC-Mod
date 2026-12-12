@@ -1,18 +1,13 @@
 local LZPanel = {};
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function LZPanel:Initialize(activity)
 	self.activity = activity;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function LZPanel:Create()
 	local activity = self.activity;
 	local brainsAbsent = activity.GS["BrainsOnMission"] == "False";
 
-	-- Find suitable LZs
 	local lzs = activity.missionPoints.getPointsArray(activity.Pts, "Deploy", activity.MissionDeploySet, "PlayerLZ");
 	self.positions = activity.selection.randomSampleOfList(lzs, Activity.MAXPLAYERCOUNT);
 
@@ -70,9 +65,7 @@ function LZPanel:Create()
 	local screenDim = Vector(FrameMan.PlayerScreenWidth, FrameMan.PlayerScreenHeight);
 	self.box = Box(zoneLeft + screenDim * -0.5, zoneRight + screenDim * 0.5);
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function LZPanel:IsInProximity(pos)
 	local isWithinProximity = false;
 
@@ -89,9 +82,7 @@ function LZPanel:IsInProximity(pos)
 
 	return isWithinProximity;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function LZPanel:Destroy()
 	for _, handle in pairs(self.actors or {}) do
 		local panelActor = handle:actor();
@@ -103,9 +94,7 @@ function LZPanel:Destroy()
 
 	self.actors = nil;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function LZPanel:Update()
 	local activity = self.activity;
 	local bombs = activity.panels.bombs;
@@ -374,11 +363,9 @@ function LZPanel:Update()
 								activity.economy.changePlayerGold(activity, totalGoldCarried);
 							end
 
-							-- Dump mission report to config to be saved
 							activity.missionBoard.saveMissionReport(activity, activity.reportData);
 							local scene = activity.registry.VesselScene[activity.GS["PlayerVessel"]];
 
-							-- Set new operating mode
 							activity.GS["Mode"] = "Vessel";
 							activity.GS["Scene"] = scene;
 							
@@ -420,8 +407,6 @@ function LZPanel:Update()
 								activity.reportData[#activity.reportData + 1] = "NO CASUALTIES";
 							end
 
-
-							-- Wrap it up
 							if activity.ambience and activity.ambience.destroy then
 								activity.ambience:destroy(self);
 							end
@@ -430,7 +415,6 @@ function LZPanel:Update()
 								activity.mission:destroy(self);
 							end
 
-							-- Clean everything
 							activity.mission = nil;
 							activity.ambience = nil;
 
@@ -570,7 +554,6 @@ function LZPanel:Update()
 		end
 	end
 
-	-- Reset panel states when they are not selected
 	if not anypanelselected and bombs.actor == nil then
 		bombs.inBombMode = false;
 
@@ -605,7 +588,5 @@ function LZPanel:Update()
 		end
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 return LZPanel;

@@ -20,10 +20,8 @@ local mission = {};
 function mission:create(activity)
 	print("GENERIC CREATE");
 
-	-- Enumerated constant
 	self.defaultHostilities = { Activity.TEAM_1, Activity.TEAM_4, Activity.TEAM_3 };
 
-	-- Load some positional data
 	local pointSetIndex = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Deploy");
 	local ambientEnemyLocations = activity.missionPoints.getPointsArray(activity.Pts, "Deploy", pointSetIndex, "AmbientEnemy");
 	self.enemyLandingZones = activity.missionPoints.getPointsArray(activity.Pts, "Deploy", pointSetIndex, "EnemyLZ");
@@ -32,7 +30,6 @@ function mission:create(activity)
 
 	local team1Player = 1;
 		
-	-- Find player's enemies
 	local activeCPUs = tonumber(activity.GS["ActiveCPUs"]);
 	local team2Player = activity.factions.getAngriestPlayer(activity);
 	local team3Player = math.random(2, activeCPUs);
@@ -51,7 +48,6 @@ function mission:create(activity)
 		activity.spawning.createAIUnitPresets(activity, teamParticipant, techLevel);
 	end
 
-	-- Place some ambient randos
 	for i = 1, #ambientEnemyPositions do
 		local preset = math.random(activity.constants.PresetTypes.ENGINEER);
 		local team = (i % 2 == 0) and Activity.TEAM_3 or Activity.TEAM_4;
@@ -89,23 +85,17 @@ function mission:create(activity)
 		end
 	end
 
-	-- Data
 	self.dropShipCount = 0;
 	self.missionNextDropShip = tonumber(activity.GS["Time"]) + activity.constants.AmbientReinforcementsInterval;
 	self.missionNextIntervention = tonumber(activity.GS["Time"]) + activity.constants.AmbientReinforcementsInterval * 2.5;
 
-	-- Read some out
 	print("TEAM 1: " .. activity.factions.getPlayerFaction(activity, team1Player));
 	print("TEAM 2: " .. activity.factions.getPlayerFaction(activity, team2Player));
 	print("TEAM 3: " .. activity.factions.getPlayerFaction(activity, team3Player));
 	print("TEAM 4: " .. activity.factions.getPlayerFaction(activity, team4Player));
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
-function mission:update(activity)
 
-	-- Count actors
+function mission:update(activity)
 	local totalUnits = {};
 	local activeUnits = {};
 	local sentryUnits = {};
@@ -176,7 +166,6 @@ function mission:update(activity)
 		end
 	end
 
-	-- Spawn green team dropship
 	if
 		self.difficulty >= 2
 		and self.teamParticipants[Activity.TEAM_2] ~= nil
@@ -213,9 +202,7 @@ function mission:update(activity)
 		end
 	end
 
-	-- Have patrollers go out to fight instead, after some time
 	if tonumber(activity.GS["Time"]) > self.missionStartTime + 90 then
-		-- Teams will go after their default enemies if there are any left, and otherwise will find someone to kill, or default to the rogue team
 		local targets = {};
 
 		for team = Activity.TEAM_2, Activity.MAXTEAMCOUNT - 1 do
@@ -226,10 +213,8 @@ function mission:update(activity)
 			end
 		end
 
-		-- Assign non-sentry non-diggers on other teams to go attack nearby target units
 		for team = Activity.NOTEAM, Activity.MAXTEAMCOUNT - 1 do
 			if team > Activity.TEAM_1 and #activeUnits[team] > 0 and totalUnits[targets[team]] > 0 then
-				-- Target assailants first, then miners, then sentries
 				local targetGroup = (#activeUnits[targets[team]] > 0 and activeUnits[targets[team]]
 					or (#miningUnits[targets[team]] > 0 and miningUnits[targets[team]] or sentryUnits[targets[team]]));
 

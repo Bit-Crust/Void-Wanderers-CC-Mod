@@ -1,7 +1,5 @@
 local MissionPoints = {};
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function MissionPoints.readPtsData(activity, sceneName, sceneConfig)
 	local points = {};
 
@@ -13,27 +11,16 @@ function MissionPoints.readPtsData(activity, sceneName, sceneConfig)
 		points[activity.registry.LocationMissions[sceneName][i]] = {};
 	end
 
-	-- Load level data
 	for k1, v1 in pairs(points) do
 		local msntype = k1;
 
-		--print (msntype)
-
-		for k2 = 1, activity.registry.MissionMaxSets[msntype] do -- Enum sets
+		for k2 = 1, activity.registry.MissionMaxSets[msntype] do
 			local setnum = k2;
 
-			--print ("  "..setnum)
-
-			for k3 = 1, #activity.registry.MissionRequiredData[msntype] do -- Enum Point types
+			for k3 = 1, #activity.registry.MissionRequiredData[msntype] do
 				local pttype = activity.registry.MissionRequiredData[msntype][k3].Name;
 
-				--print ("    "..pttype)
-
-				--print (k3)
-				--print (msntype)
-				--print (pttype)
-
-				for k4 = 1, activity.registry.MissionRequiredData[msntype][k3].Max do -- Enum points
+				for k4 = 1, activity.registry.MissionRequiredData[msntype][k3].Max do
 					local id = msntype .. tostring(setnum) .. pttype .. tostring(k4);
 
 					local x = sceneConfig[id .. "X"];
@@ -62,9 +49,7 @@ function MissionPoints.readPtsData(activity, sceneName, sceneConfig)
 
 	return points;
 end
------------------------------------------------------------------------
---	Returns available points set for specified mission from points array
------------------------------------------------------------------------
+
 function MissionPoints.getRandomMissionPointsSet(points, missionType)
 	local sets = {};
 
@@ -76,16 +61,9 @@ function MissionPoints.getRandomMissionPointsSet(points, missionType)
 
 	return set;
 end
------------------------------------------------------------------------
---	Returns int indexed array of vectors with available points of specified
---	mission type, points set and points type
------------------------------------------------------------------------
+
 function MissionPoints.getPointsArray(points, missionType, setIndex, pointsType)
 	local vectors = {};
-
-	--print (missionType)
-	--print (setIndex)
-	--print (pointsType)
 
 	if
 		points[missionType]

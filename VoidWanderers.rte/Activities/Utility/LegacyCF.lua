@@ -38,9 +38,7 @@ function LegacyCF.install(activity)
 		end,
 	}));
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function LegacyCF.uninstall(activity)
 	local proxy = rawget(_G, "CF");
 	local metatable = type(proxy) == "table" and getmetatable(proxy);

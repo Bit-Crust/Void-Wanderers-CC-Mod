@@ -12,7 +12,6 @@ local mission = {};
 function mission:create(activity)
 	print("COUNTERATTACK CREATE");
 
-	-- Mission difficulty settings
 	self.advanceMissions = false;
 	self.missionContractor = activity.GS["LocationInhabitants"];
 	local diff = self.difficulty;
@@ -49,7 +48,6 @@ function mission:create(activity)
 		self.counterAttackDelay = 10;
 	end
 
-	-- Use generic enemy set
 	self.cloneSpawn = Vector(0, 0);
 	local x = tonumber(activity.SceneConfig["ClonesInputX"]);
 	local y = tonumber(activity.SceneConfig["ClonesInputY"]);
@@ -67,7 +65,6 @@ function mission:create(activity)
 		self.spawnRate
 	);
 
-	-- Spawn commander
 	local cmndrpts = activity.missionPoints.getPointsArray(activity.Pts, "Assassinate", set, "Commander");
 	local cpos = cmndrpts[math.random(#cmndrpts)];
 
@@ -95,16 +92,13 @@ function mission:create(activity)
 	self.reinforcementsLast = tonumber(activity.GS["Time"]);
 	self.counterAttackTriggered = false;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:update(activity)
 	if self.stage == activity.constants.MissionStages.ACTIVE then
 		local count = 0;
 
 		local brain = self.brain and self.brain:actor();
 
-		-- Start checking for victory only when all units were spawned
 		if brain then
 			if not SceneMan:IsUnseen(brain.Pos.X, brain.Pos.Y, activity.constants.PlayerTeam) then
 				activity:AddObjectivePoint("KILL", brain.AboveHUDPos, activity.constants.PlayerTeam, GameActivity.ARROWDOWN);
@@ -123,7 +117,6 @@ function mission:update(activity)
 		else
 			for actor in MovableMan.Actors do
 				if actor.Team == activity.constants.CPUTeam then
-					-- Kill some of the actors
 					if math.random() * actor.MaxHealth * 1.5 > actor.Health then
 						if math.random() < 0.5 then
 							if math.random() < 0.5 and IsAHuman(actor) and ToAHuman(actor).Head then
@@ -135,7 +128,6 @@ function mission:update(activity)
 							actor.Health = 0;
 						end
 					else
-						-- The rest will scatter
 						activity.units.huntForActors(actor, Activity.NOTEAM);
 					end
 				end
@@ -154,7 +146,6 @@ function mission:update(activity)
 			self.missionEndTime = tonumber(activity.GS["Time"]);
 		end
 
-		-- Trigger reinforcements
 		for actor in MovableMan.Actors do
 			if actor.Team == activity.constants.CPUTeam and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
 				if
@@ -180,7 +171,6 @@ function mission:update(activity)
 
 		self.missionStatus = "COMMANDER ALIVE";
 
-		-- Send reinforcements if available
 		if
 			self.reinforcementsTriggered
 			and self.cloneSpawn
@@ -205,7 +195,6 @@ function mission:update(activity)
 			end
 		end
 
-		-- Trigger 'counterattack' and send every actor to attack player troops!
 		if
 			not self.counterAttackTriggered
 			and self.counterAttackDelay > 0
@@ -251,17 +240,13 @@ function mission:update(activity)
 				end
 			end
 		end
-	end --]]--
+	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:save(activity, saved)
 	saved.brain = self.brain and self.brain.tag;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:hydrate(activity)
 	self.brain = self.brain and MOHandle(self.brain);
 end

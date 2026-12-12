@@ -1,13 +1,9 @@
 local VesselHandler = {};
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function VesselHandler:Initialize(activity)
 	self.activity = activity;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function VesselHandler:GiveFocusToBridge()
 	local activity = self.activity;
 	local bridgeEmpty = true;
@@ -36,9 +32,7 @@ function VesselHandler:GiveFocusToBridge()
 
 	shipPanel.mode = shipPanel.modes.REPORT;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function VesselHandler:SendTransmission(message, options)
 	local vesselData = self.activity.vesselData;
 	vesselData["dialog"] = { message=message, options=options };
@@ -46,7 +40,5 @@ function VesselHandler:SendTransmission(message, options)
 	vesselData["dialogOptionSelected"] = 1;
 	vesselData["dialogOptionChosen"] = 0;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 return VesselHandler;

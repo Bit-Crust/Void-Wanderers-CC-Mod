@@ -1,15 +1,11 @@
 local SceneSelectForm = {};
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 local function sceneButtonOnClick(element, form, activity)
 	activity.editedLocation = element.Metadata.location;
 	activity.sceneToLaunch = element.Text;
 	activity.formToLoad = "FormSceneEditor.lua";
 end
------------------------------------------------------------------------
---	Load event. Put all UI element initializations here.
------------------------------------------------------------------------
+
 function SceneSelectForm:Load(document, activity)
 	local ui = {};
 	local registry = activity.registry;
@@ -51,27 +47,17 @@ function SceneSelectForm:Load(document, activity)
 
 	return ui;
 end
------------------------------------------------------------------------
--- When a click occurs anywhere without catching in an element
------------------------------------------------------------------------
+
 function SceneSelectForm:Click()
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function SceneSelectForm:Update()
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function SceneSelectForm:Draw()
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function SceneSelectForm:Close()
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 return SceneSelectForm;

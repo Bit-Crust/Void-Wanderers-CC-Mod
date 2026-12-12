@@ -1,7 +1,5 @@
 local SceneEditorForm = {};
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 local function addButton(document, activity, text, relPos, width, onClick, data)
 	local element = {
 		Type = activity.drawing.elementTypes.BUTTON,
@@ -17,15 +15,11 @@ local function addButton(document, activity, text, relPos, width, onClick, data)
 
 	table.insert(document.ui, element);
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 local function menuOrigin(document, width)
 	return Vector(-document.resolution.X / 2 + 20 + width / 2, -document.resolution.Y / 2 + 20);
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 local function setMenuShown(form, document, shown)
 	form.menuShown = shown;
 
@@ -46,9 +40,7 @@ local function setMenuShown(form, document, shown)
 		element.Pos = document.scroll + element.RelPos;
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 local function placementPosition(form, document)
 	local cursor = document.cursor;
 
@@ -59,15 +51,11 @@ local function placementPosition(form, document)
 
 	return Vector(math.floor(cursor.X), math.floor(cursor.Y));
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 local function pointOnClick(element, form, activity)
 	form.selectedPoint = element.Metadata.data;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 local function pointTypeOnClick(element, form, activity)
 	local document = activity.document;
 
@@ -85,15 +73,11 @@ local function pointTypeOnClick(element, form, activity)
 		addButton(document, activity, tostring(i), origin + Vector(0, i * 20), width, pointOnClick, i);
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 local function setOnClick(element, form, activity)
 	form.selectedSet = element.Metadata.data;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 local function missionTypeOnClick(element, form, activity)
 	local document = activity.document;
 	local registry = activity.registry;
@@ -123,9 +107,7 @@ local function missionTypeOnClick(element, form, activity)
 
 	form.lastPointTypeElement = #document.ui;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 local function saveOnClick(element, form, activity)
 	local registry = activity.registry;
 	local sceneConfig = form.sceneConfig;
@@ -151,21 +133,15 @@ local function saveOnClick(element, form, activity)
 
 	activity.dataFiles.writeDataFile(sceneConfig, form.dataFilePath);
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 local function showGenericOnClick(element, form, activity)
 	form.showGeneric = not form.showGeneric;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 local function snapToGridOnClick(element, form, activity)
 	form.snapToGrid = not form.snapToGrid;
 end
------------------------------------------------------------------------
---	Load event. Put all UI element initializations here.
------------------------------------------------------------------------
+
 function SceneEditorForm:Load(document, activity)
 	local registry = activity.registry;
 	local location = activity.editedLocation;
@@ -234,9 +210,7 @@ function SceneEditorForm:Load(document, activity)
 
 	return document.ui;
 end
------------------------------------------------------------------------
--- When a click occurs anywhere without catching in an element
------------------------------------------------------------------------
+
 function SceneEditorForm:Click(document, activity)
 	if self.menuShown or not self.selectedPointType then
 		return;
@@ -244,9 +218,7 @@ function SceneEditorForm:Click(document, activity)
 
 	self.points[self.selectedType][self.selectedSet][self.selectedPointType][self.selectedPoint] = placementPosition(self, document);
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function SceneEditorForm:Update(document, activity)
 	if UInputMan:KeyPressed(Key.SPACE) then
 		setMenuShown(self, document, not self.menuShown);
@@ -281,9 +253,7 @@ function SceneEditorForm:Update(document, activity)
 		end
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function SceneEditorForm:Draw(document, activity)
 	local registry = activity.registry;
 	local drawing = activity.drawing;
@@ -366,12 +336,8 @@ function SceneEditorForm:Draw(document, activity)
 
 	FrameMan:SetScreenText(status, activity:ScreenOfPlayer(activity.menuNavigatingPlayer), 0, 1000, false);
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function SceneEditorForm:Close()
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 return SceneEditorForm;

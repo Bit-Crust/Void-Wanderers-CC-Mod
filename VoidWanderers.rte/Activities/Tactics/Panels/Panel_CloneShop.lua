@@ -1,17 +1,12 @@
 local CloneShopPanel = {};
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function CloneShopPanel:Initialize(activity)
 	self.activity = activity;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function CloneShopPanel:Create()
 	local activity = self.activity;
 
-	-- CloneShop Control Panel
 	local x, y;
 
 	x = tonumber(activity.SceneConfig["CloneShopControlPanelX"]);
@@ -24,7 +19,6 @@ function CloneShopPanel:Create()
 	end
 
 	if self.pos ~= nil then
-
 		local panelActor = nil;
 
 		for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
@@ -44,7 +38,6 @@ function CloneShopPanel:Create()
 		self.actor = MOHandle(panelActor);
 	end
 
-	-- Init variables
 	self.itemsPerPage = 10;
 	self.modes = { EVERYTHING = -1, LIGHT = 0, HEAVY = 1, ARMOR = 2, TURRET = 3 };
 
@@ -72,9 +65,7 @@ function CloneShopPanel:Create()
 		self.items, self.filters = activity.storage.getCloneBlackMarketArray(activity, true);
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function CloneShopPanel:Destroy()
 	for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
 		if actor.PresetName == "Clone Shop Control Panel" then
@@ -84,9 +75,7 @@ function CloneShopPanel:Destroy()
 	
 	self.actor = nil;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function CloneShopPanel:Update()
 	local activity = self.activity;
 	local panelActor = self.actor and self.actor:actor();
@@ -234,7 +223,6 @@ function CloneShopPanel:Update()
 
 			local lineOffset = topOfPage;
 
-			-- Print capacity
 			activity.drawing.drawString(category, pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0);
 			activity.drawing.drawString(usage .. " / " .. capacity, pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2);
 			lineOffset = lineOffset + 22;
@@ -242,7 +230,6 @@ function CloneShopPanel:Update()
 			local itemsPerPage = self.itemsPerPage;
 			local listStart = itemSelected - (itemSelected - 1) % itemsPerPage;
 
-			-- Draw items list
 			for i = listStart, listStart + itemsPerPage - 1 do
 				local clone = self.items[self.filters[mode][i]];
 				
@@ -257,17 +244,14 @@ function CloneShopPanel:Update()
 			local lineOffset = topOfPage;
 
 			if clone then
-				-- Print item name
 				local text = clone.Preset;
 				activity.drawing.drawString(text, pos + Vector(90, lineOffset), 175, 11, false, nil, 1);
 				lineOffset = lineOffset + 14;
 
-				-- Print manufacturer
 				local text = "Manufacturer: " .. (activity.registry.FactionNames[clone.Faction] or "Unknown");
 				activity.drawing.drawString(text, pos + Vector(90, lineOffset), 175, 11, true, nil, 1);
 				lineOffset = lineOffset + 8;
 
-				-- Print description
 				local text = activity.drawing.splitStringToFitWidth(clone.Description, 155, false);
 				activity.drawing.drawString(text, pos + Vector(12, lineOffset), 155, 110, nil, nil, 0, 0);
 			end
@@ -301,10 +285,5 @@ function CloneShopPanel:Update()
 		panelActor.Health = 100;
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 return CloneShopPanel;

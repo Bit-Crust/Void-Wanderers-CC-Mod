@@ -1,7 +1,5 @@
 local DataFiles = {};
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function DataFiles.parseLine(s)
 	local pos = string.find(s, "=");
 
@@ -16,9 +14,7 @@ function DataFiles.parseLine(s)
 		return nil;
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function DataFiles.readDataFile(filePath)
 	local config = nil;
 
@@ -39,9 +35,7 @@ function DataFiles.readDataFile(filePath)
 
 	return config;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function DataFiles.writeDataFile(data, filePath)
 	local file = LuaMan:FileOpen(filePath, "w");
 	local sorted = DataFiles.getSortedListFromTable(data);
@@ -52,9 +46,7 @@ function DataFiles.writeDataFile(data, filePath)
 
 	return LuaMan:FileClose(file);
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function DataFiles.getSortedListFromTable(arr)
 	local newArray = {};
 

@@ -1,7 +1,5 @@
 local LoadForm = {};
------------------------------------------------------------------------
---	
------------------------------------------------------------------------
+
 local function saveSlotOnClick(element, form, activity)
 	local gameState = element.Metadata.gameState;
 
@@ -12,15 +10,11 @@ local function saveSlotOnClick(element, form, activity)
 		activity.modeToLaunch = "Tactics";
 	end
 end
------------------------------------------------------------------------
---	
------------------------------------------------------------------------
+
 local function backButtonOnClick(element, form, activity)
 	activity.formToLoad = "FormStart.lua";
 end
------------------------------------------------------------------------
---	Load event. Put all UI element initialiations here.
------------------------------------------------------------------------
+
 function LoadForm:Load(document, activity)
 	local ui = {};
 
@@ -43,7 +37,6 @@ function LoadForm:Load(document, activity)
 				isBroken = true;
 			end
 
-			-- Check that all used factions are installed
 			for j = 1, activity.constants.MaxCPUPlayers do
 				if gameState["Participant" .. j .. "Active"] == "True" then
 					local f = gameState["Participant" .. j .. "Faction"];
@@ -133,31 +126,17 @@ function LoadForm:Load(document, activity)
 
 	return ui;
 end
------------------------------------------------------------------------
--- When a click occurs anywhere without catching in an element
------------------------------------------------------------------------
+
 function LoadForm:Click()
-	--print("Default form click handling.");
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function LoadForm:Update()
-	--print("Default form update handling.");
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function LoadForm:Draw()
-	--print("Default form draw handling.");
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function LoadForm:Close()
-	--print("Default form close handling.");
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 return LoadForm;

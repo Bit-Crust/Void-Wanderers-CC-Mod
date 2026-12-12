@@ -36,7 +36,6 @@ function Create(self)
 	self.units = dofile("VoidWanderers.rte/Activities/Utility/Units.lua");
 	self.drawing = dofile("VoidWanderers.rte/Activities/Utility/Drawing.lua");
 	self.spawning = dofile("VoidWanderers.rte/Activities/Utility/Spawning.lua");
-	-- Set up constants and temps
 	local quantumCapacityPerLevel = readFromActivity(self, {"constants", "QuantumCapacityPerLevel"});
 	local reference = _G["To" .. self.ClassName](PresetMan:GetPreset(self.ClassName, self.PresetName, self.ModuleName));
 	self.PieMenu:AddPieSlice(CreatePieSlice("RPG Brain PDA", "VoidWanderers.rte"), nil);
@@ -45,7 +44,6 @@ function Create(self)
 	self.telekeneticCoolDown = 3000;
 	self.healRange = 100;
 
-	-- Set timers
 	self.holdTimer = Timer();
 	self.holdTimer:Reset();
 	self.energyTickTimer = Timer();
@@ -72,8 +70,7 @@ function Create(self)
 	self.splitterLevel = 0;
 	self.quantumStorageLevel = 0;
 
-	-- Obtain brain capabilities depending on type
-	if self.brainNumber ~= Activity.PLAYER_NONE then -- If player controlled
+	if self.brainNumber ~= Activity.PLAYER_NONE then
 		local player = self.brainNumber;
 			
 		self.level = tonumber(GS_Read(self, "Brain" .. player .. "Level"));
@@ -86,7 +83,7 @@ function Create(self)
 		self.repairLevel = tonumber(GS_Read(self, "Brain" .. player .. "Fix"));
 		self.splitterLevel = tonumber(GS_Read(self, "Brain" .. player .. "Splitter"));
 		self.quantumStorageLevel = tonumber(GS_Read(self, "Brain" .. player .. "QuantumCapacity"));
-	elseif self:GetNumberValue("VW_PreassignedSkills") ~= 0 then -- If preset with values
+	elseif self:GetNumberValue("VW_PreassignedSkills") ~= 0 then
 		self.level = self:GetNumberValue("VW_BrainLevel");
 		self.toughnessLevel = self:GetNumberValue("VW_ToughSkill");
 		self.shieldLevel = self:GetNumberValue("VW_ShieldSkill");
@@ -99,7 +96,6 @@ function Create(self)
 		self.quantumStorageLevel = self:GetNumberValue("VW_QuantumSkill");
 	end
 
-	-- Defaults are basically nothing but slight regen
 	local healthProportion = self.Health / self.MaxHealth;
 	self.MaxHealth = reference.MaxHealth * (100 + self.level) / 100;
 	self.Health = self.MaxHealth * healthProportion;
@@ -124,7 +120,6 @@ function Create(self)
 
 	self.quantumStorage = math.max(0, self.quantumStorage);
 
-	-- Determine enabled abilities
 	self.distortEnabled = self.telekinesisLevel > 0;
 	self.distortCost = 35;
 	self.pushEnabled = self.telekinesisLevel > 1;
@@ -136,11 +131,9 @@ function Create(self)
 	self.damageEnabled = self.telekinesisLevel > 4;
 	self.damageCost = 65;
 
-	-- Set up scanner
 	self.scannerEnabled = false;
 	self.scannerRange = 200 + self.scannerLevel * 160;
 
-	-- Set up shield
 	self.shieldEnabled = self.shieldLevel > 0;
 	self.shieldRadius = 75;
 	self.shieldRadiusPerPower = 25;
@@ -153,7 +146,6 @@ function Create(self)
 	self.depressureTimer = Timer();
 	self.depressureTimer:SetSimTimeLimitMS(self.shieldDepressureDelay);
 	
-	-- Set up healing capabilities
 	local healSkillFactor = 1 - self.healLevel / 5;
 	self.baseHealDelay = 40 + 200 * healSkillFactor;
 	self.healIncrementPerTarget = 30 + 150 * healSkillFactor;
@@ -174,7 +166,6 @@ function Create(self)
 	self.maxHealRange = 50 + self.healLevel * 5;
 	self.healTargets = {};
 
-	-- Apply toughness buffs
 	local toughnessFactor = (1 + self.toughnessLevel / 5);
 	self.AimDistance = reference.AimDistance * toughnessFactor;
 	self.ImpulseDamageThreshold = reference.ImpulseDamageThreshold * toughnessFactor;
@@ -235,7 +226,6 @@ function Create(self)
 		DETECTION_TYPE_COUNT = 5
 	};
 	
-	-- Make skill sub-menu
 	do
 		self.skillMenu = {
 			TopLeft = "Brain Skills",
@@ -256,7 +246,6 @@ function Create(self)
 
 				local selectedItem = self[owner.selectedMenuItem];
 
-				-- Detect nearby target actor
 				if selectedItem and selectedItem.Detection ~= owner.skillDetectionTypes.NONE then
 					local detectionRange = selectedItem.DetectRange;
 					local affectedActors = {};
@@ -477,7 +466,6 @@ function Create(self)
 		end
 	end
 
-	-- Make quantum sub-menu
 	do
 		local synthesizeOnPress = function(self, parent, owner)
 			if owner.quantumStorage >= owner.activeMenu[owner.selectedMenuItem].Price then
@@ -551,7 +539,6 @@ function Create(self)
 		};
 	end
 
-	-- Make telekenesis sub-menu
 	do
 		self.telekenesisMenu = {
 			TopLeft = "Telekenesis",
@@ -563,7 +550,6 @@ function Create(self)
 
 				local selectedItem = self[owner.selectedMenuItem];
 
-				-- Detect nearby target actor
 				if selectedItem and selectedItem.Detection ~= owner.skillDetectionTypes.NONE then
 					local detectionRange = selectedItem.DetectRange;
 					local telekineticTargets = {};
@@ -884,7 +870,6 @@ function Create(self)
 		end
 	end
 	
-	-- Make return sub-menu
 	do
 		self.returnMenu = {
 			TopLeft = "Orbital Request",
@@ -908,7 +893,6 @@ function Create(self)
 		self.requestReturnItem = skill;
 	end
 
-	-- Construct navigation
 	local item = {
 		Left = "",
 		Center = "[ BACK ]",
@@ -942,17 +926,14 @@ function Create(self)
 end
 
 function Update(self)
-	-- Don't do anything when in edit mode.
 	if ActivityMan:GetActivity().ActivityState ~= Activity.RUNNING then
 		return;
 	end
 
-	-- Brains do nothing while dead.
 	if self.Health <= 0 or (not self.Head) or self.Status >= Actor.DYING then
 		return;
 	end
 
-	-- Do distortion
 	if MovableMan:IsActor(self.aimDistortTarget) then
 		if not self.telekineticCoolDownTimer:IsPastSimMS(self.telekeneticCoolDown) then
 			self.aimDistortTarget:GetController():SetState(Controller.AIM_UP, true);
@@ -968,7 +949,6 @@ function Update(self)
 		end
 	end
 
-	-- Do distortion after damage
 	if MovableMan:IsActor(self.damageThreat) and not self.telekineticCoolDownTimer:IsPastSimMS(self.telekeneticCoolDown) then
 		if self.damageDistortEnabled then
 			self.damageThreat:GetController():SetState(Controller.BODY_CROUCH, true);
@@ -978,15 +958,9 @@ function Update(self)
 		self.damageThreat = nil;
 	end
 
-	--CF.DrawString(tostring(self:GetAimAngle(true)), self.Pos + Vector(0,-110), 200, 200)
-	--CF.DrawString(tostring(math.cos(self:GetAimAngle(false))), self.Pos + Vector(0,-100), 200, 200)
-	--CF.DrawString(tostring(math.floor(self:GetAimAngle(true) * (180 / 3.14))), self.Pos + Vector(0,-90), 200, 200)
-
-	-- Add power and health regen
 	self.energy = math.min(self.maxEnergy, self.energy + self.telekinesisLevel * 1/60);
 	self.Health = math.min(self.MaxHealth, self.Health + 1/60 / self.regenInterval);
 
-	-- Draw power marker
 	if self.telekinesisLevel > 0 and self.Head then
 		local glownum = math.min(10, math.ceil(self.telekinesisLevel * 2 * (self.energy / 100)));
 
@@ -997,32 +971,24 @@ function Update(self)
 		end
 	end
 
-	-- Process shield
 	ProcessShield(self);
 
-	-- Process scanner
 	ProcessScanner(self);
 
-	-- Process PDA input
 	ProcessPDA(self);
 
-	-- Process passive healing skill
 	ProcessPassiveHealing(self);
 	
-	-- Process active healing ability
 	ProcessActiveHealing(self);
 		
-	-- Process AI skill usage
 	if self.Team ~= Activity.TEAM_1 then
 		local healThreshold = 40;
 		
-		-- Heal itself
 		if self.Health < healThreshold then
 			self.affectedActors = { self };
 			self.healSkillItem:Function(self.skillMenu, self);
 		end
 
-		-- Heal nearby actors
 		local nearestTarget = nil;
 		local dist = self.healRange;
 
@@ -1100,7 +1066,6 @@ function ProcessScanner(self)
 			end
 		end
 
-		-- Show eye pos
 		local shortestDistance = SceneMan:ShortestDistance(self.Head.Pos, self.ViewPoint, true);
 		local a, d = shortestDistance.AbsRadAngle, shortestDistance.Magnitude;
 		local relpos = Vector(math.cos(-a) * (20 + (d * 0.1)), math.sin(-a) * (20 + (d * 0.1)));
@@ -1114,7 +1079,6 @@ end
 
 function ProcessPassiveHealing(self)
 	if self.healLevel > 0 then
-		--Visualize heal range
 		local healRange = self.maxHealRange;
 		local color = self.visual.Colors[self.visual.CurrentColor];
 		if #self.healTargets > 0 then
@@ -1389,13 +1353,11 @@ function ProcessPDA(self)
 
 		local listStart = self.selectedMenuItem - (self.selectedMenuItem - 1) % 6;
 
-		-- Draw background
 		self.drawing.drawMenuBox(self.brainNumber, pos.X - 70, pos.Y - 39, pos.X + 70, pos.Y + 39);
 		self.drawing.drawMenuBox(self.brainNumber, pos.X - 70, pos.Y - 53, pos.X + 70, pos.Y - 40);
 		self.drawing.drawMenuBox(self.brainNumber, pos.X - 70, pos.Y + 40, pos.X + 70, pos.Y + 53);
 		local lineOffset = -36;
 
-		-- Draw skills menu
 		local menu = self.activeMenu;
 		local selectedItem = menu[self.selectedMenuItem];
 		
@@ -1434,7 +1396,6 @@ function ProcessPDA(self)
 			if not self.firePressed then
 				self.firePressed = true;
 
-				-- Execute skill function
 				if selectedItem and selectedItem.Function ~= nil then
 					selectedItem:Function(menu, self);
 				end
@@ -1454,7 +1415,6 @@ function ProcessActiveHealing(self)
 				local missingLimbs = {};
 				local replacedLimbs = {};
 
-				-- function(item, class, module, xp, identity, player, prestige, name, limbs)
 				local referenceActor = callInActivity(self, {"spawning", "makeActor"}, {
 					self.healTarget.ClassName,
 					self.healTarget.PresetName,
@@ -1562,19 +1522,16 @@ function SwarmCreate(self, target)
 end
 
 function SwarmUpdate(self)
-	--Make all the wasps in this swarm's WaspRoster follow it.
 	if MovableMan:IsActor(self.CloudTarget) then
 		for i = 1, #self.WaspRoster do
 			if MovableMan:IsParticle(self.WaspRoster[i]) then
 				local wasp = self.WaspRoster[i];
 
-				--Keep the wasp alive.
 				wasp.ToDelete = false;
 				wasp.ToSettle = false;
 				wasp:NotResting();
 				wasp.Age = 0;
 
-				--Make the wasp follow the swarm.
 				local target = self.CloudTarget.Pos + self.WaspOffsets[i];
 				local baseVector = SceneMan:ShortestDistance(wasp.Pos, target, true);
 				local dirVector = baseVector / baseVector.Largest;
@@ -1583,24 +1540,20 @@ function SwarmUpdate(self)
 
 				wasp.Vel = wasp.Vel + dirVector * math.random() * modifier;
 
-				--Keep the wasp from going too fast.
 				local speedMod = math.max(1, SceneMan:ShortestDistance(wasp.Pos, target, true).Magnitude / 5);
 
-				--Counteract gravity.
 				wasp.Vel.Y = wasp.Vel.Y - SceneMan.Scene.GlobalAcc.Y * TimerMan.DeltaTimeSecs;
 
 				if wasp.Vel.Largest > self.CloudMaxSpeed * speedMod then
 					wasp.Vel = (wasp.Vel / wasp.Vel.Largest) * self.CloudMaxSpeed * speedMod;
 				end
 
-				--Keep the wasp within decent bounds of the swarm.
 				local distVec = SceneMan:ShortestDistance(target, wasp.Pos, true);
 
 				if math.abs(distVec.Largest) > self.CloudOutterBound then
 					wasp.Pos = distVec:SetMagnitude(self.CloudOutterBound) + target;
 				end
 
-				--Flicker.
 				if math.random() <= self.WaspFlickerProbability then
 					local flicker = CreateMOPixel("Purple Glow 5", "VoidWanderers.rte");
 					flicker:SetEffectStrength(0.5);

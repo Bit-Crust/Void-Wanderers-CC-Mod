@@ -15,9 +15,7 @@ Units.randomNames = {
 	{ "Davis", "Freeman", "Function", "Griffin", "Hammer", "Hawkins", "Johnson", "McGee",
 		"Moore", "Rambo", "Richards", "Simpson", "Williams", "Wilson" },
 };
------------------------------------------------------------------------
--- Use given XP to determine rank
------------------------------------------------------------------------
+
 function Units.getRankFromXP(xp)
 	local maxRank = #Units.ranks;
 
@@ -29,9 +27,7 @@ function Units.getRankFromXP(xp)
 
 	return maxRank;
 end
------------------------------------------------------------------------
--- Get a specific limb by ID
------------------------------------------------------------------------
+
 function Units.getLimbData(actor, id)
 	local limb;
 
@@ -53,9 +49,7 @@ function Units.getLimbData(actor, id)
 
 	return "Null";
 end
------------------------------------------------------------------------
--- Read the limb data of this AHuman and replace limbs accordingly
------------------------------------------------------------------------
+
 function Units.replaceLimbs(actor, limbs)
 	if IsActor(actor) then
 		local preset = ToActor(PresetMan:GetPreset(actor.ClassName, actor.PresetName, PresetMan:GetModuleID(actor.ModuleName)));
@@ -80,7 +74,7 @@ function Units.replaceLimbs(actor, limbs)
 						or CreateAEJetpack(limbString)
 						or CreateThrownDevice(limbString)
 						or CreateTDExplosive(limbString)
-						or CreateHDFirearm(limbString); -- Lets get retarded in here
+						or CreateHDFirearm(limbString);
 					elseif limbName == "Jetpack" then	
 						-- Create the jetpack which the parent has if they are the same model, because, for some reason, it is standard practice to not specify the behavior of the jetpack in it's own preset
 						local presetLimb = preset[limbName];
@@ -151,9 +145,7 @@ function Units.replaceLimbs(actor, limbs)
 
 	return false;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function Units.attemptReplaceLimb(actor, limb)
 	local j = 0;
 	local isArm = string.find(limb.PresetName, " Arm");
@@ -253,9 +245,7 @@ function Units.attemptReplaceLimb(actor, limb)
 
 	return j ~= 0;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function Units.randomizeLimbs(actor, limbs)
 	if IsAHuman(actor) then
 		actor = ToAHuman(actor);
@@ -306,9 +296,7 @@ function Units.randomizeLimbs(actor, limbs)
 	end
 	return false;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function Units.generateRandomName()
 	local rand = math.random();
 	local first = Units.randomNames[1];
@@ -335,9 +323,7 @@ function Units.generateRandomName()
 			.. third[math.random(#third)];
 	end
 end
------------------------------------------------------------------------
--- Set actors to hunt for nearby actors of a specific team - or regroup near actors of the same team
------------------------------------------------------------------------
+
 function Units.huntForActors(hunter, targetTeam)
 	if hunter and MovableMan:IsActor(hunter) and hunter.AIMode == Actor.AIMODE_SENTRY then
 		local enemies = {};
@@ -389,9 +375,7 @@ function Units.huntForActors(hunter, targetTeam)
 
 	return nil;
 end
------------------------------------------------------------------------
--- Send actors after specific target(s)
------------------------------------------------------------------------
+
 function Units.hunt(hunter, targets)
 	if hunter and MovableMan:IsActor(hunter) and #targets > 0 then
 		local target = targets[math.random(#targets)];
@@ -474,9 +458,7 @@ function Units.getInventory(activity, actor)
 
 	return presets, classes, modules;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function Units.countActors(team)
 	local count = 0;
 
@@ -488,9 +470,7 @@ function Units.countActors(team)
 
 	return count;
 end
------------------------------------------------------------------------
--- Sets whether an actor is an NPC on the player's team
------------------------------------------------------------------------
+
 function Units.setAlly(actor, yes)
 	if yes then
 		actor:SetNumberValue("VW_Ally", 1);
@@ -515,15 +495,11 @@ function Units.setAlly(actor, yes)
 		actor:DisableScript("Mods/VoidWanderers.rte/Actors/Shared/Conscript.lua");
 	end
 end
------------------------------------------------------------------------
--- Whether an actor is an NPC on the player's team
------------------------------------------------------------------------
+
 function Units.isAlly(actor)
 	return actor:NumberValueExists("VW_Ally");
 end
------------------------------------------------------------------------
--- Sets whether an actor is a VW brain for anyone
------------------------------------------------------------------------
+
 function Units.setBrain(actor, yes)
 	if yes then
 		actor:SetNumberValue("VW_Brain", 1);
@@ -539,27 +515,19 @@ function Units.setBrain(actor, yes)
 		actor:DisableScript("Mods/VoidWanderers.rte/Actors/Shared/Brain.lua");
 	end
 end
------------------------------------------------------------------------
--- Whether an actor is a VW brain for anyone
------------------------------------------------------------------------
+
 function Units.isBrain(actor)
 	return actor:NumberValueExists("VW_Brain");
 end
------------------------------------------------------------------------
--- Whether an actor is a VW brain or a mission's brain
------------------------------------------------------------------------
+
 function Units.isAnyBrain(actor)
 	return Units.isBrain(actor) or actor:IsInGroup("MissionBrain");
 end
------------------------------------------------------------------------
--- Whether an actor is the brain or otherwise prestigious
------------------------------------------------------------------------
+
 function Units.isCommander(actor)
 	return (Units.isBrain(actor) or actor:GetNumberValue("VW_Prestige") ~= 0);
 end
------------------------------------------------------------------------
--- Whether an actor is a generic unit
------------------------------------------------------------------------
+
 function Units.isCommonUnit(actor)
 	return (IsAHuman(actor) or IsACrab(actor)) and not (Units.isAnyBrain(actor) or Units.isAlly(actor));
 end

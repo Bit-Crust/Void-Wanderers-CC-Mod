@@ -1,13 +1,9 @@
 local ItemShopPanel = {};
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function ItemShopPanel:Initialize(activity)
 	self.activity = activity;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function ItemShopPanel:Create()
 	local activity = self.activity;
 	local x, y;
@@ -22,7 +18,6 @@ function ItemShopPanel:Create()
 	end
 
 	if self.pos ~= nil then
-
 		local panelActor = nil;
 
 		for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
@@ -42,7 +37,6 @@ function ItemShopPanel:Create()
 		self.actor = MOHandle(panelActor);
 	end
 
-	-- Init variables
 	self.itemsPerPage = 10;
 	self.modes = {
 		EVERYTHING = -1,
@@ -88,9 +82,7 @@ function ItemShopPanel:Create()
 		self.items, self.filters = activity.storage.getItemBlackMarketArray(activity, true);
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function ItemShopPanel:Destroy()
 	for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
 		if actor.PresetName == "Item Shop Control Panel" then
@@ -100,9 +92,7 @@ function ItemShopPanel:Destroy()
 	
 	self.actor = nil;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function ItemShopPanel:Update()
 	local activity = self.activity;
 	local panelActor = self.actor and self.actor:actor();
@@ -251,7 +241,6 @@ function ItemShopPanel:Update()
 
 			local lineOffset = topOfPage;
 
-			-- Print capacity
 			activity.drawing.drawString(category, pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0);
 			activity.drawing.drawString(usage .. " / " .. capacity, pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2);
 			lineOffset = lineOffset + 22;
@@ -259,7 +248,6 @@ function ItemShopPanel:Update()
 			local itemsPerPage = self.itemsPerPage;
 			local listStart = itemSelected - (itemSelected - 1) % itemsPerPage;
 
-			-- Draw items list
 			for i = listStart, listStart + itemsPerPage - 1 do
 				local item = self.items[self.filters[mode][i]];
 				
@@ -320,7 +308,6 @@ function ItemShopPanel:Update()
 					end
 				end
 
-				-- Print description
 				local text = description or "--Description Unavailable--";
 				text = activity.drawing.splitStringToFitWidth(text, 165, false);
 				activity.drawing.drawString(text, pos + Vector(92, (lineOffset - topOfPage) / 2), 175, 88, nil, nil, 1, 1);
@@ -357,10 +344,5 @@ function ItemShopPanel:Update()
 		panelActor.Health = 100;
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 return ItemShopPanel;

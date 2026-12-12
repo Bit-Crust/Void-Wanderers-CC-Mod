@@ -26,9 +26,7 @@ function encounter:create(activity)
 	activity.vesselHandler:SendTransmission(message, options);
 	activity.vesselHandler:GiveFocusToBridge();
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function encounter:update(activity)
 	local concludeEncounter = false;
 	local conclusionMessage = "";
@@ -156,12 +154,10 @@ function encounter:update(activity)
 	end
 
 	if concludeEncounter then
-		-- Report conclusion
 		activity.reportData = {};
 		activity.reportData[#activity.reportData + 1] = conclusionMessage;
 		activity.missionBoard.saveMissionReport(activity, activity.reportData);
 
-		-- Finish encounter
 		self.encounterConcluded = true;
 		activity.vesselData["flightDisabled"] = false;
 		activity.vesselData["flightAimless"] = false;

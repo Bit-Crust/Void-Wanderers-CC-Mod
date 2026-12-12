@@ -21,7 +21,6 @@ function encounter:create(activity)
 	activity.vesselData["cloneStorageEnabled"] = true;
 	activity.vesselData["bridgeEnabled"] = true;
 
-	-- Select random assault CPU based on how angry they are
 	local angry = {};
 	local anger = {};
 
@@ -67,14 +66,11 @@ function encounter:create(activity)
 	self.nextSpawnPos = self.assaultSpawn and self.assaultSpawn:GetRandomPoint() or activity.EnemySpawn[math.random(#activity.EnemySpawn)];
 	self.ambushWarningPeriod = 6 - math.floor(difficulty * 0.5 + 0.5);
 
-	-- Create attacker's unit presets
 	local factionAttacking = activity.factions.getPlayerFaction(activity, self.ambushAssailant);
 	local techLevel = activity.factions.getTechLevelFromDifficulty(activity, factionAttacking, difficulty);
 	activity.spawning.createAIUnitPresets(activity, self.ambushAssailant, techLevel);
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function encounter:update(activity)
 	FrameMan:ClearScreenText(0);
 	
@@ -100,7 +96,6 @@ function encounter:update(activity)
 		activity.vesselData["cloneStorageEnabled"] = true;
 	end
 
-	-- Show enemies count
 	if tonumber(activity.GS["Time"]) % 10 == 0 and self.enemiesToSpawn > 0 then
 		FrameMan:SetScreenText("Remaining assault bots: " .. self.enemiesToSpawn, 0, 0, 1000, true);
 	end

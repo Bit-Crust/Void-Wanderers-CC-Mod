@@ -22,9 +22,7 @@ function encounter:create(activity)
 	activity.vesselData["flightDisabled"] = true;
 	activity.vesselData["flightAimless"] = true;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function encounter:update(activity)
 	if self.encounterStartTime > tonumber(activity.GS["Time"]) then
 		if tonumber(activity.GS["Time"]) % 2 == 0 then

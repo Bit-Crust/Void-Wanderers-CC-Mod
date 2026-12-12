@@ -10,7 +10,6 @@ local mission = {};
 function mission:create(activity)
 	print("MINE CREATE");
 
-	-- Mission difficulty settings
 	local diff = self.difficulty;
 
 	if diff == 1 then
@@ -73,23 +72,19 @@ function mission:create(activity)
 	self.reinforcementsLast = tonumber(activity.GS["Time"]) + self.interval;
 	self.backupLast = tonumber(activity.GS["Time"]) - 1;
 
-	-- Use generic enemy set
 	local minerSet = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Mine");
 
-	-- Git miners
 	local miners = activity.missionPoints.getPointsArray(activity.Pts, "Mine", minerSet, "Miners");
 	if #miners == 0 then
 		miners = { SceneMan:MovePointToGround(Vector(math.random(SceneMan.SceneWidth), 0), 0, 5) };
 	end
 	miners = activity.selection.randomSampleOfList(miners, self.initialMiners);
 
-	-- Get LZs
 	self.minerLandingZones = activity.missionPoints.getPointsArray(activity.Pts, "Mine", minerSet, "MinerLZ");
 	if #self.minerLandingZones == 0 then
 		self.minerLandingZones = { miners };
 	end
 
-	-- Spawn miners
 	for i = 1, #miners do
 		local nw = {};
 		nw["Preset"] = activity.constants.PresetTypes.ENGINEER;
@@ -107,9 +102,7 @@ function mission:create(activity)
 
 	activity:SetTeamFunds(0, activity.constants.CPUTeam);
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:update(activity)
 	local friends = 0;
 	if self.stage == activity.constants.MissionStages.ACTIVE then
@@ -133,16 +126,6 @@ function mission:update(activity)
 				end
 			end
 		end
-
-		-- If we don't have enough miners then show where you can find diggers
-		--[[if friends <= self.minersNeeded then
-			for item in MovableMan.Items do
-				if item:IsInGroup("Tools - Diggers") then
-					activity:AddObjectivePoint("GRAB", item + Vector(0,-30), CF.PlayerTeam, GameActivity.ARROWDOWN)				
-				end
-			end
-		end--]]
-		--
 
 		self.missionStatus = "MINERS: " .. friends .. "/" .. self.minersNeeded;
 
@@ -217,7 +200,6 @@ function mission:update(activity)
 			self.backupLast = tonumber(activity.GS["Time"]);
 		end
 
-		-- Send player reinforcements
 		if
 			not self.enoughMiners
 			and #self.minerLandingZones > 0

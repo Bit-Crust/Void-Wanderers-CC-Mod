@@ -1,10 +1,8 @@
 local mission = {};
 
------------------------------------------------------------------------
 function mission:create(activity)
 	print("EVACUATE CREATE");
 	
-	-- Mission difficulty settings
 	local diff = self.difficulty;
 	
 	if diff == 1 then
@@ -45,10 +43,8 @@ function mission:create(activity)
 		end
 	end
 
-	-- Use generic enemy set
 	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Enemy");
 		
-	-- Get LZs
 	self.landingZones = activity.missionPoints.getPointsArray(activity.Pts, "Enemy", set, "LZ");
 
 	activity.missionHandler:DeployGenericMissionEnemies(
@@ -59,7 +55,6 @@ function mission:create(activity)
 		self.spawnRate
 	);
 
-	-- Spawn commander
 	local cmndrpts = activity.missionPoints.getPointsArray(activity.Pts, "Assassinate", set, "Commander");
 	local cpos = cmndrpts[math.random(#cmndrpts)];
 
@@ -106,9 +101,7 @@ function mission:create(activity)
 	self.reinforcementsNext = tonumber(activity.GS["Time"]);
 	self.craft = nil;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:update(activity)
 	if self.stage == activity.constants.MissionStages.ACTIVE then
 		local count = 0;
@@ -160,7 +153,7 @@ function mission:update(activity)
 						craft:OpenHatch();
 					end
 				end
-			elseif brain.ClassName ~= "ACDropShip" and brain.ClassName ~= "ACRocket" then -- Maybe this check isn't needed?
+			elseif brain.ClassName ~= "ACDropShip" and brain.ClassName ~= "ACRocket" then
 				activity:AddObjectivePoint("EVACUATE", brain.AboveHUDPos, activity.constants.PlayerTeam, GameActivity.ARROWDOWN);
 				if self.craft then
 					-- Craft is defined but not an actor - that means it has been destroyed, so delay the next one
@@ -192,7 +185,6 @@ function mission:update(activity)
 						activity.units.setAlly(craft, true);
 
 						brain.AIMode = Actor.AIMODE_SENTRY;
-						-- Stop following the brain, let it board the ship in peace
 						if activity.units.isAlly(brain) then
 							for actor in MovableMan.Actors do
 								if
@@ -210,7 +202,7 @@ function mission:update(activity)
 			if activity.units.isAlly(brain) then
 				for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 					if activity:PlayerActive(player) and activity:PlayerHuman(player) then
-						local savior = activity:GetControlledActor(player); -- or MovableMan:GetClosestTeamActor(brain.Team, player, brain.Pos, 20 + brain.IndividualRadius, Vector(), brain)
+						local savior = activity:GetControlledActor(player);
 						if
 							savior
 							and SceneMan:ShortestDistance(savior.Pos, brain.Pos, true).Magnitude < 1 + brain.IndividualRadius + savior.IndividualRadius
@@ -257,7 +249,6 @@ function mission:update(activity)
 								actor.Health = 0;
 							end
 						else
-							-- The rest will scatter
 							activity.units.huntForActors(actor, Activity.NOTEAM);
 						end
 					end
@@ -265,7 +256,6 @@ function mission:update(activity)
 				self.stage = activity.constants.MissionStages.FAILED;
 			end
 			self.brain = nil;
-			-- Remember when we started showing misison status message
 			self.statusShowStart = tonumber(activity.GS["Time"]);
 			self.missionEndTime = tonumber(activity.GS["Time"]);
 		else
@@ -378,24 +368,18 @@ function mission:update(activity)
 		end
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:craftEnteredOrbit(activity, orbitedCraft)
 	if orbitedCraft:HasObjectInGroup("MissionBrain") then
 		self.evacuated = true;
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:save(activity, saved)
 	saved.brain = self.brain and self.brain.tag;
 	saved.craft = self.craft and self.craft.tag;
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:hydrate(activity)
 	self.brain = self.brain and MOHandle(self.brain);
 	self.craft = self.craft and MOHandle(self.craft);

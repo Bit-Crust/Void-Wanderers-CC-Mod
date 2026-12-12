@@ -9,7 +9,6 @@ local mission = {};
 function mission:create(activity)
 	print("SQUAD CREATE");
 	
-	-- Mission difficulty settings
 	local diff = self.difficulty;
 
 	for actor in MovableMan.Actors do
@@ -42,12 +41,10 @@ function mission:create(activity)
 		activity.constants.PresetTypes.SHOTGUN,
 	};
 
-	-- Use generic enemy set
 	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Squad");
 	local troops = activity.missionPoints.getPointsArray(activity.Pts, "Squad", set, "Trooper");
 	local brainPoints = activity.missionPoints.getPointsArray(activity.Pts, "Squad", set, "Commander");
 
-	-- Spawn commander
 	local faction = activity.factions.getPlayerFaction(activity, self.missionTarget);
 	local brain = activity.spawning.makeRPGBrain(activity, faction, true, math.floor((diff + math.random()) * 21));
 
@@ -77,9 +74,7 @@ function mission:create(activity)
 		table.insert(self.squad, { Actor = MOHandle(actor), Abandoned = tonumber(activity.GS["Time"]) });
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:update(activity)
 	if self.stage == activity.constants.MissionStages.ACTIVE then
 		local count = 0;
@@ -111,19 +106,12 @@ function mission:update(activity)
 
 		self.missionStatus = "Enemies left: " .. tostring(count);
 
-		-- Give squad orders
 		if brain then
-			--brain.Health = 10
-
-			-- If we're close to enemy send squad to fight
 			if enemydist < self.sentryRadius then
-				-- Brain itself will wait
 				if #self.squad > 0 then
 					if brain.AIMode ~= Actor.AIMODE_SENTRY then
 						brain.AIMode = Actor.AIMODE_SENTRY;
-						--brain:FlashWhite(500)
 
-						-- Start waiting for squad to assemble
 						self.assaultWaitTime = tonumber(activity.GS["Time"]) + 25;
 					end
 				else
@@ -132,7 +120,6 @@ function mission:update(activity)
 					end
 				end
 
-				-- Send troops to fight
 				if tonumber(activity.GS["Time"]) > self.assaultWaitTime then
 					for i = 1, #self.squad do
 						local member = self.squad[i]["Actor"] and self.squad[i]["Actor"]:actor();
@@ -145,7 +132,6 @@ function mission:update(activity)
 					end
 				end
 			else
-				-- Wait for troops
 				local abandoned = 0;
 
 				for i = 1, #self.squad do
@@ -156,7 +142,6 @@ function mission:update(activity)
 							self.squad[i]["Abandoned"] = tonumber(activity.GS["Time"]);
 						else
 							abandoned = abandoned + 1;
-							--self.squad[i]["Actor"]:FlashWhite(500)
 							if member.AIMode ~= Actor.AIMODE_GOTO then
 								member.AIMode = Actor.AIMODE_GOTO;
 								member:ClearAIWaypoints();
@@ -164,7 +149,6 @@ function mission:update(activity)
 							end
 						end
 
-						-- if actor is abandoned for too long, i.e. fell somewhere then just exclude it from squad
 						if tonumber(activity.GS["Time"]) > self.squad[i]["Abandoned"] + 25 then
 							member.AIMode = Actor.AIMODE_BRAINHUNT;
 							self.squad[i]["Actor"] = nil;
@@ -173,10 +157,8 @@ function mission:update(activity)
 				end
 
 				if abandoned > 1 then
-					-- Stop the brain to wait for units
 					if brain.AIMode ~= Actor.AIMODE_SENTRY then
 						brain.AIMode = Actor.AIMODE_SENTRY;
-						--brain:FlashWhite(500)
 					end
 				else
 					if brain.AIMode ~= Actor.AIMODE_BRAINHUNT then
@@ -187,7 +169,6 @@ function mission:update(activity)
 		else
 			local brainwasfound = false;
 
-			-- Attempt to find another commander
 			for actor in MovableMan.Actors do
 				if actor.Team == activity.constants.CPUTeam and activity.units.isAnyBrain(actor) then
 					self.brain = MOHandle(actor);
@@ -209,12 +190,10 @@ function mission:update(activity)
 			end
 		end
 
-		-- Start checking for victory only when all units were spawned
 		if not brain or brain:IsStatus(Actor.DEAD) then
 			activity.missionHandler:GiveMissionRewards();
 			self.stage = activity.constants.MissionStages.COMPLETED;
 
-			-- Remember when we started showing misison status message
 			self.statusShowStart = tonumber(activity.GS["Time"]);
 		end
 	elseif self.stage == activity.constants.MissionStages.COMPLETED then
@@ -230,11 +209,9 @@ function mission:update(activity)
 				FrameMan:SetScreenText(self.missionStatus, player, 0, 1000, true);
 			end
 		end
-	end --]]--
+	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:save(activity, saved)
 	saved.brain = self.brain and self.brain.tag;
 
@@ -244,9 +221,7 @@ function mission:save(activity, saved)
 		saved.squad[i] = { Actor = member.Actor and member.Actor.tag, Abandoned = member.Abandoned };
 	end
 end
------------------------------------------------------------------------
---
------------------------------------------------------------------------
+
 function mission:hydrate(activity)
 	self.brain = self.brain and MOHandle(self.brain);
 

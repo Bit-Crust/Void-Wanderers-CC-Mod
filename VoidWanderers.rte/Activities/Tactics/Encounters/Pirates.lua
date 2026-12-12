@@ -126,6 +126,9 @@ function encounter:update(activity)
 			self.attackNextSpawnTime = tonumber(activity.GS["Time"]) + bandEncountered.Interval;
 			self.attackNextSpawnPos = self.attackSpawn:GetRandomPoint();
 
+			activity.panels.turrets:Destroy();
+			activity.panels.turrets:DeployTurrets();
+
 			activity.vesselData["lifeSupportEnabled"] = false;
 			activity.vesselData["beamEnabled"] = false;
 			activity.vesselData["itemStorageEnabled"] = false;

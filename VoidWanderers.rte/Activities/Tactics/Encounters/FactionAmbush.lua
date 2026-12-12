@@ -89,8 +89,10 @@ function encounter:update(activity)
 		FrameMan:SetScreenText(message, 0, 0, 1000, true);
 	end
 
-	if timeLeft == tonumber(activity.GS["Time"]) then
+	if timeLeft <= 0 and not self.assaultLaunched then
+		self.assaultLaunched = true;
 		activity.panels.turrets:Destroy();
+		activity.panels.turrets:DeployTurrets();
 		activity.vesselData["lifeSupportEnabled"] = false;
 		activity.vesselData["itemStorageEnabled"] = false;
 		activity.vesselData["cloneStorageEnabled"] = true;

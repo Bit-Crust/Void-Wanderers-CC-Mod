@@ -393,8 +393,6 @@ end
 
 function TurretsPanel:DeployTurrets()
 	local activity = self.activity;
-
-	self.deployedActors = {};
 	local count = tonumber(activity.GS["PlayerVesselTurrets"]);
 
 	for turr = 1, count do
@@ -440,8 +438,8 @@ function TurretsPanel:DeployTurrets()
 					actor.HFlipped = leftSpace > rightSpace;
 				end
 
+				activity.GS["DeployedTurret" .. turr .. "Handle"] = MOHandle(actor).tag;
 				MovableMan:AddActor(actor);
-				self.deployedActors[turr] = MOHandle(actor);
 			else
 				print("Can't create turret " .. preset .. " of class " .. class .. " from module " .. module);
 			end
@@ -451,12 +449,13 @@ end
 
 function TurretsPanel:RemoveDeployedTurrets()
 	local activity = self.activity;
+	local count = tonumber(activity.GS["PlayerVesselTurrets"]);
 
-	if self.deployedActors ~= nil then
-		local count = tonumber(activity.GS["PlayerVesselTurrets"]);
+	for turr = 1, count do
+		local tag = activity.GS["DeployedTurret" .. turr .. "Handle"];
 
-		for turr = 1, count do
-			local actor = self.deployedActors[turr] and self.deployedActors[turr]:actor();
+		if tag then
+			local actor = MOHandle(tag):actor();
 
 			if actor then
 				actor.ToDelete = true;
@@ -465,9 +464,9 @@ function TurretsPanel:RemoveDeployedTurrets()
 				activity.GS["DeployedTurret" .. turr .. "Class"] = nil;
 				activity.GS["DeployedTurret" .. turr .. "Module"] = nil;
 			end
-		end
 
-		self.deployedActors = nil;
+			activity.GS["DeployedTurret" .. turr .. "Handle"] = nil;
+		end
 	end
 end
 

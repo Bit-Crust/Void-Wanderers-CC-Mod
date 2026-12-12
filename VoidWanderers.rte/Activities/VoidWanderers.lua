@@ -35,6 +35,7 @@ function VoidWanderers:StartActivity(isNewGame)
 	self.drawing = dofile("VoidWanderers.rte/Activities/Utility/Drawing.lua");
 	self.formatting = dofile("VoidWanderers.rte/Activities/Utility/Formatting.lua");
 	self.dataFiles = dofile("VoidWanderers.rte/Activities/Utility/DataFiles.lua");
+	self.saveSalvage = dofile("VoidWanderers.rte/Activities/Utility/SaveSalvage.lua");
 	self.units = dofile("VoidWanderers.rte/Activities/Utility/Units.lua");
 	self.factions = dofile("VoidWanderers.rte/Activities/Utility/Factions.lua");
 	self.spawning = dofile("VoidWanderers.rte/Activities/Utility/Spawning.lua");

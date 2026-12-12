@@ -26,6 +26,10 @@ function SaveForm:Load(document, activity)
 	for i = 1, activity.constants.MaxSaveGames do
 		local text = "EMPTY";
 		local gameState = activity.dataFiles.readDataFile("Mods/VoidWanderers.rte/CampaignData/savegame" .. i .. ".dat");
+
+		if gameState then
+			gameState = activity.saveSalvage.salvage(activity, gameState);
+		end
 		
 		if gameState then
 			local isbroken = false;

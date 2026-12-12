@@ -150,10 +150,7 @@ Constants.SyntheticsToOrganicRatio = 0.70;
 Constants.RandomEncountersEnabled = true;
 Constants.RandomEncounterProbability = 0.0015;
 
-Constants.FogOfWarResolution = 10;
-
-Constants.Nobody = "Nobody";
-Constants.CPUFaction = "Nobody";
+Constants.FogOfWarResolution = 20;
 
 Constants.PresetNames = {
 	"Infantry 1",

@@ -180,7 +180,7 @@ function Update(self)
 						local screen = ActivityMan:GetActivity():ScreenOfPlayer(self:GetController().Player);
 
 						if screen ~= -1 then
-							local drawPos = self.AboveHUDPos
+							local drawPos = (self.AboveHUDPos
 								+ Vector(
 									1
 										+ (
@@ -189,7 +189,7 @@ function Update(self)
 											)
 											* 0.5,
 									-3
-								);
+								)).Floored;
 
 							PrimitiveMan:DrawBitmapPrimitive(
 								screen,

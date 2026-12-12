@@ -118,11 +118,11 @@ function MissionBoard.generateRandomMissions(activity)
 			end
 		end
 
-		local randomMissionType = validMissionTypes[math.random(#validMissionTypes)];
-
-		if randomMissionType == nil then
+		if #validMissionTypes == 0 then
 			break;
 		end
+
+		local randomMissionType = validMissionTypes[math.random(#validMissionTypes)];
 
 		local typeScenes = randomMissionType.Scenes;
 		local randomMissionScene = typeScenes[math.random(#typeScenes)];

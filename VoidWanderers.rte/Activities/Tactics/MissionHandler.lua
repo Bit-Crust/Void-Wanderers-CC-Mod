@@ -361,12 +361,14 @@ function MissionHandler:ProcessExplorationPoints()
 								"+" .. amount .. " " .. activity.factions.getPlayerFaction(activity, plr) .. " reputation."
 							};
 						elseif r == rewards.blueprints then
-							local id = activity.economy.unlockRandomQuantumItems(activity);
+							local id = activity.economy.unlockRandomQuantumItems(activity)[1];
 
-							text = {
-								"Quantum schematic found.",
-								activity.registry.QuantumItmPresets[id] .. " unlocked. "
-							};
+							if id then
+								text = {
+									"Quantum schematic found.",
+									activity.registry.QuantumItmPresets[id] .. " unlocked. "
+								};
+							end
 						end
 
 						for i = 1, #text do

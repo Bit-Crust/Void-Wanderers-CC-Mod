@@ -55,7 +55,7 @@ function Economy.unlockRandomQuantumItems(activity, count)
 
 	local list = {};
 
-	for i = 1, count do
+	for i = 1, math.min(count, #lockedItems) do
 		table.insert(list, table.remove(lockedItems, math.random(#lockedItems)));
 	end
 

@@ -521,16 +521,20 @@ end
 -- TODO: For the next release, Clone should give the original's scripts OnSave first, so a clone keeps what they would save.
 -----------------------------------------------------------------------
 function VoidWanderers:takeOutOfScene(actor)
-	--The dead are among the particles, which Lua can take out only as a MovableObject, which can't be added as an actor.
-	--TODO: For the next release, the To casts should hand over Lua's ownership when the reference they are given has it.
-	if not (self.constants.MoveUnitsAcrossScenes and MovableMan:IsActor(actor)) then
+	if not self.constants.MoveUnitsAcrossScenes then
 		return ToActor(actor):Clone();
 	end
 
 	actor:AddScript("VoidWanderers.rte/Actors/Shared/Transfer.lua");
 	actor:SendMessage("VW_LeavingScene");
 
-	return MovableMan:RemoveActor(actor);
+	if MovableMan:IsActor(actor) then
+		return MovableMan:RemoveActor(actor);
+	end
+
+	--The dead are among the particles, out of which Lua's ownership comes only as a MovableObject.
+	--TODO: For the next release, the To casts should hand over Lua's ownership when the reference they are given has it.
+	return MovableMan:RemoveParticle(actor);
 end
 
 function VoidWanderers:putIntoScene(object)

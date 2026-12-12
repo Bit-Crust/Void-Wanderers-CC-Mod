@@ -193,7 +193,7 @@ function NewGameForm:Load(document, activity)
 		);
 
 		local textContent = activity.registry.FactionDescriptions[faction];
-		maxDescriptionLines = math.max(maxDescriptionLines, activity.drawing.getStringPixelWidth(textContent, nil, true) / (document.resolution.X - 40));
+		maxDescriptionLines = math.max(maxDescriptionLines, activity.drawing.getStringPixelWidth(textContent) / 400);
 
 		self:spawnDisplayActor(activity, faction, factionSlotOffset);
 
@@ -210,7 +210,7 @@ function NewGameForm:Load(document, activity)
 				index = i,
 				factionId = faction,
 				factionName = activity.registry.FactionNames[faction],
-				description = activity.drawing.splitStringToFitWidth(textContent, document.resolution.X - 40, true),
+				description = activity.drawing.splitStringToFitWidth(textContent, 400, false),
 			},
 		};
 
@@ -271,20 +271,6 @@ function NewGameForm:Load(document, activity)
 	table.insert(ui, okButton);
 	self.okButton = okButton;
 
-	local factionInfoBackdrop = {
-		Type = activity.drawing.elementTypes.LABEL,
-		Preset = nil,
-		Pos = document.scroll + Vector(0, -document.resolution.Y / 2 + 8 + 40),
-		Text = "",
-		Centered = true,
-		Width = document.resolution.X + 8,
-		Height = maxDescriptionHeight + 80,
-		Backdrop = true,
-	};
-
-	table.insert(ui, factionInfoBackdrop);
-	self.factionInfoBackdrop = factionInfoBackdrop;
-
 	vertOffset.Y = -(40 + rows * factionTileHeight + 22);
 
 	local phaseLabel = {
@@ -307,9 +293,8 @@ function NewGameForm:Load(document, activity)
 		Preset = nil,
 		Pos = document.center + vertOffset,
 		Text = "",
-		SmallFont = true,
 		Centered = true,
-		Width = document.resolution.X - 40,
+		Width = 400,
 		Height = 100,
 	};
 
@@ -336,11 +321,11 @@ function NewGameForm:Load(document, activity)
 	local headerLabel = {
 		Type = activity.drawing.elementTypes.LABEL,
 		Preset = nil,
-		Pos = document.scroll - Vector(0, document.resolution.Y / 2 - 8),
+		Pos = document.center + vertOffset,
 		Text = "START NEW GAME",
 		Centered = true,
-		Width = document.resolution.X,
-		Height = 16,
+		Width = 800,
+		Height = 11,
 	};
 
 	table.insert(ui, headerLabel);
@@ -352,8 +337,8 @@ function NewGameForm:Load(document, activity)
 		Type = activity.drawing.elementTypes.BUTTON,
 		Pos = document.center + vertOffset,
 		Text = "Back",
-		Width = activity.drawing.getStringPixelWidth("Back", nil, false) + 6,
-		Height = 14,
+		Width = 140,
+		Height = 40,
 		Visible = true,
 		OnClick = backButtonOnClick,
 	};
@@ -379,13 +364,6 @@ function NewGameForm:Update(document, activity)
 
 	self.factionDescriptionLabel.Text = "";
 	self.factionNameLabel.Text = "";
-
-	self.headerLabel.Pos = document.scroll + Vector(0, -document.resolution.Y / 2 + 8);
-	self.backButton.Pos = document.scroll + Vector(document.resolution.X / 2 - 40 - self.backButton.Width / 2 - 1, -document.resolution.Y / 2 + 8);
-	self.factionInfoBackdrop.Pos = document.scroll + Vector(0, -document.resolution.Y / 2 + 8 + 40);
-	self.factionNameLabel.Pos = document.scroll + Vector(0, -document.resolution.Y / 2 + 8 + 16);
-	self.factionDescriptionLabel.Pos = document.scroll + Vector(0, -document.resolution.Y / 2 + 8 + 30);
-	self.phaseLabel.Pos = document.scroll + Vector(0, -document.resolution.Y / 2 + 8 + self.factionInfoBackdrop.Height);
 
 	if hoverIndex ~= 0 then
 		local button = document.ui[hoverIndex];

@@ -208,6 +208,7 @@ function Drawing.drawString(str, pos, width, height, smallFont, lineOffset, hali
 	-- Offset has to be adjusted by both the number of lines and a constant 4
 	local alignmentOffset = Vector(0, - (lineOffset * #lines + (smallFont and -4 or 4)) * valignment / 2);
 
+	-- TODO: For the next release, blended text primitives should skip the mask color of the bitmap they are drawn through; until then text, and iconography alongside it, can only be drawn flatly.
 	for i, line in pairs(lines) do
 		local offset = offsets[i] + alignmentOffset;
 		PrimitiveMan:DrawTextPrimitive(player, (pos + offset:RadRotate(rotation)).Rounded, line, smallFont, halignment, rotation);
@@ -215,16 +216,18 @@ function Drawing.drawString(str, pos, width, height, smallFont, lineOffset, hali
 
 	for i, icon in pairs(icons) do
 		local offset = Vector(iconOffsets[i].X - lineWidths[iconFromLine[i]] * halignment / 2, iconOffsets[i].Y) + alignmentOffset;
-		if Drawing.fontIcons[icon] then
-			PrimitiveMan:DrawBitmapPrimitive(player, (pos + offset:RadRotate(rotation)).Rounded, Drawing.fontIcons[icon], rotation, false, false);
-		elseif Drawing.fontGlows[icon] then
-			PrimitiveMan:DrawBitmapPrimitive(player, (pos + offset:RadRotate(rotation)).Rounded, Drawing.fontGlows[icon], rotation, false, false);
+		local path = Drawing.fontIcons[icon] or Drawing.fontGlows[icon];
+		if path then
+			PrimitiveMan:DrawBitmapPrimitive(player, (pos + offset:RadRotate(rotation)).Rounded, path, rotation, false, false);
 		end
 	end
 
 	return Vector(0, totalY + lineOffset), str:sub(lastIndex + 1, -1);
 end
 Drawing.emptyBlend = { 000, 000, 000, 000 };
+-- There is no additive blend mode; Screen is the nearest. In indexed color only the alpha amount weighs a blend, and 0 is full strength.
+Drawing.menuBlendMode = DrawBlendMode.Screen;
+Drawing.menuBlendAmount = 0;
 
 Drawing.rankBaseColor = {
 	{72,40,8},
@@ -279,16 +282,20 @@ for i = 0, 5 do
 	Drawing.rankEmbossedPath[i] = "Mods/VoidWanderers.rte/GUIs/PieSlices/Prestige/RankHigh00" .. i .. ".png";
 end
 
-function Drawing.drawMenuBox(player, x1, y1, x2, y2, palette, blendMode, blend)
+function Drawing.drawMenuBox(player, x1, y1, x2, y2, palette)
 	player = player or Activity.PLAYER_NONE;
 	palette = palette or Drawing.menuNormalIdle;
-	blendMode = blendMode or DrawBlendMode.NoBlend;
-	blend = blend or Drawing.emptyBlend;
 
 	local outter = BoxPrimitive(player, Vector(x1, y1), Vector(x2, y2), palette[1]);
 	local inner = BoxPrimitive(player, Vector(x1 + 1, y1 + 1), Vector(x2 - 1, y2 - 1), palette[2]);
 	local panel = BoxFillPrimitive(player, Vector(x1 + 2, y1 + 2), Vector(x2 - 2, y2 - 2), palette[3]);
-	PrimitiveMan:DrawPrimitives(blendMode, blend[1], blend[2], blend[3], blend[4], { outter, inner, panel });
+	PrimitiveMan:DrawPrimitives(Drawing.menuBlendMode, Drawing.menuBlendAmount, { outter, inner, panel });
+end
+
+function Drawing.drawPanelIcon(player, pos, path, radius)
+	radius = radius or 24;
+	Drawing.drawMenuBox(player, pos.X - radius, pos.Y - radius, pos.X + radius, pos.Y + radius);
+	PrimitiveMan:DrawBitmapPrimitive(player, pos, path, 0, false, false);
 end
 
 function Drawing.drawProgressBar(player, left, top, right, bottom, progress, palette, blendMode, blend)
@@ -397,7 +404,7 @@ function Drawing.drawButton(el, player)
 	else
 		local x1, y1, x2, y2 = x - w / 2, y - h / 2, x + w / 2 - 1, y + h / 2 - 1;
 		local palette = palettes[state];
-		PrimitiveMan:DrawPrimitives(DrawBlendMode.NoBlend, 0, 0, 0, 0, {
+		PrimitiveMan:DrawPrimitives(Drawing.menuBlendMode, Drawing.menuBlendAmount, {
 			BoxPrimitive(player, Vector(x1, y1), Vector(x2, y2), palette[1]),
 			BoxPrimitive(player, Vector(x1 + 1, y1 + 1), Vector(x2 - 1, y2 - 1), palette[2]),
 			BoxFillPrimitive(player, Vector(x1 + 2, y1 + 2), Vector(x2 - 2, y1 + 11), palette[3]),

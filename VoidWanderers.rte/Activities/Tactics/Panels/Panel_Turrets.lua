@@ -240,6 +240,8 @@ function TurretsPanel:Update()
 
 						local pre = activity.GS["DeployedTurret" .. turr .. "Preset"];
 
+						activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 70, pos.Y - 34, pos.X + 70, pos.Y + 34);
+
 						if tonumber(activity.GS["Time"]) % 2 == 0 then
 							if pre ~= nil then
 								activity.drawing.drawString("Active: " .. pre, pos + Vector(-60, -24), 136, 10);
@@ -287,8 +289,6 @@ function TurretsPanel:Update()
 								end
 							end
 						end
-
-						activity:PutGlow("ControlPanel_Turret_Select", self.positions[turr]);
 					else
 						local up = false;
 						local down = false;
@@ -374,8 +374,10 @@ function TurretsPanel:Update()
 						end
 
 						if empty then
-							activity:PutGlow("ControlPanel_Turret_EmptyMove", self.positions[turr]);
+							activity.drawing.drawPanelIcon(Activity.PLAYER_NONE, self.positions[turr], "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Turret_EmptyMove_Icon.png", 18);
 						else
+							activity.drawing.drawPanelIcon(Activity.PLAYER_NONE, self.positions[turr], "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Turret_Move_Icon.png", 18);
+
 							if
 								activity.GS["DeployedTurret" .. turr .. "Preset"] ~= nil
 								and activity.GS["DeployedTurret" .. turr .. "Class"] ~= nil
@@ -388,8 +390,6 @@ function TurretsPanel:Update()
 									10
 								);
 							end
-
-							activity:PutGlow("ControlPanel_Turret_Move", self.positions[turr]);
 						end
 					end
 				end
@@ -402,9 +402,9 @@ function TurretsPanel:Update()
 
 			if showIdle and self.positions[turr] ~= nil then
 				if empty then
-					activity:PutGlow("ControlPanel_Turret_Empty", self.positions[turr]);
+					activity.drawing.drawPanelIcon(Activity.PLAYER_NONE, self.positions[turr], "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Turret_Empty_Icon.png", 18);
 				else
-					activity:PutGlow("ControlPanel_Turret", self.positions[turr]);
+					activity.drawing.drawPanelIcon(Activity.PLAYER_NONE, self.positions[turr], "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Turret_Icon.png", 18);
 				end
 			end
 

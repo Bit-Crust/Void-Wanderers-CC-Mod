@@ -232,7 +232,6 @@ function StoragePanel:Update()
 				end
 
 				activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 70, pos.X + 0, pos.Y + 70, menuPalette);
-				activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X + 1, pos.Y - 70, pos.X + 180, pos.Y + 70, menuPalette);
 
 				-- Because StorageFilters may change outside of this panel by other players always check for out-of-bounds
 				if itemSelected > #activity.StorageFilters[mode] and #activity.StorageFilters[mode] > 0 then
@@ -323,9 +322,11 @@ function StoragePanel:Update()
 
 				local index = activity.StorageFilters[mode][itemSelected];
 				local item = activity.StorageItems[index];
+				local displayPreset = item and ToMOSprite(PresetMan:GetPreset(item.Class or "HDFirearm", item.Preset, item.Module));
+
+				activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X + 1, displayPreset and pos.Y - 22 or pos.Y - 70, pos.X + 180, pos.Y + 70, menuPalette);
 
 				if item then
-					local displayPreset = ToMOSprite(PresetMan:GetPreset(item.Class or "HDFirearm", item.Preset, item.Module));
 					local sellCoeff = blackMarket and math.sqrt(activity.constants.SellPriceCoeff) or activity.constants.SellPriceCoeff;
 					local description, manufacturer, price;
 					local f, i = activity.factions.findItemInFactions(activity, item.Preset, item.Class or "HDFirearm");
@@ -346,8 +347,8 @@ function StoragePanel:Update()
 						lineOffset = lineOffset + 22;
 						local drawPos = pos + Vector(90, lineOffset);
 						local palette = discarding and activity.drawing.menuDeniedMouseOver or activity.drawing.menuSelectIdle;
-						activity.drawing.drawMenuBox(Activity.PLAYER_NONE, drawPos.X - 87, drawPos.Y - 22, drawPos.X + 88, drawPos.Y + 23, palette);
-						PrimitiveMan:DrawBitmapPrimitive(drawPos, displayPreset, 0, 0);
+						activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X + 1, pos.Y - 70, pos.X + 180, pos.Y - 23, palette);
+						PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, drawPos, displayPreset, 0, 0, false, false);
 
 						if manufacturer ~= nil then
 							local text = "Manufacturer: " .. manufacturer;
@@ -397,8 +398,7 @@ function StoragePanel:Update()
 	if showIdle and panelActor and panelActor.Team == Activity.TEAM_1 then
 		local player = Activity.PLAYER_NONE;
 		local pos = panelActor.Pos;
-		local path = "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Storage.png";
-		PrimitiveMan.DrawPrimitives(PrimitiveMan, DrawBlendMode.NoBlend, 080, 080, 080, 080, { BitmapPrimitive(player, pos, path, 0, false, false) });
+		activity.drawing.drawPanelIcon(player, pos, "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Storage_Icon.png");
 
 		local text = "Capacity: " .. activity.storage.countUsedStorageInArray(activity.StorageItems) .. " / " .. activity.GS["PlayerVesselStorageCapacity"];
 		activity.drawing.drawString(text, pos + Vector(0, -40), 100, 11, nil, nil, 1);

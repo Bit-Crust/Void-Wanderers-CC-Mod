@@ -22,7 +22,21 @@ function Update(self)
 				4
 			);
 
-			local actor = moCheck == rte.NoMOID and parent or MovableMan:GetMOFromID(moCheck);
+			local target = MovableMan:GetMOFromID(moCheck);
+
+			--SceneMan:CastMORay sees only what GetsHitByMOs, which pinned corpses do not.
+			if not target then
+				for mo in MovableMan:GetMOsInRadius(self.MuzzlePos, self.Radius, Activity.NOTEAM, false) do
+					local root = mo:GetRootParent();
+
+					if not mo.GetsHitByMOs and IsActor(root) and root.UniqueID ~= parent.UniqueID then
+						target = mo;
+						break;
+					end
+				end
+			end
+
+			local actor = target or parent;
 			local human = actor and IsAHuman(actor:GetRootParent()) and ToAHuman(actor:GetRootParent());
 			local isHead = string.find(self.PresetName, " Head");
 

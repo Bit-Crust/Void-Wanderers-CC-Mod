@@ -706,7 +706,7 @@ function tactics.start(self, isNewGame)
 
 	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 		if self:PlayerActive(player) and self:PlayerHuman(player) then
-			for actor in MovableMan.AddedActors do
+			for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
 				if actor:GetNumberValue("VW_BrainOfPlayer") - 1 == player and actor.PresetName ~= "Brain Case" then
 					self:SetPlayerBrain(actor, player);
 					self.playersWithBrains[player + 1] = true;
@@ -721,7 +721,7 @@ function tactics.start(self, isNewGame)
 					self.units.setBrain(actor, true);
 					self:GetBanner(GUIBanner.RED, player):ClearText();
 				end
-			end
+			end end
 		end
 	end
 
@@ -869,11 +869,11 @@ function tactics.start(self, isNewGame)
 	end
 
 	if not isNewGame then
-		for actor in MovableMan.AddedActors do
+		for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
 			-- Game forgets many important things, have to reaffirm
 			self.units.setBrain(actor, self.units.isBrain(actor));
 			self.units.setAlly(actor, self.units.isAlly(actor));
-		end
+		end end
 	end
 end
 

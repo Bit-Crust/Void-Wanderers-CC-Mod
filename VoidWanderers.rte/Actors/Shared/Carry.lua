@@ -117,6 +117,18 @@ function Update(self)
 
 				local foundMO = MovableMan:GetMOFromID(itemMOID);
 
+				--SceneMan:CastMORay sees only what GetsHitByMOs, which pinned corpses do not.
+				if not foundMO then
+					for mo in MovableMan:GetMOsInRadius(reachPoint, reach, Activity.NOTEAM, false) do
+						local root = mo:GetRootParent();
+
+						if not mo.GetsHitByMOs and IsActor(root) and root.UniqueID ~= self.UniqueID then
+							foundMO = mo;
+							break;
+						end
+					end
+				end
+
 				if foundMO and IsMOSRotating(foundMO) and armToUse.GripStrength > foundMO.PinStrength then
 					if
 						IsAttachable(foundMO)

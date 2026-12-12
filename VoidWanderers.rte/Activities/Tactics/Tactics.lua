@@ -705,7 +705,7 @@ function tactics.start(self, isNewGame)
 	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 		if self:PlayerActive(player) and self:PlayerHuman(player) then
 			for actor in MovableMan.AddedActors do
-				if actor:GetNumberValue("VW_BrainOfPlayer") - 1 == player then
+				if actor:GetNumberValue("VW_BrainOfPlayer") - 1 == player and actor.PresetName ~= "Brain Case" then
 					self:SetPlayerBrain(actor, player);
 					self.playersWithBrains[player + 1] = true;
 					self.playerBrains[player + 1] = actor;
@@ -714,6 +714,8 @@ function tactics.start(self, isNewGame)
 						self:SwitchToActor(actor, player, self.constants.PlayerTeam);
 					end
 
+					self.units.setPlayerBrainSkills(self, actor, player);
+					self.units.restoreBrainStateBackup(self, actor, player);
 					self.units.setBrain(actor, true);
 					self:GetBanner(GUIBanner.RED, player):ClearText();
 				end
@@ -722,23 +724,7 @@ function tactics.start(self, isNewGame)
 	end
 
 	if self.GS["Mode"] == "Vessel" then
-		self.createdBrainCases = {};
-
-		for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-			if self:PlayerActive(player) and self:PlayerHuman(player) and not self.playersWithBrains[player + 1] then
-				local actor = CreateActor("Brain Case", "Base.rte");
-
-				if actor then
-					actor.Team = self.constants.PlayerTeam;
-					actor.Pos = self.BrainPos[player + 1];
-					actor:SetNumberValue("VW_BrainOfPlayer", player + 1);
-					MovableMan:AddActor(actor);
-					self:SetPlayerBrain(actor, player);
-					self:SwitchToActor(actor, player, self.constants.PlayerTeam);
-					self.createdBrainCases[player] = actor;
-				end
-			end
-		end
+		self.panels.brain:Create();
 	end
 
 	if not isNewGame then

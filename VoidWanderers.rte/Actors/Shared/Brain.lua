@@ -13,10 +13,6 @@ do
 		return tempvar;
 	end
 
-	function GS_Write(key, value) 
-		ActivityMan:GetActivity():SendMessage("write_to_GS", {key, value});
-	end
-
 	function callInActivity(self, path, arguments) 
 		tempvar = nil;
 		ActivityMan:GetActivity():SendMessage("call_in_activity", {self, path, arguments});
@@ -59,42 +55,16 @@ function Create(self)
 	
 	self.brainNumber = self:GetNumberValue("VW_BrainOfPlayer") - 1;
 
-	self.level = 0;
-	self.toughnessLevel = 0;
-	self.shieldLevel = 0;
-	self.telekinesisLevel = 0;
-	self.scannerLevel = 0;
-	self.healLevel = 0;
-	self.selfHealLevel = 0;
-	self.repairLevel = 0;
-	self.splitterLevel = 0;
-	self.quantumStorageLevel = 0;
-
-	if self.brainNumber ~= Activity.PLAYER_NONE then
-		local player = self.brainNumber;
-			
-		self.level = tonumber(GS_Read(self, "Brain" .. player .. "Level"));
-		self.toughnessLevel = tonumber(GS_Read(self, "Brain" .. player .. "Toughness"));
-		self.shieldLevel = tonumber(GS_Read(self, "Brain" .. player .. "Field"));
-		self.telekinesisLevel = tonumber(GS_Read(self, "Brain" .. player .. "Telekinesis"));
-		self.scannerLevel = tonumber(GS_Read(self, "Brain" .. player .. "Scanner"));
-		self.healLevel = tonumber(GS_Read(self, "Brain" .. player .. "Heal"));
-		self.selfHealLevel = tonumber(GS_Read(self, "Brain" .. player .. "SelfHeal"));
-		self.repairLevel = tonumber(GS_Read(self, "Brain" .. player .. "Fix"));
-		self.splitterLevel = tonumber(GS_Read(self, "Brain" .. player .. "Splitter"));
-		self.quantumStorageLevel = tonumber(GS_Read(self, "Brain" .. player .. "QuantumCapacity"));
-	elseif self:GetNumberValue("VW_PreassignedSkills") ~= 0 then
-		self.level = self:GetNumberValue("VW_BrainLevel");
-		self.toughnessLevel = self:GetNumberValue("VW_ToughSkill");
-		self.shieldLevel = self:GetNumberValue("VW_ShieldSkill");
-		self.telekinesisLevel = self:GetNumberValue("VW_TelekenesisSkill");
-		self.scannerLevel = self:GetNumberValue("VW_ScannerSkill");
-		self.healLevel = self:GetNumberValue("VW_HealSkill");
-		self.selfHealLevel = self:GetNumberValue("VW_SelfHealSkill");
-		self.repairLevel = self:GetNumberValue("VW_RepairSkill");
-		self.splitterLevel = self:GetNumberValue("VW_SplitterSkill");
-		self.quantumStorageLevel = self:GetNumberValue("VW_QuantumSkill");
-	end
+	self.level = self:GetNumberValue("VW_BrainLevel");
+	self.toughnessLevel = self:GetNumberValue("VW_ToughSkill");
+	self.shieldLevel = self:GetNumberValue("VW_ShieldSkill");
+	self.telekinesisLevel = self:GetNumberValue("VW_TelekinesisSkill");
+	self.scannerLevel = self:GetNumberValue("VW_ScannerSkill");
+	self.healLevel = self:GetNumberValue("VW_HealSkill");
+	self.selfHealLevel = self:GetNumberValue("VW_SelfHealSkill");
+	self.repairLevel = self:GetNumberValue("VW_RepairSkill");
+	self.splitterLevel = self:GetNumberValue("VW_SplitterSkill");
+	self.quantumStorageLevel = self:GetNumberValue("VW_QuantumSkill");
 
 	local healthProportion = self.Health / self.MaxHealth;
 	self.MaxHealth = reference.MaxHealth * (100 + self.level) / 100;
@@ -106,19 +76,7 @@ function Create(self)
 
 	self.quantumCapacity = (1 + self.quantumStorageLevel) * quantumCapacityPerLevel;
 	self.quantumEfficacy = (self.splitterLevel + 1) * readFromActivity(self, {"constants", "QuantumSplitterEffectiveness"});
-	self.quantumStorage = 0;
-
-	if self.brainNumber ~= Activity.PLAYER_NONE then
-		local identityKey = "Brain" .. self.brainNumber .. "Identity";
-
-		if GS_Read(self, identityKey) == nil then
-			GS_Write(identityKey, tostring(self:GetNumberValue("Identity")));
-		end
-
-		self.quantumStorage = tonumber(GS_Read(self, "Brain" .. self.brainNumber .. "QuantumStorage"));
-	end
-
-	self.quantumStorage = math.max(0, self.quantumStorage);
+	self.quantumStorage = math.max(0, self:GetNumberValue("VW_QuantumStorage"));
 
 	self.distortEnabled = self.telekinesisLevel > 0;
 	self.distortCost = 35;
@@ -145,6 +103,9 @@ function Create(self)
 
 	self.depressureTimer = Timer();
 	self.depressureTimer:SetSimTimeLimitMS(self.shieldDepressureDelay);
+	self.shieldThreatLinger = 3000;
+	self.shieldThreatTimer = nil;
+	self.shieldLastHealth = self.Health;
 	
 	local healSkillFactor = 1 - self.healLevel / 5;
 	self.baseHealDelay = 40 + 200 * healSkillFactor;
@@ -298,18 +259,11 @@ function Create(self)
 		};
 
 		if self.scannerLevel > 0 then
-			local scannerEnabled = false;
-			
-			if self.brainNumber ~= Activity.PLAYER_NONE then
-				scannerEnabled = GS_Read(self, "Brain" .. self.brainNumber .. "ScannerEnabled") == "True";
-			end
+			local scannerEnabled = self:GetNumberValue("VW_ScannerEnabled") ~= 0;
 			
 			local scannerOnPress = function(self, parent, owner)
 				owner.scannerEnabled = not owner.scannerEnabled;
-				
-				if owner.brainNumber ~= Activity.PLAYER_NONE then
-					GS_Write("Brain" .. owner.brainNumber .. "ScannerEnabled", tostring(owner.scannerEnabled));
-				end
+				owner:SetNumberValue("VW_ScannerEnabled", owner.scannerEnabled and 1 or 0);
 
 				owner.scannerSkillItem.Right = owner.scannerEnabled and "[ ON ]" or "[ OFF ]";
 			end;
@@ -339,9 +293,7 @@ function Create(self)
 						gun:RemoveWounds(gun:GetWoundCount());
 						owner.quantumStorage = owner.quantumStorage - price;
 
-						if owner.brainNumber ~= Activity.PLAYER_NONE then
-							GS_Write("Brain" .. owner.brainNumber .. "QuantumStorage", owner.quantumStorage);
-						end
+						owner:SetNumberValue("VW_QuantumStorage", owner.quantumStorage);
 					end
 				end
 			end;
@@ -373,9 +325,7 @@ function Create(self)
 						owner.healingSwarm = SwarmCreate(owner, target);
 						owner.quantumStorage = owner.quantumStorage - price;
 
-						if owner.brainNumber ~= Activity.PLAYER_NONE then
-							GS_Write("Brain" .. owner.brainNumber .. "QuantumStorage", owner.quantumStorage);
-						end
+						owner:SetNumberValue("VW_QuantumStorage", owner.quantumStorage);
 					end
 				end
 			end;
@@ -407,9 +357,7 @@ function Create(self)
 						owner.healingSwarm = SwarmCreate(owner, target);
 						owner.quantumStorage = owner.quantumStorage - price;
 
-						if owner.brainNumber ~= Activity.PLAYER_NONE then
-							GS_Write("Brain" .. owner.brainNumber .. "QuantumStorage", owner.quantumStorage);
-						end
+						owner:SetNumberValue("VW_QuantumStorage", owner.quantumStorage);
 					end
 				end
 			end;
@@ -441,9 +389,7 @@ function Create(self)
 							owner.quantumStorage = owner.quantumCapacity;
 						end
 			
-						if owner.brainNumber ~= Activity.PLAYER_NONE then
-							GS_Write("Brain" .. owner.brainNumber .. "QuantumStorage", owner.quantumStorage);
-						end
+						owner:SetNumberValue("VW_QuantumStorage", owner.quantumStorage);
 						
 						owner.EquippedItem.ToDelete = true;
 						owner:GetController():SetState(Controller.WEAPON_CHANGE_NEXT, true);
@@ -482,9 +428,7 @@ function Create(self)
 					owner.quantumStorage = owner.quantumStorage - owner.activeMenu[owner.selectedMenuItem].Price;
 					owner.quantumMenuItem.Count = owner.quantumStorage;
 
-					if owner.brainNumber ~= Activity.PLAYER_NONE then
-						GS_Write("Brain" .. owner.brainNumber .. "QuantumStorage", owner.quantumStorage);
-					end
+					owner:SetNumberValue("VW_QuantumStorage", owner.quantumStorage);
 				end
 			end
 		end;
@@ -618,18 +562,11 @@ function Create(self)
 		};
 
 		if self.shieldLevel > 0 then
-			local shieldEnabled = false;
-			
-			if self.brainNumber ~= Activity.PLAYER_NONE then
-				shieldEnabled = GS_Read(self, "Brain" .. self.brainNumber .. "ShieldEnabled") ~= "False";
-			end
+			local shieldEnabled = self:GetNumberValue("VW_ShieldEnabled") ~= 0;
 
 			local shieldOnPress = function(self, parent, owner)
 				owner.shieldEnabled = not owner.shieldEnabled;
-				
-				if owner.brainNumber ~= Activity.PLAYER_NONE then
-					GS_Write("Brain" .. owner.brainNumber .. "ShieldEnabled", tostring(owner.shieldEnabled));
-				end
+				owner:SetNumberValue("VW_ShieldEnabled", owner.shieldEnabled and 1 or 0);
 
 				owner.shieldSkillItem.Right = owner.shieldEnabled and "[ ON ]" or "[ OFF ]";
 			end;
@@ -1424,6 +1361,29 @@ function Update(self)
 		if nearestTarget ~= nil then
 			self.affectedActors = { nearestTarget };
 			self.healSkillItem:Function(self.skillMenu, self);
+		end
+
+		if self.shieldLevel > 0 and self.Head then
+			local threatened = self.Health < self.shieldLastHealth;
+			self.shieldLastHealth = self.Health;
+
+			if not threatened then
+				local watchRadius = (self.shieldRadius + self.shieldLevel * self.shieldRadiusPerPower) * 2;
+
+				for projectile in MovableMan:GetMOsInRadius(self.Head.Pos, watchRadius, self.Team, false) do
+					if projectile.HitsMOs and projectile.Vel:MagnitudeIsGreaterThan(self.shieldMinVelocity) and projectile.Vel:Dot(SceneMan:ShortestDistance(projectile.Pos, self.Head.Pos, true)) > 0 then
+						threatened = true;
+						break;
+					end
+				end
+			end
+
+			if threatened then
+				self.shieldThreatTimer = self.shieldThreatTimer or Timer();
+				self.shieldThreatTimer:Reset();
+			end
+
+			self.shieldEnabled = self.shieldThreatTimer ~= nil and not self.shieldThreatTimer:IsPastSimMS(self.shieldThreatLinger);
 		end
 	end
 

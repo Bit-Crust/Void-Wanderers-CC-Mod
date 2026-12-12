@@ -54,11 +54,10 @@ function Spawning.makeRPGBrain(activity, faction, giveWeapons, level)
 			end
 		end
 		
-		brain:SetNumberValue("VW_PreassignedSkills", 1);
 		brain:SetNumberValue("VW_BrainLevel", level);
 		brain:SetNumberValue("VW_ToughSkill", skillset[1]);
 		brain:SetNumberValue("VW_ShieldSkill", skillset[2]);
-		brain:SetNumberValue("VW_TelekenesisSkill", skillset[3]);
+		brain:SetNumberValue("VW_TelekinesisSkill", skillset[3]);
 		brain:SetNumberValue("VW_RepairSkill", skillset[4]);
 		brain:SetNumberValue("VW_HealSkill", skillset[5]);
 		brain:SetNumberValue("VW_SelfHealSkill", skillset[6]);

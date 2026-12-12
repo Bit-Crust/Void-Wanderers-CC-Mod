@@ -105,6 +105,20 @@ function Storage.writeBackups(activity)
 	if Storage.findStore(activity, "clones", "Clones Control Panel") then
 		Storage.setClonesArray(activity, Storage.getClonesArray(activity));
 	end
+
+	local sets = { MovableMan.Actors, MovableMan.AddedActors };
+
+	if activity.offSceneHolder then
+		table.insert(sets, activity.offSceneHolder.Inventory);
+	end
+
+	for _, set in ipairs(sets) do for actor in set do
+		local player = actor:GetNumberValue("VW_BrainOfPlayer") - 1;
+
+		if player ~= Activity.PLAYER_NONE then
+			activity.units.writeBrainStateBackup(activity, actor, player);
+		end
+	end end
 end
 
 function Storage.restoreItemStoreBackup(activity, store)

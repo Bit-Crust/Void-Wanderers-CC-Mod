@@ -105,7 +105,7 @@ function Registry.load(activity)
 				end
 			end
 
-			if module.IsFaction and module.FileName ~= "Base.rte" and module.FileName ~= "VoidWanderers.rte" then
+			if module.IsFaction then
 				reserve(module.FriendlyName);
 				table.insert(defaults, {
 					id = module.FriendlyName,

@@ -1086,53 +1086,37 @@ function ShipPanel:Update()
 					end
 
 					local id = vessels[vesselSelected];
-					local price = activity.registry.vessels[id].price;
-					local tradeInDeduction = activity.registry.vessels[activity.GS["PlayerVessel"]].price * activity.constants.ShipSellCoeff;
+					local vessel = activity.registry.vessels[id];
+					local playerVessel = activity.registry.vessels[activity.GS["PlayerVessel"]];
+					local price = vessel.price;
+					local tradeInDeduction = playerVessel.price * activity.constants.ShipSellCoeff;
 					local installFee = 0;
 					local specLines = {};
 					local newUnits = {};
-
-					local maximumPrefix = "VesselMax";
-					local referencePrefix = "VesselStart";
-					local playerPrefix = "PlayerVessel";
-					local upgradePostfixes = {
-						"ClonesCapacity", "StorageCapacity", "LifeSupport",
-						"Communication", "Speed", "Turrets",
-						"TurretStorage", "BombBays", "BombStorage"
-					};
-					local priceKeys = {
-						"ClonePrice", "StoragePrice", "LifeSupportPrice",
-						"CommunicationPrice", "EnginePrice", "TurretPrice",
-						"TurretStoragePrice", "BombBayPrice", "BombStoragePrice"
-					};
-					local upgradeLabels = {
-						"Cryo", "Storage", "Life support",
-						"Communication", "Engine", "Turrets",
-						"Turret storage", "Bomb bays", "Bomb Storage"
+					local upgrades = {
+						{ stat = "clonesCapacity", key = "PlayerVesselClonesCapacity", price = "ClonePrice", label = "Cryo" },
+						{ stat = "storageCapacity", key = "PlayerVesselStorageCapacity", price = "StoragePrice", label = "Storage" },
+						{ stat = "lifeSupport", key = "PlayerVesselLifeSupport", price = "LifeSupportPrice", label = "Life support" },
+						{ stat = "communication", key = "PlayerVesselCommunication", price = "CommunicationPrice", label = "Communication" },
+						{ stat = "speed", key = "PlayerVesselSpeed", price = "EnginePrice", label = "Engine" },
+						{ stat = "turrets", key = "PlayerVesselTurrets", price = "TurretPrice", label = "Turrets" },
+						{ stat = "turretStorage", key = "PlayerVesselTurretStorage", price = "TurretStoragePrice", label = "Turret storage" },
+						{ stat = "bombBays", key = "PlayerVesselBombBays", price = "BombBayPrice", label = "Bomb bays" },
+						{ stat = "bombStorage", key = "PlayerVesselBombStorage", price = "BombStoragePrice", label = "Bomb storage" },
 					};
 
-					for i = 1, #upgradePostfixes do
-						local packageUnits = activity.registry[referencePrefix .. upgradePostfixes[i]][id];
-						local currentUnits = tonumber(activity.GS[playerPrefix .. upgradePostfixes[i]]);
-						local maximumUnits = activity.registry[maximumPrefix .. upgradePostfixes[i]][id];
-						local actualUnits = packageUnits + currentUnits;
-						local extraUnits = 0;
+					for _, upgrade in ipairs(upgrades) do
+						local unitPrice = activity.constants[upgrade.price];
+						local boughtUnits = math.max(0, tonumber(activity.GS[upgrade.key]) - playerVessel[upgrade.stat].start);
+						local maximumUnits = vessel[upgrade.stat].max;
+						local actualUnits = math.min(vessel[upgrade.stat].start + boughtUnits, maximumUnits);
+						local transferredUnits = math.max(0, actualUnits - vessel[upgrade.stat].start);
+						local extraUnits = boughtUnits - transferredUnits;
 
-						if actualUnits > maximumUnits then
-							extraUnits = actualUnits - maximumUnits;
-							actualUnits = maximumUnits;
-						end
+						tradeInDeduction = tradeInDeduction + extraUnits * unitPrice * activity.constants.ShipSellCoeff;
+						installFee = installFee + transferredUnits * unitPrice * activity.constants.ShipDevInstallCoeff;
 
-						local purchaseUnits = actualUnits - packageUnits;
-
-						if purchaseUnits < 0 then
-							purchaseUnits = 0;
-						end
-
-						tradeInDeduction = tradeInDeduction + extraUnits * activity.constants[priceKeys[i]] * activity.constants.ShipSellCoeff;
-						installFee = installFee + purchaseUnits * activity.constants[priceKeys[i]] * activity.constants.ShipDevInstallCoeff;
-
-						newUnits[upgradePostfixes[i]] = actualUnits;
+						newUnits[upgrade.key] = actualUnits;
 						table.insert(specLines, actualUnits .. " / " .. maximumUnits);
 					end
 
@@ -1141,13 +1125,13 @@ function ShipPanel:Update()
 					if activity.firePressState[player] == activity.pressStates.FRESH then
 						local ok = true;
 
-						if activity.storage.countUsedClonesInArray(activity.Clones) > newUnits.ClonesCapacity then
+						if activity.storage.countUsedClonesInArray(activity.Clones) > newUnits.PlayerVesselClonesCapacity then
 							self.messageTime = tonumber(activity.GS["Time"]);
 							self.messageText = "Not enough storage to transfer clones";
 							ok = false;
 						end
 
-						if activity.storage.countUsedStorageInArray(activity.StorageItems) > newUnits.StorageCapacity then
+						if activity.storage.countUsedStorageInArray(activity.StorageItems) > newUnits.PlayerVesselStorageCapacity then
 							self.messageTime = tonumber(activity.GS["Time"]);
 							self.messageText = "Not enough storage to transfer items";
 							ok = false;
@@ -1170,8 +1154,8 @@ function ShipPanel:Update()
 
 							activity.GS["PlayerVessel"] = id;
 
-							for postfix, units in pairs(newUnits) do
-								activity.GS[playerPrefix .. postfix] = units;
+							for key, units in pairs(newUnits) do
+								activity.GS[key] = units;
 							end
 							
 							activity.GS["Scene"] = activity.registry.vessels[activity.GS["PlayerVessel"]].scene;
@@ -1224,7 +1208,7 @@ function ShipPanel:Update()
 					activity.drawing.drawString("SPECIFICATIONS:", pos + Vector(70, lineOffset), 135, 11, nil, nil, 1);
 					lineOffset = lineOffset + 17;
 					for i = 1, #specLines do
-						activity.drawing.drawString(upgradeLabels[i] .. ": ", pos + Vector(9, lineOffset), 123, 11, nil, nil, 0);
+						activity.drawing.drawString(upgrades[i].label .. ": ", pos + Vector(9, lineOffset), 123, 11, nil, nil, 0);
 						activity.drawing.drawString(specLines[i], pos + Vector(132, lineOffset), 123, 11, nil, nil, 2);
 						lineOffset = lineOffset + 11;
 					end

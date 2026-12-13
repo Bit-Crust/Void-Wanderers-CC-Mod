@@ -162,7 +162,7 @@ end
 
 --A release's .dat save is only ever read, into a game state from which a game is launched anew.
 function SaveSlots.readLegacy(activity, slot)
-	local gameState = activity.dataFiles.readDataFile("Mods/VoidWanderers.rte/CampaignData/savegame" .. slot .. ".dat");
+	local gameState = activity.dataFiles.readDataFile("VoidWanderers.rte/CampaignData/savegame" .. slot .. ".dat");
 
 	if not gameState then
 		return nil;

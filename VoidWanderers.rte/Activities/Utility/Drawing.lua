@@ -31,12 +31,12 @@ Drawing.menuDeniedPalette = {
 };
 
 Drawing.fontIcons = {
-	[242] = "Mods/VoidWanderers.rte/GUIs/Letters/242.png",
-	[243] = "Mods/VoidWanderers.rte/GUIs/Letters/243.png",
-	[244] = "Mods/VoidWanderers.rte/GUIs/Letters/244.png",
+	[242] = "VoidWanderers.rte/GUIs/Letters/242.png",
+	[243] = "VoidWanderers.rte/GUIs/Letters/243.png",
+	[244] = "VoidWanderers.rte/GUIs/Letters/244.png",
 };
 Drawing.fontGlows = {
-	[244] = "Mods/VoidWanderers.rte/GUIs/Letters/244G.png",
+	[244] = "VoidWanderers.rte/GUIs/Letters/244G.png",
 };
 Drawing.defaultPos = Vector(0, 0);
 Drawing.widthCaches = { [true] = {}, [false] = {} };
@@ -276,10 +276,10 @@ Drawing.rankRaisedPath = {};
 Drawing.rankEmbossedPath = {};
 
 for i = 0, 5 do
-	Drawing.rankShadePath[i] = "Mods/VoidWanderers.rte/GUIs/PieSlices/Prestige/RankShade00" .. i .. ".png";
-	Drawing.rankBasePath[i] = "Mods/VoidWanderers.rte/GUIs/PieSlices/Prestige/RankBase00" .. i .. ".png";
-	Drawing.rankRaisedPath[i] = "Mods/VoidWanderers.rte/GUIs/PieSlices/Prestige/RankRaised00" .. i .. ".png";
-	Drawing.rankEmbossedPath[i] = "Mods/VoidWanderers.rte/GUIs/PieSlices/Prestige/RankHigh00" .. i .. ".png";
+	Drawing.rankShadePath[i] = "VoidWanderers.rte/GUIs/PieSlices/Prestige/RankShade00" .. i .. ".png";
+	Drawing.rankBasePath[i] = "VoidWanderers.rte/GUIs/PieSlices/Prestige/RankBase00" .. i .. ".png";
+	Drawing.rankRaisedPath[i] = "VoidWanderers.rte/GUIs/PieSlices/Prestige/RankRaised00" .. i .. ".png";
+	Drawing.rankEmbossedPath[i] = "VoidWanderers.rte/GUIs/PieSlices/Prestige/RankHigh00" .. i .. ".png";
 end
 
 function Drawing.drawMenuBox(player, x1, y1, x2, y2, palette)

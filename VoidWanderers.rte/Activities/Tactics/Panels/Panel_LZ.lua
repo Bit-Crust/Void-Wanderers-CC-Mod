@@ -119,7 +119,7 @@ function LZPanel:Update()
 		local panelActor = self.actors[player + 1] and self.actors[player + 1]:actor();
 
 		if (not controlled[player + 1]) and panelActor then
-			activity.drawing.drawPanelIcon(Activity.PLAYER_NONE, panelActor.Pos, "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_LZ_Icon.png");
+			activity.drawing.drawPanelIcon(Activity.PLAYER_NONE, panelActor.Pos, "VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_LZ_Icon.png");
 		end
 	end
 	

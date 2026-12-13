@@ -2,7 +2,7 @@
 .vscode
 /.vs
 /*.rte
-!VoidWanderers.rte
-VoidWanderers.rte/CampaignData
-!MirandaZoneReavers.rte
 /Extensions
+!VoidWanderers.rte
+!MirandaZoneReavers.rte
+VoidWanderers.rte/CampaignData

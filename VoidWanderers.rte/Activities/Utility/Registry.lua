@@ -228,7 +228,7 @@ function Registry.load(activity)
 			table.sort(files);
 
 			for _, file in ipairs(files) do
-				extensionFiles[#extensionFiles + 1] = directory .. file;
+				table.insert(extensionFiles, { path = directory .. file, supplier = moduleName });
 			end
 		end
 
@@ -236,6 +236,16 @@ function Registry.load(activity)
 
 		for module in PresetMan.Modules do
 			addDirectoryFiles(moduleName .. "/Support/" .. module.FileName .. "/");
+		end
+
+		--A file that returns a table supplies data for presets; a module's Support/VoidWanderers.lua does, and lists in it the files to run besides.
+		local suppliedBy = {};
+
+		local function supply(supplier, data)
+			if type(data) == "table" then
+				suppliedBy[supplier] = suppliedBy[supplier] or {};
+				table.insert(suppliedBy[supplier], data);
+			end
 		end
 
 		for module in PresetMan.Modules do
@@ -246,12 +256,11 @@ function Registry.load(activity)
 				local f = loadfile(supportpath);
 
 				if f ~= nil then
-					local paths = f();
+					local data = f();
+					supply(module.FileName, data);
 
-					if paths ~= nil then
-						for i = 1, #paths do
-							extensionFiles[#extensionFiles + 1] = paths[i];
-						end
+					for i = 1, type(data) == "table" and #data or 0 do
+						table.insert(extensionFiles, { path = data[i], supplier = module.FileName });
 					end
 				else
 					print("ERR: CAN'T LOAD " .. supportpath .. " SUPPORT, EXTENSIONS DISABLED");
@@ -259,9 +268,19 @@ function Registry.load(activity)
 			end
 		end
 
-		for i = 1, #extensionFiles do
-			dofile(extensionFiles[i]);
+		for _, file in ipairs(extensionFiles) do
+			supply(file.supplier, dofile(file.path));
 		end
+
+		local supplied = {};
+
+		for module in PresetMan.Modules do
+			for _, data in ipairs(suppliedBy[module.FileName] or {}) do
+				table.insert(supplied, data);
+			end
+		end
+
+		dofile("VoidWanderers.rte/Activities/Utility/Listings.lua").apply(activity, supplied);
 
 		for _, id in ipairs(registry.Factions) do
 			for m = 1, #registry.RequiredModules[id] do

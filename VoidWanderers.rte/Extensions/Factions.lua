@@ -1,11 +1,6 @@
 local weaponGroups = CF.WeaponGroups;
 
-local actorGroups = {
-	{ "Actors - Light", CF.ActorTypes.LIGHT },
-	{ "Actors - Heavy", CF.ActorTypes.HEAVY },
-	{ "Actors - Mecha", CF.ActorTypes.ARMOR },
-	{ "Actors - Turrets", CF.ActorTypes.TURRET }
-};
+local actorGroups = CF.ActorGroups;
 
 local baseItems = {
 	{ presetName = "Remote Explosive", class = "TDExplosive", unlockData = 500, itemPowers = 1 },

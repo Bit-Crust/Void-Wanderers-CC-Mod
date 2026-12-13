@@ -143,6 +143,14 @@ function SaveSalvage.salvage(activity, old)
 
 		local quantumID = key:match("^QuantumItemUnlocked_(.+)$");
 
+		--Quantum items were once kept by their preset name alone.
+		for _, id in ipairs(quantumID and not registry.QuantumItmPresets[quantumID] and registry.QuantumItems or {}) do
+			if registry.QuantumItmPresets[id] == quantumID then
+				quantumID = id;
+				break;
+			end
+		end
+
 		if quantumID and value == "True" and registry.QuantumItmPresets[quantumID] then
 			local class = registry.QuantumItmClasses[quantumID];
 			local module = registry.QuantumItmModules[quantumID];

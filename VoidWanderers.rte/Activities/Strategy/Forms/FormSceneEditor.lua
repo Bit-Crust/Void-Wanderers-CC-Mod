@@ -164,7 +164,7 @@ function SceneEditorForm:Load(document, activity)
 		end
 	end
 
-	self.dataDirectory = "Mods/VoidWanderers.rte/Scenes/Data/" .. SceneMan.Scene.ModuleName;
+	self.dataDirectory = "VoidWanderers.rte/Scenes/Data/" .. SceneMan.Scene.ModuleName;
 	self.dataFilePath = self.dataDirectory .. "/" .. SceneMan.Scene.PresetName .. ".dat";
 	self.sceneConfig = activity.dataFiles.readDataFile(self.dataFilePath) or {};
 	self.points = {};

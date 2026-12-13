@@ -222,7 +222,7 @@ function BeamPanel:Update()
 	if showIdle and panelActor and panelActor.Team == Activity.TEAM_1 then
 		local player = Activity.PLAYER_NONE;
 		local pos = panelActor.Pos;
-		activity.drawing.drawPanelIcon(player, pos, "Mods/VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Beam_Icon.png");
+		activity.drawing.drawPanelIcon(player, pos, "VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Beam_Icon.png");
 	end
 
 	if panelActor then

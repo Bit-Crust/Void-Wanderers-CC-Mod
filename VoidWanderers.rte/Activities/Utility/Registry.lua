@@ -213,7 +213,7 @@ function Registry.load(activity)
 		local registry = activity.registry;
 		local factionCount = #registry.Factions;
 
-		dofile("Mods/VoidWanderers.rte/Factions/Factions.lua");
+		dofile("VoidWanderers.rte/Factions/Factions.lua");
 
 		if factionCount ~= #registry.Factions then
 			local id = registry.Factions[#registry.Factions];

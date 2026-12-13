@@ -10,7 +10,7 @@ if PresetMan:GetModuleID("Mappack.rte") ~= -1 then
 	local id = "MapPack-Snow";
 	CF.Planet[#CF.Planet + 1] = id;
 	CF.PlanetName[id] = "MapPack-Snow";
-	CF.PlanetGlow[id] = "Mods/VoidWanderers.rte/GUIs/Planets/MP3-GTC-SNW.png";
+	CF.PlanetGlow[id] = "VoidWanderers.rte/GUIs/Planets/MP3-GTC-SNW.png";
 	CF.PlanetPos[id] = Vector(-26, 0);
 
 	-- Planet locations

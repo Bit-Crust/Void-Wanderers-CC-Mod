@@ -41,7 +41,7 @@ function SceneSelectForm:Load(document, activity)
 		end
 	end
 
-	local dataPath = "Mods/VoidWanderers.rte/Scenes/Data/";
+	local dataPath = "VoidWanderers.rte/Scenes/Data/";
 	local sections = {};
 	local sectionsByModule = {};
 

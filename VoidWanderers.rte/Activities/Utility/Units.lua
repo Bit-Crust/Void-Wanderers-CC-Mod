@@ -477,10 +477,10 @@ function Units.setAlly(actor, yes)
 		actor.PlayerControllable = false;
 		actor.CanRevealUnseen = false;
 
-		if actor:HasScript("Mods/VoidWanderers.rte/Actors/Shared/Conscript.lua") then
-			actor:EnableScript("Mods/VoidWanderers.rte/Actors/Shared/Conscript.lua");
+		if actor:HasScript("VoidWanderers.rte/Actors/Shared/Conscript.lua") then
+			actor:EnableScript("VoidWanderers.rte/Actors/Shared/Conscript.lua");
 		else
-			actor:AddScript("Mods/VoidWanderers.rte/Actors/Shared/Conscript.lua");
+			actor:AddScript("VoidWanderers.rte/Actors/Shared/Conscript.lua");
 		end
 	else
 		actor:RemoveNumberValue("VW_Ally");
@@ -488,11 +488,11 @@ function Units.setAlly(actor, yes)
 		actor.CanRevealUnseen = true;
 		actor:FlashWhite(50);
 
-		actor:DisableScript("Mods/VoidWanderers.rte/Actors/Shared/Conscript.lua");
+		actor:DisableScript("VoidWanderers.rte/Actors/Shared/Conscript.lua");
 	end
 
 	if Units.isBrain(actor) then
-		actor:DisableScript("Mods/VoidWanderers.rte/Actors/Shared/Conscript.lua");
+		actor:DisableScript("VoidWanderers.rte/Actors/Shared/Conscript.lua");
 	end
 end
 
@@ -564,15 +564,15 @@ function Units.setBrain(actor, yes)
 	if yes then
 		actor:SetNumberValue("VW_Brain", 1);
 
-		if actor:HasScript("Mods/VoidWanderers.rte/Actors/Shared/Brain.lua") then
-			actor:EnableScript("Mods/VoidWanderers.rte/Actors/Shared/Brain.lua");
+		if actor:HasScript("VoidWanderers.rte/Actors/Shared/Brain.lua") then
+			actor:EnableScript("VoidWanderers.rte/Actors/Shared/Brain.lua");
 		else
-			actor:AddScript("Mods/VoidWanderers.rte/Actors/Shared/Brain.lua");
+			actor:AddScript("VoidWanderers.rte/Actors/Shared/Brain.lua");
 		end
 	else
 		actor:RemoveNumberValue("VW_Brain");
 
-		actor:DisableScript("Mods/VoidWanderers.rte/Actors/Shared/Brain.lua");
+		actor:DisableScript("VoidWanderers.rte/Actors/Shared/Brain.lua");
 	end
 end
 

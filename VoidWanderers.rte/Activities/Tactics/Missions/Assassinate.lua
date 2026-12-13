@@ -1,13 +1,16 @@
 local mission = {};
 
 -----------------------------------------------------------------------
---	Objective: 	Kill enemy brain unit
---	Set used: 	Enemy, Assassinate
---	Events: 	Depending on mission difficulty AI might send dropships with up to 2 actors and
---	 			launch one counterattack when it will try to kill player actors with
---				half of it's actors. Initial spawn rate varies based on mission difficulty.
---				After commander's death units go nuts for a few moments
---
+--	Objective:	Kill the target's commander, an RPG brain on a random Commander point.
+--				Fails if it reaches orbit aboard a craft.
+--	Points:		Enemy<n>: unit points, LZ.
+--				Assassinate<n>: Commander, where n is the set drawn from Enemy.
+--	Events:		Infantry mines scale with the target's hostility. The commander may carry
+--				a blueprint of the contractor or the target. Once a wounded enemy is alerted,
+--				0-5 dropships of 2-3 units land at Enemy LZs one per interval; when they are
+--				spent the blueprint is destroyed and, given open sky, a craft comes for the
+--				commander. From difficulty 2, after a delay every second enemy hunts the
+--				player. On the commander's death enemies die, gib or go berserk.
 -----------------------------------------------------------------------
 function mission:create(activity)
 	print("ASSASSINATE CREATE");
@@ -50,8 +53,6 @@ function mission:create(activity)
 
 	activity.missionHandler:DeployGenericMissionEnemies(pointSetIndex, "Enemy", self.missionTarget, Activity.TEAM_2, self.spawnRate);
 	self.landingZones = activity.missionPoints.getPointsArray(activity.Pts, "Enemy", pointSetIndex, "LZ");
-	self.baseSet = pointSetIndex;
-	self.missionBase = activity.missionHandler:ObtainBaseBoxes("Enemy", self.baseSet);
 	activity.missionHandler:DeployInfantryMines(Activity.TEAM_2, math.min(-tonumber(activity.GS["Participant" .. self.missionTarget .. "Reputation"]) / (activity.constants.MaxDifficulty * activity.constants.ReputationPerDifficulty), 1) - 0.5);
 
 	local cmndrpts = activity.missionPoints.getPointsArray(activity.Pts, "Assassinate", pointSetIndex, "Commander");
@@ -359,13 +360,11 @@ end
 function mission:save(activity, saved)
 	saved.brain = self.brain and self.brain.tag;
 	saved.craft = self.craft and self.craft.tag;
-	saved.missionBase = nil;
 end
 
 function mission:hydrate(activity)
 	self.brain = self.brain and MOHandle(self.brain);
 	self.craft = self.craft and MOHandle(self.craft);
-	self.missionBase = activity.missionHandler:ObtainBaseBoxes("Enemy", self.baseSet);
 end
 
 return mission;

@@ -1,21 +1,14 @@
 local mission = {};
 
 -----------------------------------------------------------------------
---	Generic mission script which is executed when no mission assigned and when no other
---	default script is specified for location
------------------------------------------------------------------------
---	Generic events:
---
---	Periodically script will spawn a dropship with 1-3 units based on scene difficulty level.
--- 	Units will try to protect their own miners or if there's no any will try to find and kill
---	enemy miners.
---
---	Difficulty 2+:
---
---	Rarely script will spawn a dropship with 3 units of the mest agressive CPU player which
---	will switch to brain hunt mode. If custom AI is enabled the will search and destroy any
---	enemy actors, if not they will probably move to player LZ's since they are brain units
---
+--	Runs where no mission is assigned and the location has no script of its own.
+--	Points:		Deploy<n>: AmbientEnemy, EnemyLZ.
+--	Events:		AmbientEnemy points are seeded alternately for teams 3 and 4, each a random
+--				participant. Periodically a dropship of either lands at an EnemyLZ while it
+--				has fewer than 5 active units. From difficulty 2, periodically a dropship of
+--				3 units of the angriest participant as team 2 lands, which may carry prints.
+--				After 90 seconds each team's active units go after the nearest units of
+--				another: 2 after 1, 3 after 4, 4 after 3, falling back to lower teams.
 -----------------------------------------------------------------------
 function mission:create(activity)
 	print("GENERIC CREATE");

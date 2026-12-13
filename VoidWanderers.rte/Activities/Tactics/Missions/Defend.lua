@@ -1,11 +1,13 @@
 local mission = {};
 
 -----------------------------------------------------------------------
---	Objective: 	Survive a few waves of incoming dropships while keeping at least one actor inside
---				the base box
---	Set used: 	Enemy
---	Events: 	AI will send a few dropships with troops depending on mission difficulty.
---
+--	Objective:	Keep a team 1 actor inside the Base boxes until the enemy's 2-4 dropships
+--				are spent and its units are dead. Fails if the boxes are emptied after
+--				being entered.
+--	Points:		Enemy<n>: unit points for the contractor's allied garrison, Base, LZ.
+--	Events:		Dropships of the target's units land at Enemy LZs from 10 seconds after the
+--				boxes are first entered, slower the more enemies outnumber the defenders.
+--				Every enemy hunts the player.
 -----------------------------------------------------------------------
 function mission:create(activity)
 	print("DEFEND CREATE");

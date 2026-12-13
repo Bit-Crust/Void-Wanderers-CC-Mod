@@ -1,12 +1,11 @@
 local mission = {};
 
 -----------------------------------------------------------------------
---	Objective: 	Kill all enemies inside the Enemy::Base box set
---	Set used: 	Enemy
---	Events: 	Depending on mission difficulty AI might send dropships with up to 2 actors and
---	 			launch one counterattack when it will try to kill player actors with
---				1/3 of it's actors. Initial spawn rate varies based on mission difficulty
---
+--	Objective:	Kill every enemy AHuman and ACrab on the scene.
+--	Points:		Enemy<n>: unit points, LZ.
+--	Events:		Infantry mines scale with the target's hostility. Once any enemy is hurt,
+--				0-4 dropships of 1-2 units land at Enemy LZs one per interval. From difficulty
+--				2, a delay after the first is hurt every third enemy hunts the player.
 -----------------------------------------------------------------------
 function mission:create(activity)
 	print("ASSAULT CREATE");
@@ -58,9 +57,6 @@ function mission:create(activity)
 
 	self.landingZones = activity.missionPoints.getPointsArray(activity.Pts, "Enemy", set, "LZ");
 
-	self.baseSet = set;
-	self.missionBase = activity.missionHandler:ObtainBaseBoxes("Enemy", self.baseSet);
-
 	local rate = math.min(-tonumber(activity.GS["Participant" .. target .. "Reputation"]) / (activity.constants.MaxDifficulty * activity.constants.ReputationPerDifficulty), 1) - 0.75;
 	activity.missionHandler:DeployInfantryMines(Activity.TEAM_2, rate);
 	
@@ -79,26 +75,12 @@ function mission:update(activity)
 		
 		for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
 			if actor.Team == Activity.TEAM_2 and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
-				local inside = false;
 				count = count + 1;
 
-				for i = 1, #self.missionBase do
-					if self.missionBase[i]:IsWithinBox(actor.Pos) then
-						inside = true;
-						break;
-					end
-				end
-
-				if not self.reinforcementsTriggered then
-					if actor.Health > 0 and math.random(100) > actor.Health then
-						self.reinforcementsTriggered = true;
-						self.reinforcementsLast = tonumber(activity.GS["Time"]);
-						self.reinforcementsFirst = tonumber(activity.GS["Time"]);
-					end
-				elseif self.counterAttackTriggered then
-					if count % 3 == 0 then
-						activity.units.huntForActors(actor, Activity.TEAM_1);
-					end
+				if not self.reinforcementsTriggered and actor.Health > 0 and math.random(100) > actor.Health then
+					self.reinforcementsTriggered = true;
+					self.reinforcementsLast = tonumber(activity.GS["Time"]);
+					self.reinforcementsFirst = tonumber(activity.GS["Time"]);
 				end
 			end
 		end end
@@ -155,7 +137,18 @@ function mission:update(activity)
 			and self.counterAttackDelay > 0
 			and tonumber(activity.GS["Time"]) >= self.reinforcementsFirst + self.counterAttackDelay
 		then
-			self.reinforcementsTriggered = true;
+			self.counterAttackTriggered = true;
+			local count = 0;
+
+			for actor in MovableMan.Actors do
+				if actor.Team == Activity.TEAM_2 and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
+					count = count + 1;
+
+					if count % 3 == 0 then
+						activity.units.huntForActors(actor, Activity.TEAM_1);
+					end
+				end
+			end
 		end
 	elseif self.stage == activity.constants.MissionStages.COMPLETED then
 		self.missionStatus = "MISSION COMPLETED";
@@ -172,14 +165,6 @@ function mission:update(activity)
 			end
 		end
 	end
-end
-
-function mission:save(activity, saved)
-	saved.missionBase = nil;
-end
-
-function mission:hydrate(activity)
-	self.missionBase = activity.missionHandler:ObtainBaseBoxes("Enemy", self.baseSet);
 end
 
 return mission;

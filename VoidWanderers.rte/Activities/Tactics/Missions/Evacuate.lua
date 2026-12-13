@@ -1,5 +1,15 @@
 local mission = {};
 
+-----------------------------------------------------------------------
+--	Objective:	Get the contractor's commander, a brain on a random Commander point,
+--				into orbit aboard a craft. Fails if it dies.
+--	Points:		Enemy<n>: unit points for the contractor's allied garrison, LZ.
+--				Assassinate<n>: Commander, where n is the set drawn from Enemy.
+--				Deploy<n>: PlayerLZ, the commander's first destination.
+--	Events:		Given open sky, a contractor craft comes for the commander. The player's
+--				commander reaching it hands it over and quickens the enemy. Dropships of
+--				the target's units land at Enemy LZs without end, hunting the commander.
+-----------------------------------------------------------------------
 function mission:create(activity)
 	print("EVACUATE CREATE");
 	

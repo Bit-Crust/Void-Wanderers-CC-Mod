@@ -1,5 +1,12 @@
 local mission = {};
 
+-----------------------------------------------------------------------
+--	Location script of abandoned vessels.
+--	Points:		Deploy<n>: AmbientEnemy.
+--				Exploration<n>: Explore.
+--	Events:		AmbientEnemy points are seeded with one random faction's units split among
+--				all four teams, the team 1 share allied.
+-----------------------------------------------------------------------
 function mission:create(activity)
 	print("ABANDONED VESSEL FACTION CREATE");
 

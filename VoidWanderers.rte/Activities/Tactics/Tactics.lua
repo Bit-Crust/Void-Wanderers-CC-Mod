@@ -65,7 +65,15 @@ function tactics.start(self, isNewGame)
 
 	self.PlayerFaction = self.GS["PlayerFaction"];
 	
-	self.SceneConfig = self.dataFiles.readDataFile("Mods/VoidWanderers.rte/Scenes/Data/" .. SceneMan.Scene.PresetName .. ".dat");
+	local sceneModule = SceneMan.Scene.ModuleName;
+
+	--A scene resumed from a save is read into the save's module; its preset name is set back to the original's, which unqualified lookup finds first.
+	--TODO: For the next release, a scene resumed from a save should keep the module of the scene it was saved from.
+	if PresetMan:IsModuleUserdata(sceneModule) then
+		sceneModule = PresetMan:GetPreset("Scene", SceneMan.Scene.PresetName, -1).ModuleName;
+	end
+
+	self.SceneConfig = self.dataFiles.readDataFile("Mods/VoidWanderers.rte/Scenes/Data/" .. sceneModule .. "/" .. SceneMan.Scene.PresetName .. ".dat");
 	local vesselArea = SceneMan.Scene:GetArea("Vessel");
 	
 	if vesselArea then

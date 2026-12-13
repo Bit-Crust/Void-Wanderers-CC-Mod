@@ -1,5 +1,11 @@
 local mission = {};
 
+-----------------------------------------------------------------------
+--	Location script of abandoned vessels.
+--	Points:		Deploy<n>: AmbientEnemy for the first zombies, EnemyLZ for the rest.
+--				Exploration<n>: Explore.
+--	Events:		Zombies spawn over time, hunting the player. One may carry a blackprint.
+-----------------------------------------------------------------------
 function mission:create(activity)
 	print("ABANDONED VESSEL ZOMBIES CREATE");
 

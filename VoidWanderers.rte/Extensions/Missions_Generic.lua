@@ -1,5 +1,3 @@
--- DEPLOY MISSION IS ESSENTIAL!!! NEVER TURN IT OFF!!!
--- It is used by scene editor to put deployment, ambient enemies and crates marks
 local id = "Deploy";
 CF.Mission[#CF.Mission + 1] = id;
 

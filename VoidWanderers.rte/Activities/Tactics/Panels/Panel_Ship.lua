@@ -6,15 +6,8 @@ end
 
 function ShipPanel:Create()
 	local activity = self.activity;
-	local x, y;
-	x = tonumber(activity.SceneConfig.ShipControlPanelX);
-	y = tonumber(activity.SceneConfig.ShipControlPanelY);
 
-	if x ~= nil and y ~= nil then
-		self.pos = Vector(x, y);
-	else
-		self.pos = nil;
-	end
+	self.pos = activity.sceneAreas.centers(activity.sceneData, "Ship Control Panel")[1];
 	
 	self.presetName = "Ship Control Panel";
 	if self.pos ~= nil then

@@ -6,16 +6,8 @@ end
 
 function ItemShopPanel:Create()
 	local activity = self.activity;
-	local x, y;
 
-	x = tonumber(activity.SceneConfig["ItemShopControlPanelX"]);
-	y = tonumber(activity.SceneConfig["ItemShopControlPanelY"]);
-
-	if x ~= nil and y ~= nil then
-		self.pos = Vector(x, y);
-	else
-		self.pos = nil;
-	end
+	self.pos = activity.sceneAreas.centers(activity.sceneData, "Item Shop Control Panel")[1];
 
 	if self.pos ~= nil then
 		local panelActor = nil;

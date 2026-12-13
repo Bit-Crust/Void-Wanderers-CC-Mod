@@ -131,3 +131,5 @@
 	- dead allies no longer offer to be conscripted
 	- fixed carrying erroring or moving some other object once the carried object was destroyed
 	- the void wanderers scene editor activity works again, for placing mission points on scenes
+
+	- mission points are now areas on the scene itself; the scene editor saves a scene's points as areas ready to paste into its definition

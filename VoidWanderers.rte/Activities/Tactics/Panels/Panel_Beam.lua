@@ -6,15 +6,8 @@ end
 
 function BeamPanel:Create()
 	local activity = self.activity;
-	local x, y;
 
-	x = tonumber(activity.SceneConfig["BeamControlPanelX"]);
-	y = tonumber(activity.SceneConfig["BeamControlPanelY"]);
-	if x ~= nil and y ~= nil then
-		self.pos = Vector(x, y);
-	else
-		self.pos = nil;
-	end
+	self.pos = activity.sceneAreas.centers(activity.sceneData, "Beam Control Panel")[1];
 
 	if self.pos ~= nil then
 		local panelActor = nil;
@@ -36,18 +29,8 @@ function BeamPanel:Create()
 		self.actor = MOHandle(panelActor);
 	end
 
-	local x1, y1, x2, y2;
-
-	x1 = tonumber(activity.SceneConfig["BeamBoxX1"]);
-	y1 = tonumber(activity.SceneConfig["BeamBoxY1"]);
-	x2 = tonumber(activity.SceneConfig["BeamBoxX2"]);
-	y2 = tonumber(activity.SceneConfig["BeamBoxY2"]);
-
-	if x1 ~= nil and y1 ~= nil and x2 ~= nil and y2 ~= nil then
-		self.box = Box(x1, y1, x2, y2);
-	else
-		self.box = nil;
-	end
+	local corners = activity.sceneAreas.corners(activity.sceneData, "Beam Box");
+	self.box = corners[2] and Box(corners[1], corners[2]) or nil;
 end
 
 function BeamPanel:Destroy()

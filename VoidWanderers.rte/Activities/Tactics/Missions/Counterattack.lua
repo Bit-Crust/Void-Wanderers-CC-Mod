@@ -50,11 +50,7 @@ function mission:create(activity)
 		self.counterAttackDelay = 10;
 	end
 
-	local x = tonumber(activity.SceneConfig["ClonesInputX"]);
-	local y = tonumber(activity.SceneConfig["ClonesInputY"]);
-	if x and y then
-		self.cloneSpawn = Vector(x, y);
-	end
+	self.cloneSpawn = activity.sceneAreas.centers(activity.sceneData, "Clones Input")[1];
 
 	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Enemy");
 

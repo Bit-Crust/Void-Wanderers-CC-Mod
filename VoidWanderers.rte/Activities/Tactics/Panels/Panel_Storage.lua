@@ -6,27 +6,11 @@ end
 
 function StoragePanel:Create()
 	local activity = self.activity;
-	local x, y;
-	x = tonumber(activity.SceneConfig["StorageControlPanelX"]);
-	y = tonumber(activity.SceneConfig["StorageControlPanelY"]);
 
-	if x and y then
-		self.pos = Vector(x, y);
-	else
-		self.pos = nil;
-	end
+	self.pos = activity.sceneAreas.centers(activity.sceneData, "Storage Control Panel")[1];
 
-	local left, top, right, bottom;
-	left = tonumber(activity.SceneConfig["StorageInputLeft"]);
-	top = tonumber(activity.SceneConfig["StorageInputTop"]);
-	right = tonumber(activity.SceneConfig["StorageInputRight"]);
-	bottom = tonumber(activity.SceneConfig["StorageInputBottom"]);
-
-	if left and top and right and bottom then
-		self.inputBox = Box(left, top, right, bottom);
-	else
-		self.inputBox = nil;
-	end
+	local corners = activity.sceneAreas.corners(activity.sceneData, "Storage Input");
+	self.inputBox = corners[2] and Box(corners[1], corners[2]) or nil;
 
 	if self.pos ~= nil then
 		local panelActor = nil;

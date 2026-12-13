@@ -40,12 +40,4 @@ function DataFiles.writeDataFile(data, filePath)
 	return LuaMan:FileClose(file);
 end
 
-function DataFiles.sceneDataDirectory(moduleName)
-	if moduleName == "VoidWanderers.rte" then
-		return "VoidWanderers.rte/Scenes/Data/";
-	end
-
-	return "VoidWanderers.rte/Support/" .. moduleName .. "/Scenes/Data/";
-end
-
 return DataFiles;

@@ -51,6 +51,7 @@ function SceneSelectForm:Load(document, activity)
 		for scene in PresetMan:GetAllEntitiesOfGroup("All", "Scene", moduleID) do
 			table.insert(section.scenes, scene.PresetName);
 			section.loaded[scene.PresetName] = true;
+			section.data[scene.PresetName] = next(activity.sceneAreas.read(activity, ToScene(scene), module)) ~= nil;
 		end
 
 		if #section.scenes > 0 then
@@ -60,31 +61,29 @@ function SceneSelectForm:Load(document, activity)
 	end
 
 	--TODO: For the next release, LuaMan's directory and file listings should resolve module paths like its other file functions do.
-	local dataModules = { "VoidWanderers.rte" };
+	local supportModules = {};
 
 	for module in LuaMan:GetDirectoryList(PresetMan:GetFullModulePath("VoidWanderers.rte/Support/")) do
-		table.insert(dataModules, module);
+		table.insert(supportModules, module);
 	end
 
-	table.sort(dataModules);
+	table.sort(supportModules);
 
-	for _, module in ipairs(dataModules) do
+	for _, module in ipairs(supportModules) do
 		local section = sectionsByModule[module];
 
-		for file in LuaMan:GetFileList(PresetMan:GetFullModulePath(activity.dataFiles.sceneDataDirectory(module))) do
-			local scene = file:match("^(.+)%.dat$");
+		for file in LuaMan:GetFileList(PresetMan:GetFullModulePath(activity.sceneAreas.supportDirectory(module))) do
+			local scene = file:match("^(.+)%.ini$");
 
-			if scene then
+			if scene and not (section and section.loaded[scene]) then
 				if not section then
 					section = { module = module, scenes = {}, loaded = {}, data = {} };
 					table.insert(sections, section);
+					sectionsByModule[module] = section;
 				end
 
 				section.data[scene] = true;
-
-				if not section.loaded[scene] then
-					table.insert(section.scenes, scene);
-				end
+				table.insert(section.scenes, scene);
 			end
 		end
 	end

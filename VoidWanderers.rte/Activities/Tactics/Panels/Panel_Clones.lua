@@ -6,34 +6,10 @@ end
 
 function ClonesPanel:Create()
 	local activity = self.activity;
-	local x, y;
 
-	x = tonumber(activity.SceneConfig["ClonesControlPanelX"]);
-	y = tonumber(activity.SceneConfig["ClonesControlPanelY"]);
-
-	if x ~= nil and y ~= nil then
-		self.pos = Vector(x, y);
-	else
-		self.pos = nil;
-	end
-
-	x = tonumber(activity.SceneConfig["ClonesDeployX"]);
-	y = tonumber(activity.SceneConfig["ClonesDeployY"]);
-
-	if x ~= nil and y ~= nil then
-		self.deployPos = Vector(x, y);
-	else
-		self.deployPos = nil;
-	end
-
-	x = tonumber(activity.SceneConfig["ClonesInputX"]);
-	y = tonumber(activity.SceneConfig["ClonesInputY"]);
-
-	if x ~= nil and y ~= nil then
-		self.inputPos = Vector(x, y);
-	else
-		self.inputPos = nil;
-	end
+	self.pos = activity.sceneAreas.centers(activity.sceneData, "Clones Control Panel")[1];
+	self.deployPos = activity.sceneAreas.centers(activity.sceneData, "Clones Deploy")[1];
+	self.inputPos = activity.sceneAreas.centers(activity.sceneData, "Clones Input")[1];
 
 	if self.pos ~= nil then
 		local panelActor = nil;

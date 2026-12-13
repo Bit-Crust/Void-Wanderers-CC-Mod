@@ -7,16 +7,7 @@ end
 function CloneShopPanel:Create()
 	local activity = self.activity;
 
-	local x, y;
-
-	x = tonumber(activity.SceneConfig["CloneShopControlPanelX"]);
-	y = tonumber(activity.SceneConfig["CloneShopControlPanelY"]);
-
-	if x ~= nil and y ~= nil then
-		self.pos = Vector(x, y);
-	else
-		self.pos = nil;
-	end
+	self.pos = activity.sceneAreas.centers(activity.sceneData, "Clone Shop Control Panel")[1];
 
 	if self.pos ~= nil then
 		local panelActor = nil;

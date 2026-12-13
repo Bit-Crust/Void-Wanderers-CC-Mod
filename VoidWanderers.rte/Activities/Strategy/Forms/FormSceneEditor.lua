@@ -110,29 +110,29 @@ end
 
 local function saveOnClick(element, form, activity)
 	local registry = activity.registry;
-	local sceneConfig = form.sceneConfig;
+	local sceneAreas = activity.sceneAreas;
 
 	for missionType, sets in pairs(form.points) do
 		for set, pointTypes in pairs(sets) do
 			for pointType, points in pairs(pointTypes) do
 				local requiredData = registry.MissionRequiredData[missionType][pointType];
-				local prefix = missionType .. set .. requiredData.Name;
+				local boxes = {};
 
 				for i = 1, requiredData.Max do
-					sceneConfig[prefix .. i .. "X"] = nil;
-					sceneConfig[prefix .. i .. "Y"] = nil;
+					if requiredData.Type ~= "Box" and points[i] then
+						table.insert(boxes, sceneAreas.pointBox(points[i]));
+					elseif i % 2 == 1 and points[i] and points[i + 1] then
+						table.insert(boxes, sceneAreas.cornerBox(points[i], points[i + 1]));
+					end
 				end
 
-				for i, point in pairs(points) do
-					sceneConfig[prefix .. i .. "X"] = point.X;
-					sceneConfig[prefix .. i .. "Y"] = point.Y;
-				end
+				form.areas[sceneAreas.missionAreaName(missionType, set, requiredData.Name)] = #boxes > 0 and boxes or nil;
 			end
 		end
 	end
 
-	LuaMan:DirectoryCreate(form.dataDirectory, true);
-	activity.dataFiles.writeDataFile(sceneConfig, form.dataFilePath);
+	sceneAreas.writeFile(form.supportPath, form.areas);
+	form.saved = true;
 end
 
 local function showGenericOnClick(element, form, activity)
@@ -164,9 +164,11 @@ function SceneEditorForm:Load(document, activity)
 		end
 	end
 
-	self.dataDirectory = activity.dataFiles.sceneDataDirectory(SceneMan.Scene.ModuleName);
-	self.dataFilePath = self.dataDirectory .. SceneMan.Scene.PresetName .. ".dat";
-	self.sceneConfig = activity.dataFiles.readDataFile(self.dataFilePath) or {};
+	--Everything the scene has is saved, its own areas too, so that the file can be pasted whole into its definition.
+	self.supportPath = activity.sceneAreas.supportPath(SceneMan.Scene.ModuleName, SceneMan.Scene.PresetName);
+	self.areas = activity.sceneAreas.read(activity, SceneMan.Scene, SceneMan.Scene.ModuleName);
+	self.carriesOwn = next(activity.sceneAreas.ofScene(SceneMan.Scene)) ~= nil;
+	self.saved = false;
 	self.points = {};
 
 	for _, missionType in ipairs(self.missionTypes) do
@@ -176,17 +178,13 @@ function SceneEditorForm:Load(document, activity)
 			self.points[missionType][set] = {};
 
 			for pointType, requiredData in ipairs(registry.MissionRequiredData[missionType]) do
+				local name = activity.sceneAreas.missionAreaName(missionType, set, requiredData.Name);
+				local vectors = requiredData.Type == "Box" and activity.sceneAreas.corners(self.areas, name) or activity.sceneAreas.centers(self.areas, name);
 				local points = {};
 				self.points[missionType][set][pointType] = points;
 
-				for i = 1, requiredData.Max do
-					local id = missionType .. set .. requiredData.Name .. i;
-					local x = self.sceneConfig[id .. "X"];
-					local y = self.sceneConfig[id .. "Y"];
-
-					if x and y then
-						points[i] = Vector(tonumber(x), tonumber(y));
-					end
+				for i = 1, math.min(#vectors, requiredData.Max) do
+					points[i] = vectors[i];
 				end
 			end
 		end
@@ -329,6 +327,10 @@ function SceneEditorForm:Draw(document, activity)
 	end
 
 	local status = SceneMan.Scene.PresetName .. "\n";
+
+	if self.saved then
+		status = status .. "Saved to " .. self.supportPath .. (self.carriesOwn and ", but the scene's own areas come first" or "") .. "\n";
+	end
 
 	if self.selectedType then
 		status = status .. self.selectedType .. " - S " .. self.selectedSet;

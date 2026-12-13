@@ -74,6 +74,25 @@ return {
 | `unlockData` (bombs) | 0 |
 | `power` | decided by the unlock data |
 
+## Scenes
+
+A scene's mission points are areas on the scene itself. Each is named `Void Wanderers`, then the mission, its set and the point type: `Void Wanderers Assassinate 2 Commander`. A point is the center of its box, and the boxes are in the order of the points. A point type made of boxes, such as `Base`, uses the boxes themselves.
+
+```ini
+AddScene = Scene
+	PresetName = My Scene
+	AddArea = Area
+		AddBox = Box
+			Corner = Vector
+				X = 1656
+				Y = 1632
+			Width = 24
+			Height = 24
+		Name = Void Wanderers Assassinate 2 Commander
+```
+
+Void Wanderers' scene editor places these points on any scene. It saves them to `VoidWanderers.rte/Support/<Module>.rte/Scenes/<Scene>.ini`, ready to paste into the scene's definition. A scene's own areas come first, then those of that file.
+
 ## Old scripts
 
 Scripts that write to `CF`, such as faction files, encounters, locations and the parallel arrays of the listings above, still run as before. Any script Void Wanderers runs that returns a table supplies data the same way `Support/VoidWanderers.lua` does.

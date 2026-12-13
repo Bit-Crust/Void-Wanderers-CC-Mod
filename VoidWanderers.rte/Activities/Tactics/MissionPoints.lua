@@ -1,6 +1,6 @@
 local MissionPoints = {};
 
-function MissionPoints.readPtsData(activity, sceneName, sceneConfig)
+function MissionPoints.readPtsData(activity, sceneName, sceneData)
 	local points = {};
 
 	for i = 1, activity.registry.GenericMissionCount do
@@ -14,28 +14,8 @@ function MissionPoints.readPtsData(activity, sceneName, sceneConfig)
 	for msntype in pairs(points) do
 		for set = 1, activity.registry.MissionMaxSets[msntype] do
 			for _, requiredData in ipairs(activity.registry.MissionRequiredData[msntype]) do
-				local slotsPerEntry = requiredData.Type == "Box" and 2 or 1;
-				local vectors = {};
-
-				for entry = 1, requiredData.Max, slotsPerEntry do
-					local entryVectors = {};
-
-					for slot = entry, entry + slotsPerEntry - 1 do
-						local id = msntype .. set .. requiredData.Name .. slot;
-						local x = tonumber(sceneConfig[id .. "X"]);
-						local y = tonumber(sceneConfig[id .. "Y"]);
-
-						if x and y then
-							table.insert(entryVectors, Vector(x, y));
-						end
-					end
-
-					if #entryVectors == slotsPerEntry then
-						for _, vector in ipairs(entryVectors) do
-							table.insert(vectors, vector);
-						end
-					end
-				end
+				local name = activity.sceneAreas.missionAreaName(msntype, set, requiredData.Name);
+				local vectors = requiredData.Type == "Box" and activity.sceneAreas.corners(sceneData, name) or activity.sceneAreas.centers(sceneData, name);
 
 				if #vectors > 0 then
 					points[msntype][set] = points[msntype][set] or {};

@@ -8,6 +8,7 @@ function CloneShopPanel:Create()
 	local activity = self.activity;
 
 	self.pos = activity.sceneAreas.centers(activity.sceneData, "Clone Shop Control Panel")[1];
+	self.deployPos = activity.sceneAreas.centers(activity.sceneData, "Clone Shop Deploy")[1];
 
 	if self.pos ~= nil then
 		local panelActor = nil;
@@ -174,11 +175,16 @@ function CloneShopPanel:Update()
 			local clone = self.items[index];
 			local isTurret = clone and clone.Type == activity.constants.ActorTypes.TURRET;
 			local category, usage, capacity;
+			local deliversAboard = tonumber(activity.GS["PlayerVesselClonesCapacity"]) == 0;
 
 			if isTurret or mode == self.modes.TURRET then
 				category = "Turrets: ";
 				usage = activity.storage.sumCountsInArray(activity.Turrets);
 				capacity = tonumber(activity.GS["PlayerVesselTurretStorage"]);
+			elseif deliversAboard then
+				category = "Crew: ";
+				usage = activity.units.countActors(Activity.TEAM_1);
+				capacity = tonumber(activity.GS["PlayerVesselLifeSupport"]);
 			else
 				category = "Capacity: ";
 				usage = activity.storage.countUsedClonesInArray(activity.Clones);
@@ -192,6 +198,15 @@ function CloneShopPanel:Update()
 							if isTurret then
 								activity.storage.putTurretToStorageArray(activity.Turrets, clone.Preset, clone.Class, clone.Module);
 								activity.storage.setTurretsArray(activity, activity.Turrets);
+							elseif deliversAboard then
+								local actor = activity.storage.makeClone(activity, { Preset = clone.Preset, Class = clone.Class, Module = clone.Module, Items = {} });
+
+								if actor then
+									actor:RemoveNumberValue("VW_PreEquippedItemsPending");
+									activity.missionHandler:AddPreEquippedItemsToRemovalQueue(actor);
+									actor.Pos = self.deployPos or self.pos;
+									activity:putIntoScene(actor);
+								end
 							else
 								activity.storage.storeClone(activity, activity.storage.makeClone(activity, { Preset = clone.Preset, Class = clone.Class, Module = clone.Module, Items = {} }));
 								activity.Clones = activity.storage.getClonesArray(activity);
@@ -200,7 +215,7 @@ function CloneShopPanel:Update()
 							activity.economy.changePlayerGold(activity, -clone.Price);
 						else
 							self.messageTime = tonumber(activity.GS["Time"]);
-							self.messageText = "No space within clone storage.";
+							self.messageText = deliversAboard and "Too many units. Upgrade life support." or "No space within clone storage.";
 						end
 					else
 						self.messageTime = tonumber(activity.GS["Time"]);

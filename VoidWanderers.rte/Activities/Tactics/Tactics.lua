@@ -34,6 +34,8 @@ function tactics.start(self, isNewGame)
 		self.panels[key]:Initialize(self);
 	end
 
+	self.atShop = false;
+
 	self.vesselData = {};
 	self.mission = nil;
 	self.sceneScript = nil;
@@ -1295,7 +1297,8 @@ function tactics.update(self)
 		local isShopLocation = isTradeStar or isBlackMarket;
 
 		if isShopLocation then
-			if not self.panels.cloneShop.actor then
+			if not self.atShop then
+				self.atShop = true;
 				self.panels.itemShop:Create();
 				self.panels.cloneShop:Create();
 				self.soundHandler:StartMusic(self.constants.MusicTypes.COMMERCE);
@@ -1304,7 +1307,8 @@ function tactics.update(self)
 			self.panels.itemShop:Update();
 			self.panels.cloneShop:Update();
 		else
-			if self.panels.cloneShop.actor then
+			if self.atShop then
+				self.atShop = false;
 				self.panels.itemShop:Destroy();
 				self.panels.cloneShop:Destroy();
 				self.soundHandler:StartMusic(self.constants.MusicTypes.SHIP_CALM);

@@ -93,7 +93,7 @@ function encounter:update(activity)
 			end
 		end
 
-		if activity.GS["Destination"] ~= nil or not asteroidsRemaining then
+		if activity.GS["Destination"] == nil or (not asteroidsRemaining and activity.vesselData["dialogDefaultTimer"]:IsPastSimMS(5000)) then
 			activity.reportData = {};
 			activity.reportData[#activity.reportData + 1] = "Looks like we've made it through.";
 			activity.missionBoard.saveMissionReport(activity, activity.reportData);

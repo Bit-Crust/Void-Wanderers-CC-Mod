@@ -1,232 +1,47 @@
 local Registry = {};
 
-function Registry.create(activity)
-	local registry = {};
-
-	registry.Factions = {};
-
-	registry.FactionIds = {};
-	registry.FactionNames = {};
-	registry.FactionDescriptions = {};
-	registry.FactionPlayable = {};
-
-	registry.ScanBonuses = {};
-	registry.RelationsBonuses = {};
-	registry.ExpansionBonuses = {};
-
-	registry.MineBonuses = {};
-	registry.LabBonuses = {};
-	registry.AirfieldBonuses = {};
-	registry.SuperWeaponBonuses = {};
-	registry.FactoryBonuses = {};
-	registry.CloneBonuses = {};
-	registry.HospitalBonuses = {};
-
-	registry.HackTimeBonuses = {};
-	registry.HackRewardBonuses = {};
-
-	registry.DropShipCapacityBonuses = {};
-
-	-- Special arrays for factions with pre-equipped items
-	-- Everything in this array (indexed by preset name) will not be included by inventory saving routines
-	registry.DiscardableItems = {};
-	-- Everything in this array will be marked for deletion after actor is created
-	registry.ItemsToRemove = {};
-
-	registry.BrainHuntRatios = {};
-
-	registry.PreferedBrainInventory = {};
-
-	registry.SuperWeaponScripts = {};
-
-	registry.ResearchQueues = {};
-
-	-- Specify presets which are not affected by tactical AI unit management
-	registry.UnassignableUnits = {};
-
-	-- Set this to true if your faction uses pre-equipped actors
-	registry.PreEquippedActors = {};
-
-	-- Arrays with a combination of presets used by this faction, script will randomly select presets for deployment from this arrays if available
-	registry.PreferedTacticalPresets = {};
-
-	registry.FactionAIModels = {};
-
-	registry.ItmNames = {};
-	registry.ItmPresets = {};
-	registry.ItmModules = {};
-	registry.ItmPrices = {};
-	registry.ItmDescriptions = {};
-	registry.ItmUnlockData = {};
-	registry.ItmClasses = {};
-	registry.ItmTypes = {};
-	registry.ItmPowers = {}; -- AI will select weapons based on this value
-
-	registry.ActNames = {};
-	registry.ActPresets = {};
-	registry.ActModules = {};
-	registry.ActPrices = {};
-	registry.ActDescriptions = {};
-	registry.ActUnlockData = {};
-	registry.ActClasses = {};
-	registry.ActTypes = {};
-	registry.EquipmentTypes = {}; -- Factions with pre-equipped actors specify which weapons class this unit is equivalent
-	registry.ActPowers = {};
-	registry.ActOffsets = {};
-
-	registry.BombNames = {};
-	registry.BombPresets = {};
-	registry.BombModules = {};
-	registry.BombClasses = {};
-	registry.BombPrices = {};
-	registry.BombDescriptions = {};
-	registry.BombOwnerFactions = {};
-	registry.BombUnlockData = {};
-
-	registry.RequiredModules = {};
-
-	registry.FactionNatures = {};
-
-	registry.FactionIngroupPreference = {};
-	registry.FactionStaticInvolvement = {};
-
-	registry.BrainPresets = {};
-	registry.BrainModules = {};
-	registry.BrainClasses = {};
-	registry.BrainPrices = {};
-
-	registry.CraftPresets = {};
-	registry.CraftModules = {};
-	registry.CraftClasses = {};
-	registry.CraftPrices = {};
-
-	registry.Music = {};
-
-	registry.Planet = {};
-	registry.PlanetName = {};
-	registry.PlanetGlow = {};
-	registry.PlanetPos = {};
-	registry.PlanetScale = {}; -- Used just to show realistic km distances when traveling near moons or stations
-
-	registry.Location = {};
-	registry.LocationName = {};
-	registry.LocationPos = {};
-	registry.LocationDescription = {};
-	registry.LocationSecurity = {};
-	registry.LocationGoldPresent = {};
-	registry.LocationScenes = {};
-	registry.LocationPlanet = {};
-	registry.LocationScript = {};
-	registry.LocationSceneScript = {};
-	registry.LocationMissions = {};
-	registry.LocationPlayable = {}; -- Used by scene editor to discard service locations
-	registry.LocationAttributes = {};
-
-	registry.Vessel = {};
-	registry.VesselName = {};
-	registry.VesselScene = {};
-	registry.VesselModule = {};
-
-	registry.VesselPrice = {};
-
-	-- Amount of bodies which can be stored on the ship
-	registry.VesselMaxClonesCapacity = {};
-	registry.VesselStartClonesCapacity = {};
-
-	registry.VesselMaxStorageCapacity = {};
-	registry.VesselStartStorageCapacity = {};
-
-	-- How many units can be active on the ship simultaneously
-	registry.VesselMaxLifeSupport = {};
-	registry.VesselStartLifeSupport = {};
-
-	-- How many units can be active on the planet surface simultaneously
-	registry.VesselMaxCommunication = {};
-	registry.VesselStartCommunication = {};
-
-	registry.VesselMaxSpeed = {};
-	registry.VesselStartSpeed = {};
-
-	registry.VesselMaxTurrets = {};
-	registry.VesselStartTurrets = {};
-
-	registry.VesselMaxTurretStorage = {};
-	registry.VesselStartTurretStorage = {};
-
-	registry.VesselMaxBombBays = {};
-	registry.VesselStartBombBays = {};
-
-	registry.VesselMaxBombStorage = {};
-	registry.VesselStartBombStorage = {};
-
-	registry.Mission = {};
-
-	registry.MissionName = {};
-	registry.MissionRequiredData = {};
-	registry.MissionScript = {};
-	registry.MissionMinReputation = {};
-	registry.MissionBriefingText = {};
-	registry.MissionGoldRewardPerDifficulty = {};
-	registry.MissionReputationRewardPerDifficulty = {};
-	registry.MissionMaxSets = {};
-
-	registry.ArtItmPresets = {};
-	registry.ArtItmModules = {};
-	registry.ArtItmClasses = {};
-	registry.ArtItmPrices = {};
-	registry.ArtItmDescriptions = {};
-
-	registry.ArtActPresets = {};
-	registry.ArtActModules = {};
-	registry.ArtActClasses = {};
-	registry.ArtActPrices = {};
-	registry.ArtActDescriptions = {};
-
-	registry.BlackMarketItmPresets = {};
-	registry.BlackMarketItmModules = {};
-	registry.BlackMarketItmClasses = {};
-	registry.BlackMarketItmPrices = {};
-	registry.BlackMarketItmDescriptions = {};
-	registry.BlackMarketItmTypes = {};
-
-	registry.QuantumItems = {};
-	registry.QuantumItmPresets = {};
-	registry.QuantumItmModules = {};
-	registry.QuantumItmClasses = {};
-	registry.QuantumItmPrices = {};
-
-	registry.RandomEncounters = {};
-	registry.RandomEncounterScripts = {};
-	registry.PirateBands = {};
-	registry.RandomEncounterEligibilityTests = {};
-
-	for _, musicType in pairs(activity.constants.MusicTypes) do
-		registry.Music[musicType] = {};
-	end
-
-	return registry;
-end
-
 function Registry.load(activity)
-	activity.registry = Registry.create(activity);
+	activity.legacyCF.store = activity.legacyCF.createStore(activity);
+	activity.registry = {
+		itemsToRemove = {},
+		discardableItems = {},
+		bombs = {},
+		blackMarket = {},
+		artifactItems = {},
+		artifactActors = {},
+		quantum = {},
+	};
 
 	activity.legacyCF.runContent(activity, function()
-		local registry = activity.registry;
+		local store = activity.legacyCF.store;
 		local suppliedBy = {};
 		local defaults = {};
+		local factionOrder = {};
+		local legacyFactionsSeen = 0;
 
 		local function reserve(id)
-			for _, faction in ipairs(registry.Factions) do
+			for _, faction in ipairs(factionOrder) do
 				if faction == id then
 					return;
 				end
 			end
 
-			table.insert(registry.Factions, id);
+			table.insert(factionOrder, id);
+		end
+
+		--Factions an old script declares are listed where it ran.
+		local function reserveLegacyFactions()
+			for i = legacyFactionsSeen + 1, #store.Factions do
+				reserve(store.Factions[i]);
+			end
+
+			legacyFactionsSeen = #store.Factions;
 		end
 
 		--A table a file returns supplies data, and the factions it names are listed where it was read.
 		local function supply(supplier, data)
+			reserveLegacyFactions();
+
 			if type(data) == "table" then
 				suppliedBy[supplier] = suppliedBy[supplier] or {};
 				table.insert(suppliedBy[supplier], data);
@@ -282,6 +97,7 @@ function Registry.load(activity)
 				if LuaMan:FileExists(factionFile) then
 					print("Loading native faction file: " .. module.FriendlyName);
 					dofile(factionFile);
+					reserveLegacyFactions();
 				end
 
 				if LuaMan:FileExists(supportIndex) then
@@ -309,164 +125,23 @@ function Registry.load(activity)
 
 		local listings = dofile("VoidWanderers.rte/Activities/Utility/Listings.lua");
 		local presets = listings.presets();
-		dofile("VoidWanderers.rte/Activities/Utility/FactionRecords.lua").apply(activity, supplied, defaults, presets, listings);
+		table.insert(supplied, activity.legacyCF.translate(activity, presets));
+		table.insert(supplied, listings.derivedArtifacts());
+
+		local records = dofile("VoidWanderers.rte/Activities/Utility/Records.lua");
+		records.buildMusic(activity, supplied);
+		records.buildPirateBands(activity, supplied, presets);
+		records.buildEncounters(activity, supplied);
+		records.buildMissions(activity, supplied);
+		records.buildPlanets(activity, supplied);
+		records.buildLocations(activity, supplied);
+		records.buildVessels(activity, supplied);
+
+		dofile("VoidWanderers.rte/Activities/Utility/FactionRecords.lua").apply(activity, supplied, defaults, factionOrder, presets, listings);
 		listings.apply(activity, supplied, presets);
-
-		for _, id in ipairs(registry.Factions) do
-			for m = 1, #registry.RequiredModules[id] do
-				local module = registry.RequiredModules[id][m];
-
-				if module ~= nil then
-					if PresetMan:GetModuleID(module) == -1 then
-						registry.FactionPlayable[id] = false;
-						print("ERROR!!! " .. id .. " DISABLED!!! " .. registry.RequiredModules[id][m] .. " NOT FOUND!!!");
-					end
-				end
-			end
-
-			local factionok = true;
-			local err = "";
-
-			for i = 1, #registry.ItmNames[id] do
-				if registry.ItmClasses[id][i] == nil then
-					factionok = false;
-					err = "CF.ItmClasses is missing.";
-				end
-
-				if registry.ItmPresets[id][i] == nil then
-					factionok = false;
-					err = "CF.ItmPresets is missing.";
-				end
-
-				if registry.ItmModules[id][i] == nil then
-					factionok = false;
-					err = "CF.ItmModules is missing.";
-				end
-
-				if registry.ItmPrices[id][i] == nil then
-					factionok = false;
-					err = "CF.ItmPrices is missing.";
-				end
-
-				if registry.ItmDescriptions[id][i] == nil then
-					factionok = false;
-					err = "CF.ItmDescriptions is missing.";
-				end
-
-				if registry.ItmUnlockData[id][i] == nil then
-					factionok = false;
-					err = "CF.ItmUnlockData is missing.";
-				end
-
-				if registry.ItmTypes[id][i] == nil then
-					factionok = false;
-					err = "CF.ItmTypes is missing.";
-				end
-
-				if registry.ItmPowers[id][i] == nil then
-					factionok = false;
-					err = "CF.ItmPowers is missing.";
-				end
-
-				if not factionok then
-					registry.FactionPlayable[id] = false;
-					print("ERROR!!! " .. id .. " DISABLED!!! " .. registry.ItmNames[id][i] .. " : " .. err);
-					break;
-				end
-			end
-
-			local info = {};
-			local data = {};
-
-			info[#info + 1] = "CF['FactionNames']";
-			data[#info] = registry.FactionNames[id];
-
-			info[#info + 1] = "CF['FactionDescriptions']";
-			data[#info] = registry.FactionDescriptions[id];
-
-			info[#info + 1] = "CF['FactionPlayable']";
-			data[#info] = registry.FactionPlayable[id];
-
-			info[#info + 1] = "CF['RequiredModules']";
-			data[#info] = registry.RequiredModules[id];
-
-			info[#info + 1] = "CF['FactionNatures']";
-			data[#info] = registry.FactionNatures[id];
-
-			info[#info + 1] = "CF['Brains']";
-			data[#info] = registry.BrainPresets[id];
-
-			info[#info + 1] = "CF['BrainModules']";
-			data[#info] = registry.BrainModules[id];
-
-			info[#info + 1] = "CF['BrainClasses']";
-			data[#info] = registry.BrainClasses[id];
-
-			info[#info + 1] = "CF['BrainPrices']";
-			data[#info] = registry.BrainPrices[id];
-
-			info[#info + 1] = "CF['Crafts']";
-			data[#info] = registry.CraftPresets[id];
-
-			info[#info + 1] = "CF['CraftModules']";
-			data[#info] = registry.CraftModules[id];
-
-			info[#info + 1] = "CF['CraftClasses']";
-			data[#info] = registry.CraftClasses[id];
-
-			info[#info + 1] = "CF['CraftPrices']";
-			data[#info] = registry.CraftPrices[id];
-
-			for i = 1, #info do
-				if data[i] == nil then
-					registry.FactionPlayable[id] = false;
-					print("ERROR!!! " .. id .. " DISABLED!!! " .. info[i] .. " is missing");
-					break;
-				end
-			end
-
-			local factionok = true;
-			local err = "";
-
-			for i = 1, #registry.ActNames[id] do
-				if registry.ActModules[id][i] == nil then
-					factionok = false;
-					err = "CF['ActModules'] is missing.";
-				end
-
-				if registry.ActPrices[id][i] == nil then
-					factionok = false;
-					err = "CF['ActPrices'] is missing.";
-				end
-
-				if registry.ActDescriptions[id][i] == nil then
-					factionok = false;
-					err = "CF['ActDescriptions'] is missing.";
-				end
-
-				if registry.ActUnlockData[id][i] == nil then
-					factionok = false;
-					err = "CF['ActUnlockData'] is missing.";
-				end
-
-				if registry.ActTypes[id][i] == nil then
-					factionok = false;
-					err = "CF['ActTypes'] is missing.";
-				end
-
-				if registry.ActPowers[id][i] == nil then
-					factionok = false;
-					err = "CF['ActPowers'] is missing.";
-				end
-
-				if not factionok then
-					registry.FactionPlayable[id] = false;
-					print("ERROR!!! " .. id .. " DISABLED!!! " .. registry.ActNames[id][i] .. " : " .. err);
-					break;
-				end
-			end
-		end
 	end);
+
+	activity.legacyCF.project(activity);
 end
 
 return Registry;

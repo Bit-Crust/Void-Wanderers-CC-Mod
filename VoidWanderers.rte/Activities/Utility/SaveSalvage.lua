@@ -73,9 +73,10 @@ function SaveSalvage.salvage(activity, old)
 			local brainPlayer = preset:match("^RPG Brain Robot LVL%d PLR(%d)$");
 
 			if brainPlayer then
-				fields["Preset"] = registry.BrainPresets[faction];
-				fields["Class"] = registry.BrainClasses[faction] or "AHuman";
-				fields["Module"] = registry.BrainModules[faction];
+				local brain = registry.factions[faction] and registry.factions[faction].brain or {};
+				fields["Preset"] = brain.preset;
+				fields["Class"] = brain.class or "AHuman";
+				fields["Module"] = brain.module;
 				fields["Player"] = tonumber(brainPlayer) + 1;
 				detachedPlayers[tonumber(brainPlayer) + 1] = nil;
 
@@ -112,12 +113,10 @@ function SaveSalvage.salvage(activity, old)
 		end
 	end
 
-	local function unlockWherePresetIs(kind, preset, classes, presets, modules, defaultClass)
-		for index, candidate in pairs(presets) do
-			local class = classes[index] or defaultClass;
-
-			if candidate == preset and class and modules[index] then
-				gameState["Unlocked" .. kind .. "_" .. class .. "_" .. preset .. "_" .. modules[index]] = true;
+	local function unlockWherePresetIs(kind, preset, entries)
+		for _, entry in ipairs(entries) do
+			if entry.preset == preset then
+				gameState["Unlocked" .. kind .. "_" .. entry.class .. "_" .. preset .. "_" .. entry.module] = true;
 			end
 		end
 	end
@@ -126,37 +125,30 @@ function SaveSalvage.salvage(activity, old)
 		local blueprintKind, printKind, preset = key:match("^Unlocked(%a%a%a)(%a+print)_(.+)$");
 
 		if printKind == "Blueprint" then
-			for _, f in ipairs(registry.Factions) do
+			for _, f in ipairs(registry.factionIds) do
 				if blueprintKind == "Act" then
-					unlockWherePresetIs("Blueprint", preset, registry.ActClasses[f] or {}, registry.ActPresets[f] or {}, registry.ActModules[f] or {}, "AHuman");
+					unlockWherePresetIs("Blueprint", preset, registry.factions[f].actors);
 				else
-					unlockWherePresetIs("Blueprint", preset, registry.ItmClasses[f] or {}, registry.ItmPresets[f] or {}, registry.ItmModules[f] or {}, "HDFirearm");
+					unlockWherePresetIs("Blueprint", preset, registry.factions[f].items);
 				end
 			end
 		elseif printKind == "Blackprint" then
 			if blueprintKind == "Act" then
-				unlockWherePresetIs("Blackprint", preset, registry.ArtActClasses, registry.ArtActPresets, registry.ArtActModules);
+				unlockWherePresetIs("Blackprint", preset, registry.artifactActors);
 			else
-				unlockWherePresetIs("Blackprint", preset, registry.ArtItmClasses, registry.ArtItmPresets, registry.ArtItmModules);
+				unlockWherePresetIs("Blackprint", preset, registry.artifactItems);
 			end
 		end
 
 		local quantumID = key:match("^QuantumItemUnlocked_(.+)$");
 
-		--Quantum items were once kept by their preset name alone.
-		for _, id in ipairs(quantumID and not registry.QuantumItmPresets[quantumID] and registry.QuantumItems or {}) do
-			if registry.QuantumItmPresets[id] == quantumID then
-				quantumID = id;
-				break;
-			end
-		end
-
-		if quantumID and value == "True" and registry.QuantumItmPresets[quantumID] then
-			local class = registry.QuantumItmClasses[quantumID];
-			local module = registry.QuantumItmModules[quantumID];
-
-			if class and module then
-				gameState["UnlockedQuantum_" .. class .. "_" .. registry.QuantumItmPresets[quantumID] .. "_" .. module] = true;
+		--Quantum items were kept by an id of their old script's choosing, or by their preset name alone.
+		if quantumID and value == "True" then
+			for _, item in ipairs(registry.quantum) do
+				if item.preset == quantumID or item.preset == quantumID:match("/(.*)$") then
+					gameState["UnlockedQuantum_" .. item.class .. "_" .. item.preset .. "_" .. item.module] = true;
+					break;
+				end
 			end
 		end
 	end

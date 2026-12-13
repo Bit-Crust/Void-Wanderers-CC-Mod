@@ -138,7 +138,7 @@ function mission:update(activity)
 			self.dropShipCount = self.dropShipCount + 1;
 			local count = math.random(math.ceil(math.max(1, math.min(activity.constants.MaxDifficulty, self.difficulty / 2))));
 			local f = activity.factions.getPlayerFaction(activity, self.teamParticipants[team]);
-			local ship = activity.spawning.makeActor(activity, activity.registry.CraftClasses[f], activity.registry.CraftPresets[f], activity.registry.CraftModules[f]);
+			local ship = activity.spawning.makeActor(activity, activity.registry.factions[f].craft.class, activity.registry.factions[f].craft.preset, activity.registry.factions[f].craft.module);
 
 			if ship then
 				for i = 1, count do
@@ -169,7 +169,7 @@ function mission:update(activity)
 		local team = Activity.TEAM_2;
 		local count = 3;
 		local f = activity.factions.getPlayerFaction(activity, self.teamParticipants[team]);
-		local ship = activity.spawning.makeActor(activity, activity.registry.CraftClasses[f], activity.registry.CraftPresets[f], activity.registry.CraftModules[f]);
+		local ship = activity.spawning.makeActor(activity, activity.registry.factions[f].craft.class, activity.registry.factions[f].craft.preset, activity.registry.factions[f].craft.module);
 
 		if ship then
 			for i = 1, count do
@@ -213,7 +213,7 @@ function mission:update(activity)
 
 				for _, actor in ipairs(activeUnits[team]) do
 					local assignable = true;
-					local unassignables = activity.registry.UnassignableUnits[activity.factions.getPlayerFaction(activity, self.teamParticipants[team])];
+					local unassignables = activity.registry.factions[activity.factions.getPlayerFaction(activity, self.teamParticipants[team])].unassignableUnits;
 
 					if unassignables then
 						for i = 1, #unassignables do

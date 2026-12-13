@@ -20,13 +20,13 @@ function encounter:create(activity)
 
 	-- Pick one vessel that will contain at least one unit.
 	local validVessels = {};
-	for id = 1, #activity.registry.Vessel do
-		local name = activity.registry.Vessel[id];
-		local startUnits = math.ceil(activity.registry.VesselStartClonesCapacity[name] * 0.5 + activity.registry.VesselStartLifeSupport[name] * 0.5);
-		local maxUnits = math.ceil(activity.registry.VesselMaxClonesCapacity[name] * 0.5 + activity.registry.VesselMaxLifeSupport[name] * 0.5);
+	for _, name in ipairs(activity.registry.vesselIds) do
+		local candidate = activity.registry.vessels[name];
+		local startUnits = math.ceil(candidate.clonesCapacity.start * 0.5 + candidate.lifeSupport.start * 0.5);
+		local maxUnits = math.ceil(candidate.clonesCapacity.max * 0.5 + candidate.lifeSupport.max * 0.5);
 
-		local startSpeed = activity.registry.VesselStartSpeed[name];
-		local maxSpeed = activity.registry.VesselMaxSpeed[name];
+		local startSpeed = candidate.speed.start;
+		local maxSpeed = candidate.speed.max;
 
 		if maxUnits > 0 then
 			table.insert(validVessels, {

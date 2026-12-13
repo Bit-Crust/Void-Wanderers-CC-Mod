@@ -33,7 +33,7 @@ function SoundHandler:MakeAlertSound(volume)
 end
 
 function SoundHandler:PickTrack(musicType)
-	local tracks = self.activity.registry.Music[musicType];
+	local tracks = self.activity.registry.music[musicType];
 	local candidates = {};
 
 	for _, track in ipairs(tracks) do

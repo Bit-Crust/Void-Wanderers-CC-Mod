@@ -144,14 +144,14 @@ function SceneAreas.fromDataFile(activity, config)
 	end
 
 	--A mission's points are read as its missions read them: up to its maximum, a box only if both its corners are given.
-	for _, missionType in ipairs(registry.Mission) do
-		for set = 1, registry.MissionMaxSets[missionType] do
-			for _, requiredData in ipairs(registry.MissionRequiredData[missionType]) do
-				local slotsPerEntry = requiredData.Type == "Box" and 2 or 1;
+	for _, missionType in ipairs(registry.missionIds) do
+		for set = 1, registry.missions[missionType].maxSets do
+			for _, requiredData in ipairs(registry.missions[missionType].pointTypes) do
+				local slotsPerEntry = requiredData.type == "Box" and 2 or 1;
 				local boxes = {};
 
-				for entry = 1, requiredData.Max, slotsPerEntry do
-					local id = missionType .. set .. requiredData.Name;
+				for entry = 1, requiredData.max, slotsPerEntry do
+					local id = missionType .. set .. requiredData.name;
 					local first = point(id .. entry);
 					local second = slotsPerEntry == 2 and point(id .. (entry + 1));
 
@@ -163,7 +163,7 @@ function SceneAreas.fromDataFile(activity, config)
 				end
 
 				if #boxes > 0 then
-					areas[SceneAreas.missionAreaName(missionType, set, requiredData.Name)] = boxes;
+					areas[SceneAreas.missionAreaName(missionType, set, requiredData.name)] = boxes;
 				end
 			end
 		end

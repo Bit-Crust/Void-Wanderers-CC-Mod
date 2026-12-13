@@ -69,7 +69,7 @@ local function pointTypeOnClick(element, form, activity)
 	local width = 90;
 	local origin = menuOrigin(document, width) + Vector(252 + 161, 0);
 
-	for i = 1, activity.registry.MissionRequiredData[form.selectedType][form.selectedPointType].Max do
+	for i = 1, activity.registry.missions[form.selectedType].pointTypes[form.selectedPointType].max do
 		addButton(document, activity, tostring(i), origin + Vector(0, i * 20), width, pointOnClick, i);
 	end
 end
@@ -94,15 +94,15 @@ local function missionTypeOnClick(element, form, activity)
 	local setWidth = 90;
 	local setOrigin = menuOrigin(document, setWidth) + Vector(161, 0);
 
-	for i = 1, registry.MissionMaxSets[form.selectedType] do
+	for i = 1, registry.missions[form.selectedType].maxSets do
 		addButton(document, activity, "SET " .. i, setOrigin + Vector(0, i * 20), setWidth, setOnClick, i);
 	end
 
 	local typeWidth = 160;
 	local typeOrigin = menuOrigin(document, typeWidth) + Vector(252, 0);
 
-	for i, pointType in ipairs(registry.MissionRequiredData[form.selectedType]) do
-		addButton(document, activity, pointType.Name, typeOrigin + Vector(0, i * 20), typeWidth, pointTypeOnClick, i);
+	for i, pointType in ipairs(registry.missions[form.selectedType].pointTypes) do
+		addButton(document, activity, pointType.name, typeOrigin + Vector(0, i * 20), typeWidth, pointTypeOnClick, i);
 	end
 
 	form.lastPointTypeElement = #document.ui;
@@ -115,18 +115,18 @@ local function saveOnClick(element, form, activity)
 	for missionType, sets in pairs(form.points) do
 		for set, pointTypes in pairs(sets) do
 			for pointType, points in pairs(pointTypes) do
-				local requiredData = registry.MissionRequiredData[missionType][pointType];
+				local requiredData = registry.missions[missionType].pointTypes[pointType];
 				local boxes = {};
 
-				for i = 1, requiredData.Max do
-					if requiredData.Type ~= "Box" and points[i] then
+				for i = 1, requiredData.max do
+					if requiredData.type ~= "Box" and points[i] then
 						table.insert(boxes, sceneAreas.pointBox(points[i]));
 					elseif i % 2 == 1 and points[i] and points[i + 1] then
 						table.insert(boxes, sceneAreas.cornerBox(points[i], points[i + 1]));
 					end
 				end
 
-				form.areas[sceneAreas.missionAreaName(missionType, set, requiredData.Name)] = #boxes > 0 and boxes or nil;
+				form.areas[sceneAreas.missionAreaName(missionType, set, requiredData.name)] = #boxes > 0 and boxes or nil;
 			end
 		end
 	end
@@ -154,12 +154,14 @@ function SceneEditorForm:Load(document, activity)
 
 	self.missionTypes = {};
 
-	for i = 1, registry.GenericMissionCount do
-		table.insert(self.missionTypes, registry.Mission[i]);
+	for _, missionType in ipairs(registry.missionIds) do
+		if registry.missions[missionType].generic then
+			table.insert(self.missionTypes, missionType);
+		end
 	end
 
 	if location then
-		for _, missionType in ipairs(registry.LocationMissions[location]) do
+		for _, missionType in ipairs(registry.locations[location].missions) do
 			table.insert(self.missionTypes, missionType);
 		end
 	end
@@ -174,16 +176,16 @@ function SceneEditorForm:Load(document, activity)
 	for _, missionType in ipairs(self.missionTypes) do
 		self.points[missionType] = {};
 
-		for set = 1, registry.MissionMaxSets[missionType] do
+		for set = 1, registry.missions[missionType].maxSets do
 			self.points[missionType][set] = {};
 
-			for pointType, requiredData in ipairs(registry.MissionRequiredData[missionType]) do
-				local name = activity.sceneAreas.missionAreaName(missionType, set, requiredData.Name);
-				local vectors = requiredData.Type == "Box" and activity.sceneAreas.corners(self.areas, name) or activity.sceneAreas.centers(self.areas, name);
+			for pointType, requiredData in ipairs(registry.missions[missionType].pointTypes) do
+				local name = activity.sceneAreas.missionAreaName(missionType, set, requiredData.name);
+				local vectors = requiredData.type == "Box" and activity.sceneAreas.corners(self.areas, name) or activity.sceneAreas.centers(self.areas, name);
 				local points = {};
 				self.points[missionType][set][pointType] = points;
 
-				for i = 1, math.min(#vectors, requiredData.Max) do
+				for i = 1, math.min(#vectors, requiredData.max) do
 					points[i] = vectors[i];
 				end
 			end
@@ -230,7 +232,7 @@ function SceneEditorForm:Update(document, activity)
 		return;
 	end
 
-	local max = activity.registry.MissionRequiredData[self.selectedType][self.selectedPointType].Max;
+	local max = activity.registry.missions[self.selectedType].pointTypes[self.selectedPointType].max;
 	local wheel = UInputMan:MouseWheelMoved();
 
 	if wheel > 0 then
@@ -272,13 +274,13 @@ function SceneEditorForm:Draw(document, activity)
 
 	if self.selectedType then
 		for pointType, points in pairs(self.points[self.selectedType][self.selectedSet]) do
-			local requiredData = registry.MissionRequiredData[self.selectedType][pointType];
+			local requiredData = registry.missions[self.selectedType].pointTypes[pointType];
 
 			for i, point in pairs(points) do
-				local label = requiredData.Name .. "-" .. i;
+				local label = requiredData.name .. "-" .. i;
 				drawing.drawString(label, point + Vector(-drawing.getStringPixelWidth(label) / 2, -10), 150, 20);
 
-				if requiredData.Type == "Box" then
+				if requiredData.type == "Box" then
 					local pair = i % 2 == 0 and i - 1 or i + 1;
 					local other = points[pair];
 					PrimitiveMan:DrawCircleFillPrimitive(point, 2, other and colors.green or colors.red);
@@ -308,12 +310,10 @@ function SceneEditorForm:Draw(document, activity)
 		end
 
 		if self.showGeneric then
-			for i = 1, registry.GenericMissionCount do
-				local missionType = self.missionTypes[i];
-
-				if missionType ~= self.selectedType then
+			for _, missionType in ipairs(self.missionTypes) do
+				if registry.missions[missionType].generic and missionType ~= self.selectedType then
 					for pointType, points in pairs(self.points[missionType][self.selectedSet] or {}) do
-						local name = registry.MissionRequiredData[missionType][pointType].Name;
+						local name = registry.missions[missionType].pointTypes[pointType].name;
 
 						for j, point in pairs(points) do
 							local label = name .. "-" .. j;
@@ -337,7 +337,7 @@ function SceneEditorForm:Draw(document, activity)
 	end
 
 	if self.selectedPointType then
-		status = status .. " - " .. registry.MissionRequiredData[self.selectedType][self.selectedPointType].Name .. " - " .. self.selectedPoint;
+		status = status .. " - " .. registry.missions[self.selectedType].pointTypes[self.selectedPointType].name .. " - " .. self.selectedPoint;
 	end
 
 	FrameMan:SetScreenText(status, activity:ScreenOfPlayer(activity.menuNavigatingPlayer), 0, 1000, false);

@@ -3,275 +3,117 @@
 	http://forums.datarealms.com/viewtopic.php?f=24&t=32135
 	Supported out of the box
 ]]
---
-
-if CF.PlanetName["Miranda"] == nil then
-	local id = "Miranda";
-	CF.Planet[#CF.Planet + 1] = id;
-	CF.PlanetName[id] = "Miranda";
-	CF.PlanetGlow[id] = "VoidWanderers.rte/GUIs/Planets/Miranda.png";
-	CF.PlanetPos[id] = Vector(-43, 10);
-end
-
-local id = "Grasslands Garrison";
-CF.Location[#CF.Location + 1] = id;
-CF.LocationName[id] = "Grasslands Garrison";
-CF.LocationPos[id] = Vector(10, -15);
-CF.LocationDescription[id] = "";
-CF.LocationSecurity[id] = 35;
-CF.LocationGoldPresent[id] = true;
-CF.LocationScenes[id] = { "Grasslands Garrison" };
-CF.LocationPlanet[id] = "Miranda";
-CF.LocationMissions[id] = {
-	"Assault",
-	"Assassinate",
-	"Dropships",
-	"Mine",
-	"Zombies",
-	"Defend",
-	"Destroy",
-	"Squad",
-	"Evacuate",
-}; --]]--
-
-local id = "Silverhill Stronghold";
-CF.Location[#CF.Location + 1] = id;
-CF.LocationName[id] = "Silverhill Stronghold";
-CF.LocationPos[id] = Vector(-30, 32);
-CF.LocationDescription[id] = "";
-CF.LocationSecurity[id] = 35;
-CF.LocationGoldPresent[id] = true;
-CF.LocationScenes[id] = { "Silverhill Stronghold" };
-CF.LocationPlanet[id] = "Miranda";
-CF.LocationMissions[id] = { "Assault", "Assassinate", "Zombies", "Defend", "Destroy", "Squad", "Evacuate" }; --]]--
-
-local id = "Bluffside Bastion";
-CF.Location[#CF.Location + 1] = id;
-CF.LocationName[id] = "Bluffside Bastion";
-CF.LocationPos[id] = Vector(56, -5);
-CF.LocationDescription[id] = "";
-CF.LocationSecurity[id] = 35;
-CF.LocationGoldPresent[id] = true;
-CF.LocationScenes[id] = { "Bluffside Bastion" };
-CF.LocationPlanet[id] = "Miranda";
-CF.LocationMissions[id] = {
-	"Assault",
-	"Assassinate",
-	"Dropships",
-	"Mine",
-	"Zombies",
-	"Defend",
-	"Destroy",
-	"Squad",
-	"Evacuate",
-}; --]]--
-
-local id = "Burraki Mining Outpost";
-CF.Location[#CF.Location + 1] = id;
-CF.LocationName[id] = "Burraki Mining Outpost";
-CF.LocationPos[id] = Vector(-20, 15);
-CF.LocationDescription[id] = "";
-CF.LocationSecurity[id] = 35;
-CF.LocationGoldPresent[id] = true;
-CF.LocationScenes[id] = { "Burraki Mining Outpost" };
-CF.LocationPlanet[id] = "Miranda";
-CF.LocationMissions[id] = {
-	"Assault",
-	"Assassinate",
-	"Dropships",
-	"Mine",
-	"Zombies",
-	"Defend",
-	"Destroy",
-	"Squad",
-	"Evacuate",
-}; --]]--
-
-local id = "Bywater Barracks";
-CF.Location[#CF.Location + 1] = id;
-CF.LocationName[id] = "Bywater Barracks";
-CF.LocationPos[id] = Vector(-50, 25);
-CF.LocationDescription[id] = "";
-CF.LocationSecurity[id] = 35;
-CF.LocationGoldPresent[id] = true;
-CF.LocationScenes[id] = { "Bywater Barracks" };
-CF.LocationPlanet[id] = "Miranda";
-CF.LocationMissions[id] = {
-	"Assault",
-	"Assassinate",
-	"Dropships",
-	"Mine",
-	"Zombies",
-	"Defend",
-	"Destroy",
-	"Squad",
-	"Evacuate",
-}; --]]--
-
-local id = "Cliffside Camp";
-CF.Location[#CF.Location + 1] = id;
-CF.LocationName[id] = "Cliffside Camp";
-CF.LocationPos[id] = Vector(-3, 40);
-CF.LocationDescription[id] = "";
-CF.LocationSecurity[id] = 35;
-CF.LocationGoldPresent[id] = true;
-CF.LocationScenes[id] = { "Cliffside Camp" };
-CF.LocationPlanet[id] = "Miranda";
-CF.LocationMissions[id] = {
-	"Assault",
-	"Assassinate",
-	"Dropships",
-	"Mine",
-	"Zombies",
-	"Defend",
-	"Destroy",
-	"Squad",
-	"Evacuate",
-}; --]]--
-
-local id = "Fangdor Fortress";
-CF.Location[#CF.Location + 1] = id;
-CF.LocationName[id] = "Fangdor Fortress";
-CF.LocationPos[id] = Vector(47, 23);
-CF.LocationDescription[id] = "";
-CF.LocationSecurity[id] = 35;
-CF.LocationGoldPresent[id] = true;
-CF.LocationScenes[id] = { "Fangdor Fortress" };
-CF.LocationPlanet[id] = "Miranda";
-CF.LocationMissions[id] = {
-	"Assault",
-	"Assassinate",
-	"Dropships",
-	"Mine",
-	"Zombies",
-	"Defend",
-	"Destroy",
-	"Squad",
-	"Evacuate",
-}; --]]--
-
-local id = "Hemslock Hold";
-CF.Location[#CF.Location + 1] = id;
-CF.LocationName[id] = "Hemslock Hold";
-CF.LocationPos[id] = Vector(17, 54);
-CF.LocationDescription[id] = "";
-CF.LocationSecurity[id] = 35;
-CF.LocationGoldPresent[id] = true;
-CF.LocationScenes[id] = { "Hemslock Hold" };
-CF.LocationPlanet[id] = "Miranda";
-CF.LocationMissions[id] = {
-	"Assault",
-	"Assassinate",
-	"Dropships",
-	"Mine",
-	"Zombies",
-	"Defend",
-	"Destroy",
-	"Squad",
-	"Evacuate",
-}; --]]--
-
-local id = "Hidden Research Center";
-CF.Location[#CF.Location + 1] = id;
-CF.LocationName[id] = "Hidden Research Center";
-CF.LocationPos[id] = Vector(12, 14);
-CF.LocationDescription[id] = "";
-CF.LocationSecurity[id] = 35;
-CF.LocationGoldPresent[id] = true;
-CF.LocationScenes[id] = { "Hidden Research Center" };
-CF.LocationPlanet[id] = "Miranda";
-CF.LocationMissions[id] = {
-	"Assault",
-	"Assassinate",
-	"Dropships",
-	"Mine",
-	"Zombies",
-	"Defend",
-	"Destroy",
-	"Squad",
-	"Evacuate",
-}; --]]--
-
-local id = "Lightbank Lair";
-CF.Location[#CF.Location + 1] = id;
-CF.LocationName[id] = "Lightbank Lair";
-CF.LocationPos[id] = Vector(-42, -14);
-CF.LocationDescription[id] = "";
-CF.LocationSecurity[id] = 35;
-CF.LocationGoldPresent[id] = true;
-CF.LocationScenes[id] = { "Lightbank Lair" };
-CF.LocationPlanet[id] = "Miranda";
-CF.LocationMissions[id] = {
-	"Assault",
-	"Assassinate",
-	"Dropships",
-	"Mine",
-	"Zombies",
-	"Defend",
-	"Destroy",
-	"Squad",
-	"Evacuate",
-}; --]]--
-
-local id = "Mourning Hollow";
-CF.Location[#CF.Location + 1] = id;
-CF.LocationName[id] = "Mourning Hollow";
-CF.LocationPos[id] = Vector(52, 17);
-CF.LocationDescription[id] = "";
-CF.LocationSecurity[id] = 35;
-CF.LocationGoldPresent[id] = true;
-CF.LocationScenes[id] = { "Mourning Hollow" };
-CF.LocationPlanet[id] = "Miranda";
-CF.LocationMissions[id] = {
-	"Assault",
-	"Assassinate",
-	"Dropships",
-	"Mine",
-	"Zombies",
-	"Defend",
-	"Destroy",
-	"Squad",
-	"Evacuate",
-}; --]]--
-
-local id = "Ramshackle Ridge";
-CF.Location[#CF.Location + 1] = id;
-CF.LocationName[id] = "Ramshackle Ridge";
-CF.LocationPos[id] = Vector(13, 21);
-CF.LocationDescription[id] = "";
-CF.LocationSecurity[id] = 35;
-CF.LocationGoldPresent[id] = true;
-CF.LocationScenes[id] = { "Ramshackle Ridge" };
-CF.LocationPlanet[id] = "Miranda";
-CF.LocationMissions[id] = {
-	"Assault",
-	"Assassinate",
-	"Dropships",
-	"Mine",
-	"Zombies",
-	"Defend",
-	"Destroy",
-	"Squad",
-	"Evacuate",
-}; --]]--
-
-local id = "Weyton Watch";
-CF.Location[#CF.Location + 1] = id;
-CF.LocationName[id] = "Weyton Watch";
-CF.LocationPos[id] = Vector(29, 35);
-CF.LocationDescription[id] = "";
-CF.LocationSecurity[id] = 35;
-CF.LocationGoldPresent[id] = true;
-CF.LocationScenes[id] = { "Weyton Watch" };
-CF.LocationPlanet[id] = "Miranda";
-CF.LocationMissions[id] = {
-	"Assault",
-	"Assassinate",
-	"Dropships",
-	"Mine",
-	"Zombies",
-	"Defend",
-	"Destroy",
-	"Squad",
-	"Evacuate",
-}; --]]--
+return {
+	planets = {
+		["Miranda"] = {
+			glow = "VoidWanderers.rte/GUIs/Planets/Miranda.png",
+			position = Vector(-43, 10),
+		},
+	},
+	locations = {
+		["Grasslands Garrison"] = {
+			planet = "Miranda",
+			position = Vector(10, -15),
+			security = 35,
+			goldPresent = true,
+			scenes = { "Grasslands Garrison" },
+			missions = { "Assault", "Assassinate", "Dropships", "Mine", "Zombies", "Defend", "Destroy", "Squad", "Evacuate" },
+		},
+		["Silverhill Stronghold"] = {
+			planet = "Miranda",
+			position = Vector(-30, 32),
+			security = 35,
+			goldPresent = true,
+			scenes = { "Silverhill Stronghold" },
+			missions = { "Assault", "Assassinate", "Zombies", "Defend", "Destroy", "Squad", "Evacuate" },
+		},
+		["Bluffside Bastion"] = {
+			planet = "Miranda",
+			position = Vector(56, -5),
+			security = 35,
+			goldPresent = true,
+			scenes = { "Bluffside Bastion" },
+			missions = { "Assault", "Assassinate", "Dropships", "Mine", "Zombies", "Defend", "Destroy", "Squad", "Evacuate" },
+		},
+		["Burraki Mining Outpost"] = {
+			planet = "Miranda",
+			position = Vector(-20, 15),
+			security = 35,
+			goldPresent = true,
+			scenes = { "Burraki Mining Outpost" },
+			missions = { "Assault", "Assassinate", "Dropships", "Mine", "Zombies", "Defend", "Destroy", "Squad", "Evacuate" },
+		},
+		["Bywater Barracks"] = {
+			planet = "Miranda",
+			position = Vector(-50, 25),
+			security = 35,
+			goldPresent = true,
+			scenes = { "Bywater Barracks" },
+			missions = { "Assault", "Assassinate", "Dropships", "Mine", "Zombies", "Defend", "Destroy", "Squad", "Evacuate" },
+		},
+		["Cliffside Camp"] = {
+			planet = "Miranda",
+			position = Vector(-3, 40),
+			security = 35,
+			goldPresent = true,
+			scenes = { "Cliffside Camp" },
+			missions = { "Assault", "Assassinate", "Dropships", "Mine", "Zombies", "Defend", "Destroy", "Squad", "Evacuate" },
+		},
+		["Fangdor Fortress"] = {
+			planet = "Miranda",
+			position = Vector(47, 23),
+			security = 35,
+			goldPresent = true,
+			scenes = { "Fangdor Fortress" },
+			missions = { "Assault", "Assassinate", "Dropships", "Mine", "Zombies", "Defend", "Destroy", "Squad", "Evacuate" },
+		},
+		["Hemslock Hold"] = {
+			planet = "Miranda",
+			position = Vector(17, 54),
+			security = 35,
+			goldPresent = true,
+			scenes = { "Hemslock Hold" },
+			missions = { "Assault", "Assassinate", "Dropships", "Mine", "Zombies", "Defend", "Destroy", "Squad", "Evacuate" },
+		},
+		["Hidden Research Center"] = {
+			planet = "Miranda",
+			position = Vector(12, 14),
+			security = 35,
+			goldPresent = true,
+			scenes = { "Hidden Research Center" },
+			missions = { "Assault", "Assassinate", "Dropships", "Mine", "Zombies", "Defend", "Destroy", "Squad", "Evacuate" },
+		},
+		["Lightbank Lair"] = {
+			planet = "Miranda",
+			position = Vector(-42, -14),
+			security = 35,
+			goldPresent = true,
+			scenes = { "Lightbank Lair" },
+			missions = { "Assault", "Assassinate", "Dropships", "Mine", "Zombies", "Defend", "Destroy", "Squad", "Evacuate" },
+		},
+		["Mourning Hollow"] = {
+			planet = "Miranda",
+			position = Vector(52, 17),
+			security = 35,
+			goldPresent = true,
+			scenes = { "Mourning Hollow" },
+			missions = { "Assault", "Assassinate", "Dropships", "Mine", "Zombies", "Defend", "Destroy", "Squad", "Evacuate" },
+		},
+		["Ramshackle Ridge"] = {
+			planet = "Miranda",
+			position = Vector(13, 21),
+			security = 35,
+			goldPresent = true,
+			scenes = { "Ramshackle Ridge" },
+			missions = { "Assault", "Assassinate", "Dropships", "Mine", "Zombies", "Defend", "Destroy", "Squad", "Evacuate" },
+		},
+		["Weyton Watch"] = {
+			planet = "Miranda",
+			position = Vector(29, 35),
+			security = 35,
+			goldPresent = true,
+			scenes = { "Weyton Watch" },
+			missions = { "Assault", "Assassinate", "Dropships", "Mine", "Zombies", "Defend", "Destroy", "Squad", "Evacuate" },
+		},
+	},
+};

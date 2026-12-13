@@ -1,15 +1,15 @@
-table.insert(CF.PirateBands, {
-	Captain = "Apone",
-	Ship = "Sulako",
-	Org = "The Free Galactic Brotherhood",
-	FeeInc = 400,
-	Act = { "Raider", "Soldier Light", "Soldier Heavy", "Browncoat", "Exterminator" },
-	ActMod = { "Ronin.rte", "Coalition.rte", "Coalition.rte", "Browncoats.rte", "Browncoats.rte" },
-	Itm = { "AR-25 Hammerfist", "PY-07 Trailblazer", "M16A2", "Assault Rifle", "Auto Shotgun" },
-	ItmMod = { "Browncoats.rte", "Browncoats.rte", "Ronin.rte", "Coalition.rte", "Coalition.rte" },
-	Thrown = { "Shredder SB-08", "Timed Explosive" },
-	ThrownMod = { "Imperatus.rte", "Coalition.rte" },
-	Units = 12,
-	Burst = 3,
-	Interval = 14,
-}); -- Generic organic mid-heavy pirates
+return {
+	pirateBands = {
+		["The Free Galactic Brotherhood"] = {
+			captain = "Apone",
+			ship = "Sulako",
+			fee = 400,
+			actors = { "Ronin.rte/Raider", "Coalition.rte/Soldier Light", "Coalition.rte/Soldier Heavy", "Browncoats.rte/Browncoat", "Browncoats.rte/Exterminator" },
+			items = { "Browncoats.rte/AR-25 Hammerfist", "Browncoats.rte/PY-07 Trailblazer", "Ronin.rte/M16A2", "Coalition.rte/Assault Rifle", "Coalition.rte/Auto Shotgun" },
+			thrown = { "Imperatus.rte/Shredder SB-08", "Coalition.rte/Timed Explosive" },
+			units = 12,
+			burst = 3,
+			interval = 14,
+		},
+	},
+};

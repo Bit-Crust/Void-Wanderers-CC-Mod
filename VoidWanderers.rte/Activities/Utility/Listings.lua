@@ -71,7 +71,8 @@ function Listings.ownerEntry(preset, listing)
 end
 
 --Each listing's records, by module and preset name and in the order first named. A record's fields are its owner's, else
---those of the earliest module in load order to supply them; so is whether it is listed, true, false or nil for no opinion.
+--those of the earliest module in load order to supply them, but for lists, which gather every supplier's; so is whether
+--it is listed, true, false or nil for no opinion.
 function Listings.gather(presets, supplied)
 	local records = {};
 
@@ -94,8 +95,20 @@ function Listings.gather(presets, supplied)
 		end
 
 		for field, value in pairs(type(entry) == "table" and entry or {}) do
-			if record[field] == nil then
-				record[field] = value;
+			if Listings.listFields[field] and record[field] ~= nil then
+				for _, item in ipairs(value) do
+					local present = false;
+
+					for _, recorded in ipairs(record[field]) do
+						present = present or recorded == item;
+					end
+
+					if not present then
+						table.insert(record[field], item);
+					end
+				end
+			elseif record[field] == nil then
+				record[field] = Listings.listFields[field] and { unpack(value) } or value;
 			end
 		end
 	end
@@ -162,81 +175,94 @@ function Listings.gather(presets, supplied)
 	return records;
 end
 
---Rows are the registry's parallel arrays of one list, by field. Rows a record unlists are dropped, a record's fields are
---written over those of the rows of its preset, and a preset listed where no row is gets one, from the preset and defaults.
-function Listings.applyToRows(rows, records, presets, isListed, accepts, defaults, convert)
-	local count = #rows.presets;
-	local kept = 0;
+--A record unlists the entries of its preset or writes its fields over theirs, and a preset listed where no entry is gets one,
+--from the preset and defaults.
+function Listings.applyToEntries(entries, fields, records, presetsOfKind, isListed, defaults, convert)
+	local kept = {};
+	local present = {};
 
-	for i = 1, count do
-		local record = records.byName[tostring(rows.modules[i]) .. "/" .. tostring(rows.presets[i])];
+	local function overwrite(entry, record)
+		for _, field in ipairs(fields) do
+			local value = record[field] ~= nil and convert(field, record[field]);
 
-		if not (record and isListed(record) == false) then
-			kept = kept + 1;
-
-			for _, array in pairs(rows) do
-				array[kept] = array[i];
+			if value ~= nil and value ~= false then
+				entry[field] = value;
 			end
 		end
 	end
 
-	for i = kept + 1, count do
-		for _, array in pairs(rows) do
-			array[i] = nil;
-		end
-	end
-
-	local present = {};
-
-	for i = 1, kept do
-		local presetName = tostring(rows.modules[i]) .. "/" .. tostring(rows.presets[i]);
+	for _, entry in ipairs(entries) do
+		local presetName = entry.module .. "/" .. entry.preset;
 		local record = records.byName[presetName];
-		present[presetName] = true;
 
-		for field, array in pairs(record and rows or {}) do
-			local value = record[field] ~= nil and convert(field, record[field]);
+		if not (record and isListed(record) == false) then
+			table.insert(kept, entry);
+			present[presetName] = true;
 
-			if value ~= nil and value ~= false then
-				array[i] = value;
+			if record then
+				overwrite(entry, record);
 			end
 		end
 	end
 
 	for _, presetName in ipairs(records.order) do
 		local record = records.byName[presetName];
-		local preset = presets.byName[presetName];
+		local preset = presetsOfKind[presetName];
 
-		if not present[presetName] and isListed(record) and accepts(preset) then
-			local i = #rows.presets + 1;
-			local values = defaults(preset, record);
-			values.names = presetName;
-			values.presets = preset.PresetName;
-			values.modules = preset.ModuleName;
-			values.classes = preset.ClassName;
-			values.price = values.price or preset:GetGoldValue(0, 1, 1);
-			values.description = values.description or preset.Description;
+		if not present[presetName] and isListed(record) and preset then
+			local entry = defaults(preset, record);
+			entry.preset = preset.PresetName;
+			entry.module = preset.ModuleName;
+			entry.class = preset.ClassName;
+			entry.price = preset:GetGoldValue(0, 1, 1);
+			entry.description = preset.Description;
+			overwrite(entry, record);
+			table.insert(kept, entry);
+		end
+	end
 
-			for field, array in pairs(rows) do
-				local value = record[field] ~= nil and convert(field, record[field]);
+	for i = 1, math.max(#entries, #kept) do
+		entries[i] = kept[i];
+	end
+end
 
-				if value ~= nil and value ~= false then
-					array[i] = value;
-				else
-					array[i] = values[field];
+--Modules that aren't factions yield artifacts by default: their obtainable actors and devices, and their payloads as bombs.
+function Listings.derivedArtifacts()
+	local data = { artifacts = {}, bombs = {} };
+
+	for module in PresetMan.Modules do
+		if module.FileName ~= "VoidWanderers.rte" and not module.IsFaction then
+			for entity in module.Presets do
+				if IsMOSRotating(entity) then
+					local preset = ToMOSRotating(entity);
+
+					if (preset.Buyable and preset.RandomWeight ~= 0) or preset:HasObjectInGroup("Artifact") then
+						local isDevice = preset.ClassName == "HDFirearm" or preset.ClassName == "TDExplosive" or preset.ClassName == "HeldDevice";
+
+						if isDevice and preset:HasObjectInGroup("Payloads") then
+							data.bombs[preset:GetModuleAndPresetName()] = { unlockData = preset:GetGoldValue(0, 1, 1) * 10 };
+						elseif isDevice or preset.ClassName == "AHuman" or preset.ClassName == "ACrab" then
+							data.artifacts[preset:GetModuleAndPresetName()] = true;
+						end
+					end
 				end
 			end
 		end
 	end
+
+	return data;
 end
 
---Every device and actor preset, by module and preset name.
+--Every device and actor preset, by module and preset name, and of each kind apart, since a device and an actor may share a name.
 function Listings.presets()
-	local presets = { byName = {}, order = {} };
+	local presets = { byName = {}, order = {}, devices = {}, actors = {} };
 
 	for module in PresetMan.Modules do
 		for entity in module.Presets do
 			if IsHeldDevice(entity) or IsActor(entity) then
 				local presetName = entity:GetModuleAndPresetName();
+				local kind = IsActor(entity) and presets.actors or presets.devices;
+				kind[presetName] = kind[presetName] or ToMOSRotating(entity);
 
 				if not presets.byName[presetName] then
 					presets.byName[presetName] = ToMOSRotating(entity);
@@ -272,14 +298,16 @@ function Listings.apply(activity, supplied, presets)
 		end
 	end
 
-	for _, faction in ipairs(registry.Factions) do
+	for _, id in ipairs(registry.factionIds) do
+		local faction = registry.factions[id];
+
 		local function listedByFaction(record)
 			if record.listed == false then
 				return false;
 			end
 
 			for _, recordFaction in ipairs(record.factions or {}) do
-				if recordFaction == faction then
+				if recordFaction == id then
 					return true;
 				end
 			end
@@ -287,128 +315,41 @@ function Listings.apply(activity, supplied, presets)
 			return nil;
 		end
 
-		if registry.ItmNames[faction] then
-			Listings.applyToRows({
-				names = registry.ItmNames[faction],
-				presets = registry.ItmPresets[faction],
-				modules = registry.ItmModules[faction],
-				classes = registry.ItmClasses[faction],
-				price = registry.ItmPrices[faction],
-				description = registry.ItmDescriptions[faction],
-				unlockData = registry.ItmUnlockData[faction],
-				type = registry.ItmTypes[faction],
-				power = registry.ItmPowers[faction],
-			}, records.rosters, presets, listedByFaction, IsHeldDevice, function(preset, record)
-				local unlockData = record.unlockData or preset:GetGoldValue(0, 1, 1) * 18;
-				return { unlockData = unlockData, type = Listings.weaponTypeOf(activity, preset), power = math.ceil((unlockData + 1) / 250) };
-			end, converter(constants.WeaponTypes));
-		end
+		Listings.applyToEntries(faction.items, { "price", "description", "unlockData", "type", "power" }, records.rosters, presets.devices, listedByFaction, function(preset, record)
+			local unlockData = record.unlockData or preset:GetGoldValue(0, 1, 1) * 18;
+			return { unlockData = unlockData, type = Listings.weaponTypeOf(activity, preset), power = math.ceil((unlockData + 1) / 250) };
+		end, converter(constants.WeaponTypes));
 
-		if registry.ActNames[faction] then
-			Listings.applyToRows({
-				names = registry.ActNames[faction],
-				presets = registry.ActPresets[faction],
-				modules = registry.ActModules[faction],
-				classes = registry.ActClasses[faction],
-				price = registry.ActPrices[faction],
-				description = registry.ActDescriptions[faction],
-				unlockData = registry.ActUnlockData[faction],
-				type = registry.ActTypes[faction],
-				power = registry.ActPowers[faction],
-				offset = registry.ActOffsets[faction],
-			}, records.rosters, presets, listedByFaction, IsActor, function(preset, record)
-				local unlockData = record.unlockData or preset:GetGoldValue(0, 1, 1) * 14;
-				return {
-					unlockData = unlockData,
-					type = Listings.actorTypeOf(activity, preset),
-					power = math.ceil((unlockData + 1) / 400),
-					offset = preset.ClassName == "ACrab" and Vector(0, 12) or Vector(),
-				};
-			end, converter(constants.ActorTypes));
-		end
+		Listings.applyToEntries(faction.actors, { "price", "description", "unlockData", "type", "power", "offset" }, records.rosters, presets.actors, listedByFaction, function(preset, record)
+			local unlockData = record.unlockData or preset:GetGoldValue(0, 1, 1) * 14;
+			return {
+				unlockData = unlockData,
+				type = Listings.actorTypeOf(activity, preset),
+				power = math.ceil((unlockData + 1) / 400),
+				offset = preset.ClassName == "ACrab" and Vector(0, 12) or Vector(),
+			};
+		end, converter(constants.ActorTypes));
 	end
 
-	Listings.applyToRows({
-		names = registry.BombNames,
-		presets = registry.BombPresets,
-		modules = registry.BombModules,
-		classes = registry.BombClasses,
-		price = registry.BombPrices,
-		description = registry.BombDescriptions,
-		factions = registry.BombOwnerFactions,
-		unlockData = registry.BombUnlockData,
-	}, records.bombs, presets, listedByPresence, IsHeldDevice, function()
+	Listings.applyToEntries(registry.bombs, { "price", "description", "unlockData", "factions" }, records.bombs, presets.devices, listedByPresence, function()
 		return { factions = {}, unlockData = 0 };
 	end, converter({}));
 
-	Listings.applyToRows({
-		presets = registry.BlackMarketItmPresets,
-		modules = registry.BlackMarketItmModules,
-		classes = registry.BlackMarketItmClasses,
-		price = registry.BlackMarketItmPrices,
-		description = registry.BlackMarketItmDescriptions,
-		type = registry.BlackMarketItmTypes,
-	}, records.blackMarket, presets, listedByPresence, IsHeldDevice, function(preset)
+	Listings.applyToEntries(registry.blackMarket, { "price", "description", "type" }, records.blackMarket, presets.devices, listedByPresence, function(preset)
 		return { type = Listings.weaponTypeOf(activity, preset) };
 	end, converter(constants.WeaponTypes));
 
-	Listings.applyToRows({
-		presets = registry.ArtItmPresets,
-		modules = registry.ArtItmModules,
-		classes = registry.ArtItmClasses,
-		price = registry.ArtItmPrices,
-		description = registry.ArtItmDescriptions,
-	}, records.artifacts, presets, listedByPresence, IsHeldDevice, function()
+	Listings.applyToEntries(registry.artifactItems, { "price", "description" }, records.artifacts, presets.devices, listedByPresence, function()
 		return {};
 	end, converter({}));
 
-	Listings.applyToRows({
-		presets = registry.ArtActPresets,
-		modules = registry.ArtActModules,
-		classes = registry.ArtActClasses,
-		price = registry.ArtActPrices,
-		description = registry.ArtActDescriptions,
-	}, records.artifacts, presets, listedByPresence, IsActor, function()
+	Listings.applyToEntries(registry.artifactActors, { "price", "description" }, records.artifacts, presets.actors, listedByPresence, function()
 		return {};
 	end, converter({}));
 
-	--Quantum items are kept by an id; one listed here is identified by its module and preset name.
-	local quantumIDs = registry.QuantumItems;
-	local listedIDs = {};
-	local present = {};
-
-	for _, id in ipairs(quantumIDs) do
-		local presetName = tostring(registry.QuantumItmModules[id]) .. "/" .. tostring(registry.QuantumItmPresets[id]);
-		local record = records.quantum.byName[presetName];
-
-		if record and record.listed == false then
-			registry.QuantumItmPresets[id] = nil;
-			registry.QuantumItmModules[id] = nil;
-			registry.QuantumItmClasses[id] = nil;
-			registry.QuantumItmPrices[id] = nil;
-		else
-			table.insert(listedIDs, id);
-			present[presetName] = true;
-			registry.QuantumItmPrices[id] = record and record.price or registry.QuantumItmPrices[id];
-		end
-	end
-
-	for _, presetName in ipairs(records.quantum.order) do
-		local record = records.quantum.byName[presetName];
-		local preset = presets.byName[presetName];
-
-		if not present[presetName] and record.listed and IsHeldDevice(preset) then
-			table.insert(listedIDs, presetName);
-			registry.QuantumItmPresets[presetName] = preset.PresetName;
-			registry.QuantumItmModules[presetName] = preset.ModuleName;
-			registry.QuantumItmClasses[presetName] = preset.ClassName;
-			registry.QuantumItmPrices[presetName] = record.price or preset:GetGoldValue(0, 1, 1);
-		end
-	end
-
-	for i = 1, math.max(#quantumIDs, #listedIDs) do
-		quantumIDs[i] = listedIDs[i];
-	end
+	Listings.applyToEntries(registry.quantum, { "price" }, records.quantum, presets.devices, listedByPresence, function()
+		return {};
+	end, converter({}));
 end
 
 return Listings;

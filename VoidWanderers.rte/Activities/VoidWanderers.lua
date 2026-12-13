@@ -671,8 +671,8 @@ function VoidWanderers:updateGameState()
 	local gameState = self.GS;
 	local registry = self.registry;
 
-	if registry.PlanetName[gameState["Planet"]] == nil then
-		gameState["Planet"] = registry.Planet[1];
+	if registry.planets[gameState["Planet"]] == nil then
+		gameState["Planet"] = registry.planetIds[1];
 		gameState["Location"] = nil;
 	end
 
@@ -682,7 +682,7 @@ function VoidWanderers:updateGameState()
 	for i = 1, self.constants.MaxMissions do
 		local location = gameState["Mission" .. i .. "Location"];
 
-		if location ~= nil and registry.LocationName[location] == nil then
+		if location ~= nil and registry.locations[location] == nil then
 			missionsOutdated = true;
 			break;
 		end
@@ -724,10 +724,14 @@ function VoidWanderers:updateGameState()
 		end
 	end
 
-	gameState["PlayerVesselTurrets"] = gameState["PlayerVesselTurrets"] or registry.VesselStartTurrets[gameState["PlayerVessel"]];
-	gameState["PlayerVesselTurretStorage"] = gameState["PlayerVesselTurretStorage"] or registry.VesselStartTurretStorage[gameState["PlayerVessel"]];
-	gameState["PlayerVesselBombBays"] = gameState["PlayerVesselBombBays"] or registry.VesselStartBombBays[gameState["PlayerVessel"]];
-	gameState["PlayerVesselBombStorage"] = gameState["PlayerVesselBombStorage"] or registry.VesselStartBombStorage[gameState["PlayerVessel"]];
+	local vessel = registry.vessels[gameState["PlayerVessel"]];
+
+	if vessel then
+		gameState["PlayerVesselTurrets"] = gameState["PlayerVesselTurrets"] or vessel.turrets.start;
+		gameState["PlayerVesselTurretStorage"] = gameState["PlayerVesselTurretStorage"] or vessel.turretStorage.start;
+		gameState["PlayerVesselBombBays"] = gameState["PlayerVesselBombBays"] or vessel.bombBays.start;
+		gameState["PlayerVesselBombStorage"] = gameState["PlayerVesselBombStorage"] or vessel.bombStorage.start;
+	end
 end
 
 function VoidWanderers:makeFreshGameState(playerFaction, cpus)
@@ -741,8 +745,8 @@ function VoidWanderers:makeFreshGameState(playerFaction, cpus)
 	gameState["AISkillCPU"] = tostring(self:GetTeamAISkill(Activity.TEAM_2));
 	gameState["PlayerGold"] = tostring(math.floor(self:GetStartingGold()));
 	gameState["PlayerFaction"] = playerFaction;
-	gameState["Planet"] = tostring(self.registry.Planet[1]);
-	gameState["Location"] = tostring(self.registry.Location[1]);
+	gameState["Location"] = self.registry.locations[self.constants.StartLocation] and self.constants.StartLocation or self.registry.locationIds[1];
+	gameState["Planet"] = self.registry.locations[gameState["Location"]].planet;
 
 	local brainDataIndices = {
 		"SkillPoints", "Level", "Toughness",
@@ -761,23 +765,23 @@ function VoidWanderers:makeFreshGameState(playerFaction, cpus)
 
 	self.economy.unlockRandomQuantumItems(self, 1);
 
-	local locpos = self.registry.LocationPos[gameState["Location"]];
+	local locpos = self.registry.locations[gameState["Location"]].position;
 	gameState["ShipX"] = tostring(locpos.X);
 	gameState["ShipY"] = tostring(locpos.Y);
 
-	local vessel = self.Difficulty == GameActivity.MAXDIFFICULTY and "Mule" or "Lynx";
-	gameState["PlayerVesselStorageCapacity"] = tostring(self.registry.VesselStartStorageCapacity[vessel]);
-	gameState["PlayerVesselClonesCapacity"] = tostring(self.registry.VesselStartClonesCapacity[vessel]);
-	gameState["PlayerVesselLifeSupport"] = tostring(self.registry.VesselStartLifeSupport[vessel]);
-	gameState["PlayerVesselCommunication"] = tostring(self.registry.VesselStartCommunication[vessel]);
-	gameState["PlayerVesselSpeed"] = tostring(self.registry.VesselStartSpeed[vessel]);
-	gameState["PlayerVesselTurrets"] = tostring(self.registry.VesselStartTurrets[vessel]);
-	gameState["PlayerVesselTurretStorage"] = tostring(self.registry.VesselStartTurretStorage[vessel]);
-	gameState["PlayerVesselBombBays"] = tostring(self.registry.VesselStartBombBays[vessel]);
-	gameState["PlayerVesselBombStorage"] = tostring(self.registry.VesselStartBombStorage[vessel]);
-	gameState["PlayerVessel"] = vessel;
+	gameState["PlayerVessel"] = self.Difficulty == GameActivity.MAXDIFFICULTY and "Mule" or "Lynx";
+	local vessel = self.registry.vessels[gameState["PlayerVessel"]];
+	gameState["PlayerVesselStorageCapacity"] = tostring(vessel.storageCapacity.start);
+	gameState["PlayerVesselClonesCapacity"] = tostring(vessel.clonesCapacity.start);
+	gameState["PlayerVesselLifeSupport"] = tostring(vessel.lifeSupport.start);
+	gameState["PlayerVesselCommunication"] = tostring(vessel.communication.start);
+	gameState["PlayerVesselSpeed"] = tostring(vessel.speed.start);
+	gameState["PlayerVesselTurrets"] = tostring(vessel.turrets.start);
+	gameState["PlayerVesselTurretStorage"] = tostring(vessel.turretStorage.start);
+	gameState["PlayerVesselBombBays"] = tostring(vessel.bombBays.start);
+	gameState["PlayerVesselBombStorage"] = tostring(vessel.bombStorage.start);
 
-	gameState["Scene"] = self.registry.VesselScene[gameState["PlayerVessel"]];
+	gameState["Scene"] = vessel.scene;
 	gameState["Mode"] = "Vessel";
 
 	if self.Difficulty <= GameActivity.CAKEDIFFICULTY then
@@ -809,11 +813,11 @@ function VoidWanderers:makeFreshGameState(playerFaction, cpus)
 			else
 				local computedReputation = 0;
 
-				if self.registry.FactionNatures[playerFaction] ~= self.registry.FactionNatures[cpu] then
+				if self.registry.factions[playerFaction].nature ~= self.registry.factions[cpu].nature then
 					computedReputation = computedReputation + self.constants.ReputationHuntThreshold * (self.Difficulty / 100);
 				end
 
-				if self.registry.FactionIngroupPreference[cpu] then
+				if self.registry.factions[cpu].ingroupPreference then
 					computedReputation = computedReputation + self.constants.ReputationHuntThreshold * (self.Difficulty / 100) * 2;
 				end
 
@@ -866,10 +870,10 @@ function VoidWanderers:makeFreshGameState(playerFaction, cpus)
 	end
 
 	for i = 1, cloneCapacity do
-		local chosenActor = actors[math.random(#actors)];
-		gameState[actorPrefix .. i .. "Preset"] = self.registry.ActPresets[playerFaction][chosenActor["Actor"]];
-		gameState[actorPrefix .. i .. "Class"] = self.registry.ActClasses[playerFaction][chosenActor["Actor"]];
-		gameState[actorPrefix .. i .. "Module"] = self.registry.ActModules[playerFaction][chosenActor["Actor"]];
+		local chosenActor = self.registry.factions[playerFaction].actors[actors[math.random(#actors)].Actor];
+		gameState[actorPrefix .. i .. "Preset"] = chosenActor.preset;
+		gameState[actorPrefix .. i .. "Class"] = chosenActor.class;
+		gameState[actorPrefix .. i .. "Module"] = chosenActor.module;
 		gameState[actorPrefix .. i .. "Identity"] = i - 1;
 
 		local item = nil;
@@ -881,14 +885,16 @@ function VoidWanderers:makeFreshGameState(playerFaction, cpus)
 		if list then
 			if count <= 1 then
 				item = list[math.random(#list)];
-				gameState[actorPrefix .. i .. "Item" .. slt .. "Preset"] = self.registry.ItmPresets[playerFaction][item["Item"]];
-				gameState[actorPrefix .. i .. "Item" .. slt .. "Class"] = self.registry.ItmClasses[playerFaction][item["Item"]];
-				gameState[actorPrefix .. i .. "Item" .. slt .. "Module"] = self.registry.ItmModules[playerFaction][item["Item"]];
+				local chosenItem = self.registry.factions[playerFaction].items[item.Item];
+				gameState[actorPrefix .. i .. "Item" .. slt .. "Preset"] = chosenItem.preset;
+				gameState[actorPrefix .. i .. "Item" .. slt .. "Class"] = chosenItem.class;
+				gameState[actorPrefix .. i .. "Item" .. slt .. "Module"] = chosenItem.module;
 				slt = slt + 1;
 			else
-				gameState[actorPrefix .. i .. "Item" .. slt .. "Preset"] = self.registry.ItmPresets[playerFaction][item["Item"]];
-				gameState[actorPrefix .. i .. "Item" .. slt .. "Class"] = self.registry.ItmClasses[playerFaction][item["Item"]];
-				gameState[actorPrefix .. i .. "Item" .. slt .. "Module"] = self.registry.ItmModules[playerFaction][item["Item"]];
+				local chosenItem = self.registry.factions[playerFaction].items[item.Item];
+				gameState[actorPrefix .. i .. "Item" .. slt .. "Preset"] = chosenItem.preset;
+				gameState[actorPrefix .. i .. "Item" .. slt .. "Class"] = chosenItem.class;
+				gameState[actorPrefix .. i .. "Item" .. slt .. "Module"] = chosenItem.module;
 				count = count - 1;
 				goto insert;
 			end
@@ -950,7 +956,7 @@ function VoidWanderers:makeFreshGameState(playerFaction, cpus)
 		end
 	end
 
-	if self.registry.BrainClasses[playerFaction] ~= "ACrab" then
+	if self.registry.factions[playerFaction].brain.class ~= "ACrab" then
 		for i = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 			local list = { self.constants.WeaponTypes.PISTOL, self.constants.WeaponTypes.PISTOL, self.constants.WeaponTypes.TOOL };
 
@@ -958,12 +964,10 @@ function VoidWanderers:makeFreshGameState(playerFaction, cpus)
 				local weapons = self.factions.makeListOfMostPowerfulWeapons(self, playerFaction, list[j], math.huge);
 
 				if weapons ~= nil then
-					local factionIndex = weapons[#weapons].Faction;
-					local itemIndex = weapons[#weapons].Item;
-					
-					gameState["Brain" .. i .. "Item" .. j .. "Preset"] = self.registry.ItmPresets[playerFaction][itemIndex];
-					gameState["Brain" .. i .. "Item" .. j .. "Class"] = self.registry.ItmClasses[playerFaction][itemIndex];
-					gameState["Brain" .. i .. "Item" .. j .. "Module"] = self.registry.ItmModules[playerFaction][itemIndex];
+					local weapon = self.registry.factions[playerFaction].items[weapons[#weapons].Item];
+					gameState["Brain" .. i .. "Item" .. j .. "Preset"] = weapon.preset;
+					gameState["Brain" .. i .. "Item" .. j .. "Class"] = weapon.class;
+					gameState["Brain" .. i .. "Item" .. j .. "Module"] = weapon.module;
 				end
 			end
 		end

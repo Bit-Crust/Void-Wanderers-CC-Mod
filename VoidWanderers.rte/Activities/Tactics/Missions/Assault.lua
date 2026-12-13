@@ -99,7 +99,7 @@ function mission:update(activity)
 			if #self.landingZones > 0 and self.reinforcements > 0 then
 				local count = math.random(2);
 				local faction = activity.factions.getPlayerFaction(activity, self.missionTarget);
-				local ship = activity.spawning.makeActor(activity, activity.registry.CraftClasses[faction], activity.registry.CraftPresets[faction], activity.registry.CraftModules[faction]);
+				local ship = activity.spawning.makeActor(activity, activity.registry.factions[faction].craft.class, activity.registry.factions[faction].craft.preset, activity.registry.factions[faction].craft.module);
 
 				if ship then
 					for i = 1, count do

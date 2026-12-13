@@ -1,29 +1,22 @@
-local n = #CF.Music[CF.MusicTypes.MISSION_CALM];
-CF.Music[CF.MusicTypes.MISSION_CALM][n] = "Missions - Earth Music.rte/Ambientodelica (calm).ogg";
-local n = #CF.Music[CF.MusicTypes.MISSION_CALM];
-CF.Music[CF.MusicTypes.MISSION_CALM][n] = "Missions - Earth Music.rte/Next Day (calm).ogg";
-local n = #CF.Music[CF.MusicTypes.MISSION_CALM];
-CF.Music[CF.MusicTypes.MISSION_CALM][n] = "Missions - Earth Music.rte/Out Of Sight (calm).ogg";
-local n = #CF.Music[CF.MusicTypes.MISSION_CALM];
-CF.Music[CF.MusicTypes.MISSION_CALM][n] = "Missions - Earth Music.rte/Super Metroid (calm).ogg";
-local n = #CF.Music[CF.MusicTypes.MISSION_CALM];
-CF.Music[CF.MusicTypes.MISSION_CALM][n] = "Missions - Earth Music.rte/Technical Phobia (calm).ogg";
-local n = #CF.Music[CF.MusicTypes.MISSION_CALM];
-CF.Music[CF.MusicTypes.MISSION_CALM][n] = "Missions - Earth Music.rte/Tunnel (calm).ogg";
-local n = #CF.Music[CF.MusicTypes.MISSION_CALM];
-CF.Music[CF.MusicTypes.MISSION_CALM][n] = "Missions - Earth Music.rte/Winter (calm).ogg";
-
-local n = #CF.Music[CF.MusicTypes.MISSION_INTENSE];
-CF.Music[CF.MusicTypes.MISSION_INTENSE][n] = "Missions - Earth Music.rte/Abnormal Segment (agressive).ogg";
-local n = #CF.Music[CF.MusicTypes.MISSION_INTENSE];
-CF.Music[CF.MusicTypes.MISSION_INTENSE][n] = "Missions - Earth Music.rte/Ambientodelica (agressive).ogg";
-local n = #CF.Music[CF.MusicTypes.MISSION_INTENSE];
-CF.Music[CF.MusicTypes.MISSION_INTENSE][n] = "Missions - Earth Music.rte/Hopelessness (agressive).ogg";
-local n = #CF.Music[CF.MusicTypes.MISSION_INTENSE];
-CF.Music[CF.MusicTypes.MISSION_INTENSE][n] = "Missions - Earth Music.rte/Ikevan (agressive).ogg";
-local n = #CF.Music[CF.MusicTypes.MISSION_INTENSE];
-CF.Music[CF.MusicTypes.MISSION_INTENSE][n] = "Missions - Earth Music.rte/Next Day (agressive).ogg";
-local n = #CF.Music[CF.MusicTypes.MISSION_INTENSE];
-CF.Music[CF.MusicTypes.MISSION_INTENSE][n] = "Missions - Earth Music.rte/RTS (agressive).ogg";
-local n = #CF.Music[CF.MusicTypes.MISSION_INTENSE];
-CF.Music[CF.MusicTypes.MISSION_INTENSE][n] = "Missions - Earth Music.rte/Tunnel (agressive).ogg";
+return {
+	music = {
+		MISSION_CALM = {
+			"Missions - Earth Music.rte/Ambientodelica (calm).ogg",
+			"Missions - Earth Music.rte/Next Day (calm).ogg",
+			"Missions - Earth Music.rte/Out Of Sight (calm).ogg",
+			"Missions - Earth Music.rte/Super Metroid (calm).ogg",
+			"Missions - Earth Music.rte/Technical Phobia (calm).ogg",
+			"Missions - Earth Music.rte/Tunnel (calm).ogg",
+			"Missions - Earth Music.rte/Winter (calm).ogg",
+		},
+		MISSION_INTENSE = {
+			"Missions - Earth Music.rte/Abnormal Segment (agressive).ogg",
+			"Missions - Earth Music.rte/Ambientodelica (agressive).ogg",
+			"Missions - Earth Music.rte/Hopelessness (agressive).ogg",
+			"Missions - Earth Music.rte/Ikevan (agressive).ogg",
+			"Missions - Earth Music.rte/Next Day (agressive).ogg",
+			"Missions - Earth Music.rte/RTS (agressive).ogg",
+			"Missions - Earth Music.rte/Tunnel (agressive).ogg",
+		},
+	},
+};

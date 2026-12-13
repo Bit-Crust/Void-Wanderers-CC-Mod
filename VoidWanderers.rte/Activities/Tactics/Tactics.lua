@@ -141,7 +141,7 @@ function tactics.start(self, isNewGame)
 		if self.GS["Location"] ~= "Station Ypsilon-2" then
 			local newLoc = Vector(48, 48):DegRotate(tonumber(self.GS["Time"]) * 0.01);
 			newLoc = Vector(math.floor(newLoc.X), math.floor(newLoc.Y));
-			self.registry.LocationPos["Station Ypsilon-2"] = newLoc;
+			self.registry.locations["Station Ypsilon-2"].position = newLoc;
 		end
 
 		self.soundHandler:StartMusic(self.constants.MusicTypes.SHIP_CALM);
@@ -484,12 +484,10 @@ function tactics.start(self, isNewGame)
 					local missionType = self.GS["Mission" .. index .. "Type"];
 
 					mission.difficulty = self.missionBoard.getFullMissionDifficulty(self, self.GS["Location"], index);
-					mission.scriptPath = self.registry.MissionScript[missionType];
-
-					local goldBase = self.registry.MissionGoldRewardPerDifficulty[missionType];
-					mission.goldReward = self.missionBoard.calculateReward(self, goldBase, mission.difficulty);
-					local reputationBase = self.registry.MissionReputationRewardPerDifficulty[missionType];
-					mission.reputationReward = self.missionBoard.calculateReward(self, reputationBase, mission.difficulty);
+					local missionRecord = self.registry.missions[missionType];
+					mission.scriptPath = missionRecord.script;
+					mission.goldReward = self.missionBoard.calculateReward(self, missionRecord.goldRewardPerDifficulty, mission.difficulty);
+					mission.reputationReward = self.missionBoard.calculateReward(self, missionRecord.reputationRewardPerDifficulty, mission.difficulty);
 
 					mission.missionContractor = tonumber(self.GS["Mission" .. index .. "SourcePlayer"]);
 					local contractorFaction = self.factions.getPlayerFaction(self, mission.missionContractor);
@@ -508,7 +506,7 @@ function tactics.start(self, isNewGame)
 			self.locations.setLocationSecurity(self, self.GS["Location"], self.locations.getLocationSecurity(self, self.GS["Location"]) + self.constants.SecurityIncrementPerDeployment);
 
 			if mission.scriptPath == nil then
-				local defaultScripts = self.registry.LocationScript[self.GS["Location"]];
+				local defaultScripts = self.registry.locations[self.GS["Location"]].scripts;
 
 				if defaultScripts then
 					mission.scriptPath = defaultScripts[math.random(#defaultScripts)];
@@ -517,7 +515,7 @@ function tactics.start(self, isNewGame)
 				end
 			end
 
-			local sceneScriptPath = self.registry.LocationSceneScript[self.GS["Location"]];
+			local sceneScriptPath = self.registry.locations[self.GS["Location"]].sceneScript;
 
 			self.mission = setmetatable(mission, { __index = dofile(mission.scriptPath) });
 			self.mission:create(self);
@@ -1332,7 +1330,8 @@ function tactics.update(self)
 				self.GS["Location"] = self.GS["Destination"];
 				self.GS["Destination"] = nil;
 
-				local locpos = self.registry.LocationPos[self.GS["Location"]] or Vector();
+				local location = self.registry.locations[self.GS["Location"]];
+				local locpos = location and location.position or Vector();
 
 				self.GS["ShipX"] = locpos.X;
 				self.GS["ShipY"] = locpos.Y;
@@ -1344,10 +1343,10 @@ function tactics.update(self)
 					if not self.encounter and self.constants.RandomEncountersEnabled then
 						local potentialEncounters = {};
 
-						for _, name in ipairs(self.registry.RandomEncounters) do
-							local eligibilityTest = self.registry.RandomEncounterEligibilityTests[name];
+						for _, name in ipairs(self.registry.encounterIds) do
+							local isEligible = self.registry.encounters[name].isEligible;
 
-							if not eligibilityTest or eligibilityTest(self) == true then
+							if not isEligible or isEligible(self) == true then
 								table.insert(potentialEncounters, name);
 							end
 						end
@@ -1357,7 +1356,7 @@ function tactics.update(self)
 							local encounter = {};
 							encounter.encounterName = name;
 							encounter.encounterStartTime = tonumber(self.GS["Time"]);
-							encounter.scriptPath = self.registry.RandomEncounterScripts[name];
+							encounter.scriptPath = self.registry.encounters[name].script;
 							encounter.encounterConcluded = false;
 
 							self.encounter = setmetatable(encounter, { __index = dofile(encounter.scriptPath) });

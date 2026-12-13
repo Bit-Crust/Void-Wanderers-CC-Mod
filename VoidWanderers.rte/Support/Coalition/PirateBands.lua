@@ -1,15 +1,15 @@
-table.insert(CF.PirateBands, {
-	Captain = "SHODAN",
-	Ship = "Von Braun",
-	Org = "The Free Nexus",
-	FeeInc = 500,
-	Act = { "Dummy", "All Purpose Robot", "Combat Robot", "Whitebot", "Silver Man" },
-	ActMod = { "Dummy.rte", "Imperatus.rte", "Imperatus.rte", "Techion.rte", "Techion.rte" },
-	Itm = { "Blaster", "Repeater", "Bullpup AR-14", "Mauler SG-23", "Pulse Rifle" },
-	ItmMod = { "Dummy.rte", "Dummy.rte", "Imperatus.rte", "Imperatus.rte", "Techion.rte" },
-	Thrown = { "Scrambler", "Timed Explosive" },
-	ThrownMod = { "Ronin.rte", "Coalition.rte" },
-	Units = 12,
-	Burst = 2,
-	Interval = 10,
-}); -- Generic mid-heavy robot pirates
+return {
+	pirateBands = {
+		["The Free Nexus"] = {
+			captain = "SHODAN",
+			ship = "Von Braun",
+			fee = 500,
+			actors = { "Dummy.rte/Dummy", "Imperatus.rte/All Purpose Robot", "Imperatus.rte/Combat Robot", "Techion.rte/Whitebot", "Techion.rte/Silver Man" },
+			items = { "Dummy.rte/Blaster", "Dummy.rte/Repeater", "Imperatus.rte/Bullpup AR-14", "Imperatus.rte/Mauler SG-23", "Techion.rte/Pulse Rifle" },
+			thrown = { "Ronin.rte/Scrambler", "Coalition.rte/Timed Explosive" },
+			units = 12,
+			burst = 2,
+			interval = 10,
+		},
+	},
+};

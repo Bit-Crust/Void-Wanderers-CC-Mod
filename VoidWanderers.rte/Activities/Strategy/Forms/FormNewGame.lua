@@ -142,12 +142,10 @@ function NewGameForm:Load(document, activity)
 	self.playableFactions = {};
 	self.factionsStatic = {};
 
-	for i = 1, #activity.registry.Factions do
-		local faction = activity.registry.Factions[i];	
-
-		if activity.registry.FactionStaticInvolvement[faction] then
+	for _, faction in ipairs(activity.registry.factionIds) do
+		if activity.registry.factions[faction].staticInvolvement then
 			table.insert(self.factionsStatic, faction);
-		elseif activity.registry.FactionPlayable[faction] then
+		elseif activity.registry.factions[faction].playable then
 			table.insert(self.playableFactions, faction);
 		end
 	end
@@ -192,7 +190,7 @@ function NewGameForm:Load(document, activity)
 			40 + (participantsTileHeight / 2) + yTile * (participantsTileHeight)
 		);
 
-		local textContent = activity.registry.FactionDescriptions[faction];
+		local textContent = activity.registry.factions[faction].description;
 		maxDescriptionLines = math.max(maxDescriptionLines, activity.drawing.getStringPixelWidth(textContent) / 400);
 
 		self:spawnDisplayActor(activity, faction, factionSlotOffset);
@@ -209,7 +207,7 @@ function NewGameForm:Load(document, activity)
 			Metadata = {
 				index = i,
 				factionId = faction,
-				factionName = activity.registry.FactionNames[faction],
+				factionName = activity.registry.factions[faction].name,
 				description = activity.drawing.splitStringToFitWidth(textContent, 400, false),
 			},
 		};

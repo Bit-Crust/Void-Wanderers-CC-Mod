@@ -4,7 +4,7 @@ A module supports Void Wanderers in three ways, and needs none of them:
 
 - **Nothing at all.** A module marked `IsFaction` is a faction already. Its roster is what it sells, priced and typed from its presets, with Base's tools added.
 - **INI on its own objects.** Groups and custom values list its presets in Void Wanderers' shops. Areas on its scenes give their mission points.
-- **One index file.** It declares factions, any number of them, and data for any module's presets. It also lists any scripts to run, for encounters and the like.
+- **One index file.** It declares factions, any number of them, and data for any module's presets. It also declares places, vessels, missions, encounters, pirate bands and music.
 
 All of this does nothing when Void Wanderers is absent. Void Wanderers reads it each time it starts, and never writes anything onto a preset or a scene.
 
@@ -14,7 +14,7 @@ A module's index is `<Module>.rte/Support/VoidWanderers/Index.lua`. It returns a
 
 ```lua
 return {
-	"MyMod.rte/Support/VoidWanderers/Encounters_Mine.lua",
+	"MyMod.rte/Support/VoidWanderers/Locations.lua",
 	factions = {
 		["My Faction"] = { modules = { "Base.rte", "MyMod.rte" } },
 	},
@@ -24,13 +24,14 @@ return {
 ```
 
 - **Numbered entries** are files to run, in order, like `IncludeFile`. A file that returns a table supplies data as the index does.
-- **Named entries** are data: `factions`, then the listings `rosters`, `bombs`, `blackMarket`, `quantum` and `artifacts`.
+- **Named entries** are data: `factions`; the listings `rosters`, `bombs`, `blackMarket`, `quantum` and `artifacts`; and `planets`, `locations`, `vessels`, `missions`, `encounters`, `pirateBands` and `music`.
 - **Void Wanderers' own support** for a module is `VoidWanderers.rte/Support/<Module>/Index.lua`, without the `.rte`. It is read only when the module has no index of its own, and only when the module is loaded. It ranks as supplied by `VoidWanderers.rte`.
 - **Void Wanderers' own content** is listed by `VoidWanderers.rte/Support/VoidWanderers/Index.lua`. Both rules name that same file.
 
 ## Precedence
 
 - Data supplied for the same thing is merged field by field. The earliest module in load order gives a field first.
+- A table's entries are taken in the order of their ids, since Lua doesn't keep the order of a table's keys.
 - A preset's listing values come first from its owner's INI, then from supplied tables, then from old scripts, then from defaults.
 - An entry naming a preset that isn't loaded is skipped. A faction is skipped when any of its modules isn't loaded. One index can therefore cover mods that may be absent.
 
@@ -70,17 +71,19 @@ factions = {
 | `preferredBrainInventory` | weapon types the brain is given | `{ "DIGGER", "RIFLE" }` |
 | `actors`, `items` | the roster | derived, see below |
 | `groups` | for a derived roster, the groups its presets must be in | any |
+| `preEquipped` | whether its actors come armed, so the AI picks them by their `equipment` rather than arming them | `false` |
 
 - **A roster entry** is a preset, alone or first in a table of the values that differ from its defaults. Those values are `price`, `description`, `unlockData`, `type`, `power` and, for actors, `offset`. Their defaults are the listings' defaults below.
+- **A pre-equipped actor** can also give `equipment`, the weapon type it counts as; `itemsToRemove`, the preset names of what it carries that is taken away once it's deployed; and `discardableItems`, those of what isn't kept when it's stored.
 - **A derived roster** belongs to a faction that lists neither `actors` nor `items`. It holds Base's tools and everything buyable in its other modules, or only the presets in its `groups`.
 - **A module's own faction.** A module marked `IsFaction` is given a faction of its friendly name, with a derived roster, unless some declared faction already lists the module among its modules. That covers `factions` in an index, and the required modules of an old faction file.
-- **Adjusting a faction.** A record without `modules` doesn't make a faction. It adds its fields to another record of that id, such as a module's own faction. It doesn't change a faction from an old faction file:
+- **Adjusting a faction.** A record without `modules` doesn't make a faction. It adds its fields to another record of that id, such as a module's own faction or one from an old faction file:
 
   ```lua
   factions = { ["Miranda Zone Reavers"] = { nature = "ORGANIC", brainHuntRatio = 60 } },
   ```
 
-- **Old faction files.** A record replaces a faction of the same id from an old faction file.
+- **Old faction files.** A record with `modules` replaces a faction of the same id from an old faction file.
 
 ## Listings
 
@@ -137,6 +140,8 @@ artifacts = { ["MyMod.rte/My Relic"] = true },
 - **Fields:** they are the INI values in lower camel case (`price`, `description`, `unlockData`, `type`, `power`, `factions`). An actor's roster entry can also give an `offset`, which is a `Vector`.
 - **`true` and `false`:** `true` lists a preset with its defaults. `false` unlists it.
 - **Rosters:** a roster entry lists a preset only in the factions it names. Without `factions`, it corrects values wherever the preset is already listed.
+- **`factions` gathers.** Where every other field is given by the first supplier to give it, `factions` takes the names every supplier gives, so each faction's support can add it to a bomb or a roster on its own.
+- **Artifacts by default:** a module not marked `IsFaction` gives artifacts of its buyable actors and devices, and of whatever is in the group `Artifact`. Those in the group `Payloads` are bombs instead, sold by anyone at an unlock data of ten times their price.
 
 ### Defaults
 
@@ -168,6 +173,165 @@ AddScene = Scene
 
 Void Wanderers' scene editor places these points on any scene. It saves them to `VoidWanderers.rte/Support/<Module>/Scenes/<Scene>.ini`, ready to paste into the scene's definition. A scene's own areas come first, then those of that file.
 
+## Places
+
+`planets` and `locations` are keyed by id. A location is on a planet, and a ship flies between the locations of the planet it orbits.
+
+```lua
+planets = {
+	["Miranda"] = { glow = "VoidWanderers.rte/GUIs/Planets/Miranda.png", position = Vector(-43, 10) },
+},
+locations = {
+	["Grasslands Garrison"] = {
+		planet = "Miranda",
+		position = Vector(10, -15),
+		security = 35,
+		goldPresent = true,
+		scenes = { "Grasslands Garrison" },
+		missions = { "Assault", "Assassinate", "Dropships", "Mine" },
+	},
+},
+```
+
+| Field | Meaning | Default |
+|---|---|---|
+| `name` | the planet's or location's display name | the id |
+| `position` | its place on the planet's map | `Vector()` |
+| `glow` | a planet's map image | none |
+| `scale` | a factor on the distances shown in a planet's orbit, for small bodies such as stations | `1` |
+| `planet` | the planet a location is on | none |
+| `description` | a location's description | none |
+| `security` | a location's starting security | `0` |
+| `goldPresent` | whether a location has gold to mine | `false` |
+| `scenes` | the scenes a mission there is fought on | none |
+| `missions` | the missions offered there | none |
+| `playable` | whether a team can be deployed there | `true` |
+| `attributes` | keys of `LocationAttributeTypes`, such as `"BLACKMARKET"` or `"ABANDONEDVESSEL"` | none |
+| `scripts` | mission scripts, one of which is run when no mission is taken there | the generic mission |
+| `sceneScript` | a script run alongside any mission there | none |
+
+A planet several modules need can be declared by each of them. The first declaration gives each field.
+
+## Vessels
+
+`vessels` is keyed by id. Each upgradeable value is a range from where a new vessel starts to the most it can be upgraded to.
+
+```lua
+vessels = {
+	["Mule"] = {
+		scene = "Vessel Mule",
+		price = 10000,
+		clonesCapacity = { start = 0, max = 0 },
+		storageCapacity = { start = 60, max = 120 },
+		lifeSupport = { start = 4, max = 8 },
+		communication = { start = 4, max = 6 },
+		speed = { start = 30, max = 50 },
+		turrets = { start = 0, max = 2 },
+		turretStorage = { start = 0, max = 8 },
+		bombBays = { start = 0, max = 1 },
+		bombStorage = { start = 0, max = 20 },
+	},
+},
+```
+
+A vessel's `name` is its id by default, and any range left out is `{ start = 0, max = 0 }`.
+
+## Missions
+
+`missions` is keyed by id. A mission is fought over points of the types it names, which a scene gives as areas.
+
+```lua
+missions = {
+	["Assassinate"] = {
+		script = "VoidWanderers.rte/Activities/Tactics/Missions/Assassinate.lua",
+		briefing = "Locate and assassinate enemy commander.",
+		goldRewardPerDifficulty = 600,
+		reputationRewardPerDifficulty = 70,
+		maxSets = 6,
+		pointTypes = {
+			{ name = "Commander", type = "Vector", max = 4 },
+		},
+	},
+},
+```
+
+| Field | Meaning | Default |
+|---|---|---|
+| `name` | its display name | the id |
+| `script` | the mission's script; required unless `generic` | none |
+| `generic` | whether it is a set of points every scene may have, with no script of its own | `false` |
+| `minReputation` | the reputation a contractor needs to offer it | `0` |
+| `briefing` | its briefing | none |
+| `goldRewardPerDifficulty`, `reputationRewardPerDifficulty` | its rewards | `0` |
+| `maxSets` | how many sets of points a scene may give it | `1` |
+| `pointTypes` | its point types: a `name`, a `type` of `"Vector"` or `"Box"`, and the `max` points of it | none |
+
+## Encounters
+
+`encounters` is keyed by id, and names each encounter's script. While the ship flies, an encounter may happen when its script's `isEligible` gives `true`, or always when the script has none.
+
+```lua
+encounters = {
+	["REAVERS"] = { script = "MirandaZoneReavers.rte/Support/VoidWanderers/Encounters/Reavers.lua" },
+},
+```
+
+```lua
+local encounter = {};
+
+function encounter.isEligible(activity)
+	return activity.GS["Planet"] ~= "TradeStar";
+end
+
+function encounter:create(activity)
+end
+
+function encounter:update(activity)
+end
+
+return encounter;
+```
+
+## Pirate bands
+
+`pirateBands` is keyed by the band's organization, and Void Wanderers' pirates encounter picks one at random.
+
+```lua
+pirateBands = {
+	["The Free Galactic Brotherhood"] = {
+		captain = "Apone",
+		ship = "Sulako",
+		fee = 400,
+		actors = { "Ronin.rte/Raider", "Coalition.rte/Soldier Light" },
+		items = { "Coalition.rte/Assault Rifle", "Coalition.rte/Auto Shotgun" },
+		thrown = { "Coalition.rte/Timed Explosive" },
+		units = 12,
+		burst = 3,
+		interval = 14,
+		messages = { bribe = "Pleasure doing business." },
+	},
+},
+```
+
+- **`fee`** is what the band asks first, and how much its asking grows each time.
+- **`units`, `burst` and `interval`** are how many troops it sends in all, how many at a time, and how many seconds apart.
+- **`messages`** may give a `greeting`, and replies on a `bribe`, a `debt`, a refusal while `broke`, a `hostile` attack and the band's `defeat`. Void Wanderers says something of its own for any left out.
+- A band whose actors aren't loaded is left out, and so are any of its presets that aren't loaded.
+
+## Music
+
+`music` lists tracks by keys of `MusicTypes`: `SHIP_CALM`, `SHIP_INTENSE`, `MISSION_CALM`, `MISSION_INTENSE`, `VICTORY`, `DEFEAT` and `COMMERCE`. Every supplier's tracks are played, and a track whose file doesn't exist is left out.
+
+```lua
+music = {
+	MISSION_CALM = { "MyMod.rte/Music/Quiet.ogg" },
+	MISSION_INTENSE = { "MyMod.rte/Music/Loud.ogg" },
+},
+```
+
 ## Old scripts
 
-Scripts that write to `CF` still run: faction files, encounters, locations, and the parallel arrays of the listings above. An index lists them among its files. A module's `FactionFiles/<Module>.lua` still runs when the module has no index of its own.
+Scripts that write to `CF` still run: faction files, extensions, and anything an index lists. A module's `FactionFiles/<Module>.lua` still runs when the module has no index of its own.
+
+- **What they write** is read as the data above, supplied after every module's own.
+- **Scripts that read `CF`** while Void Wanderers runs, such as an old encounter's, find everything Void Wanderers holds there, in the arrays they know.

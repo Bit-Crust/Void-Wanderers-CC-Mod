@@ -19,6 +19,7 @@ FactionRecords.baseActors = {
 	{ presetName = "Medic Drone", unlockData = 1300, power = 0, type = "ARMOR" },
 };
 
+--A record that gives modules is the faction's own, and what old scripts supplied for its id is passed over.
 function FactionRecords.gather(supplied)
 	local records = {};
 
@@ -26,40 +27,17 @@ function FactionRecords.gather(supplied)
 		for id, entry in pairs(type(data.factions) == "table" and data.factions or {}) do
 			records[id] = records[id] or {};
 
-			for field, value in pairs(entry) do
-				if records[id][field] == nil then
-					records[id][field] = value;
+			if not (data.isLegacy and records[id].modules) then
+				for field, value in pairs(entry) do
+					if records[id][field] == nil then
+						records[id][field] = value;
+					end
 				end
 			end
 		end
 	end
 
 	return records;
-end
-
-function FactionRecords.rosterRows(registry, prefix, id)
-	local rows = {};
-
-	for _, field in ipairs({ "Names", "Presets", "Modules", "Prices", "Descriptions", "UnlockData", "Classes", "Types", "Powers" }) do
-		registry[prefix .. field][id] = {};
-		rows[field] = registry[prefix .. field][id];
-	end
-
-	return rows;
-end
-
-function FactionRecords.addRow(rows, preset, values)
-	local i = #rows.Names + 1;
-	rows.Names[i] = preset:GetModuleAndPresetName();
-	rows.Presets[i] = preset.PresetName;
-	rows.Modules[i] = preset.ModuleName;
-	rows.Classes[i] = preset.ClassName;
-	rows.Prices[i] = values.price or preset:GetGoldValue(0, 1, 1);
-	rows.Descriptions[i] = values.description or preset.Description;
-	rows.UnlockData[i] = values.unlockData;
-	rows.Types[i] = values.type;
-	rows.Powers[i] = values.power;
-	return i;
 end
 
 function FactionRecords.entryOf(entry)
@@ -70,107 +48,124 @@ function FactionRecords.entryOf(entry)
 	return entry[1], entry;
 end
 
-function FactionRecords.build(activity, id, record, presets, listings)
-	local registry = activity.registry;
-	local constants = activity.constants;
+function FactionRecords.newEntry(preset, values)
+	return {
+		preset = preset.PresetName,
+		module = preset.ModuleName,
+		class = preset.ClassName,
+		price = values.price or preset:GetGoldValue(0, 1, 1),
+		description = values.description or preset.Description,
+		unlockData = values.unlockData,
+		type = values.type,
+		power = values.power,
+	};
+end
 
-	registry.FactionNames[id] = record.name or id;
-	registry.FactionDescriptions[id] = record.description or "";
-	registry.FactionPlayable[id] = record.playable ~= false;
-	registry.RequiredModules[id] = record.modules;
-	registry.FactionNatures[id] = constants.FactionNatureTypes.SYNTHETIC;
-	registry.BrainHuntRatios[id] = record.brainHuntRatio;
-	registry.PreferedBrainInventory[id] = {};
+function FactionRecords.build(activity, id, record, presets, listings)
+	local constants = activity.constants;
+	local faction = {
+		id = id,
+		name = record.name or id,
+		description = record.description or "",
+		playable = record.playable ~= false,
+		modules = record.modules,
+		nature = constants.FactionNatureTypes.SYNTHETIC,
+		brainHuntRatio = record.brainHuntRatio,
+		preferredBrainInventory = {},
+		preEquipped = record.preEquipped == true,
+		ingroupPreference = record.ingroupPreference,
+		staticInvolvement = record.staticInvolvement,
+		unassignableUnits = record.unassignableUnits,
+		actors = {},
+		items = {},
+	};
 
 	for _, weaponType in ipairs(record.preferredBrainInventory or { "DIGGER", "RIFLE" }) do
-		table.insert(registry.PreferedBrainInventory[id], constants.WeaponTypes[weaponType]);
+		table.insert(faction.preferredBrainInventory, constants.WeaponTypes[weaponType]);
 	end
 
-	local function setUnit(kind, entry, defaultPrice)
+	local function unitOf(entry, defaultPrice)
 		local name, values = FactionRecords.entryOf(entry);
-		local preset = presets.byName[name];
+		local preset = presets.actors[name];
 
 		if preset then
-			registry[kind .. "Presets"][id] = preset.PresetName;
-			registry[kind .. "Modules"][id] = preset.ModuleName;
-			registry[kind .. "Classes"][id] = preset.ClassName;
-			registry[kind .. "Prices"][id] = values.price or defaultPrice or preset:GetGoldValue(0, 1, 1);
+			return { preset = preset.PresetName, module = preset.ModuleName, class = preset.ClassName, price = values.price or defaultPrice or preset:GetGoldValue(0, 1, 1) };
 		end
 	end
 
-	setUnit("Brain", "Base.rte/Brain Robot", 500);
-	setUnit("Craft", "Base.rte/Dropship MK1", 500);
-
-	local items = FactionRecords.rosterRows(registry, "Itm", id);
-	local actors = FactionRecords.rosterRows(registry, "Act", id);
-	registry.ActOffsets[id] = {};
+	faction.brain = unitOf("Base.rte/Brain Robot", 500);
+	faction.craft = unitOf("Base.rte/Dropship MK1", 500);
 
 	local function addItem(preset, values)
 		local unlockData = values.unlockData or (values.price or preset:GetGoldValue(0, 1, 1)) * 18;
-		return FactionRecords.addRow(items, preset, {
+		local item = FactionRecords.newEntry(preset, {
 			price = values.price,
 			description = values.description,
 			unlockData = unlockData,
 			type = values.type and constants.WeaponTypes[values.type] or listings.weaponTypeOf(activity, preset),
 			power = values.power or math.ceil((unlockData + 1) / 250),
 		});
+		table.insert(faction.items, item);
+		return item;
 	end
 
 	local function addActor(preset, values)
 		local unlockData = values.unlockData or (values.price or preset:GetGoldValue(0, 1, 1)) * 14;
-		local i = FactionRecords.addRow(actors, preset, {
+		local actor = FactionRecords.newEntry(preset, {
 			price = values.price,
 			description = values.description,
 			unlockData = unlockData,
 			type = values.type and constants.ActorTypes[values.type] or listings.actorTypeOf(activity, preset),
 			power = values.power or math.ceil((unlockData + 1) / 400),
 		});
-		registry.ActOffsets[id][i] = values.offset or (preset.ClassName == "ACrab" and Vector(0, 12) or Vector());
+		actor.offset = values.offset or (preset.ClassName == "ACrab" and Vector(0, 12) or Vector());
+		actor.equipment = values.equipment and constants.WeaponTypes[values.equipment];
+		activity.registry.itemsToRemove[preset.PresetName] = values.itemsToRemove or activity.registry.itemsToRemove[preset.PresetName];
+		activity.registry.discardableItems[preset.PresetName] = values.discardableItems or activity.registry.discardableItems[preset.PresetName];
+		table.insert(faction.actors, actor);
+		return actor;
 	end
 
 	if record.items or record.actors then
 		for _, entry in ipairs(record.items or {}) do
 			local name, values = FactionRecords.entryOf(entry);
 
-			if presets.byName[name] then
-				addItem(presets.byName[name], values);
+			if presets.devices[name] then
+				addItem(presets.devices[name], values);
 			end
 		end
 
 		for _, entry in ipairs(record.actors or {}) do
 			local name, values = FactionRecords.entryOf(entry);
 
-			if presets.byName[name] then
-				addActor(presets.byName[name], values);
+			if presets.actors[name] then
+				addActor(presets.actors[name], values);
 			end
 		end
 	else
-		FactionRecords.derive(activity, id, record, presets, items, actors, addItem, addActor);
+		FactionRecords.derive(activity, faction, record, presets, addItem, addActor);
 	end
 
 	if record.nature then
-		registry.FactionNatures[id] = constants.FactionNatureTypes[record.nature];
+		faction.nature = constants.FactionNatureTypes[record.nature];
 	end
 
-	if record.brain then
-		setUnit("Brain", record.brain);
-	end
+	faction.brain = record.brain and unitOf(record.brain) or faction.brain;
+	faction.craft = record.craft and unitOf(record.craft) or faction.craft;
 
-	if record.craft then
-		setUnit("Craft", record.craft);
-	end
+	return faction;
 end
 
-function FactionRecords.derive(activity, id, record, presets, items, actors, addItem, addActor)
+function FactionRecords.derive(activity, faction, record, presets, addItem, addActor)
 	local registry = activity.registry;
 	local constants = activity.constants;
 	local weaponTypes = constants.WeaponTypes;
 	local starterPrimary, starterSecondary, starterActor;
 
-	registry.BrainHuntRatios[id] = record.brainHuntRatio or 40;
+	faction.brainHuntRatio = record.brainHuntRatio or 40;
 
 	for _, base in ipairs(FactionRecords.baseActors) do
-		local preset = presets.byName["Base.rte/" .. base.presetName];
+		local preset = presets.actors["Base.rte/" .. base.presetName];
 
 		if preset then
 			addActor(preset, base);
@@ -178,11 +173,11 @@ function FactionRecords.derive(activity, id, record, presets, items, actors, add
 	end
 
 	for _, base in ipairs(FactionRecords.baseItems) do
-		local preset = presets.byName["Base.rte/" .. base.presetName];
+		local preset = presets.devices["Base.rte/" .. base.presetName];
 
 		if preset then
-			local i = addItem(preset, base);
-			items.Types[i] = base.type and weaponTypes[base.type]
+			local item = addItem(preset, base);
+			item.type = base.type and weaponTypes[base.type]
 				or preset.ClassName == "TDExplosive" and weaponTypes.GRENADE
 				or preset.ClassName == "HDFirearm" and weaponTypes.TOOL
 				or weaponTypes.SHIELD;
@@ -212,21 +207,18 @@ function FactionRecords.derive(activity, id, record, presets, items, actors, add
 				entity = ToMOSRotating(entity);
 
 				if entity:HasObjectInGroup("Bombs - Payloads") then
-					local n = #registry.BombNames + 1;
-					registry.BombNames[n] = entity:GetModuleAndPresetName();
-					registry.BombPresets[n] = entity.PresetName;
-					registry.BombModules[n] = moduleName;
-					registry.BombClasses[n] = entity.ClassName;
-					registry.BombPrices[n] = entity:GetGoldValue(0, 1, 1);
-					registry.BombDescriptions[n] = entity.Description;
-					registry.BombOwnerFactions[n] = { id };
-					registry.BombUnlockData[n] = registry.BombPrices[n] * 16;
+					local bomb = FactionRecords.newEntry(entity, {});
+					bomb.module = moduleName;
+					bomb.factions = { faction.id };
+					bomb.unlockData = bomb.price * 16;
+					table.insert(registry.bombs, bomb);
 				else
-					local i = FactionRecords.addRow(items, entity, { unlockData = entity:GetGoldValue(0, 1, 1) * 18, type = weaponTypes.RIFLE });
+					local item = FactionRecords.newEntry(entity, { unlockData = entity:GetGoldValue(0, 1, 1) * 18, type = weaponTypes.RIFLE });
+					table.insert(faction.items, item);
 
 					for _, group in ipairs(constants.WeaponGroups) do
 						if entity:HasObjectInGroup(group[1]) then
-							items.Types[i] = group[2];
+							item.type = group[2];
 						end
 					end
 
@@ -235,15 +227,15 @@ function FactionRecords.derive(activity, id, record, presets, items, actors, add
 
 						--Secondary weapons require more data because they're cheap already
 						if entity:HasObjectInGroup("Weapons - Secondary") then
-							items.UnlockData[i] = items.UnlockData[i] * 1.8;
+							item.unlockData = item.unlockData * 1.8;
 						end
 
 						if entity:HasObjectInGroup("Weapons - Explosive") then
-							items.UnlockData[i] = items.UnlockData[i] * 1.1;
+							item.unlockData = item.unlockData * 1.1;
 						end
 
 						if entity.FullAuto then
-							items.UnlockData[i] = items.UnlockData[i] * 1.1;
+							item.unlockData = item.unlockData * 1.1;
 						end
 
 						if
@@ -258,68 +250,66 @@ function FactionRecords.derive(activity, id, record, presets, items, actors, add
 								)
 							)
 						then
-							items.Types[i] = weaponTypes.SHOTGUN;
+							item.type = weaponTypes.SHOTGUN;
 						end
 					elseif IsTDExplosive(entity) then
 						--Bombs/grenades also require more data because they're cheap already
 						if entity:HasObjectInGroup("Bombs") then
-							items.UnlockData[i] = items.UnlockData[i] * 1.8;
+							item.unlockData = item.unlockData * 1.8;
 						end
 
-						items.Types[i] = weaponTypes.GRENADE;
+						item.type = weaponTypes.GRENADE;
 					end
 
-					items.Powers[i] = math.ceil((items.UnlockData[i] + 1) / 250);
-					items.UnlockData[i] = math.floor(items.UnlockData[i] + 0.5);
+					item.power = math.ceil((item.unlockData + 1) / 250);
+					item.unlockData = math.floor(item.unlockData + 0.5);
 
 					if
 						not starterPrimary
-						or (items.Types[starterPrimary] ~= weaponTypes.RIFLE and items.Types[i] == weaponTypes.RIFLE)
-						or (items.Types[starterPrimary] == items.Types[i] and items.Prices[i] < items.Prices[starterPrimary])
+						or (starterPrimary.type ~= weaponTypes.RIFLE and item.type == weaponTypes.RIFLE)
+						or (starterPrimary.type == item.type and item.price < starterPrimary.price)
 					then
-						starterPrimary = i;
+						starterPrimary = item;
 					end
 
 					if
 						not entity:HasObjectInGroup("Weapons - Melee")
 						and (
 							not starterSecondary
-							or (items.Types[starterSecondary] ~= weaponTypes.PISTOL and items.Types[i] == weaponTypes.PISTOL)
-							or (items.Types[starterSecondary] == items.Types[i] and items.Prices[i] < items.Prices[starterSecondary])
+							or (starterSecondary.type ~= weaponTypes.PISTOL and item.type == weaponTypes.PISTOL)
+							or (starterSecondary.type == item.type and item.price < starterSecondary.price)
 						)
 					then
-						starterSecondary = i;
+						starterSecondary = item;
 					end
 				end
 			elseif (entity.ClassName == "AHuman" or entity.ClassName == "ACrab") and ToMOSRotating(entity).Buyable and inGroups(entity) then
 				entity = ToActor(entity);
 
 				if entity:HasObjectInGroup("Brains") then
-					registry.BrainPresets[id] = entity.PresetName;
-					registry.BrainModules[id] = moduleName;
-					registry.BrainClasses[id] = entity.ClassName;
-					registry.BrainPrices[id] = entity:GetGoldValue(0, 1, 1) * 5;
+					faction.brain = { preset = entity.PresetName, module = moduleName, class = entity.ClassName, price = entity:GetGoldValue(0, 1, 1) * 5 };
 				else
-					local i = FactionRecords.addRow(actors, entity, { unlockData = entity:GetGoldValue(0, 1, 1) * 14, type = constants.ActorTypes.LIGHT });
-					registry.ActOffsets[id][i] = entity.ClassName == "ACrab" and Vector(0, 12) or Vector();
+					local actor = FactionRecords.newEntry(entity, { unlockData = entity:GetGoldValue(0, 1, 1) * 14, type = constants.ActorTypes.LIGHT });
+					actor.offset = entity.ClassName == "ACrab" and Vector(0, 12) or Vector();
+					table.insert(faction.actors, actor);
 
 					for _, group in ipairs(constants.ActorGroups) do
 						if entity:HasObjectInGroup(group[1]) then
-							actors.Types[i] = group[2];
+							actor.type = group[2];
 						end
 					end
 
-					actors.Powers[i] = math.ceil((actors.UnlockData[i] + 1) / 400);
+					actor.power = math.ceil((actor.unlockData + 1) / 400);
 
 					if
 						not starterActor
-						or (actors.Classes[starterActor] ~= "AHuman" and actors.Classes[i] == "AHuman")
-						or (actors.Classes[starterActor] == actors.Classes[i] and actors.Prices[i] < actors.Prices[starterActor])
+						or (starterActor.class ~= "AHuman" and actor.class == "AHuman")
+						or (starterActor.class == actor.class and actor.price < starterActor.price)
 					then
-						starterActor = i;
+						starterActor = actor;
 
 						if entity.ClassName == "AHuman" and ToAHuman(entity).Head and string.find(ToAHuman(entity).Head.Material.PresetName, "Flesh") then
-							registry.FactionNatures[id] = constants.FactionNatureTypes.ORGANIC;
+							faction.nature = constants.FactionNatureTypes.ORGANIC;
 						end
 					end
 				end
@@ -327,28 +317,22 @@ function FactionRecords.derive(activity, id, record, presets, items, actors, add
 		end
 	end
 
-	if starterPrimary then
-		items.UnlockData[starterPrimary] = 0;
-	end
-
-	if starterSecondary then
-		items.UnlockData[starterSecondary] = 0;
-	end
-
-	if starterActor then
-		actors.UnlockData[starterActor] = 0;
+	for _, starter in ipairs({ starterPrimary or false, starterSecondary or false, starterActor or false }) do
+		if starter then
+			starter.unlockData = 0;
+		end
 	end
 end
 
---A record that gives modules is built over any old faction file's faction of its id; one that doesn't only adds to another.
 --A module whose faction nothing else gives is given the default record, which takes the supplied fields for its id.
-function FactionRecords.apply(activity, supplied, defaults, presets, listings)
+--A faction is built in the order its id was first declared, and only when all its modules are loaded and its units exist.
+function FactionRecords.apply(activity, supplied, defaults, order, presets, listings)
 	local registry = activity.registry;
 	local records = FactionRecords.gather(supplied);
 	local covered = {};
 
-	for _, id in ipairs(registry.Factions) do
-		for _, moduleName in ipairs(records[id] and records[id].modules or registry.RequiredModules[id] or {}) do
+	for _, record in pairs(records) do
+		for _, moduleName in ipairs(record.modules or {}) do
 			covered[moduleName] = true;
 		end
 	end
@@ -365,32 +349,32 @@ function FactionRecords.apply(activity, supplied, defaults, presets, listings)
 		end
 	end
 
-	local factions = {};
-	local listed = {};
+	registry.factionIds = {};
+	registry.factions = {};
 
-	for _, id in ipairs(registry.Factions) do
+	for _, id in ipairs(order) do
 		local record = records[id];
 
-		if not listed[id] and record and record.modules then
-			local loaded = true;
+		if not registry.factions[id] and record and record.modules then
+			local missing = nil;
 
 			for _, moduleName in ipairs(record.modules) do
-				loaded = loaded and PresetMan:GetModuleID(moduleName) ~= -1;
+				missing = missing or (PresetMan:GetModuleID(moduleName) == -1 and moduleName);
 			end
 
-			if loaded then
-				FactionRecords.build(activity, id, record, presets, listings);
-				table.insert(factions, id);
-				listed[id] = true;
+			if missing then
+				print("Void Wanderers faction " .. id .. " was left out: its module " .. missing .. " isn't loaded.");
+			else
+				local faction = FactionRecords.build(activity, id, record, presets, listings);
+
+				if faction.brain and faction.craft then
+					table.insert(registry.factionIds, id);
+					registry.factions[id] = faction;
+				else
+					print("ERROR: Void Wanderers faction " .. id .. " was left out: its " .. (faction.brain and "craft" or "brain") .. " doesn't exist.");
+				end
 			end
-		elseif not listed[id] and registry.FactionNames[id] ~= nil then
-			table.insert(factions, id);
-			listed[id] = true;
 		end
-	end
-
-	for i = 1, math.max(#factions, #registry.Factions) do
-		registry.Factions[i] = factions[i];
 	end
 end
 

@@ -3,23 +3,25 @@ local MissionPoints = {};
 function MissionPoints.readPtsData(activity, sceneName, sceneData)
 	local points = {};
 
-	for i = 1, activity.registry.GenericMissionCount do
-		points[activity.registry.Mission[i]] = {};
+	for _, missionType in ipairs(activity.registry.missionIds) do
+		if activity.registry.missions[missionType].generic then
+			points[missionType] = {};
+		end
 	end
 
-	for i = 1, #activity.registry.LocationMissions[sceneName] do
-		points[activity.registry.LocationMissions[sceneName][i]] = {};
+	for _, missionType in ipairs(activity.registry.locations[sceneName].missions) do
+		points[missionType] = {};
 	end
 
 	for msntype in pairs(points) do
-		for set = 1, activity.registry.MissionMaxSets[msntype] do
-			for _, requiredData in ipairs(activity.registry.MissionRequiredData[msntype]) do
-				local name = activity.sceneAreas.missionAreaName(msntype, set, requiredData.Name);
-				local vectors = requiredData.Type == "Box" and activity.sceneAreas.corners(sceneData, name) or activity.sceneAreas.centers(sceneData, name);
+		for set = 1, activity.registry.missions[msntype].maxSets do
+			for _, requiredData in ipairs(activity.registry.missions[msntype].pointTypes) do
+				local name = activity.sceneAreas.missionAreaName(msntype, set, requiredData.name);
+				local vectors = requiredData.type == "Box" and activity.sceneAreas.corners(sceneData, name) or activity.sceneAreas.centers(sceneData, name);
 
 				if #vectors > 0 then
 					points[msntype][set] = points[msntype][set] or {};
-					points[msntype][set][requiredData.Name] = vectors;
+					points[msntype][set][requiredData.name] = vectors;
 				end
 			end
 		end

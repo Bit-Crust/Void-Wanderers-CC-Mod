@@ -35,8 +35,8 @@ function SceneSelectForm:Load(document, activity)
 
 	local sceneLocations = {};
 
-	for _, location in ipairs(registry.Location) do
-		for _, scene in ipairs(registry.LocationScenes[location]) do
+	for _, location in ipairs(registry.locationIds) do
+		for _, scene in ipairs(registry.locations[location].scenes) do
 			sceneLocations[scene] = sceneLocations[scene] or location;
 		end
 	end

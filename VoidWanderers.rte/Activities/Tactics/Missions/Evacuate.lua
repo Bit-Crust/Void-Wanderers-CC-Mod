@@ -85,12 +85,8 @@ function mission:create(activity)
 			activity.constants.ReputationPerDifficulty * self.difficulty
 		);
 		if weaps then
-			local f = weaps[1]["Faction"];
-			local weapon = activity.spawning.makeItem(
-				activity.registry.ItmClasses[f][weaps[1]["Item"]],
-				activity.registry.ItmPresets[f][weaps[1]["Item"]],
-				activity.registry.ItmModules[f][weaps[1]["Item"]]
-			);
+			local item = activity.registry.factions[weaps[1].Faction].items[weaps[1].Item];
+			local weapon = activity.spawning.makeItem(item.class, item.preset, item.module);
 			if weapon then
 				brain:AddInventoryItem(weapon);
 			end
@@ -185,7 +181,7 @@ function mission:update(activity)
 						) < 0
 					then
 						local f = activity.factions.getPlayerFaction(activity, self.missionContractor);
-						craft = activity.spawning.makeActor(activity, activity.registry.CraftClasses[f], activity.registry.CraftPresets[f], activity.registry.CraftModules[f])
+						craft = activity.spawning.makeActor(activity, activity.registry.factions[f].craft.class, activity.registry.factions[f].craft.preset, activity.registry.factions[f].craft.module)
 							or CreateACDropShip("Dropship MK1", "Base.rte");
 						craft.Pos = Vector(brain.Pos.X, -10);
 						craft.Team = brain.Team;
@@ -313,7 +309,7 @@ function mission:update(activity)
 						);
 						local f = activity.factions.getPlayerFaction(activity, self.missionTarget);
 
-						local ship = activity.spawning.makeActor(activity, activity.registry.CraftClasses[f], activity.registry.CraftPresets[f], activity.registry.CraftModules[f]);
+						local ship = activity.spawning.makeActor(activity, activity.registry.factions[f].craft.class, activity.registry.factions[f].craft.preset, activity.registry.factions[f].craft.module);
 						if ship then
 							for i = 1, count do
 								local actor = activity.spawning.makeUnit(activity, self.missionTarget);

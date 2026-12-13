@@ -52,9 +52,21 @@ function SoundHandler:PickSong(musicType)
 end
 
 function SoundHandler:StartMusic(musicType)
-	MusicMan:ResetMusicState();
+	local activity = self.activity;
+	local musicTypes = activity.constants.MusicTypes;
+	local playsOnce = musicType == musicTypes.SHIP_INTENSE
+		or musicType == musicTypes.MISSION_INTENSE
+		or musicType == musicTypes.VICTORY
+		or musicType == musicTypes.DEFEAT;
+
 	MusicMan:PlayDynamicSong(self:PickSong(musicType), "Default", true, false, false);
-	self.activity.GS["CurrentMusicType"] = musicType;
+
+	if playsOnce then
+		local calmType = activity.GS["Mode"] == "Vessel" and musicTypes.SHIP_CALM or musicTypes.MISSION_CALM;
+		MusicMan:PlayDynamicSong(self:PickSong(calmType));
+	end
+
+	activity.GS["CurrentMusicType"] = musicType;
 end
 
 return SoundHandler;

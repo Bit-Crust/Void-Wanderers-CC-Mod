@@ -811,6 +811,7 @@ function tactics.start(self, isNewGame)
 		local currentMusicType = tonumber(self.GS["CurrentMusicType"]);
 
 		if currentMusicType then
+			MusicMan:ResetMusicState();
 			self.soundHandler:StartMusic(currentMusicType);
 		end
 	end

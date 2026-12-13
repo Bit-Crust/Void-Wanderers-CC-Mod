@@ -73,7 +73,7 @@ function tactics.start(self, isNewGame)
 		sceneModule = PresetMan:GetPreset("Scene", SceneMan.Scene.PresetName, -1).ModuleName;
 	end
 
-	self.SceneConfig = self.dataFiles.readDataFile("VoidWanderers.rte/Scenes/Data/" .. sceneModule .. "/" .. SceneMan.Scene.PresetName .. ".dat");
+	self.SceneConfig = self.dataFiles.readDataFile(self.dataFiles.sceneDataDirectory(sceneModule) .. SceneMan.Scene.PresetName .. ".dat");
 	local vesselArea = SceneMan.Scene:GetArea("Vessel");
 	
 	if vesselArea then

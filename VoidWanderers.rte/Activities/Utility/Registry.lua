@@ -197,6 +197,7 @@ function Registry.create(activity)
 
 	registry.RandomEncounters = {};
 	registry.RandomEncounterScripts = {};
+	registry.PirateBands = {};
 	registry.RandomEncounterEligibilityTests = {};
 
 	for _, musicType in pairs(activity.constants.MusicTypes) do
@@ -211,13 +212,58 @@ function Registry.load(activity)
 
 	activity.legacyCF.runContent(activity, function()
 		local registry = activity.registry;
-		local factionCount = #registry.Factions;
+		local moduleName = "VoidWanderers.rte";
+		local extensionFiles = {};
 
-		dofile("VoidWanderers.rte/Factions/Factions.lua");
+		local function addDirectoryFiles(directory)
+			local files = {};
 
-		if factionCount ~= #registry.Factions then
-			local id = registry.Factions[#registry.Factions];
+			--TODO: For the next release, LuaMan's directory and file listings should resolve module paths like its other file functions do.
+			for file in LuaMan:GetFileList(PresetMan:GetFullModulePath(directory)) do
+				if file:match("%.lua$") and file ~= "Faction.lua" then
+					table.insert(files, file);
+				end
+			end
 
+			table.sort(files);
+
+			for _, file in ipairs(files) do
+				extensionFiles[#extensionFiles + 1] = directory .. file;
+			end
+		end
+
+		addDirectoryFiles(moduleName .. "/Extensions/");
+
+		for module in PresetMan.Modules do
+			addDirectoryFiles(moduleName .. "/Support/" .. module.FileName .. "/");
+		end
+
+		for module in PresetMan.Modules do
+			local supportpath = module.FileName .. "/Support/VoidWanderers.lua";
+
+			if LuaMan:FileExists(supportpath) then
+				print("EXTENSION SUPPORT " .. supportpath .. " FOUND, EXECUTING");
+				local f = loadfile(supportpath);
+
+				if f ~= nil then
+					local paths = f();
+
+					if paths ~= nil then
+						for i = 1, #paths do
+							extensionFiles[#extensionFiles + 1] = paths[i];
+						end
+					end
+				else
+					print("ERR: CAN'T LOAD " .. supportpath .. " SUPPORT, EXTENSIONS DISABLED");
+				end
+			end
+		end
+
+		for i = 1, #extensionFiles do
+			dofile(extensionFiles[i]);
+		end
+
+		for _, id in ipairs(registry.Factions) do
 			for m = 1, #registry.RequiredModules[id] do
 				local module = registry.RequiredModules[id][m];
 
@@ -370,47 +416,6 @@ function Registry.load(activity)
 					break;
 				end
 			end
-		end
-
-		local moduleName = "VoidWanderers.rte";
-		local extensionFiles = {};
-		local fileid = LuaMan:FileOpen(moduleName .. "/Extensions/Extensions.cfg", "r");
-
-		while not LuaMan:FileEOF(fileid) do
-			local line = LuaMan:FileReadLine(fileid);
-			local s = string.gsub(line, "\n", "");
-			s = string.gsub(s, "\r", "");
-
-			if string.find(s, "*") == nil then
-				extensionFiles[#extensionFiles + 1] = moduleName .. "/Extensions/" .. s;
-			end
-		end
-
-		LuaMan:FileClose(fileid);
-
-		for module in PresetMan.Modules do
-			local supportpath = module.FileName .. "/Support/VoidWanderers.lua";
-
-			if LuaMan:FileExists(supportpath) then
-				print("EXTENSION SUPPORT " .. supportpath .. " FOUND, EXECUTING");
-				local f = loadfile(supportpath);
-
-				if f ~= nil then
-					local paths = f();
-
-					if paths ~= nil then
-						for i = 1, #paths do
-							extensionFiles[#extensionFiles + 1] = paths[i];
-						end
-					end
-				else
-					print("ERR: CAN'T LOAD " .. supportpath .. " SUPPORT, EXTENSIONS DISABLED");
-				end
-			end
-		end
-
-		for i = 1, #extensionFiles do
-			dofile(extensionFiles[i]);
 		end
 	end);
 end

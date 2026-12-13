@@ -3,39 +3,6 @@
 -- Pirates
 local id = "PIRATE_GENERIC";
 CF.RandomEncounters[#CF.RandomEncounters + 1] = id;
-CF.PirateBands = {};
-
-table.insert(CF.PirateBands, {
-	Captain = "Apone",
-	Ship = "Sulako",
-	Org = "The Free Galactic Brotherhood",
-	FeeInc = 400,
-	Act = { "Raider", "Soldier Light", "Soldier Heavy", "Browncoat", "Exterminator" },
-	ActMod = { "Ronin.rte", "Coalition.rte", "Coalition.rte", "Browncoats.rte", "Browncoats.rte" },
-	Itm = { "AR-25 Hammerfist", "PY-07 Trailblazer", "M16A2", "Assault Rifle", "Auto Shotgun" },
-	ItmMod = { "Browncoats.rte", "Browncoats.rte", "Ronin.rte", "Coalition.rte", "Coalition.rte" },
-	Thrown = { "Shredder SB-08", "Timed Explosive" },
-	ThrownMod = { "Imperatus.rte", "Coalition.rte" },
-	Units = 12,
-	Burst = 3,
-	Interval = 14,
-}); -- Generic organic mid-heavy pirates
-
-table.insert(CF.PirateBands, {
-	Captain = "SHODAN",
-	Ship = "Von Braun",
-	Org = "The Free Nexus",
-	FeeInc = 500,
-	Act = { "Dummy", "All Purpose Robot", "Combat Robot", "Whitebot", "Silver Man" },
-	ActMod = { "Dummy.rte", "Imperatus.rte", "Imperatus.rte", "Techion.rte", "Techion.rte" },
-	Itm = { "Blaster", "Repeater", "Bullpup AR-14", "Mauler SG-23", "Pulse Rifle" },
-	ItmMod = { "Dummy.rte", "Dummy.rte", "Imperatus.rte", "Imperatus.rte", "Techion.rte" },
-	Thrown = { "Scrambler", "Timed Explosive" },
-	ThrownMod = { "Ronin.rte", "Coalition.rte" },
-	Units = 12,
-	Burst = 2,
-	Interval = 10,
-}); -- Generic mid-heavy robot pirates
 
 CF.RandomEncounterScripts[id] = "VoidWanderers.rte/Activities/Tactics/Encounters/Pirates.lua";
 CF.RandomEncounterEligibilityTests[id] = function(self)

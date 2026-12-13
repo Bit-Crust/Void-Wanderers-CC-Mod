@@ -131,7 +131,7 @@ local function saveOnClick(element, form, activity)
 		end
 	end
 
-	LuaMan:DirectoryCreate(form.dataDirectory);
+	LuaMan:DirectoryCreate(form.dataDirectory, true);
 	activity.dataFiles.writeDataFile(sceneConfig, form.dataFilePath);
 end
 
@@ -164,8 +164,8 @@ function SceneEditorForm:Load(document, activity)
 		end
 	end
 
-	self.dataDirectory = "VoidWanderers.rte/Scenes/Data/" .. SceneMan.Scene.ModuleName;
-	self.dataFilePath = self.dataDirectory .. "/" .. SceneMan.Scene.PresetName .. ".dat";
+	self.dataDirectory = activity.dataFiles.sceneDataDirectory(SceneMan.Scene.ModuleName);
+	self.dataFilePath = self.dataDirectory .. SceneMan.Scene.PresetName .. ".dat";
 	self.sceneConfig = activity.dataFiles.readDataFile(self.dataFilePath) or {};
 	self.points = {};
 

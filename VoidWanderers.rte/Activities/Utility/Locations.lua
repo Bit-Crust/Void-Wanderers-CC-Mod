@@ -1,13 +1,9 @@
 local Locations = {};
 
 function Locations.isLocationHasAttribute(activity, location, attribute)
-	local attributes = activity.registry.LocationAttributes[location];
-
-	if attributes ~= nil then
-		for i = 1, #attributes do
-			if attributes[i] == attribute then
-				return true;
-			end
+	for _, locationAttribute in ipairs(activity.registry.locations[location] and activity.registry.locations[location].attributes or {}) do
+		if locationAttribute == attribute then
+			return true;
 		end
 	end
 
@@ -21,7 +17,7 @@ function Locations.getLocationSecurity(activity, location)
 		if activity.GS["Security_" .. location] ~= nil then
 			securityLevel = tonumber(activity.GS["Security_" .. location]);
 		else
-			securityLevel = activity.registry.LocationSecurity[location];
+			securityLevel = (activity.registry.locations[location] and activity.registry.locations[location].security);
 		end
 	end
 

@@ -147,7 +147,7 @@ function mission:update(activity)
 				self.troopCount
 			);
 			local f = activity.factions.getPlayerFaction(activity, self.missionTarget);
-			local ship = activity.spawning.makeActor(activity, activity.registry.CraftClasses[f], activity.registry.CraftPresets[f], activity.registry.CraftModules[f]);
+			local ship = activity.spawning.makeActor(activity, activity.registry.factions[f].craft.class, activity.registry.factions[f].craft.preset, activity.registry.factions[f].craft.module);
 			if ship then
 				for i = 1, count do
 					local actor = activity.spawning.makeUnit(activity, self.missionTarget);

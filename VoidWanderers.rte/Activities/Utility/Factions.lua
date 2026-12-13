@@ -7,15 +7,9 @@ end
 function Factions.getTechLevelFromDifficulty(activity, faction, difficulty)
 	local maxpoints = 0;
 
-	for i = 1, #activity.registry.ItmNames[faction] do
-		if activity.registry.ItmUnlockData[faction][i] > maxpoints then
-			maxpoints = activity.registry.ItmUnlockData[faction][i];
-		end
-	end
-
-	for i = 1, #activity.registry.ActNames[faction] do
-		if activity.registry.ActUnlockData[faction][i] > maxpoints then
-			maxpoints = activity.registry.ActUnlockData[faction][i];
+	for _, entries in ipairs({ activity.registry.factions[faction].items, activity.registry.factions[faction].actors }) do
+		for _, entry in ipairs(entries) do
+			maxpoints = math.max(maxpoints, entry.unlockData);
 		end
 	end
 
@@ -25,16 +19,12 @@ end
 function Factions.makeListOfMostPowerfulWeapons(activity, faction, weaponType, maxTech)
 	local weapons, powers = {}, {};
 
-	faction = activity.registry.ItmNames[faction] and faction or error("No faction existing by name " .. tostring(faction), 2);
+	local record = activity.registry.factions[faction] or error("No faction existing by name " .. tostring(faction), 2);
 
-	for i = 1, #activity.registry.ItmNames[faction] do
-		if
-			activity.registry.ItmPowers[faction][i] > 0
-			and activity.registry.ItmUnlockData[faction][i] <= maxTech
-			and (activity.constants.WeaponTypes.ANY == weaponType or activity.registry.ItmTypes[faction][i] == weaponType)
-		then
+	for i, item in ipairs(record.items) do
+		if item.power > 0 and item.unlockData <= maxTech and (activity.constants.WeaponTypes.ANY == weaponType or item.type == weaponType) then
 			table.insert(weapons, { Item = i, Faction = faction });
-			table.insert(powers, activity.registry.ItmPowers[faction][i]);
+			table.insert(powers, item.power);
 		end
 	end
 
@@ -57,15 +47,10 @@ end
 function Factions.makeListOfMostPowerfulActors(activity, faction, actorType, maxTech)
 	local actors, powers = {}, {};
 
-	for i = 1, #activity.registry.ActNames[faction] do
-		if
-			activity.registry.ActPowers[faction][i] > 0
-			and activity.registry.ActUnlockData[faction][i] <= maxTech
-			and (activity.constants.ActorTypes.ANY == actorType or activity.registry.ActTypes[faction][i] == actorType)
-		then
-			local actor = { Actor = i, Faction = faction };
-			table.insert(actors, actor);
-			table.insert(powers, activity.registry.ActPowers[faction][i]);
+	for i, actor in ipairs(activity.registry.factions[faction].actors) do
+		if actor.power > 0 and actor.unlockData <= maxTech and (activity.constants.ActorTypes.ANY == actorType or actor.type == actorType) then
+			table.insert(actors, { Actor = i, Faction = faction });
+			table.insert(powers, actor.power);
 		end
 	end
 
@@ -87,15 +72,15 @@ end
 
 function Factions.makeListOfMostPowerfulActorsOfClass(activity, faction, actorType, actorClass, maxTech)
 	local actors = Factions.makeListOfMostPowerfulActors(activity, faction, actorType, maxTech);
-	local factionClasses = activity.registry.ActClasses[faction];
+	local factionActors = activity.registry.factions[faction].actors;
 
-	if actors and factionClasses then
+	if actors then
 		local offset = 0;
 
 		for i = 1, #actors do
 			local index = actors[i - offset].Actor;
 
-			if "Any" ~= actorClass and (factionClasses[index] or "AHuman") ~= actorClass then
+			if "Any" ~= actorClass and factionActors[index].class ~= actorClass then
 				table.remove(actors, i - offset);
 				offset = offset + 1;
 			end
@@ -104,10 +89,6 @@ function Factions.makeListOfMostPowerfulActorsOfClass(activity, faction, actorTy
 		if #actors == 0 then
 			actors = nil;
 		end
-	end
-	
-	for i = 1, #actors do
-		local index = actors[i].Actor;
 	end
 
 	return actors;
@@ -138,20 +119,10 @@ function Factions.getAngriestPlayer(activity)
 end
 
 function Factions.findItemInFactions(activity, preset, class, module)
-	for fact = 1, #activity.registry.Factions do
-		local f = activity.registry.Factions[fact];
-
-		for i = 1, #activity.registry.ItmNames[f] do
-			if preset == activity.registry.ItmPresets[f][i] then
-				if class == activity.registry.ItmClasses[f][i] or (class == "HDFirearm" and activity.registry.ItmClasses[f][i] == nil) then
-					if module ~= nil then
-						if module:lower() == activity.registry.ItmModules[f][i]:lower() then
-							return f, i;
-						end
-					else
-						return f, i;
-					end
-				end
+	for _, f in ipairs(activity.registry.factionIds) do
+		for i, item in ipairs(activity.registry.factions[f].items) do
+			if preset == item.preset and class == item.class and (module == nil or module:lower() == item.module:lower()) then
+				return f, i;
 			end
 		end
 	end
@@ -160,20 +131,10 @@ function Factions.findItemInFactions(activity, preset, class, module)
 end
 
 function Factions.findActorInFactions(activity, preset, class, module)
-	for fact = 1, #activity.registry.Factions do
-		local f = activity.registry.Factions[fact];
-
-		for i = 1, #activity.registry.ActNames[f] do
-			if preset == activity.registry.ActPresets[f][i] then
-				if class == (activity.registry.ActClasses[f][i] or "AHuman") then
-					if module ~= nil then
-						if module == activity.registry.ActModules[f][i] then
-							return f, i;
-						end
-					else
-						return f, i;
-					end
-				end
+	for _, f in ipairs(activity.registry.factionIds) do
+		for i, actor in ipairs(activity.registry.factions[f].actors) do
+			if preset == actor.preset and class == actor.class and (module == nil or module == actor.module) then
+				return f, i;
 			end
 		end
 	end

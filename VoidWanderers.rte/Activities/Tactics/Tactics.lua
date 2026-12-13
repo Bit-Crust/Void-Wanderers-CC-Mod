@@ -73,7 +73,7 @@ function tactics.start(self, isNewGame)
 		sceneModule = PresetMan:GetPreset("Scene", SceneMan.Scene.PresetName, -1).ModuleName;
 	end
 
-	self.SceneConfig = self.dataFiles.readDataFile("VoidWanderers.rte/Scenes/Data/" .. sceneModule .. "/" .. SceneMan.Scene.PresetName .. ".dat");
+	self.sceneData = self.sceneAreas.read(self, SceneMan.Scene, sceneModule);
 	local vesselArea = SceneMan.Scene:GetArea("Vessel");
 	
 	if vesselArea then
@@ -102,24 +102,15 @@ function tactics.start(self, isNewGame)
 			self.vesselData["dialogDefaultTimer"] = Timer();
 
 			self.vesselData["engines"] = {};
-			for i = 1, 10 do
-				local x, y;
+			for i, position in ipairs(self.sceneAreas.centers(self.sceneData, "Engine")) do
+				local em = CreateAEmitter("Vessel Main Thruster");
 
-				x = tonumber(self.SceneConfig["Engine" .. i .. "X"]);
-				y = tonumber(self.SceneConfig["Engine" .. i .. "Y"]);
-
-				if x and y then
-					local em = CreateAEmitter("Vessel Main Thruster");
-
-					if em then
-						em.Pos = Vector(x, y);
-						MovableMan:AddParticle(em);
-						self.vesselData["engines"][i] = MOHandle(em);
-						em:EnableEmission(not self.vesselData["flightDisabled"]);
-						em.Throttle = self.vesselData["throttle"];
-					else
-						break;
-					end
+				if em then
+					em.Pos = position;
+					MovableMan:AddParticle(em);
+					self.vesselData["engines"][i] = MOHandle(em);
+					em:EnableEmission(not self.vesselData["flightDisabled"]);
+					em.Throttle = self.vesselData["throttle"];
 				else
 					break;
 				end
@@ -129,19 +120,7 @@ function tactics.start(self, isNewGame)
 
 	self.vesselData["spaceDeck"] = SceneMan.Scene:GetArea("Vessel Spacedeck") or Area("Vessel Spacedeck");
 
-	self.EnemySpawn = {};
-
-	for i = 1, 32 do
-		local x, y;
-		x = tonumber(self.SceneConfig["EnemySpawn" .. i .. "X"]);
-		y = tonumber(self.SceneConfig["EnemySpawn" .. i .. "Y"]);
-
-		if x and y then
-			self.EnemySpawn[i] = Vector(x, y);
-		else
-			break;
-		end
-	end
+	self.EnemySpawn = self.sceneAreas.centers(self.sceneData, "Enemy Spawn");
 	
 	-- Display gold like normal since the buy menu is disabled
 	self:SetTeamFunds(self.economy.getPlayerGold(self), Activity.TEAM_1);
@@ -162,31 +141,13 @@ function tactics.start(self, isNewGame)
 		if self.GS["Location"] ~= "Station Ypsilon-2" then
 			local newLoc = Vector(48, 48):DegRotate(tonumber(self.GS["Time"]) * 0.01);
 			newLoc = Vector(math.floor(newLoc.X), math.floor(newLoc.Y));
-			self.registry.LocationPos["Station Ypsilon-2"] = newLoc;
+			self.registry.locations["Station Ypsilon-2"].position = newLoc;
 		end
 
 		self.soundHandler:StartMusic(self.constants.MusicTypes.SHIP_CALM);
 
-		self.BrainPos = {};
-		for i = 1, 4 do
-			local x = tonumber(self.SceneConfig["BrainSpawn" .. i .. "X"]);
-			local y = tonumber(self.SceneConfig["BrainSpawn" .. i .. "Y"]);
-			self.BrainPos[i] = Vector(x, y);
-		end
-
-		self.AwayTeamPos = {};
-		for i = 1, 16 do
-			local x, y;
-
-			x = tonumber(self.SceneConfig["AwayTeamSpawn" .. i .. "X"]);
-			y = tonumber(self.SceneConfig["AwayTeamSpawn" .. i .. "Y"]);
-
-			if x and y then
-				self.AwayTeamPos[i] = Vector(x, y);
-			else
-				break;
-			end
-		end
+		self.BrainPos = self.sceneAreas.centers(self.sceneData, "Brain Spawn");
+		self.AwayTeamPos = self.sceneAreas.centers(self.sceneData, "Away Team Spawn");
 
 		local dest = 1;
 
@@ -389,7 +350,7 @@ function tactics.start(self, isNewGame)
 		print("VoidWanderers:Tactics:StartActivity:Mission");
 		self.soundHandler:StartMusic(self.constants.MusicTypes.MISSION_CALM);
 
-		self.Pts = self.missionPoints.readPtsData(self, self.GS["Location"], self.SceneConfig);
+		self.Pts = self.missionPoints.readPtsData(self, self.GS["Location"], self.sceneData);
 
 		if not isNewGame then
 			self.mission = self:loadObject("missionData");
@@ -523,12 +484,10 @@ function tactics.start(self, isNewGame)
 					local missionType = self.GS["Mission" .. index .. "Type"];
 
 					mission.difficulty = self.missionBoard.getFullMissionDifficulty(self, self.GS["Location"], index);
-					mission.scriptPath = self.registry.MissionScript[missionType];
-
-					local goldBase = self.registry.MissionGoldRewardPerDifficulty[missionType];
-					mission.goldReward = self.missionBoard.calculateReward(self, goldBase, mission.difficulty);
-					local reputationBase = self.registry.MissionReputationRewardPerDifficulty[missionType];
-					mission.reputationReward = self.missionBoard.calculateReward(self, reputationBase, mission.difficulty);
+					local missionRecord = self.registry.missions[missionType];
+					mission.scriptPath = missionRecord.script;
+					mission.goldReward = self.missionBoard.calculateReward(self, missionRecord.goldRewardPerDifficulty, mission.difficulty);
+					mission.reputationReward = self.missionBoard.calculateReward(self, missionRecord.reputationRewardPerDifficulty, mission.difficulty);
 
 					mission.missionContractor = tonumber(self.GS["Mission" .. index .. "SourcePlayer"]);
 					local contractorFaction = self.factions.getPlayerFaction(self, mission.missionContractor);
@@ -547,7 +506,7 @@ function tactics.start(self, isNewGame)
 			self.locations.setLocationSecurity(self, self.GS["Location"], self.locations.getLocationSecurity(self, self.GS["Location"]) + self.constants.SecurityIncrementPerDeployment);
 
 			if mission.scriptPath == nil then
-				local defaultScripts = self.registry.LocationScript[self.GS["Location"]];
+				local defaultScripts = self.registry.locations[self.GS["Location"]].scripts;
 
 				if defaultScripts then
 					mission.scriptPath = defaultScripts[math.random(#defaultScripts)];
@@ -556,7 +515,7 @@ function tactics.start(self, isNewGame)
 				end
 			end
 
-			local sceneScriptPath = self.registry.LocationSceneScript[self.GS["Location"]];
+			local sceneScriptPath = self.registry.locations[self.GS["Location"]].sceneScript;
 
 			self.mission = setmetatable(mission, { __index = dofile(mission.scriptPath) });
 			self.mission:create(self);
@@ -1371,7 +1330,8 @@ function tactics.update(self)
 				self.GS["Location"] = self.GS["Destination"];
 				self.GS["Destination"] = nil;
 
-				local locpos = self.registry.LocationPos[self.GS["Location"]] or Vector();
+				local location = self.registry.locations[self.GS["Location"]];
+				local locpos = location and location.position or Vector();
 
 				self.GS["ShipX"] = locpos.X;
 				self.GS["ShipY"] = locpos.Y;
@@ -1383,10 +1343,10 @@ function tactics.update(self)
 					if not self.encounter and self.constants.RandomEncountersEnabled then
 						local potentialEncounters = {};
 
-						for _, name in ipairs(self.registry.RandomEncounters) do
-							local eligibilityTest = self.registry.RandomEncounterEligibilityTests[name];
+						for _, name in ipairs(self.registry.encounterIds) do
+							local isEligible = self.registry.encounters[name].isEligible;
 
-							if not eligibilityTest or eligibilityTest(self) == true then
+							if not isEligible or isEligible(self) == true then
 								table.insert(potentialEncounters, name);
 							end
 						end
@@ -1396,7 +1356,7 @@ function tactics.update(self)
 							local encounter = {};
 							encounter.encounterName = name;
 							encounter.encounterStartTime = tonumber(self.GS["Time"]);
-							encounter.scriptPath = self.registry.RandomEncounterScripts[name];
+							encounter.scriptPath = self.registry.encounters[name].script;
 							encounter.encounterConcluded = false;
 
 							self.encounter = setmetatable(encounter, { __index = dofile(encounter.scriptPath) });

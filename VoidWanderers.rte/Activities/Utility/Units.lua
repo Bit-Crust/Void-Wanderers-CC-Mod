@@ -416,9 +416,9 @@ function Units.getInventory(activity, actor)
 				if item then
 					local skip = false;
 
-					if activity.registry.DiscardableItems[actor.PresetName] ~= nil then
-						for i = 1, #activity.registry.DiscardableItems[actor.PresetName] do
-							if activity.registry.DiscardableItems[actor.PresetName][i] == item.PresetName then
+					if activity.registry.discardableItems[actor.PresetName] ~= nil then
+						for i = 1, #activity.registry.discardableItems[actor.PresetName] do
+							if activity.registry.discardableItems[actor.PresetName][i] == item.PresetName then
 								skip = true;
 								break;
 							end
@@ -438,9 +438,9 @@ function Units.getInventory(activity, actor)
 			for item in actor.Inventory do
 				local skip = false;
 
-				if activity.registry.DiscardableItems[actor.PresetName] ~= nil then
-					for i = 1, #activity.registry.DiscardableItems[actor.PresetName] do
-						if activity.registry.DiscardableItems[actor.PresetName][i] == item.PresetName then
+				if activity.registry.discardableItems[actor.PresetName] ~= nil then
+					for i = 1, #activity.registry.discardableItems[actor.PresetName] do
+						if activity.registry.discardableItems[actor.PresetName][i] == item.PresetName then
 							skip = true;
 							break;
 						end

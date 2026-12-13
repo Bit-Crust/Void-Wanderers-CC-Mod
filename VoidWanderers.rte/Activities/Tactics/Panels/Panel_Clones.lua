@@ -6,34 +6,10 @@ end
 
 function ClonesPanel:Create()
 	local activity = self.activity;
-	local x, y;
 
-	x = tonumber(activity.SceneConfig["ClonesControlPanelX"]);
-	y = tonumber(activity.SceneConfig["ClonesControlPanelY"]);
-
-	if x ~= nil and y ~= nil then
-		self.pos = Vector(x, y);
-	else
-		self.pos = nil;
-	end
-
-	x = tonumber(activity.SceneConfig["ClonesDeployX"]);
-	y = tonumber(activity.SceneConfig["ClonesDeployY"]);
-
-	if x ~= nil and y ~= nil then
-		self.deployPos = Vector(x, y);
-	else
-		self.deployPos = nil;
-	end
-
-	x = tonumber(activity.SceneConfig["ClonesInputX"]);
-	y = tonumber(activity.SceneConfig["ClonesInputY"]);
-
-	if x ~= nil and y ~= nil then
-		self.inputPos = Vector(x, y);
-	else
-		self.inputPos = nil;
-	end
+	self.pos = activity.sceneAreas.centers(activity.sceneData, "Clones Control Panel")[1];
+	self.deployPos = activity.sceneAreas.centers(activity.sceneData, "Clones Deploy")[1];
+	self.inputPos = activity.sceneAreas.centers(activity.sceneData, "Clones Input")[1];
 
 	if self.pos ~= nil then
 		local panelActor = nil;
@@ -267,8 +243,8 @@ function ClonesPanel:Update()
 					for i = 1, #activity.Clones do
 						local clone = activity.Clones[i];
 						local faction, index = activity.factions.findActorInFactions(activity, clone.Preset, clone.Class or "AHuman");
-						local factionValues = activity.registry.ActPrices[faction] or {};
-						local value = factionValues[index] or activity.constants.UnknownActorPrice;
+						local factionActor = activity.registry.factions[faction] and activity.registry.factions[faction].actors[index];
+						local value = factionActor and factionActor.price or activity.constants.UnknownActorPrice;
 						value = value * (1 + (clone.Prestige or 0) + (clone.XP or 0) / 1000);
 						table.insert(cloneIndividualValues, math.floor(value * sellCoeff));
 						local itemValues = {};
@@ -276,8 +252,8 @@ function ClonesPanel:Update()
 						for i = 1, #clone.Items do
 							local item = clone.Items[i];
 							local faction, index = activity.factions.findItemInFactions(activity, item.Preset, item.Class or "HDFirearm");
-							local factionValues = activity.registry.ItmPrices[faction] or {};
-							local price = factionValues[index] or activity.constants.UnknownItemPrice;
+							local factionItem = activity.registry.factions[faction] and activity.registry.factions[faction].items[index];
+							local price = factionItem and factionItem.price or activity.constants.UnknownItemPrice;
 							value = value + price;
 							table.insert(itemValues, math.floor(price * sellCoeff));
 						end

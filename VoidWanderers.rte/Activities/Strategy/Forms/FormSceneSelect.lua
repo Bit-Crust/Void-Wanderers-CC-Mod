@@ -35,13 +35,12 @@ function SceneSelectForm:Load(document, activity)
 
 	local sceneLocations = {};
 
-	for _, location in ipairs(registry.Location) do
-		for _, scene in ipairs(registry.LocationScenes[location]) do
+	for _, location in ipairs(registry.locationIds) do
+		for _, scene in ipairs(registry.locations[location].scenes) do
 			sceneLocations[scene] = sceneLocations[scene] or location;
 		end
 	end
 
-	local dataPath = "VoidWanderers.rte/Scenes/Data/";
 	local sections = {};
 	local sectionsByModule = {};
 
@@ -52,6 +51,7 @@ function SceneSelectForm:Load(document, activity)
 		for scene in PresetMan:GetAllEntitiesOfGroup("All", "Scene", moduleID) do
 			table.insert(section.scenes, scene.PresetName);
 			section.loaded[scene.PresetName] = true;
+			section.data[scene.PresetName] = next(activity.sceneAreas.read(activity, ToScene(scene), module)) ~= nil;
 		end
 
 		if #section.scenes > 0 then
@@ -60,31 +60,30 @@ function SceneSelectForm:Load(document, activity)
 		end
 	end
 
-	local dataModules = {};
+	--TODO: For the next release, LuaMan's directory and file listings should resolve module paths like its other file functions do.
+	local supportModules = {};
 
-	for module in LuaMan:GetDirectoryList(dataPath) do
-		table.insert(dataModules, module);
+	for directory in LuaMan:GetDirectoryList(PresetMan:GetFullModulePath("VoidWanderers.rte/Support/")) do
+		table.insert(supportModules, directory .. ".rte");
 	end
 
-	table.sort(dataModules);
+	table.sort(supportModules);
 
-	for _, module in ipairs(dataModules) do
+	for _, module in ipairs(supportModules) do
 		local section = sectionsByModule[module];
 
-		if not section then
-			section = { module = module, scenes = {}, loaded = {}, data = {} };
-			table.insert(sections, section);
-		end
+		for file in LuaMan:GetFileList(PresetMan:GetFullModulePath(activity.sceneAreas.supportDirectory(module))) do
+			local scene = file:match("^(.+)%.ini$");
 
-		for file in LuaMan:GetFileList(dataPath .. module) do
-			local scene = file:match("^(.+)%.dat$");
-
-			if scene then
-				section.data[scene] = true;
-
-				if not section.loaded[scene] then
-					table.insert(section.scenes, scene);
+			if scene and not (section and section.loaded[scene]) then
+				if not section then
+					section = { module = module, scenes = {}, loaded = {}, data = {} };
+					table.insert(sections, section);
+					sectionsByModule[module] = section;
 				end
+
+				section.data[scene] = true;
+				table.insert(section.scenes, scene);
 			end
 		end
 	end

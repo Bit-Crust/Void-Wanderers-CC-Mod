@@ -68,7 +68,7 @@ function SaveSlots.save(activity, name)
 	end
 
 	local summary = {
-		Name = activity.registry.FactionNames[activity.GS["PlayerFaction"]],
+		Name = activity.registry.factions[activity.GS["PlayerFaction"]].name,
 		Gold = activity.GS["PlayerGold"],
 		Time = activity.GS["Time"],
 		Planet = activity.GS["Planet"],
@@ -117,7 +117,7 @@ end
 
 function SaveSlots.describe(activity, saved, name, reason, planet, time, gold)
 	saved.text = name .. "\n" .. reason
-		.. "\n" .. (activity.registry.PlanetName[planet or ""] or planet or "N/A")
+		.. "\n" .. (activity.registry.planets[planet] and activity.registry.planets[planet].name or planet or "N/A")
 		.. "\n" .. activity.formatting.convertTimeToString(tonumber(time) or 0)
 		.. "\n" .. "\198 " .. (gold or "NaN") .. " oz";
 	saved.palettes = saved.isDangerous and activity.drawing.menuDeniedPalette or saved.isLegacy and activity.drawing.menuSelectPalette or nil;
@@ -180,10 +180,10 @@ function SaveSlots.readLegacy(activity, slot)
 			if faction == nil then
 				isBroken = true;
 				break;
-			elseif activity.registry.FactionNames[faction] == nil then
+			elseif activity.registry.factions[faction] == nil then
 				isBroken = true;
 				reason = "NO " .. faction;
-			elseif activity.registry.FactionPlayable[faction] == false then
+			elseif activity.registry.factions[faction].playable == false then
 				isBroken = true;
 				reason = faction .. " NOT PLAYABLE";
 			end
@@ -192,7 +192,7 @@ function SaveSlots.readLegacy(activity, slot)
 
 	reason = reason == "" and "LEGACY" or reason .. ", LEGACY";
 
-	local name = isBroken and ("Broken slot #" .. slot) or activity.registry.FactionNames[gameState["PlayerFaction"]];
+	local name = isBroken and ("Broken slot #" .. slot) or activity.registry.factions[gameState["PlayerFaction"]].name;
 	local saved = { gameState = gameState, isLegacy = true, isDangerous = isBroken };
 
 	return SaveSlots.describe(activity, saved, name, reason, gameState["Planet"], gameState.Time, gameState["PlayerGold"]);

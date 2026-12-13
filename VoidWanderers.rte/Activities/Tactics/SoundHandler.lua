@@ -32,9 +32,28 @@ function SoundHandler:MakeAlertSound(volume)
 	end
 end
 
+function SoundHandler:PickSong(musicType)
+	local songs = self.activity.registry.music[musicType];
+	local candidates = {};
+
+	for _, song in ipairs(songs) do
+		if song ~= self.lastSong then
+			table.insert(candidates, song);
+		end
+	end
+
+	if #candidates == 0 then
+		candidates = songs;
+	end
+
+	self.lastSong = candidates[math.random(#candidates)];
+
+	return self.lastSong;
+end
+
 function SoundHandler:StartMusic(musicType)
 	MusicMan:ResetMusicState();
-	MusicMan:PlayDynamicSong(self.activity.registry.Music[musicType], "Default", true, false, false);
+	MusicMan:PlayDynamicSong(self:PickSong(musicType), "Default", true, false, false);
 	self.activity.GS["CurrentMusicType"] = musicType;
 end
 

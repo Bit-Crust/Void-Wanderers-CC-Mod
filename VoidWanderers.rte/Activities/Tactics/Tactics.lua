@@ -1012,6 +1012,8 @@ function tactics.update(self)
 				local nameToDisplay = (name and name ~= "") or (namingActor and namingActor.UniqueID == actor.UniqueID);
 				local rankToDisplay = not self.units.isBrain(actor) and (actor.Team == Activity.TEAM_1 or rank > 0 or prestige > 0);
 
+				local iconColumnDrawn = false;
+
 				if (not nameToDisplay) and isFriendly and not pieMenuOpen then
 					local icons = {};
 					local teamIconPos = (actor.Pos + velOffset + Vector(-8, -math.ceil(actor.Height * 0.5) + 8)).Floored;
@@ -1077,13 +1079,14 @@ function tactics.update(self)
 							end
 						end
 						if #icons > 0 then
+							iconColumnDrawn = true;
 							if #icons > 3 then
 								drawIcon(self, self.Icon.FrameCount - 1, teamIconPos + Vector(-13, 0));
 							else
-								local pos = teamIconPos + Vector(-13 * #icons, 0);
+								local pos = teamIconPos + Vector(-13, 0);
 								for _, frame in pairs(icons) do
 									drawIcon(self, frame, pos);
-									pos = pos + Vector(13, 0);
+									pos = pos + Vector(0, -13);
 								end
 							end
 						end
@@ -1091,7 +1094,7 @@ function tactics.update(self)
 				end
 
 				if nameToDisplay or rankToDisplay then
-					local aboveHeadPos = (actor.Pos + velOffset + Vector(-20, 8 - actor.Height * 0.5)).Floored;
+					local aboveHeadPos = (actor.Pos + velOffset + Vector(iconColumnDrawn and -34 or -20, 8 - actor.Height * 0.5)).Floored;
 					local actorPlayer = actor:GetController().Player;
 
 					if actorPlayer == Activity.PLAYER_NONE then

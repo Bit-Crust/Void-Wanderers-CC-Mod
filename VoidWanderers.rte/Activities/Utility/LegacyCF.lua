@@ -15,6 +15,7 @@ LegacyCF.movedScriptPaths = {
 	["VoidWanderers.rte/Activities/Tactics/Ambience/Smokes.lua"] = "VoidWanderers.rte/Activities/Tactics/SceneScripts/AbandonedVessel.lua",
 	["VoidWanderers.rte/Activities/Tactics/Ambience/Space.lua"] = false,
 	["VoidWanderers.rte/Activities/Tactics/Ambience/Generic.lua"] = false,
+	["MirandaZoneReavers.rte/Support/Encounters/Reavers.lua"] = "MirandaZoneReavers.rte/Support/VoidWanderers/Encounters/Reavers.lua",
 };
 -----------------------------------------------------------------------
 -- Faction files, extensions and the closures they leave behind address the constants and registry through a CF global,

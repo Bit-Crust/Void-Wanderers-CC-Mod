@@ -63,8 +63,8 @@ function SceneSelectForm:Load(document, activity)
 	--TODO: For the next release, LuaMan's directory and file listings should resolve module paths like its other file functions do.
 	local supportModules = {};
 
-	for module in LuaMan:GetDirectoryList(PresetMan:GetFullModulePath("VoidWanderers.rte/Support/")) do
-		table.insert(supportModules, module);
+	for directory in LuaMan:GetDirectoryList(PresetMan:GetFullModulePath("VoidWanderers.rte/Support/")) do
+		table.insert(supportModules, directory .. ".rte");
 	end
 
 	table.sort(supportModules);

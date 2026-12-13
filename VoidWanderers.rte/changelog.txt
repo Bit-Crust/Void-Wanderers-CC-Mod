@@ -133,3 +133,4 @@
 	- the void wanderers scene editor activity works again, for placing mission points on scenes
 
 	- mission points are now areas on the scene itself; the scene editor saves a scene's points as areas ready to paste into its definition
+	- a module supports void wanderers with one index file, Support/VoidWanderers/Index.lua, which can declare any number of factions as plain records; old faction files still work

@@ -212,64 +212,91 @@ function Registry.load(activity)
 
 	activity.legacyCF.runContent(activity, function()
 		local registry = activity.registry;
-		local moduleName = "VoidWanderers.rte";
-		local extensionFiles = {};
+		local suppliedBy = {};
+		local defaults = {};
 
-		local function addDirectoryFiles(directory)
-			local files = {};
-
-			--TODO: For the next release, LuaMan's directory and file listings should resolve module paths like its other file functions do.
-			for file in LuaMan:GetFileList(PresetMan:GetFullModulePath(directory)) do
-				if file:match("%.lua$") and file ~= "Faction.lua" then
-					table.insert(files, file);
+		local function reserve(id)
+			for _, faction in ipairs(registry.Factions) do
+				if faction == id then
+					return;
 				end
 			end
 
-			table.sort(files);
-
-			for _, file in ipairs(files) do
-				table.insert(extensionFiles, { path = directory .. file, supplier = moduleName });
-			end
+			table.insert(registry.Factions, id);
 		end
 
-		addDirectoryFiles(moduleName .. "/Extensions/");
-
-		for module in PresetMan.Modules do
-			addDirectoryFiles(moduleName .. "/Support/" .. module.FileName .. "/");
-		end
-
-		--A file that returns a table supplies data for presets; a module's Support/VoidWanderers.lua does, and lists in it the files to run besides.
-		local suppliedBy = {};
-
+		--A table a file returns supplies data, and the factions it names are listed where it was read.
 		local function supply(supplier, data)
 			if type(data) == "table" then
 				suppliedBy[supplier] = suppliedBy[supplier] or {};
 				table.insert(suppliedBy[supplier], data);
-			end
-		end
 
-		for module in PresetMan.Modules do
-			local supportpath = module.FileName .. "/Support/VoidWanderers.lua";
+				local ids = {};
 
-			if LuaMan:FileExists(supportpath) then
-				print("EXTENSION SUPPORT " .. supportpath .. " FOUND, EXECUTING");
-				local f = loadfile(supportpath);
+				for id in pairs(type(data.factions) == "table" and data.factions or {}) do
+					table.insert(ids, id);
+				end
 
-				if f ~= nil then
-					local data = f();
-					supply(module.FileName, data);
+				table.sort(ids);
 
-					for i = 1, type(data) == "table" and #data or 0 do
-						table.insert(extensionFiles, { path = data[i], supplier = module.FileName });
-					end
-				else
-					print("ERR: CAN'T LOAD " .. supportpath .. " SUPPORT, EXTENSIONS DISABLED");
+				for _, id in ipairs(ids) do
+					reserve(id);
 				end
 			end
 		end
 
-		for _, file in ipairs(extensionFiles) do
-			supply(file.supplier, dofile(file.path));
+		local function runIndex(supplier, path)
+			print("Void Wanderers index " .. path);
+			local chunk, message = loadfile(path);
+
+			if not chunk then
+				print("ERROR: Void Wanderers index " .. path .. " could not be read, so it was skipped: " .. tostring(message));
+				return;
+			end
+
+			local data = chunk();
+			supply(supplier, data);
+
+			for i = 1, type(data) == "table" and #data or 0 do
+				supply(supplier, dofile(data[i]));
+			end
+		end
+
+		local modules = { PresetMan:GetDataModule(PresetMan:GetModuleID("VoidWanderers.rte")) };
+
+		for module in PresetMan.Modules do
+			if module.FileName ~= "VoidWanderers.rte" then
+				table.insert(modules, module);
+			end
+		end
+
+		for _, module in ipairs(modules) do
+			local name = module.FileName:gsub("%.rte$", "");
+			local ownIndex = module.FileName .. "/Support/VoidWanderers/Index.lua";
+			local supportIndex = "VoidWanderers.rte/Support/" .. name .. "/Index.lua";
+			local factionFile = module.FileName .. "/FactionFiles/" .. name .. ".lua";
+
+			if LuaMan:FileExists(ownIndex) then
+				runIndex(module.FileName, ownIndex);
+			else
+				if LuaMan:FileExists(factionFile) then
+					print("Loading native faction file: " .. module.FriendlyName);
+					dofile(factionFile);
+				end
+
+				if LuaMan:FileExists(supportIndex) then
+					runIndex("VoidWanderers.rte", supportIndex);
+				end
+			end
+
+			if module.IsFaction and module.FileName ~= "Base.rte" and module.FileName ~= "VoidWanderers.rte" then
+				reserve(module.FriendlyName);
+				table.insert(defaults, {
+					id = module.FriendlyName,
+					module = module.FileName,
+					record = { modules = { "Base.rte", module.FileName }, description = module.Description },
+				});
+			end
 		end
 
 		local supplied = {};
@@ -280,7 +307,10 @@ function Registry.load(activity)
 			end
 		end
 
-		dofile("VoidWanderers.rte/Activities/Utility/Listings.lua").apply(activity, supplied);
+		local listings = dofile("VoidWanderers.rte/Activities/Utility/Listings.lua");
+		local presets = listings.presets();
+		dofile("VoidWanderers.rte/Activities/Utility/FactionRecords.lua").apply(activity, supplied, defaults, presets, listings);
+		listings.apply(activity, supplied, presets);
 
 		for _, id in ipairs(registry.Factions) do
 			for m = 1, #registry.RequiredModules[id] do

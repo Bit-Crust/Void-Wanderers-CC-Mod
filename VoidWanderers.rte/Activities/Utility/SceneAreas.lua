@@ -8,7 +8,7 @@ function SceneAreas.missionAreaName(missionType, set, pointType)
 end
 
 function SceneAreas.supportDirectory(moduleName)
-	return "VoidWanderers.rte/Support/" .. moduleName .. "/Scenes/";
+	return "VoidWanderers.rte/Support/" .. moduleName:gsub("%.rte$", "") .. "/Scenes/";
 end
 
 function SceneAreas.supportPath(moduleName, sceneName)

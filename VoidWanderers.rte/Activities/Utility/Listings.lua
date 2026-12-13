@@ -121,21 +121,40 @@ function Listings.gather(presets, supplied)
 		end
 	end
 
+	local position = {};
+
+	for i, presetName in ipairs(presets.order) do
+		position[presetName] = i;
+	end
+
+	--Supplied entries are taken in the order of their presets, since the order of a table's keys isn't the same from one run to the next.
 	for _, data in ipairs(supplied) do
 		for listingName in pairs(Listings.listings) do
-			for presetName, entry in pairs(type(data[listingName]) == "table" and data[listingName] or {}) do
-				if presets.byName[presetName] then
-					local listed = true;
+			local entries = type(data[listingName]) == "table" and data[listingName] or {};
+			local presetNames = {};
 
-					--A roster is joined by naming its faction, so that an entry can give values without listing anything.
-					if entry == false then
-						listed = false;
-					elseif listingName == "rosters" then
-						listed = nil;
-					end
-
-					merge(listingName, presetName, entry, listed);
+			for presetName in pairs(entries) do
+				if position[presetName] then
+					table.insert(presetNames, presetName);
 				end
+			end
+
+			table.sort(presetNames, function(a, b)
+				return position[a] < position[b];
+			end);
+
+			for _, presetName in ipairs(presetNames) do
+				local entry = entries[presetName];
+				local listed = true;
+
+				--A roster is joined by naming its faction, so that an entry can give values without listing anything.
+				if entry == false then
+					listed = false;
+				elseif listingName == "rosters" then
+					listed = nil;
+				end
+
+				merge(listingName, presetName, entry, listed);
 			end
 		end
 	end
@@ -210,9 +229,8 @@ function Listings.applyToRows(rows, records, presets, isListed, accepts, default
 	end
 end
 
-function Listings.apply(activity, supplied)
-	local registry = activity.registry;
-	local constants = activity.constants;
+--Every device and actor preset, by module and preset name.
+function Listings.presets()
 	local presets = { byName = {}, order = {} };
 
 	for module in PresetMan.Modules do
@@ -228,6 +246,12 @@ function Listings.apply(activity, supplied)
 		end
 	end
 
+	return presets;
+end
+
+function Listings.apply(activity, supplied, presets)
+	local registry = activity.registry;
+	local constants = activity.constants;
 	local records = Listings.gather(presets, supplied);
 
 	local function listedByPresence(record)

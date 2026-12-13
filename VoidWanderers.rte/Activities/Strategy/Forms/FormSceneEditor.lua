@@ -131,6 +131,7 @@ local function saveOnClick(element, form, activity)
 		end
 	end
 
+	LuaMan:DirectoryCreate(form.dataDirectory);
 	activity.dataFiles.writeDataFile(sceneConfig, form.dataFilePath);
 end
 
@@ -157,11 +158,14 @@ function SceneEditorForm:Load(document, activity)
 		table.insert(self.missionTypes, registry.Mission[i]);
 	end
 
-	for _, missionType in ipairs(registry.LocationMissions[location]) do
-		table.insert(self.missionTypes, missionType);
+	if location then
+		for _, missionType in ipairs(registry.LocationMissions[location]) do
+			table.insert(self.missionTypes, missionType);
+		end
 	end
 
-	self.dataFilePath = "Mods/VoidWanderers.rte/Scenes/Data/" .. SceneMan.Scene.PresetName .. ".dat";
+	self.dataDirectory = "Mods/VoidWanderers.rte/Scenes/Data/" .. SceneMan.Scene.ModuleName;
+	self.dataFilePath = self.dataDirectory .. "/" .. SceneMan.Scene.PresetName .. ".dat";
 	self.sceneConfig = activity.dataFiles.readDataFile(self.dataFilePath) or {};
 	self.points = {};
 

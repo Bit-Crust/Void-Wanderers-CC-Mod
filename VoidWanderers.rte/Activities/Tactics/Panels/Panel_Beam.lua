@@ -175,7 +175,7 @@ function BeamPanel:Update()
 					for _, set in pairs{MovableMan.Actors, MovableMan.Particles} do
 						for actor in set do
 							if
-								(actor.GetsHitByMOs or actor:NumberValueExists("VW_Unhittable"))
+								actor.GetsHitByMOs
 								and actor.PresetName ~= "Brain Case"
 								and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab")
 								and actor.Team == Activity.TEAM_1

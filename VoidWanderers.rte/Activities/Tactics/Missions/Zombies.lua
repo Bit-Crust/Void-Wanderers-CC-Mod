@@ -1,10 +1,10 @@
 local mission = {};
 
 -----------------------------------------------------------------------
---	Objective: 	Destroy all clone vats
---	Set used: 	Zombies
---	Events:
---
+--	Objective:	Destroy 3-8 zombie generators.
+--	Points:		Zombies<n>: Vat, doubling up if there are too few.
+--	Events:		Generators emit while there are fewer than 3-5 unteamed AHumans per live
+--				generator; every newborn unarmed one gets a contractor weapon.
 -----------------------------------------------------------------------
 function mission:create(activity)
 	print("ZOMBIES CREATE");

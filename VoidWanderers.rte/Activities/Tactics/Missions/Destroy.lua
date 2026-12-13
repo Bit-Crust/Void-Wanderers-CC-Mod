@@ -1,11 +1,12 @@
 local mission = {};
 
 -----------------------------------------------------------------------
---	Objective: 	Destroy all clone vats
---	Set used: 	Deploy, Zombies
---	Events: 	AI might call in reinforcemtnes. If AI device is damaged then all nearby units are switched in
---				brainhunt mode
---
+--	Objective:	Destroy 3-8 data relays.
+--	Points:		Deploy<n>: AmbientEnemy for the target's units, EnemyLZ.
+--				Zombies<n>: Vat for the relays, doubling up if there are too few.
+--	Events:		A damaged relay sends enemies within 450 hunting the player and, from
+--				difficulty 4, starts 1-3 dropships of 3 units to EnemyLZs. With one relay
+--				left every enemy hunts.
 -----------------------------------------------------------------------
 function mission:create(activity)
 	print("DESTROY CREATE");
@@ -66,9 +67,6 @@ function mission:create(activity)
 
 		activity.missionHandler:SpawnViaTable(nw);
 	end
-
-	local amount = math.ceil(activity.constants.AmbientEnemyRate * #enm);
-	local enmpos = activity.selection.randomSampleOfList(enm, amount);
 
 	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Zombies");
 

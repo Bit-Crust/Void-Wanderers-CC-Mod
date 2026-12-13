@@ -11,37 +11,35 @@ function MissionPoints.readPtsData(activity, sceneName, sceneConfig)
 		points[activity.registry.LocationMissions[sceneName][i]] = {};
 	end
 
-	for k1, v1 in pairs(points) do
-		local msntype = k1;
+	for msntype in pairs(points) do
+		for set = 1, activity.registry.MissionMaxSets[msntype] do
+			for _, requiredData in ipairs(activity.registry.MissionRequiredData[msntype]) do
+				local slotsPerEntry = requiredData.Type == "Box" and 2 or 1;
+				local vectors = {};
 
-		for k2 = 1, activity.registry.MissionMaxSets[msntype] do
-			local setnum = k2;
+				for entry = 1, requiredData.Max, slotsPerEntry do
+					local entryVectors = {};
 
-			for k3 = 1, #activity.registry.MissionRequiredData[msntype] do
-				local pttype = activity.registry.MissionRequiredData[msntype][k3].Name;
+					for slot = entry, entry + slotsPerEntry - 1 do
+						local id = msntype .. set .. requiredData.Name .. slot;
+						local x = tonumber(sceneConfig[id .. "X"]);
+						local y = tonumber(sceneConfig[id .. "Y"]);
 
-				for k4 = 1, activity.registry.MissionRequiredData[msntype][k3].Max do
-					local id = msntype .. tostring(setnum) .. pttype .. tostring(k4);
-
-					local x = sceneConfig[id .. "X"];
-					local y = sceneConfig[id .. "Y"];
-
-					if x ~= nil and y ~= nil then
-						if points[msntype] == nil then
-							points[msntype] = {};
+						if x and y then
+							table.insert(entryVectors, Vector(x, y));
 						end
-						if points[msntype][setnum] == nil then
-							points[msntype][setnum] = {};
-						end
-						if points[msntype][setnum][pttype] == nil then
-							points[msntype][setnum][pttype] = {};
-						end
-						if points[msntype][setnum][pttype][k4] == nil then
-							points[msntype][setnum][pttype][k4] = {};
-						end
-
-						points[msntype][setnum][pttype][k4] = Vector(tonumber(x), tonumber(y));
 					end
+
+					if #entryVectors == slotsPerEntry then
+						for _, vector in ipairs(entryVectors) do
+							table.insert(vectors, vector);
+						end
+					end
+				end
+
+				if #vectors > 0 then
+					points[msntype][set] = points[msntype][set] or {};
+					points[msntype][set][requiredData.Name] = vectors;
 				end
 			end
 		end
@@ -57,9 +55,7 @@ function MissionPoints.getRandomMissionPointsSet(points, missionType)
 		sets[#sets + 1] = k;
 	end
 	-- TODO: Sometimes only first set works, fix this!
-	local set = sets[math.random(#sets)] or sets[1];
-
-	return set;
+	return #sets > 0 and sets[math.random(#sets)] or nil;
 end
 
 function MissionPoints.getPointsArray(points, missionType, setIndex, pointsType)
@@ -70,8 +66,8 @@ function MissionPoints.getPointsArray(points, missionType, setIndex, pointsType)
 	and points[missionType][setIndex]
 	and points[missionType][setIndex][pointsType]
 	then
-		for k, v in pairs(points[missionType][setIndex][pointsType]) do
-			vectors[#vectors + 1] = v;
+		for _, vector in ipairs(points[missionType][setIndex][pointsType]) do
+			table.insert(vectors, vector);
 		end
 	else
 		print('Mission points "' .. tostring(missionType) .. ", " .. tostring(setIndex) .. ", " .. tostring(pointsType) .. '" not found.');

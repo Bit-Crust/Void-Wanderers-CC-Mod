@@ -1,11 +1,12 @@
 local mission = {};
 
 -----------------------------------------------------------------------
---	Objective: 	Kill all enemies to protect friendly miners, deploy mining operation
---				and protect incoming friendly miners from incoming enemy troops
---	Set used: 	Enemy
---	Events: 	After a while AI will send some dropships to replace dead miners
---
+--	Objective:	Have 2-5 allied diggers alive once 120-240 seconds have passed since the
+--				start. Fails if allied dropships run out short of that.
+--	Points:		Mine<m>: Miners for the first allied engineers, MinerLZ.
+--	Events:		While short of diggers, up to 5-6 allied dropships of 1-2 diggers land at
+--				MinerLZs. Dropships of the target's units land at MinerLZs without end,
+--				worthless after completion. Every enemy hunts the player.
 -----------------------------------------------------------------------
 function mission:create(activity)
 	print("MINE CREATE");
@@ -82,7 +83,7 @@ function mission:create(activity)
 
 	self.minerLandingZones = activity.missionPoints.getPointsArray(activity.Pts, "Mine", minerSet, "MinerLZ");
 	if #self.minerLandingZones == 0 then
-		self.minerLandingZones = { miners };
+		self.minerLandingZones = miners;
 	end
 
 	for i = 1, #miners do

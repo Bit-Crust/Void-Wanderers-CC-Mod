@@ -1,10 +1,12 @@
 local mission = {};
 
 -----------------------------------------------------------------------
---	Objective: 	Kill all enemy miners and shoot down all incoming dropships
---	Set used: 	Enemy
---	Events: 	After a while AI will send some dropships to replace dead miners
---
+--	Objective:	Once the target's 2-6 dropships are spent, kill its every digger-carrying
+--				unit and craft. Fails if the target's funds reach 5000-7500.
+--	Points:		Mine<m>: Miners, MinerSentries, MinerLZ.
+--				Enemy<n>: Sniper, where m and n are drawn independently.
+--	Events:		While fewer than 3 diggers remain, a dropship of 1-2 units bought from the
+--				target's funds lands at a MinerLZ once per interval.
 -----------------------------------------------------------------------
 function mission:create(activity)
 	print("DROPSHIPS CREATE");
@@ -203,7 +205,7 @@ function mission:update(activity)
 
 			if ship then
 				local unitCount = enemyFunds
-							> (self.enemyBudget + self.enemyBudget) * 0.5
+							> (self.enemyBudget + self.targetGold) * 0.5
 						and 2
 					or 1;
 

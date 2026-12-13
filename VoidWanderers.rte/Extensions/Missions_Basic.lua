@@ -1,4 +1,3 @@
--- Uses: Enemy
 local id = "Assault";
 CF.Mission[#CF.Mission + 1] = id;
 
@@ -11,7 +10,6 @@ CF.MissionReputationRewardPerDifficulty[id] = 100;
 CF.MissionMaxSets[id] = 6;
 CF.MissionRequiredData[id] = {};
 
--- Uses: Enemy, Assassinate
 local id = "Assassinate";
 CF.Mission[#CF.Mission + 1] = id;
 
@@ -30,7 +28,6 @@ CF.MissionRequiredData[id][i]["Name"] = "Commander";
 CF.MissionRequiredData[id][i]["Type"] = "Vector";
 CF.MissionRequiredData[id][i]["Max"] = 4;
 
--- Uses: Enemy, Mine
 local id = "Mine";
 CF.Mission[#CF.Mission + 1] = id;
 
@@ -61,7 +58,6 @@ CF.MissionRequiredData[id][i]["Name"] = "MinerLZ";
 CF.MissionRequiredData[id][i]["Type"] = "Vector";
 CF.MissionRequiredData[id][i]["Max"] = 6;
 
--- Uses: Enemy, Mine
 local id = "Dropships";
 CF.Mission[#CF.Mission + 1] = id;
 
@@ -75,7 +71,6 @@ CF.MissionReputationRewardPerDifficulty[id] = 150;
 CF.MissionMaxSets[id] = 6;
 CF.MissionRequiredData[id] = {};
 
--- Uses: Zombies
 local id = "Zombies";
 CF.Mission[#CF.Mission + 1] = id;
 
@@ -94,7 +89,6 @@ CF.MissionRequiredData[id][i]["Name"] = "Vat";
 CF.MissionRequiredData[id][i]["Type"] = "Vector";
 CF.MissionRequiredData[id][i]["Max"] = 8;
 
--- Uses: Enemy
 local id = "Defend";
 CF.Mission[#CF.Mission + 1] = id;
 
@@ -108,7 +102,6 @@ CF.MissionReputationRewardPerDifficulty[id] = 200;
 CF.MissionMaxSets[id] = 6;
 CF.MissionRequiredData[id] = {};
 
--- Uses: Ambient, Zombies
 local id = "Destroy";
 CF.Mission[#CF.Mission + 1] = id;
 
@@ -121,7 +114,6 @@ CF.MissionReputationRewardPerDifficulty[id] = 200;
 CF.MissionMaxSets[id] = 6;
 CF.MissionRequiredData[id] = {};
 
--- Uses: Squad
 local id = "Squad";
 CF.Mission[#CF.Mission + 1] = id;
 
@@ -146,7 +138,6 @@ CF.MissionRequiredData[id][i]["Name"] = "Trooper";
 CF.MissionRequiredData[id][i]["Type"] = "Vector";
 CF.MissionRequiredData[id][i]["Max"] = 4;
 
--- Uses: Enemy, Assassinate
 local id = "Evacuate";
 CF.Mission[#CF.Mission + 1] = id;
 

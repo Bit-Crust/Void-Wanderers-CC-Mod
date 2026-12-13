@@ -1,10 +1,13 @@
 local mission = {};
 
 -----------------------------------------------------------------------
---	Objective: 	Kill all enemies
---	Set used: 	Squad
---	Events:
---
+--	Objective:	Kill the target's squad commander, an RPG brain carrying a blueprint, and
+--				any other enemy brain.
+--	Points:		Squad<n>: Commander, Trooper; troopers cycle through the points.
+--	Events:		3-8 troopers escort the commander; stragglers brainhunt after 25 seconds.
+--				With the player near, the commander holds and its squad brainhunts after 25
+--				seconds, or with no squad left brainhunts itself. Without a brain every
+--				enemy brainhunts.
 -----------------------------------------------------------------------
 function mission:create(activity)
 	print("SQUAD CREATE");
@@ -105,6 +108,12 @@ function mission:update(activity)
 		end
 
 		self.missionStatus = "Enemies left: " .. tostring(count);
+
+		for i = #self.squad, 1, -1 do
+			if not (self.squad[i]["Actor"] and self.squad[i]["Actor"]:actor()) then
+				table.remove(self.squad, i);
+			end
+		end
 
 		if brain then
 			if enemydist < self.sentryRadius then

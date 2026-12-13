@@ -1,13 +1,15 @@
 local mission = {};
 
 -----------------------------------------------------------------------
---	Objective: 	Kill enemy brain unit
---	Set used: 	Enemy, Assassinate
---	Events: 	Depending on mission difficulty AI might send dropships with up to 2 actors and
---	 			launch one counterattack when it will try to kill player actors with
---				half of it's actors. Initial spawn rate varies based on mission difficulty.
---				After commander's death units go nuts for a few moments
---
+--	Location script of hostile vessels; the enemy is the location's inhabitants.
+--	Objective:	Kill the vessel's commander, an RPG brain on a random Commander point.
+--	Points:		Enemy<n>: unit points.
+--				Assassinate<n>: Commander, where n is the set drawn from Enemy.
+--				Scene key ClonesInput: reinforcement spawn, else no reinforcements.
+--	Events:		From the start 3-16 brainhunting units arrive 1-2 at a time at ClonesInput.
+--				After 10-30 seconds every enemy but the commander hunts the player. The
+--				commander may carry a blueprint, destroyed once reinforcements are spent.
+--				On its death enemies die, gib or go berserk. Rewards reputation only.
 -----------------------------------------------------------------------
 function mission:create(activity)
 	print("COUNTERATTACK CREATE");
@@ -48,7 +50,6 @@ function mission:create(activity)
 		self.counterAttackDelay = 10;
 	end
 
-	self.cloneSpawn = Vector(0, 0);
 	local x = tonumber(activity.SceneConfig["ClonesInputX"]);
 	local y = tonumber(activity.SceneConfig["ClonesInputY"]);
 	if x and y then

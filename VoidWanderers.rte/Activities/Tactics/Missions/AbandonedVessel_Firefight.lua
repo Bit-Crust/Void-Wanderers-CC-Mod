@@ -1,9 +1,14 @@
 local mission = {};
 
 -----------------------------------------------------------------------
+--	Location script of abandoned vessels.
+--	Points:		Firefight<n>: Team 1, Team 2, Waypoint 1, Waypoint 2.
+--				Exploration<n>: Explore.
+--	Events:		Two random participants fight from their Team points; every second unit
+--				walks its group's waypoints. A group may have a brain. The group of a
+--				participant with 500 reputation, the better of the two, is allied.
 -----------------------------------------------------------------------
 -- To-do: try to diminish the amount of allies this missino spawns cus god damn does it bloat the ship when you rescue them
------------------------------------------------------------------------
 function mission:create(activity)
 	print("ABANDONED VESSEL FIREFIGHT CREATE");
 
@@ -46,27 +51,19 @@ function mission:create(activity)
 		self.allyPlayer[2] = true;
 	end
 
-	self.groupUnitSpawns = {};
-	self.groupWaypoints = {};
-	self.groupTeams = {};
 	self.groupBrains = {};
-	self.groupUnits = {};
 
 	for group = 1, 2 do
 		local groupHasBrain = math.random() <= self.difficulty / activity.constants.MaxDifficulty / 2;
-		self.groupUnits[group] = {};
-		self.groupTeams[group] = self.allyPlayer[group] and Activity.TEAM_1 or group;
+		local team = self.allyPlayer[group] and Activity.TEAM_1 or group;
+		local unitCount = 0;
 
 		local groupUnitSpawns = activity.missionPoints.getPointsArray(activity.Pts, "Firefight", set, "Team " .. group);
-		self.groupUnitSpawns[group] = groupUnitSpawns;
 		groupUnitSpawns = activity.selection.randomSampleOfList(groupUnitSpawns, #groupUnitSpawns * self.difficulty / activity.constants.MaxDifficulty);
 
-		self.groupWaypoints[group] = activity.missionPoints.getPointsArray(activity.Pts, "Firefight", set, "Waypoint " .. group);
+		local waypoints = activity.missionPoints.getPointsArray(activity.Pts, "Firefight", set, "Waypoint " .. group);
 
 		for i = 1, #groupUnitSpawns do
-			local participant = self.groupParticipants[group];
-			local team = self.groupTeams[group];
-
 			if not self.groupBrains[group] and groupHasBrain then
 				local brain = activity.spawning.makeBrain(activity, self.groupFactions[group], true);
 				brain.Team = team;
@@ -83,15 +80,24 @@ function mission:create(activity)
 			else
 				local actor = activity.spawning.makeUnitWithPreset(activity, self.groupParticipants[group], math.random(activity.constants.PresetTypes.HEAVY2));
 				actor.Team = team;
-				actor.AIMode = math.random() < 0.5 and Actor.AIMODE_SENTRY or Actor.AIMODE_PATROL;
 				actor.Pos = groupUnitSpawns[i];
+				unitCount = unitCount + 1;
+
+				if unitCount % 2 == 0 and #waypoints > 0 then
+					actor.AIMode = Actor.AIMODE_GOTO;
+
+					for _, waypoint in ipairs(waypoints) do
+						actor:AddAISceneWaypoint(waypoint);
+					end
+				else
+					actor.AIMode = math.random() < 0.5 and Actor.AIMODE_SENTRY or Actor.AIMODE_PATROL;
+				end
 
 				if self.allyPlayer[group] then
 					activity.units.setAlly(actor, true);
 				end
 				
 				MovableMan:AddActor(actor);
-				table.insert(self.groupUnits[group], MOHandle(actor));
 			end
 		end
 	end
@@ -117,7 +123,6 @@ function mission:create(activity)
 		end
 	end end
 
-	self.firefightEnded = false;
 	self.showObjectiveTime = -100;
 
 	if self.allyPlayer[1] or self.allyPlayer[2] then
@@ -129,76 +134,11 @@ end
 
 function mission:update(activity)
 	activity.missionHandler:ProcessExplorationPoints();
-	local groupTeams = self.groupTeams;
-
-	for group = 1, 2 do
-		local units = self.groupUnits[group];
-		local team = groupTeams[group];
-		local waypoints = self.groupWaypoints[group];
-
-		local actors = {};
-
-		for i = #units, 1, -1 do
-			local actor = units[i]:actor();
-
-			if actor then
-				table.insert(actors, 1, actor);
-			else
-				table.remove(units, i);
-			end
-		end
-
-		for i, actor in ipairs(actors) do
-			if actor.Team == team and (team ~= Activity.TEAM_1 or activity.units.isAlly(actor)) then
-				if waypoints and i % 2 == 0 then
-					actor.AIMode = Actor.AIMODE_GOTO;
-					actor:ClearAIWaypoints();
-
-					for i = 1, #waypoints do
-						actor:AddAISceneWaypoint(waypoints[i]);
-					end
-				else
-				end
-			end
-		end
-	end
 
 	if tonumber(activity.GS["Time"]) < self.showObjectiveTime then
 		for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 			FrameMan:ClearScreenText(player);
 			FrameMan:SetScreenText("TRY TO SAVE AS MANY ALLIED UNITS AS POSSIBLE!", player, 0, 1000, true);
-		end
-	end
-
-	if false and not self.firefightEnded then
-		local count = {};
-
-		for t = 1, 2 do
-			count[t] = 0;
-		end
-
-		for actor in MovableMan.Actors do
-			for t = 1, 2 do
-				if actor.Team == self.groupTeams[t] and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
-					count[t] = count[t] + 1;
-				end
-			end
-		end
-
-		for t = 1, 2 do
-			if count[t] == 0 then
-				self.firefightEnded = true;
-				
-				for actor in MovableMan.Actors do
-					if activity.units.isAlly(actor) then
-						actor.AIMode = math.random() < 0.5 and Actor.AIMODE_SENTRY or Actor.AIMODE_PATROL;
-					elseif actor.Team ~= Activity.TEAM_1 then
-						actor.AIMode = math.random() < 0.5 and Actor.AIMODE_BRAINHUNT or Actor.AIMODE_PATROL;
-					end
-				end
-
-				break;
-			end
 		end
 	end
 end
@@ -210,28 +150,12 @@ function mission:save(activity, saved)
 		saved.groupBrains[i] = brain.tag;
 	end
 
-	saved.groupUnits = {};
-
-	for group, units in pairs(self.groupUnits) do
-		saved.groupUnits[group] = {};
-
-		for i, unit in ipairs(units) do
-			saved.groupUnits[group][i] = unit.tag;
-		end
-	end
-
 	saved.explorationHologram = self.explorationHologram and self.explorationHologram.tag;
 end
 
 function mission:hydrate(activity)
 	for i, tag in pairs(self.groupBrains) do
 		self.groupBrains[i] = MOHandle(tag);
-	end
-
-	for _, units in pairs(self.groupUnits) do
-		for i, tag in ipairs(units) do
-			units[i] = MOHandle(tag);
-		end
 	end
 
 	self.explorationHologram = self.explorationHologram and MOHandle(self.explorationHologram);

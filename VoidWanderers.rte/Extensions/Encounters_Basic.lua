@@ -42,7 +42,6 @@ CF.RandomEncounterEligibilityTests[id] = function(self)
 	local validPlanet = self.GS["Planet"] ~= "TradeStar";
 	return validPlanet and #self.registry.PirateBands > 0;
 end;
---]]
 -----------------------------------------------------------------------
 -----------------------------------------------------------------------
 -- Abandoned ship exploration
@@ -60,31 +59,18 @@ CF.RandomEncounterEligibilityTests[id] = function(self)
 
 	return false;
 end;
---]]
 -----------------------------------------------------------------------
 -----------------------------------------------------------------------
 -- Hostile drone
 local id = "HOSTILE_DRONE";
 CF.RandomEncounters[#CF.RandomEncounters + 1] = id;
 CF.RandomEncounterScripts[id] = "VoidWanderers.rte/Activities/Tactics/Encounters/HostileDrone.lua";
-CF.RandomEncounterEligibilityTests[id] = function(self)
-	return self.GS["Planet"] == "MapPack-Space"
-		or self.GS["Planet"] == "MapPack-City"
-		or self.GS["Planet"] == "Miranda"
-		or self.GS["Planet"] == "CC-11Y";
-end;
---]]
 -----------------------------------------------------------------------
 -----------------------------------------------------------------------
 -- Asteroid field
 local id = "ASTEROIDS";
 CF.RandomEncounters[#CF.RandomEncounters + 1] = id;
 CF.RandomEncounterScripts[id] = "VoidWanderers.rte/Activities/Tactics/Encounters/AsteroidField.lua";
-CF.RandomEncounterEligibilityTests[id] = function(self)
-	return self.GS["Planet"] == "MapPack-Space"
-		or self.GS["Planet"] == "CC-11Y";
-end;
---]]
 -----------------------------------------------------------------------
 -----------------------------------------------------------------------
 -- Faction assault
@@ -102,6 +88,5 @@ CF.RandomEncounterEligibilityTests[id] = function(self)
 
 	return false;
 end;
---]]
 -----------------------------------------------------------------------
 -----------------------------------------------------------------------

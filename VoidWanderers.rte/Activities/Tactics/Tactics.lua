@@ -1397,7 +1397,7 @@ function tactics.update(self)
 						for _, name in ipairs(self.registry.RandomEncounters) do
 							local eligibilityTest = self.registry.RandomEncounterEligibilityTests[name];
 
-							if eligibilityTest and eligibilityTest(self) == true then
+							if not eligibilityTest or eligibilityTest(self) == true then
 								table.insert(potentialEncounters, name);
 							end
 						end

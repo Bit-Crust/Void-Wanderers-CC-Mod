@@ -6,27 +6,11 @@ end
 
 function StoragePanel:Create()
 	local activity = self.activity;
-	local x, y;
-	x = tonumber(activity.SceneConfig["StorageControlPanelX"]);
-	y = tonumber(activity.SceneConfig["StorageControlPanelY"]);
 
-	if x and y then
-		self.pos = Vector(x, y);
-	else
-		self.pos = nil;
-	end
+	self.pos = activity.sceneAreas.centers(activity.sceneData, "Storage Control Panel")[1];
 
-	local left, top, right, bottom;
-	left = tonumber(activity.SceneConfig["StorageInputLeft"]);
-	top = tonumber(activity.SceneConfig["StorageInputTop"]);
-	right = tonumber(activity.SceneConfig["StorageInputRight"]);
-	bottom = tonumber(activity.SceneConfig["StorageInputBottom"]);
-
-	if left and top and right and bottom then
-		self.inputBox = Box(left, top, right, bottom);
-	else
-		self.inputBox = nil;
-	end
+	local corners = activity.sceneAreas.corners(activity.sceneData, "Storage Input");
+	self.inputBox = corners[2] and Box(corners[1], corners[2]) or nil;
 
 	if self.pos ~= nil then
 		local panelActor = nil;
@@ -275,7 +259,7 @@ function StoragePanel:Update()
 								local f, i = activity.factions.findItemInFactions(activity, item.Preset, item.Class or "HDFirearm");
 
 								if f and i then
-									price = math.floor(activity.registry.ItmPrices[f][i] * sellCoeff);
+									price = math.floor(activity.registry.factions[f].items[i].price * sellCoeff);
 								else
 									price = math.floor(activity.constants.UnknownItemPrice * sellCoeff);
 								end
@@ -332,9 +316,10 @@ function StoragePanel:Update()
 					local f, i = activity.factions.findItemInFactions(activity, item.Preset, item.Class or "HDFirearm");
 
 					if f and i then
-						description = activity.registry.ItmDescriptions[f][i];
-						manufacturer = activity.registry.FactionNames[f];
-						price = math.floor(activity.registry.ItmPrices[f][i] * sellCoeff);
+						local entry = activity.registry.factions[f].items[i];
+						description = entry.description;
+						manufacturer = activity.registry.factions[f].name;
+						price = math.floor(entry.price * sellCoeff);
 					else
 						description = displayPreset and displayPreset.Description ~= "" and displayPreset.Description or nil;
 						manufacturer = "Unknown";

@@ -140,7 +140,7 @@ function mission:update(activity)
 					local i = self.weapons[r1][r2]["Item"];
 					local f = self.weapons[r1][r2]["Faction"];
 
-					local w = activity.spawning.makeItem(activity.registry.ItmClasses[f][i], activity.registry.ItmPresets[f][i], activity.registry.ItmModules[f][i]);
+					local w = activity.spawning.makeItem(activity.registry.factions[f].items[i].class, activity.registry.factions[f].items[i].preset, activity.registry.factions[f].items[i].module);
 					if w ~= nil then
 						actor:AddInventoryItem(w);
 					end

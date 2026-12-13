@@ -101,7 +101,7 @@ function mission:create(activity)
 				local r2 = math.random(#self.weaponPresetNames[r1]);
 				local i = self.weaponPresetNames[r1][r2]["Item"];
 				local f = self.weaponPresetNames[r1][r2]["Faction"];
-				local w = activity.spawning.makeItem(activity.registry.ItmClasses[f][i], activity.registry.ItmPresets[f][i], activity.registry.ItmModules[f][i]);
+				local w = activity.spawning.makeItem(activity.registry.factions[f].items[i].class, activity.registry.factions[f].items[i].preset, activity.registry.factions[f].items[i].module);
 
 				if w ~= nil then
 					zombie:AddInventoryItem(w);
@@ -152,7 +152,7 @@ function mission:update(activity)
 						local weaponIndex = math.random(#weaponCategory);
 						local index = weaponCategory[weaponIndex]["Item"];
 						local faction = weaponCategory[weaponIndex]["Faction"];
-						local weapon = activity.spawning.makeItem(activity.registry.ItmClasses[faction][index], activity.registry.ItmPresets[faction][index], activity.registry.ItmModules[faction][index]);
+						local weapon = activity.spawning.makeItem(activity.registry.factions[faction].items[index].class, activity.registry.factions[faction].items[index].preset, activity.registry.factions[faction].items[index].module);
 
 						if weapon then
 							zombie:AddInventoryItem(weapon);

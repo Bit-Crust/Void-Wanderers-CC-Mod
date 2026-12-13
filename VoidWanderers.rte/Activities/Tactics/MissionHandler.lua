@@ -31,7 +31,7 @@ function MissionHandler:Update()
 end
 
 function MissionHandler:AddPreEquippedItemsToRemovalQueue(actor)
-	for _, preset in ipairs(self.activity.registry.ItemsToRemove[actor.PresetName] or {}) do
+	for _, preset in ipairs(self.activity.registry.itemsToRemove[actor.PresetName] or {}) do
 		table.insert(self.itemRemoveQueue, { actor = actor, preset = preset });
 	end
 end
@@ -238,13 +238,13 @@ function MissionHandler:GiveMissionRewards(disablepenalties)
 		reportData[#reportData + 1] = "+"
 			.. mission.reputationReward
 			.. " "
-			.. activity.registry.FactionNames[activity.factions.getPlayerFaction(activity, mission.missionContractor)]
+			.. activity.registry.factions[activity.factions.getPlayerFaction(activity, mission.missionContractor)].name
 			.. " reputation";
 		if not disablepenalties then
 			reportData[#reportData + 1] = "-"
 				.. math.ceil(mission.reputationReward * activity.constants.ReputationPenaltyRatio)
 				.. " "
-				.. activity.registry.FactionNames[activity.factions.getPlayerFaction(activity, mission.missionTarget)]
+				.. activity.registry.factions[activity.factions.getPlayerFaction(activity, mission.missionTarget)].name
 				.. " reputation";
 		end
 		if activity.missionCombo > 1 then
@@ -288,12 +288,12 @@ function MissionHandler:GiveMissionPenalties()
 		reportData[#reportData + 1] = "-"
 			.. math.ceil(mission.reputationReward * activity.constants.MissionFailedReputationPenaltyRatio)
 			.. " "
-			.. activity.registry.FactionNames[activity.factions.getPlayerFaction(activity, mission.missionContractor)]
+			.. activity.registry.factions[activity.factions.getPlayerFaction(activity, mission.missionContractor)].name
 			.. " reputation";
 		reportData[#reportData + 1] = "-"
 			.. math.ceil(mission.reputationReward * activity.constants.MissionFailedReputationPenaltyRatio)
 			.. " "
-			.. activity.registry.FactionNames[activity.factions.getPlayerFaction(activity, mission.missionTarget)]
+			.. activity.registry.factions[activity.factions.getPlayerFaction(activity, mission.missionTarget)].name
 			.. " reputation";
 	end
 end
@@ -361,12 +361,12 @@ function MissionHandler:ProcessExplorationPoints()
 								"+" .. amount .. " " .. activity.factions.getPlayerFaction(activity, plr) .. " reputation."
 							};
 						elseif r == rewards.blueprints then
-							local id = activity.economy.unlockRandomQuantumItems(activity)[1];
+							local item = activity.economy.unlockRandomQuantumItems(activity)[1];
 
-							if id then
+							if item then
 								text = {
 									"Quantum schematic found.",
-									activity.registry.QuantumItmPresets[id] .. " unlocked. "
+									item.preset .. " unlocked. "
 								};
 							end
 						end

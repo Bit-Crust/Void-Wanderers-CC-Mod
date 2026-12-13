@@ -6,16 +6,8 @@ end
 
 function ItemShopPanel:Create()
 	local activity = self.activity;
-	local x, y;
 
-	x = tonumber(activity.SceneConfig["ItemShopControlPanelX"]);
-	y = tonumber(activity.SceneConfig["ItemShopControlPanelY"]);
-
-	if x ~= nil and y ~= nil then
-		self.pos = Vector(x, y);
-	else
-		self.pos = nil;
-	end
+	self.pos = activity.sceneAreas.centers(activity.sceneData, "Item Shop Control Panel")[1];
 
 	if self.pos ~= nil then
 		local panelActor = nil;
@@ -272,9 +264,9 @@ function ItemShopPanel:Update()
 				local f, i = activity.factions.findItemInFactions(activity, item.Preset, item.Class or "HDFirearm");
 
 				if f and i then
-					description = activity.registry.ItmDescriptions[f][i];
-					manufacturer = activity.registry.FactionNames[f];
-					price = math.floor(activity.registry.ItmPrices[f][i] * sellCoeff);
+					description = activity.registry.factions[f].items[i].description;
+					manufacturer = activity.registry.factions[f].name;
+					price = math.floor(activity.registry.factions[f].items[i].price * sellCoeff);
 				else
 					description = displayPreset.Description;
 					manufacturer = "Unknown";

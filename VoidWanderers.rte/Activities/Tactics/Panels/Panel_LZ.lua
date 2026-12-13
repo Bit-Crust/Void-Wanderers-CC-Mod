@@ -366,7 +366,7 @@ function LZPanel:Update()
 							end
 
 							activity.missionBoard.saveMissionReport(activity, activity.reportData);
-							local scene = activity.registry.VesselScene[activity.GS["PlayerVessel"]];
+							local scene = activity.registry.vessels[activity.GS["PlayerVessel"]].scene;
 
 							activity.GS["Mode"] = "Vessel";
 							activity.GS["Scene"] = scene;

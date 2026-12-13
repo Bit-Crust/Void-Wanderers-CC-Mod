@@ -1,5 +1,15 @@
 local encounter = {};
 
+function encounter.isEligible(activity)
+	for _, id in ipairs(activity.registry.locationIds) do
+		if activity.locations.isLocationHasAttribute(activity, id, activity.constants.LocationAttributeTypes.ABANDONEDVESSEL) then
+			return true;
+		end
+	end
+
+	return false;
+end
+
 -----------------------------------------------------------------------
 --	Objective: 	Investigate, or do not investigate, the abandoned vessel.
 --	Events: 	
@@ -10,9 +20,7 @@ function encounter:create(activity)
 
 	local locations = {};
 
-	for i = 1, #activity.registry.Location do
-		local id = activity.registry.Location[i];
-
+	for _, id in ipairs(activity.registry.locationIds) do
 		if activity.locations.isLocationHasAttribute(activity, id, activity.constants.LocationAttributeTypes.ABANDONEDVESSEL) then
 			locations[#locations + 1] = id;
 		end

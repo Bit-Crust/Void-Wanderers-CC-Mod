@@ -1,5 +1,15 @@
 local encounter = {};
 
+function encounter.isEligible(activity)
+	for i = 1, tonumber(activity.GS["ActiveCPUs"]) do
+		if tonumber(activity.GS["Participant" .. i .. "Reputation"]) <= activity.constants.ReputationHuntThreshold then
+			return true;
+		end
+	end
+
+	return false;
+end
+
 -----------------------------------------------------------------------
 --	Objective: 	Kill all invading troops.
 --	Events: 	Depending on mission difficulty AI might send dropships with up to 2 actors and
@@ -43,9 +53,7 @@ function encounter:create(activity)
 
 	local locations = {};
 
-	for i = 1, #activity.registry.Location do
-		local id = activity.registry.Location[i];
-
+	for _, id in ipairs(activity.registry.locationIds) do
 		if activity.locations.isLocationHasAttribute(activity, id, activity.constants.AssaultDifficultyVesselClass[difficulty]) then
 			locations[#locations + 1] = id;
 		end

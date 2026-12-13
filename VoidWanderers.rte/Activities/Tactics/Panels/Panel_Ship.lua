@@ -6,15 +6,8 @@ end
 
 function ShipPanel:Create()
 	local activity = self.activity;
-	local x, y;
-	x = tonumber(activity.SceneConfig.ShipControlPanelX);
-	y = tonumber(activity.SceneConfig.ShipControlPanelY);
 
-	if x ~= nil and y ~= nil then
-		self.pos = Vector(x, y);
-	else
-		self.pos = nil;
-	end
+	self.pos = activity.sceneAreas.centers(activity.sceneData, "Ship Control Panel")[1];
 	
 	self.presetName = "Ship Control Panel";
 	if self.pos ~= nil then
@@ -147,7 +140,7 @@ function ShipPanel:Update()
 						local path = "VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship_GalaxyBackA.png";
 						PrimitiveMan:DrawPrimitives(activity.drawing.menuBlendMode, activity.drawing.menuBlendAmount, { BitmapPrimitive(Activity.PLAYER_NONE, pos + Vector(70, 0), path, 0, false, false) });
 					elseif self.mode == self.modes.LOCATION then
-						local path = activity.registry.PlanetGlow[activity.GS["Planet"]];
+						local path = activity.registry.planets[activity.GS["Planet"]].glow;
 						PrimitiveMan:DrawPrimitives(activity.drawing.menuBlendMode, activity.drawing.menuBlendAmount, { BitmapPrimitive(Activity.PLAYER_NONE, pos + Vector(70, 0), path, 0, false, false) });
 					end
 				end
@@ -262,17 +255,17 @@ function ShipPanel:Update()
 				if self.mode == self.modes.LOCATION then
 					local locations = {};
 
-					for i = 1, #activity.registry.Location do
-						if activity.registry.LocationPlanet[activity.registry.Location[i]] == activity.GS["Planet"] then
-							locations[#locations + 1] = activity.registry.Location[i];
+					for _, id in ipairs(activity.registry.locationIds) do
+						if activity.registry.locations[id].planet == activity.GS["Planet"] then
+							table.insert(locations, id);
 						end
 					end
 
 					for i = 1, #locations do
 						for j = 1, #locations - 1 do
 							if
-								activity.registry.LocationName[locations[j]]
-								> activity.registry.LocationName[locations[j + 1]]
+								activity.registry.locations[locations[j]].name
+								> activity.registry.locations[locations[j + 1]].name
 							then
 								local s = locations[j];
 								locations[j] = locations[j + 1];
@@ -307,7 +300,8 @@ function ShipPanel:Update()
 
 							activity.GS["Location"] = nil;
 							activity.GS["Destination"] = selectedLocation;
-							local destpos = activity.registry.LocationPos[activity.GS["Destination"]] or Vector();
+							local destination = activity.registry.locations[activity.GS["Destination"]];
+							local destpos = destination and destination.position or Vector();
 							activity.GS["DestX"] = tonumber(math.floor(destpos.X));
 							activity.GS["DestY"] = tonumber(math.floor(destpos.Y));
 
@@ -318,13 +312,15 @@ function ShipPanel:Update()
 					local locationListStart = self.selectedLocation - (self.selectedLocation - 1) % self.locationsPerPage;
 
 					if activity.GS["Destination"] ~= nil then
-						local scale = activity.registry.PlanetScale[activity.GS["Planet"]] or 1;
+						local scale = activity.registry.planets[activity.GS["Planet"]].scale;
 						local dst = tostring(math.ceil(tonumber(activity.GS["Distance"]) * activity.constants.KmPerPixel * scale));
-						local destinationName = activity.registry.LocationName[activity.GS["Destination"]];
+						local destination = activity.registry.locations[activity.GS["Destination"]];
+						local destinationName = destination and destination.name;
 						highBarLeftText = "EN ROUTE TO: " .. (destinationName or "Unknown");
 						highBarRightText = (dst and (dst .. " km") or "");
 					else
-						local locationName = activity.registry.LocationName[activity.GS["Location"]];
+						local location = activity.registry.locations[activity.GS["Location"]];
+						local locationName = location and location.name;
 						highBarLeftText = "CURRENT LOCATION: " .. (locationName or "Distant orbit");
 					end
 					
@@ -380,7 +376,8 @@ function ShipPanel:Update()
 						end
 					end
 
-					local locpos = activity.registry.LocationPos[selectedLocation];
+					local selected = activity.registry.locations[selectedLocation];
+					local locpos = selected and selected.position;
 					if locpos ~= nil then
 						if msn then
 							local path = "VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship_MissionDot.png";
@@ -397,11 +394,11 @@ function ShipPanel:Update()
 					if msn then
 						local text;
 						local offset = Vector(3, -topOfPage);
-						text = "TARGET: " .. activity.registry.FactionNames[activity.factions.getPlayerFaction(activity, msntgt)];
+						text = "TARGET: " .. activity.registry.factions[activity.factions.getPlayerFaction(activity, msntgt)].name;
 						offset = offset - activity.drawing.drawString(text, pos + offset, 136, 33, nil, nil, nil, 2, nil);
-						text = "CONTRACTOR: " .. activity.registry.FactionNames[activity.factions.getPlayerFaction(activity, msncon)];
+						text = "CONTRACTOR: " .. activity.registry.factions[activity.factions.getPlayerFaction(activity, msncon)].name;
 						offset = offset - activity.drawing.drawString(text, pos + offset, 136, 33, nil, nil, nil, 2, nil);
-						text = "MISSION: " .. activity.registry.MissionName[msntype];
+						text = "MISSION: " .. activity.registry.missions[msntype].name;
 						offset = offset - activity.drawing.drawString(text, pos + offset, 136, 33, nil, nil, nil, 2, nil);
 
 						diff = msndiff;
@@ -409,7 +406,7 @@ function ShipPanel:Update()
 						diff = activity.missionBoard.normalizeDifficulty(activity, activity.locations.getLocationSecurity(activity, activity.GS["Location"]) / 10);
 					end
 
-					local playable = activity.registry.LocationPlayable[selectedLocation] ~= false;
+					local playable = not (selected and selected.playable == false);
 
 					if playable then
 						local text = "SECURITY: " .. string.upper(activity.constants.LocationDifficultyTexts[diff]);
@@ -430,7 +427,7 @@ function ShipPanel:Update()
 
 					if #locations > 0 then
 						for i = locationListStart, locationListStart + self.locationsPerPage - 1 do
-							local pname = activity.registry.LocationName[locations[i]];
+							local pname = (activity.registry.locations[locations[i]] and activity.registry.locations[locations[i]].name);
 							if pname ~= nil then
 								local prefix = (i == self.selectedLocation and "> " or "");
 								activity.drawing.drawString(prefix .. pname, pos + Vector(-138, lineOffset), 135, 11, nil, nil, nil, nil, nil);
@@ -445,13 +442,13 @@ function ShipPanel:Update()
 					local planets = {};
 					local planetSelected = self.selectedPlanet;
 
-					for i = 1, #activity.registry.Planet do
-						planets[#planets + 1] = activity.registry.Planet[i];
+					for _, id in ipairs(activity.registry.planetIds) do
+						table.insert(planets, id);
 					end
 
 					for i = 1, #planets do
 						for j = 1, #planets - 1 do
-							if activity.registry.PlanetName[planets[j]] > activity.registry.PlanetName[planets[j + 1]] then
+							if activity.registry.planets[planets[j]].name > activity.registry.planets[planets[j + 1]].name then
 								local s = planets[j];
 								planets[j] = planets[j + 1];
 								planets[j + 1] = s;
@@ -491,17 +488,18 @@ function ShipPanel:Update()
 
 					local planetListStart = planetSelected - (planetSelected - 1) % self.planetsPerPage;
 
-					local locname = activity.registry.PlanetName[activity.GS["Planet"]];
+					local planet = activity.registry.planets[activity.GS["Planet"]];
+					local locname = planet and planet.name;
 					highBarLeftText = "NOW ORBITING: " .. (locname or "");
 					lowBarCenterText = "U/D - Select planet, L/R - Mode, FIRE - Fly";
 
-					local locpos = activity.registry.PlanetPos[activity.GS["Planet"]];
+					local locpos = planet and planet.position;
 					if locpos ~= nil then
 						local path = "VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship_CurrentLocation.png";
 						PrimitiveMan:DrawPrimitives(activity.drawing.menuBlendMode, activity.drawing.menuBlendAmount, { BitmapPrimitive(Activity.PLAYER_NONE, pos + locpos + Vector(70, 0), path, 0, false, false) });
 					end
 
-					local shppos = activity.registry.PlanetPos[planets[planetSelected]];
+					local shppos = (activity.registry.planets[planets[planetSelected]] and activity.registry.planets[planets[planetSelected]].position);
 					if shppos ~= nil then
 						local path = "VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship_LocationDot.png";
 						PrimitiveMan:DrawPrimitives(activity.drawing.menuBlendMode, activity.drawing.menuBlendAmount, { BitmapPrimitive(Activity.PLAYER_NONE, pos + shppos + Vector(70, 0), path, 0, false, false) });
@@ -541,7 +539,7 @@ function ShipPanel:Update()
 					lineOffset = lineOffset + 22;
 					if #planets > 0 then
 						for i = planetListStart, planetListStart + self.planetsPerPage - 1 do
-							local pname = activity.registry.PlanetName[planets[i]];
+							local pname = (activity.registry.planets[planets[i]] and activity.registry.planets[planets[i]].name);
 							if pname ~= nil then
 								if i == planetSelected then
 									activity.drawing.drawString("> " .. pname, pos + Vector(-138, lineOffset), 135, 11, nil, nil, nil, nil, nil);
@@ -575,16 +573,16 @@ function ShipPanel:Update()
 							local rep = math.floor(tonumber(activity.GS["Participant" .. mission.SourcePlayer .. "Reputation"]));
 							local srep = (rep > 0 and "+" or "") .. tostring(rep);
 							mission.SourceFactionReputation = srep;
-							mission.SourceFaction = activity.registry.FactionNames[activity.factions.getPlayerFaction(activity, mission.SourcePlayer)];
+							mission.SourceFaction = activity.registry.factions[activity.factions.getPlayerFaction(activity, mission.SourcePlayer)].name;
 
 							local rep = math.floor(tonumber(activity.GS["Participant" .. mission.TargetPlayer .. "Reputation"]));
 							local srep = (rep > 0 and "+" or "") .. tostring(rep);
 							mission.TargetFactionRaputation = srep;
-							mission.TargetFaction = activity.registry.FactionNames[activity.factions.getPlayerFaction(activity, mission.TargetPlayer)];
+							mission.TargetFaction = activity.registry.factions[activity.factions.getPlayerFaction(activity, mission.TargetPlayer)].name;
 
-							mission.Description = activity.registry.MissionBriefingText[mission.Type];
-							mission.GoldReward = activity.missionBoard.calculateReward(activity, activity.registry.MissionGoldRewardPerDifficulty[mission.Type], mission.Difficulty);
-							mission.RepReward = activity.missionBoard.calculateReward(activity, activity.registry.MissionReputationRewardPerDifficulty[mission.Type], mission.Difficulty);
+							mission.Description = activity.registry.missions[mission.Type].briefing;
+							mission.GoldReward = activity.missionBoard.calculateReward(activity, activity.registry.missions[mission.Type].goldRewardPerDifficulty, mission.Difficulty);
+							mission.RepReward = activity.missionBoard.calculateReward(activity, activity.registry.missions[mission.Type].reputationRewardPerDifficulty, mission.Difficulty);
 							table.insert(missions, mission);
 						end
 					end
@@ -604,7 +602,7 @@ function ShipPanel:Update()
 					end
 
 					if activity.firePressState[player] == activity.pressStates.FRESH then
-						local planet = activity.registry.LocationPlanet[missions[missionSelected].Location];
+						local planet = activity.registry.locations[missions[missionSelected].Location].planet;
 
 						if activity.GS["Planet"] ~= planet then
 							activity.GS["Planet"] = planet;
@@ -616,7 +614,8 @@ function ShipPanel:Update()
 						end
 
 						if activity.GS["Location"] ~= nil then
-							local locpos = activity.registry.LocationPos[activity.GS["Location"]] or Vector();
+							local location = activity.registry.locations[activity.GS["Location"]];
+							local locpos = location and location.position or Vector();
 
 							activity.GS["ShipX"] = math.floor(locpos.X);
 							activity.GS["ShipY"] = math.floor(locpos.Y);
@@ -629,7 +628,8 @@ function ShipPanel:Update()
 						activity.GS["Location"] = nil;
 						activity.GS["Destination"] = missions[missionSelected].Location;
 
-						local destpos = activity.registry.LocationPos[activity.GS["Destination"]] or Vector();
+						local destination = activity.registry.locations[activity.GS["Destination"]];
+						local destpos = destination and destination.position or Vector();
 
 						activity.GS["DestX"] = math.floor(destpos.X);
 						activity.GS["DestY"] = math.floor(destpos.Y);
@@ -697,7 +697,7 @@ function ShipPanel:Update()
 
 					for i = 1, tonumber(activity.GS["ActiveCPUs"]) do
 						local faction = {};
-						faction.Faction = activity.registry.FactionNames[activity.factions.getPlayerFaction(activity, i)];
+						faction.Faction = activity.registry.factions[activity.factions.getPlayerFaction(activity, i)].name;
 						faction.Reputation = math.floor(tonumber(activity.GS["Participant" .. i .. "Reputation"]));
 						table.insert(factions, faction);
 					end
@@ -903,12 +903,13 @@ function ShipPanel:Update()
 					local selectedUpgrade = self.selectedUpgrade;
 
 					do
+						local vessel = activity.registry.vessels[activity.GS["PlayerVessel"]];
 						local upgrade;
 
 						upgrade = {};
 						upgrade.Name = "Cryo-chambers";
 						upgrade.Variable = "PlayerVesselClonesCapacity";
-						upgrade.Max = activity.registry.VesselMaxClonesCapacity[activity.GS["PlayerVessel"]];
+						upgrade.Max = vessel.clonesCapacity.max;
 						upgrade.Description = "How many bodies you can store.";
 						upgrade.Price = activity.constants.ClonePrice;
 						upgrade.Bundle = 1;
@@ -917,7 +918,7 @@ function ShipPanel:Update()
 						upgrade = {};
 						upgrade.Name = "Storage";
 						upgrade.Variable = "PlayerVesselStorageCapacity";
-						upgrade.Max = activity.registry.VesselMaxStorageCapacity[activity.GS["PlayerVessel"]];
+						upgrade.Max = vessel.storageCapacity.max;
 						upgrade.Description = "How many items you can store.";
 						upgrade.Price = activity.constants.StoragePrice;
 						upgrade.Bundle = 5;
@@ -926,7 +927,7 @@ function ShipPanel:Update()
 						upgrade = {};
 						upgrade.Name = "Life support";
 						upgrade.Variable = "PlayerVesselLifeSupport";
-						upgrade.Max = activity.registry.VesselMaxLifeSupport[activity.GS["PlayerVessel"]];
+						upgrade.Max = vessel.lifeSupport.max;
 						upgrade.Description = "How many bodies can be active on ship simultaneously.";
 						upgrade.Price = activity.constants.LifeSupportPrice;
 						upgrade.Bundle = 1;
@@ -935,7 +936,7 @@ function ShipPanel:Update()
 						upgrade = {};
 						upgrade.Name = "Communication";
 						upgrade.Variable = "PlayerVesselCommunication";
-						upgrade.Max = activity.registry.VesselMaxCommunication[activity.GS["PlayerVessel"]];
+						upgrade.Max = vessel.communication.max;
 						upgrade.Description = "How many bodies you can control on planet surface.";
 						upgrade.Price = activity.constants.CommunicationPrice;
 						upgrade.Bundle = 1;
@@ -944,7 +945,7 @@ function ShipPanel:Update()
 						upgrade = {};
 						upgrade.Name = "Engine";
 						upgrade.Variable = "PlayerVesselSpeed";
-						upgrade.Max = activity.registry.VesselMaxSpeed[activity.GS["PlayerVessel"]];
+						upgrade.Max = vessel.speed.max;
 						upgrade.Description = "Speed of the vessel. Faster ships are harder to intercept.";
 						upgrade.Price = activity.constants.EnginePrice;
 						upgrade.Bundle = 1;
@@ -953,7 +954,7 @@ function ShipPanel:Update()
 						upgrade = {};
 						upgrade.Name = "Turret systems";
 						upgrade.Variable = "PlayerVesselTurrets";
-						upgrade.Max = activity.registry.VesselMaxTurrets[activity.GS["PlayerVessel"]];
+						upgrade.Max = vessel.turrets.max;
 						upgrade.Description = "How many turrets can be deployed inside the ship.";
 						upgrade.Price = activity.constants.TurretPrice;
 						upgrade.Bundle = 1;
@@ -962,7 +963,7 @@ function ShipPanel:Update()
 						upgrade = {};
 						upgrade.Name = "Turret storage";
 						upgrade.Variable = "PlayerVesselTurretStorage";
-						upgrade.Max = activity.registry.VesselMaxTurretStorage[activity.GS["PlayerVessel"]];
+						upgrade.Max = vessel.turretStorage.max;
 						upgrade.Description = "How many turrets can be stored in the ship.";
 						upgrade.Price = activity.constants.TurretStoragePrice;
 						upgrade.Bundle = 1;
@@ -971,7 +972,7 @@ function ShipPanel:Update()
 						upgrade = {};
 						upgrade.Name = "Bomb bays";
 						upgrade.Variable = "PlayerVesselBombBays";
-						upgrade.Max = activity.registry.VesselMaxBombBays[activity.GS["PlayerVessel"]];
+						upgrade.Max = vessel.bombBays.max;
 						upgrade.Description = "How many bombs can be launched simultaneously.";
 						upgrade.Price = activity.constants.BombBayPrice;
 						upgrade.Bundle = 1;
@@ -980,7 +981,7 @@ function ShipPanel:Update()
 						upgrade = {};
 						upgrade.Name = "Bomb storage";
 						upgrade.Variable = "PlayerVesselBombStorage";
-						upgrade.Max = activity.registry.VesselMaxBombStorage[activity.GS["PlayerVessel"]];
+						upgrade.Max = vessel.bombStorage.max;
 						upgrade.Description = "How many bombs can be stored in the ship.";
 						upgrade.Price = activity.constants.BombStoragePrice;
 						upgrade.Bundle = 1;
@@ -1060,14 +1061,14 @@ function ShipPanel:Update()
 					self.selectedUpgrade = selectedUpgrade;
 
 					highBarLeftText = "UPGRADE SHIP";
-					highBarRightText = activity.registry.VesselName[activity.GS["PlayerVessel"]];
+					highBarRightText = activity.registry.vessels[activity.GS["PlayerVessel"]].name;
 					lowBarCenterText = "U/D - Select, L/R - Mode, FIRE - Upgrade";
 				end
 				if self.mode == self.modes.SHIPYARD then
 					local vessels = {};
 					local vesselSelected = self.selectedShip;
-					for i = 1, #activity.registry.Vessel do
-						table.insert(vessels, activity.registry.Vessel[i]);
+					for _, id in ipairs(activity.registry.vesselIds) do
+						table.insert(vessels, id);
 					end
 
 					if up then
@@ -1085,8 +1086,8 @@ function ShipPanel:Update()
 					end
 
 					local id = vessels[vesselSelected];
-					local price = activity.registry.VesselPrice[id];
-					local tradeInDeduction = activity.registry.VesselPrice[activity.GS["PlayerVessel"]] * activity.constants.ShipSellCoeff;
+					local price = activity.registry.vessels[id].price;
+					local tradeInDeduction = activity.registry.vessels[activity.GS["PlayerVessel"]].price * activity.constants.ShipSellCoeff;
 					local installFee = 0;
 					local specLines = {};
 					local newUnits = {};
@@ -1173,7 +1174,7 @@ function ShipPanel:Update()
 								activity.GS[playerPrefix .. postfix] = units;
 							end
 							
-							activity.GS["Scene"] = activity.registry.VesselScene[activity.GS["PlayerVessel"]];
+							activity.GS["Scene"] = activity.registry.vessels[activity.GS["PlayerVessel"]].scene;
 							for _, panel in pairs(activity.panels) do
 								panel:Destroy();
 							end
@@ -1199,9 +1200,9 @@ function ShipPanel:Update()
 						local id = vessels[i];
 
 						if i == vesselSelected then
-							activity.drawing.drawString("> " .. activity.registry.VesselName[id], pos + Vector(-138, lineOffset), 135, 11);
+							activity.drawing.drawString("> " .. activity.registry.vessels[id].name, pos + Vector(-138, lineOffset), 135, 11);
 						else
-							activity.drawing.drawString(activity.registry.VesselName[id], pos + Vector(-138, lineOffset), 135, 11);
+							activity.drawing.drawString(activity.registry.vessels[id].name, pos + Vector(-138, lineOffset), 135, 11);
 						end
 						lineOffset = lineOffset + 11;
 					end

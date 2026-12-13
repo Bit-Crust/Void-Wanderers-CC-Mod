@@ -1,45 +1,27 @@
 local MissionPoints = {};
 
-function MissionPoints.readPtsData(activity, sceneName, sceneConfig)
+function MissionPoints.readPtsData(activity, sceneName, sceneData)
 	local points = {};
 
-	for i = 1, activity.registry.GenericMissionCount do
-		points[activity.registry.Mission[i]] = {};
+	for _, missionType in ipairs(activity.registry.missionIds) do
+		if activity.registry.missions[missionType].generic then
+			points[missionType] = {};
+		end
 	end
 
-	for i = 1, #activity.registry.LocationMissions[sceneName] do
-		points[activity.registry.LocationMissions[sceneName][i]] = {};
+	for _, missionType in ipairs(activity.registry.locations[sceneName].missions) do
+		points[missionType] = {};
 	end
 
 	for msntype in pairs(points) do
-		for set = 1, activity.registry.MissionMaxSets[msntype] do
-			for _, requiredData in ipairs(activity.registry.MissionRequiredData[msntype]) do
-				local slotsPerEntry = requiredData.Type == "Box" and 2 or 1;
-				local vectors = {};
-
-				for entry = 1, requiredData.Max, slotsPerEntry do
-					local entryVectors = {};
-
-					for slot = entry, entry + slotsPerEntry - 1 do
-						local id = msntype .. set .. requiredData.Name .. slot;
-						local x = tonumber(sceneConfig[id .. "X"]);
-						local y = tonumber(sceneConfig[id .. "Y"]);
-
-						if x and y then
-							table.insert(entryVectors, Vector(x, y));
-						end
-					end
-
-					if #entryVectors == slotsPerEntry then
-						for _, vector in ipairs(entryVectors) do
-							table.insert(vectors, vector);
-						end
-					end
-				end
+		for set = 1, activity.registry.missions[msntype].maxSets do
+			for _, requiredData in ipairs(activity.registry.missions[msntype].pointTypes) do
+				local name = activity.sceneAreas.missionAreaName(msntype, set, requiredData.name);
+				local vectors = requiredData.type == "Box" and activity.sceneAreas.corners(sceneData, name) or activity.sceneAreas.centers(sceneData, name);
 
 				if #vectors > 0 then
 					points[msntype][set] = points[msntype][set] or {};
-					points[msntype][set][requiredData.Name] = vectors;
+					points[msntype][set][requiredData.name] = vectors;
 				end
 			end
 		end

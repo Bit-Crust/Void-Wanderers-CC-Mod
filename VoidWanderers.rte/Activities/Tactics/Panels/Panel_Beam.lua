@@ -6,15 +6,8 @@ end
 
 function BeamPanel:Create()
 	local activity = self.activity;
-	local x, y;
 
-	x = tonumber(activity.SceneConfig["BeamControlPanelX"]);
-	y = tonumber(activity.SceneConfig["BeamControlPanelY"]);
-	if x ~= nil and y ~= nil then
-		self.pos = Vector(x, y);
-	else
-		self.pos = nil;
-	end
+	self.pos = activity.sceneAreas.centers(activity.sceneData, "Beam Control Panel")[1];
 
 	if self.pos ~= nil then
 		local panelActor = nil;
@@ -36,18 +29,8 @@ function BeamPanel:Create()
 		self.actor = MOHandle(panelActor);
 	end
 
-	local x1, y1, x2, y2;
-
-	x1 = tonumber(activity.SceneConfig["BeamBoxX1"]);
-	y1 = tonumber(activity.SceneConfig["BeamBoxY1"]);
-	x2 = tonumber(activity.SceneConfig["BeamBoxX2"]);
-	y2 = tonumber(activity.SceneConfig["BeamBoxY2"]);
-
-	if x1 ~= nil and y1 ~= nil and x2 ~= nil and y2 ~= nil then
-		self.box = Box(x1, y1, x2, y2);
-	else
-		self.box = nil;
-	end
+	local corners = activity.sceneAreas.corners(activity.sceneData, "Beam Box");
+	self.box = corners[2] and Box(corners[1], corners[2]) or nil;
 end
 
 function BeamPanel:Destroy()
@@ -119,15 +102,12 @@ function BeamPanel:Update()
 					beamText = "All brains must be on the landing deck";
 					canbeam = false;
 				else
-					local locname = activity.registry.LocationName[locationID];
-					if locname ~= nil then
-						if
-							activity.registry.LocationPlayable[locationID] == nil
-							or activity.registry.LocationPlayable[locationID] == true
-						then
+					local location = activity.registry.locations[locationID];
+					if location ~= nil then
+						if location.playable ~= false then
 							if count <= limit or anybraindetached then
 								if count > 0 then
-									beamText = "Deploy away team on\n" .. activity.registry.LocationName[locationID];
+									beamText = "Deploy away team on\n" .. location.name;
 									canbeam = true;
 								else
 									beamText = "No units on the landing deck";
@@ -138,7 +118,7 @@ function BeamPanel:Update()
 								canbeam = false;
 							end
 						else
-							beamText = "Can't deploy to\n" .. activity.registry.LocationName[locationID];
+							beamText = "Can't deploy to\n" .. location.name;
 							canbeam = false;
 						end
 					else
@@ -191,7 +171,7 @@ function BeamPanel:Update()
 
 					activity.deploymentToSerialize = deployed;
 					activity.onboardToSerialize = onboard;
-					local locationScenes = activity.registry.LocationScenes[locationID];
+					local locationScenes = activity.registry.locations[locationID].scenes;
 					local scene = locationScenes[math.random(#locationScenes)];
 
 					activity.GS["BrainsOnMission"] = brainCount == activity.PlayerCount and "True" or "False";

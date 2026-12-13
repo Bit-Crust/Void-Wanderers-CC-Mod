@@ -17,23 +17,10 @@ end
 
 function Economy.getAvailableQuantumItems(activity)
 	local items = {};
-	local qItems = activity.registry.QuantumItems;
-	local classes = activity.registry.QuantumItmClasses;
-	local presets = activity.registry.QuantumItmPresets;
-	local modules = activity.registry.QuantumItmModules;
-	local prices = activity.registry.QuantumItmPrices;
 
-	for i = 1, #qItems do
-		local id = qItems[i];
-
-		if activity.factions.isEntityUnlocked(activity, "Quantum", classes[id], presets[id], modules[id]) then
-			table.insert(items, {
-				ID = id,
-				Class = classes[id],
-				Preset = presets[id],
-				Module = modules[id],
-				Price = prices[id],
-			});
+	for _, item in ipairs(activity.registry.quantum) do
+		if activity.factions.isEntityUnlocked(activity, "Quantum", item.class, item.preset, item.module) then
+			table.insert(items, item);
 		end
 	end
 
@@ -41,26 +28,20 @@ function Economy.getAvailableQuantumItems(activity)
 end
 
 function Economy.unlockRandomQuantumItems(activity, count)
-	count = count or 1;
-	local classes = activity.registry.QuantumItmClasses;
-	local presets = activity.registry.QuantumItmPresets;
-	local modules = activity.registry.QuantumItmModules;
 	local lockedItems = {};
 
-	for _, id in ipairs(activity.registry.QuantumItems) do
-		if not activity.factions.isEntityUnlocked(activity, "Quantum", classes[id], presets[id], modules[id]) then
-			table.insert(lockedItems, id);
+	for _, item in ipairs(activity.registry.quantum) do
+		if not activity.factions.isEntityUnlocked(activity, "Quantum", item.class, item.preset, item.module) then
+			table.insert(lockedItems, item);
 		end
 	end
 
 	local list = {};
 
-	for i = 1, math.min(count, #lockedItems) do
-		table.insert(list, table.remove(lockedItems, math.random(#lockedItems)));
-	end
-
-	for i, qItem in ipairs(list) do
-		activity.factions.setEntityUnlocked(activity, "Quantum", classes[qItem], presets[qItem], modules[qItem], true);
+	for i = 1, math.min(count or 1, #lockedItems) do
+		local item = table.remove(lockedItems, math.random(#lockedItems));
+		activity.factions.setEntityUnlocked(activity, "Quantum", item.class, item.preset, item.module, true);
+		table.insert(list, item);
 	end
 
 	return list;

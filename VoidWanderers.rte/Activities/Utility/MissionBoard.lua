@@ -81,13 +81,13 @@ function MissionBoard.generateRandomMissions(activity)
 		local illReputation = tonumber(activity.GS["Participant" .. target .. "Reputation"]);
 		local validMissionTypes = {};
 
-		for _, missionType in pairs(activity.registry.Mission) do
-			if activity.registry.MissionMinReputation[missionType] <= reputation then
+		for _, missionType in ipairs(activity.registry.missionIds) do
+			if activity.registry.missions[missionType].minReputation <= reputation then
 				local missionTypeCandidate = {};
 				missionTypeCandidate.MissionID = missionType;
 				missionTypeCandidate.Scenes = {};
 
-				for _, locationName in pairs(activity.registry.Location) do
+				for _, locationName in pairs(activity.registry.locationIds) do
 					local locationProhibited = false;
 
 					for _, prohibitedLocation in pairs(usedLocations) do
@@ -99,11 +99,11 @@ function MissionBoard.generateRandomMissions(activity)
 
 					if
 						not locationProhibited
-						and activity.registry.LocationPlayable[locationName] ~= false
+						and activity.registry.locations[locationName].playable ~= false
 						and activity.GS.Location ~= locationName
 						and not activity.locations.isLocationHasAttribute(activity, locationName, activity.constants.LocationAttributeTypes.NOTMISSIONASSIGNABLE)
 					then
-						for _, allowedType in pairs(activity.registry.LocationMissions[locationName]) do
+						for _, allowedType in pairs(activity.registry.locations[locationName].missions) do
 							if missionType == allowedType then
 								table.insert(missionTypeCandidate.Scenes, locationName);
 								break;

@@ -31,39 +31,37 @@ function Create(self)
 	self.offeredTo = {};
 	
 	if not self:StringValueExists("spawnPreset") then
-		local isUsingArtifacts = math.random() < 0.2;
+		local entry = nil;
 
-		if not isUsingArtifacts then
+		if math.random() >= 0.2 then
 			local weaponTypes = readFromActivity(self, {"constants", "WeaponTypes"});
-			local factions = readFromActivity(self, {"registry", "factions"});
 			local factionsPlayable = {};
 
-			for i, faction in ipairs(factions) do
-				if faction.playable then
-					table.insert(factionsPlayable, i);
+			for _, id in ipairs(readFromActivity(self, {"registry", "factionIds"})) do
+				if readFromActivity(self, {"registry", "factions", id, "playable"}) then
+					table.insert(factionsPlayable, id);
 				end
 			end
 
-			local faction = factions[factionsPlayable[math.random(#factionsPlayable)]];
-			local weapons = callInActivity(self, {"factions", "makeListOfMostPowerfulWeapons"}, {faction, weaponTypes.ANY, math.huge});
-			
-			if weapons == nil then
-				isUsingArtifacts = true;
-			else
-				local index = weapons[math.random(#weapons)].Item;
+			if #factionsPlayable > 0 then
+				local faction = factionsPlayable[math.random(#factionsPlayable)];
+				local weapons = callInActivity(self, {"factions", "makeListOfMostPowerfulWeapons"}, {faction, weaponTypes.ANY, math.huge});
 
-				self:SetStringValue("spawnPreset", readFromActivity(self, {"registry", "ItmPresets", faction, index}));
-				self:SetStringValue("spawnClass", readFromActivity(self, {"registry", "ItmClasses", faction, index}) or "HDFirearm");
-				self:SetStringValue("spawnModule", readFromActivity(self, {"registry", "ItmModules", faction, index}));
+				if weapons then
+					entry = readFromActivity(self, {"registry", "factions", faction, "items", weapons[math.random(#weapons)].Item});
+				end
 			end
 		end
 
-		if isUsingArtifacts then
-			local index = math.random(#readFromActivity(self, {"registry", "artifactItems"}));
+		if not entry then
+			local artifacts = readFromActivity(self, {"registry", "artifactItems"});
+			entry = artifacts[math.random(#artifacts)];
+		end
 
-			self:SetStringValue("spawnPreset", readFromActivity(self, {"registry", "ArtItmPresets", index}));
-			self:SetStringValue("spawnClass", readFromActivity(self, {"registry", "ArtItmClasses", index}));
-			self:SetStringValue("spawnModule", readFromActivity(self, {"registry", "ArtItmModules", index}));
+		if entry then
+			self:SetStringValue("spawnPreset", entry.preset);
+			self:SetStringValue("spawnClass", entry.class or "HDFirearm");
+			self:SetStringValue("spawnModule", entry.module);
 		end
 	end
 end
@@ -126,7 +124,6 @@ end
 --MovableMan runs this while deleting, with objects it has already deleted still in its lists, so they must not be looked through.
 --Copying a pie menu, as cloning and saving do, drops the slices other objects added, so only the same object can hold this one.
 function Destroy(self)
-	if true then return; end -- PLACEHOLDER
 	for id in pairs(self.offeredTo) do
 		local actor = MovableMan:FindObjectByUniqueID(id);
 
@@ -144,7 +141,8 @@ function Destroy(self)
 			MovableMan:AddItem(item);
 		end
 	else
-		local item = ToHeldDevice(PresetMan:GetPreset(self:GetStringValue("spawnClass"), self:GetStringValue("spawnPreset"), self:GetStringValue("spawnModule"))):Clone();
+		local preset = PresetMan:GetPreset(self:GetStringValue("spawnClass"), self:GetStringValue("spawnPreset"), self:GetStringValue("spawnModule"));
+		local item = preset and ToHeldDevice(preset):Clone();
 
 		if item then
 			item.AngularVel = 0;

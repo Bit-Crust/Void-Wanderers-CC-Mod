@@ -7,10 +7,10 @@ do
 		return tempvar;
 	end
 
-	function GS_Read(self, key) 
+	function callInActivity(self, path, arguments) 
 		tempvar = nil;
-		ActivityMan:GetActivity():SendMessage("read_from_GS", {self, key});
-		return tempvar;
+		ActivityMan:GetActivity():SendMessage("call_in_activity", {self, path, arguments});
+		return unpack(tempvar);
 	end
 
 	function OnMessage(self, message, context)
@@ -406,37 +406,19 @@ function Create(self)
 					self[i] = nil;
 				end
 
-				local quantumItems = readFromActivity(owner, {"registry", "QuantumItems"});
-				local quantumItemPresets = readFromActivity(owner, {"registry", "QuantumItmPresets"});
-				local quantumItemClasses = readFromActivity(owner, {"registry", "QuantumItmClasses"});
-				local quantumItemModules = readFromActivity(owner, {"registry", "QuantumItmModules"});
-				local quantumItemPrices = readFromActivity(owner, {"registry", "QuantumItmPrices"});
+				for _, entry in ipairs(callInActivity(owner, {"economy", "getAvailableQuantumItems"}, {})) do
+					table.insert(self, {
+						Left = entry.preset,
+						Center = "",
+						Right = "-" .. entry.price .. "\242",
+						SubMenu = nil,
+						Function = synthesizeOnPress,
 
-				for i = 1, #quantumItems do
-					local id = quantumItems[i];
-					local class = quantumItemClasses[id];
-					local preset = quantumItemPresets[id];
-					local module = quantumItemModules[id];
-					local price = quantumItemPrices[id];
-					local gameStateKey = "UnlockedQuantum_" .. class .. "_" .. preset .. "_" .. module;
-
-					if GS_Read(owner, gameStateKey) then
-						local item = {
-							Left = preset,
-							Center = "",
-							Right = "-" .. price .. "\242",
-							SubMenu = nil,
-							Function = synthesizeOnPress,
-
-							ID = id,
-							Class = class,
-							Preset = preset,
-							Module = module,
-							Price = price
-						};
-
-						table.insert(self, item);
-					end
+						Class = entry.class,
+						Preset = entry.preset,
+						Module = entry.module,
+						Price = entry.price
+					});
 				end
 			end,
 			Update = function(self, owner)

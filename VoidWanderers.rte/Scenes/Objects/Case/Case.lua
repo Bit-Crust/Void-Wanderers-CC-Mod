@@ -35,12 +35,11 @@ function Create(self)
 
 		if not isUsingArtifacts then
 			local weaponTypes = readFromActivity(self, {"constants", "WeaponTypes"});
-			local factions = readFromActivity(self, {"registry", "Factions"});
-			local factionPlayable = readFromActivity(self, {"registry", "FactionPlayable"});
+			local factions = readFromActivity(self, {"registry", "factions"});
 			local factionsPlayable = {};
 
 			for i, faction in ipairs(factions) do
-				if factionPlayable[faction] then
+				if faction.playable then
 					table.insert(factionsPlayable, i);
 				end
 			end
@@ -52,19 +51,19 @@ function Create(self)
 				isUsingArtifacts = true;
 			else
 				local index = weapons[math.random(#weapons)].Item;
-
-				self:SetStringValue("spawnPreset", readFromActivity(self, {"registry", "ItmPresets", faction, index}));
-				self:SetStringValue("spawnClass", readFromActivity(self, {"registry", "ItmClasses", faction, index}) or "HDFirearm");
-				self:SetStringValue("spawnModule", readFromActivity(self, {"registry", "ItmModules", faction, index}));
+				local item = faction.items[index];
+				self:SetStringValue("spawnPreset", item.preset);
+				self:SetStringValue("spawnClass", item.class or "HDFirearm");
+				self:SetStringValue("spawnModule", item.module);
 			end
 		end
 
 		if isUsingArtifacts then
-			local index = math.random(#readFromActivity(self, {"registry", "ArtItmPresets"}));
-
-			self:SetStringValue("spawnPreset", readFromActivity(self, {"registry", "ArtItmPresets", index}));
-			self:SetStringValue("spawnClass", readFromActivity(self, {"registry", "ArtItmClasses", index}));
-			self:SetStringValue("spawnModule", readFromActivity(self, {"registry", "ArtItmModules", index}));
+			local artifacts = readFromActivity(self, {"registry", "artifactItems"});
+			local item = artifacts[math.random(#artifacts)];
+			self:SetStringValue("spawnPreset", item.preset);
+			self:SetStringValue("spawnClass", item.class or "HDFirearm");
+			self:SetStringValue("spawnModule", item.module);
 		end
 	end
 end
@@ -127,6 +126,7 @@ end
 --MovableMan runs this while deleting, with objects it has already deleted still in its lists, so they must not be looked through.
 --Copying a pie menu, as cloning and saving do, drops the slices other objects added, so only the same object can hold this one.
 function Destroy(self)
+	if true then return; end -- PLACEHOLDER
 	for id in pairs(self.offeredTo) do
 		local actor = MovableMan:FindObjectByUniqueID(id);
 

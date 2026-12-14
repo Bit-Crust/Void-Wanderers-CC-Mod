@@ -1,3 +1,40 @@
+--Copying a pie menu, as cloning and saving do, drops the slices other objects added, so only the same object can hold this
+--one, and it is looked up by UniqueID, which a deleted object gives up before the next takes its memory.
+local function withdrawAll(self)
+	for id in pairs(self.offeredTo) do
+		local actor = MovableMan:FindObjectByUniqueID(id);
+
+		if actor then
+			ToActor(actor).PieMenu:RemovePieSlicesByOriginalSource(self);
+		end
+	end
+
+	self.offeredTo = {};
+end
+
+local function releaseContents(self)
+	local preset = PresetMan:GetPreset(self:GetStringValue("spawnClass"), self:GetStringValue("spawnPreset"), self:GetStringValue("spawnModule"));
+	local item = preset and ToHeldDevice(preset):Clone();
+
+	if item then
+		item.AngularVel = 0;
+		item.Vel = Vector(0, -3);
+		item.Pos = self.Pos + Vector(0, -5);
+
+		MovableMan:AddParticle(item);
+	else
+		local sizes = { 10, 24 };
+
+		for i = 30, math.random(30, 60) do
+			local item = CreateMOSRotating(sizes[math.random(#sizes)] .. "oz Gold Brick", "Base.rte");
+			item.Pos = self.Pos;
+			item.Vel = Vector(0, -3) + Vector(math.random(6), 0):RadRotate(math.pi * 2 * math.random());
+			item.AngularVel = math.random(-4, 4);
+			MovableMan:AddParticle(item);
+		end
+	end
+end
+
 do
 	local tempvar = nil;
 
@@ -101,14 +138,18 @@ function Update(self)
 					if actor.GoldCarried >= self.cost then
 						actor.GoldCarried = actor.GoldCarried - self.cost;
 					else
-						self.cost = self.cost - actor.GoldCarried;
+						activity:ChangeTeamFunds(actor.GoldCarried - self.cost, actor.Team);
 						actor.GoldCarried = 0;
-						activity:ChangeTeamFunds(-self.cost, actor.Team);
 					end
 
 					actor:RemoveNumberValue("VW_AttemptAccess");
-					self:SetNumberValue("VW_AttemptAccess", 1);
+
+					withdrawAll(self);
+
+					self:SetNumberValue("VW_Opened", 1);
+					releaseContents(self);
 					self:GibThis();
+					return;
 				else
 					for slice in actor.PieMenu.PieSlices do
 						if slice.PresetName == self.pieSliceToAdd.PresetName and ToMovableObject(slice.OriginalSource).UniqueID == self.UniqueID then
@@ -122,17 +163,17 @@ function Update(self)
 end
 
 --MovableMan runs this while deleting, with objects it has already deleted still in its lists, so they must not be looked through.
---Copying a pie menu, as cloning and saving do, drops the slices other objects added, so only the same object can hold this one.
+--It also runs for every object still standing when the scene is purged, which drops whatever is added without deleting it,
+--so only a gibbing, which sets ToDelete, may open the container.
+--TODO: For the next release, MOSRotating should offer a scripted gib event so this need not be told apart from a purge.
 function Destroy(self)
-	for id in pairs(self.offeredTo) do
-		local actor = MovableMan:FindObjectByUniqueID(id);
+	withdrawAll(self);
 
-		if actor then
-			ToActor(actor).PieMenu:RemovePieSlicesByOriginalSource(self);
-		end
+	if not self.ToDelete or self:NumberValueExists("VW_Opened") then
+		return;
 	end
 
-	if not self:NumberValueExists("VW_AttemptAccess") and math.random(50, 100) < ActivityMan:GetActivity().Difficulty then
+	if math.random(50, 100) < ActivityMan:GetActivity().Difficulty then
 		for i = 1, math.random(3) do
 			local item = CreateTDExplosive("Frag Grenade", "Base.rte");
 			item.Pos = self.Pos;
@@ -141,27 +182,6 @@ function Destroy(self)
 			MovableMan:AddItem(item);
 		end
 	else
-		local preset = PresetMan:GetPreset(self:GetStringValue("spawnClass"), self:GetStringValue("spawnPreset"), self:GetStringValue("spawnModule"));
-		local item = preset and ToHeldDevice(preset):Clone();
-
-		if item then
-			item.AngularVel = 0;
-			item.Vel = Vector(0, -3);
-			item.Pos = self.Pos + Vector(0, -5);
-		end
-
-		if item then
-			MovableMan:AddParticle(item);
-		else
-			local sizes = { 10, 24 };
-
-			for i = 30, math.random(30, 60) do
-				local item = CreateMOSRotating(sizes[math.random(#sizes)] .. "oz Gold Brick", "Base.rte");
-				item.Pos = self.Pos;
-				item.Vel = Vector(0, -3) + Vector(math.random(6), 0):RadRotate(math.pi * 2 * math.random());
-				item.AngularVel = math.random(-4, 4);
-				MovableMan:AddParticle(item);
-			end
-		end
+		releaseContents(self);
 	end
 end

@@ -7,8 +7,9 @@ function Create(self)
 end
 function Update(self)
 	self.GlobalAccScalar = 1 / math.sqrt(1 + math.abs(self.Vel.X) * 0.1);
-	if self.target and self.target.ID ~= rte.NoMOID then
-		local targetDist = SceneMan:ShortestDistance(self.Pos, self.target.Pos, SceneMan.SceneWrapsX);
+	local target = self.targetID and MovableMan:FindObjectByUniqueID(self.targetID);
+	if target and target.ID ~= rte.NoMOID then
+		local targetDist = SceneMan:ShortestDistance(self.Pos, target.Pos, SceneMan.SceneWrapsX);
 		if targetDist:MagnitudeIsLessThan(self.Radius) then
 			--self:GibThis()
 		else
@@ -36,7 +37,7 @@ function Update(self)
 			if mo then
 				local rootMO = mo:GetRootParent();
 				if rootMO and (rootMO.Radius * rootMO.Mass) > 10000 then
-					self.target = mo;
+					self.targetID = mo.UniqueID;
 					self.targetSound:Play(self.Pos);
 				end
 			end

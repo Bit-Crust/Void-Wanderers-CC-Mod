@@ -54,18 +54,21 @@ function Update(self)
 			local jumpAngle = self:GetAimAngle(true);
 
 			if not playerControlled then
-				if self.target and MovableMan:ValidMO(self.target) then
+				local target = self.targetID and MovableMan:FindObjectByUniqueID(self.targetID);
+
+				if target and MovableMan:ValidMO(target) then
 					local canJump = self.jumpTimer:IsPastSimTimeLimit();
 
-					if self.target.Team == self.Team and canJump then
+					if target.Team == self.Team and canJump then
 						local dist = Vector();
 						local newTarget = MovableMan:GetClosestEnemyActor(self.Team, self.Pos, self.searchRange, dist);
 						if newTarget then
-							self.target = newTarget;
+							target = newTarget;
+							self.targetID = target.UniqueID;
 						end
 					end
 
-					local dist = SceneMan:ShortestDistance(self.Pos, self.target.Pos, true);
+					local dist = SceneMan:ShortestDistance(self.Pos, target.Pos, true);
 
 					if dist:MagnitudeIsLessThan(self.searchRange * 2) then
 						controller:SetState(Controller.MOVE_LEFT, dist.X < 0);
@@ -82,15 +85,15 @@ function Update(self)
 
 						controller:SetState(Controller.BODY_CROUCH, false);
 					else
-						self.target = nil;
+						self.targetID = nil;
 					end
 				else
-					self.target = nil;
+					self.targetID = nil;
 					local dist = Vector();
 					local newTarget = MovableMan:GetClosestActor(self.Pos, self.searchRange, dist, self);
 
 					if newTarget then
-						self.target = newTarget;
+						self.targetID = newTarget.UniqueID;
 					else
 						if self.FGLeg then
 							self.FGLeg.Scale = 0;

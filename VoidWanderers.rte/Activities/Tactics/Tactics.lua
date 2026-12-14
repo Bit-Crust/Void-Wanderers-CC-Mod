@@ -842,8 +842,9 @@ function tactics.update(self)
 	
 	for i = 1, #self.actorList do
 		local hit = self.actorList[i];
+		local victim = hit and MovableMan:FindObjectByUniqueID(hit.VictimID);
 		
-		if hit and not MovableMan:IsActor(hit.Victim) then
+		if hit and not (victim and MovableMan:IsActor(victim)) then
 			local killerCandidates = {};
 			local killerDistances = {};
 
@@ -916,7 +917,7 @@ function tactics.update(self)
 				end
 
 				self.actorList[#self.actorList + 1] = {
-					Victim = actor,
+					VictimID = actor.UniqueID,
 					Team = actorTeam,
 					Value = fragValue,
 					ViewPoint = actor.ViewPoint,

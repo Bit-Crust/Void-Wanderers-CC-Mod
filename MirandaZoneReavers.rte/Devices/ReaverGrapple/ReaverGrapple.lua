@@ -28,45 +28,51 @@ function Create(self)
 	if self.Sharpness ~= rte.NoMOID then
 		local mo = MovableMan:GetMOFromID(self.Sharpness);
 		if mo and IsActor(mo) and mo.Team == self.Team then
-			self.parent = ToActor(mo);
-			self.parentRadius = self.parent.IndividualRadius;
+			self.parentID = mo.UniqueID;
+			self.parentRadius = ToActor(mo).IndividualRadius;
 			self.actionMode = 1;
 		end
 	end
-	if self.parent == nil then
+	if self.parentID == nil then
 		self.ToDelete = true;
 	end
 	--self.stickSound =
 	--self.clickSound =
 end
 function Update(self)
-	if self.parent and IsActor(self.parent) then
-		local startPos = self.parent.Pos;
-		local controller = self.parent:GetController();
+	local parent = self.parentID and MovableMan:FindObjectByUniqueID(self.parentID);
+
+	if parent and MovableMan:IsActor(parent) then
+		parent = ToActor(parent);
+		local startPos = parent.Pos;
+		local controller = parent:GetController();
 		self.ToDelete = false;
 		self.ToSettle = false;
 
-		self.lineVec = SceneMan:ShortestDistance(self.parent.Pos, self.Pos, self.mapWrapsX);
+		self.lineVec = SceneMan:ShortestDistance(parent.Pos, self.Pos, self.mapWrapsX);
 		self.lineLength = self.lineVec.Magnitude;
 
-		if self.parent.Status > Actor.STABLE then
-			self.parent.AngularVel = self.parent.AngularVel / (1 + math.abs(self.parent.AngularVel) * 0.01);
+		if parent.Status > Actor.STABLE then
+			parent.AngularVel = parent.AngularVel / (1 + math.abs(parent.AngularVel) * 0.01);
 		end
 		-- Add sound when extending/retracting
-		if MovableMan:IsParticle(self.crankSound) then
-			self.crankSound.PinStrength = 1000;
-			self.crankSound.ToDelete = false;
-			self.crankSound.ToSettle = false;
-			self.crankSound.Pos = startPos;
+		local crankSound = self.crankSoundID and MovableMan:FindObjectByUniqueID(self.crankSoundID);
+		if crankSound then
+			crankSound = ToAEmitter(crankSound);
+			crankSound.PinStrength = 1000;
+			crankSound.ToDelete = false;
+			crankSound.ToSettle = false;
+			crankSound.Pos = startPos;
 			if self.lastSetLineLength ~= self.setLineLength then
-				self.crankSound:EnableEmission(true);
+				crankSound:EnableEmission(true);
 			else
-				self.crankSound:EnableEmission(false);
+				crankSound:EnableEmission(false);
 			end
 		else
-			self.crankSound = CreateAEmitter("Grapple Gun Sound Crank");
-			self.crankSound.Pos = startPos;
-			MovableMan:AddParticle(self.crankSound);
+			crankSound = CreateAEmitter("Grapple Gun Sound Crank");
+			crankSound.Pos = startPos;
+			self.crankSoundID = crankSound.UniqueID;
+			MovableMan:AddParticle(crankSound);
 		end
 
 		self.lastSetLineLength = self.setLineLength;
@@ -83,15 +89,16 @@ function Update(self)
 			if SceneMan:CastStrengthRay(self.Pos, ray, 0, self.rayVec, 0, 0, self.mapWrapsX) then
 				self.actionMode = 2;
 			else -- Detect MOs and stick if found
-				local moRay = SceneMan:CastMORay(self.Pos, ray, self.parent.ID, -2, 0, false, 0);
+				local moRay = SceneMan:CastMORay(self.Pos, ray, parent.ID, -2, 0, false, 0);
 				if moRay ~= rte.NoMOID then
-					self.target = MovableMan:GetMOFromID(moRay);
+					local target = MovableMan:GetMOFromID(moRay);
+					self.targetID = target.UniqueID;
 					-- Treat pinned MOs as terrain
-					if self.target.PinStrength > 0 then
+					if target.PinStrength > 0 then
 						self.actionMode = 2;
 					else
-						self.stickPosition = SceneMan:ShortestDistance(self.target.Pos, self.Pos, self.mapWrapsX);
-						self.stickRotation = self.target.RotAngle;
+						self.stickPosition = SceneMan:ShortestDistance(target.Pos, self.Pos, self.mapWrapsX);
+						self.stickRotation = target.RotAngle;
 						self.stickDirection = self.RotAngle;
 						self.actionMode = 3;
 					end
@@ -99,7 +106,7 @@ function Update(self)
 					local part = CreateMOPixel("Grapple Gun Damage Particle");
 					part.Pos = self.Pos;
 					part.Vel = SceneMan
-						:ShortestDistance(self.Pos, self.target.Pos, self.mapWrapsX)
+						:ShortestDistance(self.Pos, target.Pos, self.mapWrapsX)
 						:SetMagnitude(self.Vel.Magnitude);
 					MovableMan:AddParticle(part);
 				end
@@ -117,7 +124,7 @@ function Update(self)
 					self.limitReached = true;
 					AudioMan:PlaySound("Base.rte/Devices/Tools/GrappleGun/Sounds/Click.wav", startPos);
 				end
-				local movetopos = self.parent.Pos + (self.lineVec):SetMagnitude(self.maxLineLength);
+				local movetopos = parent.Pos + (self.lineVec):SetMagnitude(self.maxLineLength);
 				if self.mapWrapsX == true then
 					if movetopos.X > SceneMan.SceneWidth then
 						movetopos = Vector(movetopos.X - SceneMan.SceneWidth, movetopos.Y);
@@ -132,12 +139,12 @@ function Update(self)
 			end
 		elseif self.actionMode > 1 then -- Hook has stuck
 			-- Actor mass and velocity affect pull strength negatively, rope length affects positively (diminishes the former)
-			local parentForces = 1 + (self.parent.Vel.Magnitude * 10 + self.parent.Mass) / (1 + self.lineLength);
+			local parentForces = 1 + (parent.Vel.Magnitude * 10 + parent.Mass) / (1 + self.lineLength);
 			local terrVector = Vector();
 			-- Check if there is terrain between the hook and the user
 			if self.parentRadius ~= nil then
 				self.terrcheck = SceneMan:CastStrengthRay(
-					self.parent.Pos,
+					parent.Pos,
 					self.lineVec:SetMagnitude(self.parentRadius),
 					0,
 					terrVector,
@@ -148,8 +155,8 @@ function Update(self)
 			else
 				self.terrcheck = false;
 			end
-			if self.lineLength < self.parent.Radius or self.Age > 6000 then
-				self.parent.Vel = self.parent.Vel + Vector(self.lineVec.X * 2, -self.lineVec.Y):SetMagnitude(10);
+			if self.lineLength < parent.Radius or self.Age > 6000 then
+				parent.Vel = parent.Vel + Vector(self.lineVec.X * 2, -self.lineVec.Y):SetMagnitude(10);
 				self:GibThis();
 			end
 			-- Control automatic extension and retraction
@@ -163,7 +170,7 @@ function Update(self)
 			if self.actionMode == 2 then -- Stuck terrain
 				if self.stretchMode then
 					local pullVec = self.lineVec:SetMagnitude(0.15 * math.sqrt(self.lineLength) / parentForces);
-					self.parent.Vel = self.parent.Vel + pullVec;
+					parent.Vel = parent.Vel + pullVec;
 				elseif self.lineLength > self.setLineLength then
 					local hookVel = SceneMan:ShortestDistance(
 						Vector(self.lastVel.X, self.lastVel.Y),
@@ -171,15 +178,15 @@ function Update(self)
 						self.mapWrapsX
 					);
 
-					local pullAmountNumber = self.lineVec.AbsRadAngle - self.parent.Vel.AbsRadAngle;
+					local pullAmountNumber = self.lineVec.AbsRadAngle - parent.Vel.AbsRadAngle;
 					if pullAmountNumber < 0 then
 						pullAmountNumber = pullAmountNumber * -1;
 					end
 					pullAmountNumber = pullAmountNumber / 6.28;
-					self.parent:AddAbsForce(
+					parent:AddAbsForce(
 						self.lineVec:SetMagnitude(((self.lineLength - self.setLineLength) ^ 3) * pullAmountNumber)
 							+ hookVel:SetMagnitude(math.pow(self.lineLength - self.setLineLength, 2) * 0.8),
-						self.parent.Pos
+						parent.Pos
 					);
 
 					local moveToPos = self.Pos + (self.lineVec * -1):SetMagnitude(self.setLineLength);
@@ -190,22 +197,22 @@ function Update(self)
 							moveToPos = Vector(SceneMan.SceneWidth + moveToPos.X, moveToPos.Y);
 						end
 					end
-					self.parent.Pos = moveToPos;
+					parent.Pos = moveToPos;
 
-					local pullAmountNumber = math.abs(self.lineVec.AbsRadAngle - self.parent.Vel.AbsRadAngle) / 6.28;
-					self.parent.Vel = self.parent.Vel
-						+ self.lineVec:SetMagnitude(self.parent.Vel.Magnitude * pullAmountNumber);
+					local pullAmountNumber = math.abs(self.lineVec.AbsRadAngle - parent.Vel.AbsRadAngle) / 6.28;
+					parent.Vel = parent.Vel
+						+ self.lineVec:SetMagnitude(parent.Vel.Magnitude * pullAmountNumber);
 				end
 			elseif self.actionMode == 3 then -- Stuck MO
-				if self.target.ID ~= rte.NoMOID then
-					self.Pos = self.target.Pos
+				local target = self.targetID and MovableMan:FindObjectByUniqueID(self.targetID);
+				if target and target.ID ~= rte.NoMOID then
+					self.Pos = target.Pos
 						+ Vector(self.stickPosition.X, self.stickPosition.Y):RadRotate(
-							self.target.RotAngle - self.stickRotation
+							target.RotAngle - self.stickRotation
 						);
-					self.RotAngle = self.stickDirection + (self.target.RotAngle - self.stickRotation);
+					self.RotAngle = self.stickDirection + (target.RotAngle - self.stickRotation);
 					if self.lineLength > self.setLineLength then
 						local jointStiffness;
-						local target = self.target;
 						if target.ID ~= target.RootID then
 							local mo = MovableMan:GetMOFromID(target.RootID);
 							if mo.ID ~= rte.NoMOID and IsAttachable(target) then
@@ -215,7 +222,7 @@ function Update(self)
 						end
 						-- Take wrapping to account, treat all distances relative to hook
 						local parentPos = target.Pos
-							+ SceneMan:ShortestDistance(target.Pos, self.parent.Pos, self.mapWrapsX);
+							+ SceneMan:ShortestDistance(target.Pos, parent.Pos, self.mapWrapsX);
 						-- Add forces to both user and the target MO
 						local hookVel = SceneMan:ShortestDistance(
 							Vector(self.lastVel.X, self.lastVel.Y),
@@ -223,15 +230,15 @@ function Update(self)
 							self.mapWrapsX
 						);
 
-						local pullAmountNumber = self.lineVec.AbsRadAngle - self.parent.Vel.AbsRadAngle;
+						local pullAmountNumber = self.lineVec.AbsRadAngle - parent.Vel.AbsRadAngle;
 						if pullAmountNumber < 0 then
 							pullAmountNumber = pullAmountNumber * -1;
 						end
 						pullAmountNumber = pullAmountNumber / 6.28;
-						self.parent:AddAbsForce(
+						parent:AddAbsForce(
 							self.lineVec:SetMagnitude(((self.lineLength - self.setLineLength) ^ 3) * pullAmountNumber)
 								+ hookVel:SetMagnitude(math.pow(self.lineLength - self.setLineLength, 2) * 0.8),
-							self.parent.Pos
+							parent.Pos
 						);
 
 						pullAmountNumber = (self.lineVec * -1).AbsRadAngle - (hookVel).AbsRadAngle;
@@ -259,14 +266,16 @@ function Update(self)
 			end
 		end
 		-- Fine tuning: take the seam into account when drawing the rope
-		local drawPos = self.parent.Pos + self.lineVec:SetMagnitude(self.lineLength);
+		local drawPos = parent.Pos + self.lineVec:SetMagnitude(self.lineLength);
 		PrimitiveMan:DrawLinePrimitive(startPos, drawPos, 2);
 	else
 		self:GibThis();
 	end
 end
 function Destroy(self)
-	if MovableMan:IsParticle(self.crankSound) then
-		self.crankSound.ToDelete = true;
+	local crankSound = self.crankSoundID and MovableMan:FindObjectByUniqueID(self.crankSoundID);
+
+	if crankSound then
+		crankSound.ToDelete = true;
 	end
 end

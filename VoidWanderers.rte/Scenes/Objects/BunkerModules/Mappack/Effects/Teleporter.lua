@@ -16,8 +16,10 @@ function Create(self)
 end
 
 function Update(self)
-	if self.partner and not MovableMan:IsParticle(self.partner) then
-		self.partner = nil;
+	local partner = self.partnerID and MovableMan:FindObjectByUniqueID(self.partnerID);
+
+	if not (partner and MovableMan:IsParticle(partner)) then
+		partner = nil;
 	end
 
 	if self.Sharpness ~= 0 then --Communicate cooldown reset
@@ -30,7 +32,7 @@ function Update(self)
 		self:EnableEmission(true);
 		self.Throttle = math.min(math.max(progress, 1 - self.cooldown.ElapsedSimTimeMS / self.coolTime), 1);
 		self.EmitOffset = Vector(self.radius.X * RangeRand(-1, 1), 1 + self.radius.Y * RangeRand(-1, 1));
-		if self.partner then
+		if partner then
 			self.SpriteAnimDuration = self.portTime * inverseProgress;
 			if self.cooldown:IsPastSimMS(self.portTime) then
 				local targets = {};
@@ -46,7 +48,7 @@ function Update(self)
 							actor:FlashWhite(10);
 						end
 						if progress >= 1 then
-							local pos = { self.Pos, self.partner.Pos };
+							local pos = { self.Pos, partner.Pos };
 							for i = 1, #pos do
 								local fx = CreateAEmitter("Teleporter Effect 1", "VoidWanderers.rte");
 								fx.Pos = pos[i];
@@ -69,11 +71,11 @@ function Update(self)
 				if #targets > 0 then
 					if not self.cooldown:IsPastSimMS(self.portTime) then
 						for _, actor in pairs(targets) do
-							actor.Pos = self.partner.Pos
+							actor.Pos = partner.Pos
 								+ SceneMan:ShortestDistance(self.Pos, actor.Pos, true);
 							actor:FlashWhite(250);
 						end
-						self.partner.Sharpness = 1;
+						partner.Sharpness = 1;
 					end
 				else
 					self.portTimer:Reset();
@@ -97,7 +99,8 @@ function Update(self)
 				end
 			end
 
-			self.partner = nextPartner or firstPartner;
+			partner = nextPartner or firstPartner;
+			self.partnerID = partner and partner.UniqueID;
 		end
 	end
 end

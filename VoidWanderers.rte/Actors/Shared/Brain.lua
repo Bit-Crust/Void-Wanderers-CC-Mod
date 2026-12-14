@@ -121,7 +121,7 @@ function Create(self)
 	self.visual.ArcCount = 3;
 
 	self.maxHealRange = 50 + self.healLevel * 5;
-	self.healTargets = {};
+	self.healTargetIDs = {};
 
 	local toughnessFactor = (1 + self.toughnessLevel / 5);
 	self.AimDistance = reference.AimDistance * toughnessFactor;
@@ -296,8 +296,8 @@ function Create(self)
 		local healOnPress = function(self, parent, owner)
 			local target = owner.affectedActors[1];
 
-			if owner.quantumStorage >= self.Price and owner.healTarget == nil and MovableMan:IsActor(target) then
-				owner.healTarget = target;
+			if owner.quantumStorage >= self.Price and owner.healTargetID == nil and MovableMan:IsActor(target) then
+				owner.healTargetID = target.UniqueID;
 				owner.healSkillTimer:Reset();
 				owner.healingSwarm = SwarmCreate(owner, target);
 				owner.quantumStorage = owner.quantumStorage - self.Price;
@@ -541,7 +541,7 @@ function Create(self)
 					and MovableMan:IsActor(threat)
 				then
 					owner.aimDistortSwarm = SwarmCreate(owner, threat);
-					owner.aimDistortTarget = threat;
+					owner.aimDistortTargetID = threat.UniqueID;
 
 					owner.telekineticCoolDownTimer:Reset();
 					owner.energy = owner.energy - owner.distortCost;
@@ -728,7 +728,7 @@ function Create(self)
 					pix.Pos = owner.Pos;
 					MovableMan:AddParticle(pix);
 
-					owner.damageThreat = threat;
+					owner.damageThreatID = threat.UniqueID;
 					threat:AddAbsImpulseForce(Vector(0, -6), Vector(0, 0));
 
 					owner.telekineticCoolDownTimer:Reset();
@@ -817,26 +817,33 @@ function Update(self)
 
 	self.focalPart = self.Head or self.Turret or self;
 
-	if MovableMan:IsActor(self.aimDistortTarget) then
+	local aimDistortTarget = self.aimDistortTargetID and MovableMan:FindObjectByUniqueID(self.aimDistortTargetID);
+
+	if aimDistortTarget and MovableMan:IsActor(aimDistortTarget) then
+		aimDistortTarget = ToActor(aimDistortTarget);
+
 		if not self.telekineticCoolDownTimer:IsPastSimMS(self.telekeneticCoolDown) then
-			self.aimDistortTarget:GetController():SetState(Controller.AIM_UP, true);
+			aimDistortTarget:GetController():SetState(Controller.AIM_UP, true);
 			SwarmUpdate(self.aimDistortSwarm);
 
-			if self.aimDistortTarget:GetAimAngle(false) < 0.75 then
-				self.aimDistortTarget:GetController():SetState(Controller.WEAPON_FIRE, true);
+			if aimDistortTarget:GetAimAngle(false) < 0.75 then
+				aimDistortTarget:GetController():SetState(Controller.WEAPON_FIRE, true);
 			end
 		else
-			self.aimDistortTarget = nil;
+			self.aimDistortTargetID = nil;
 			SwarmDestroy(self.aimDistortSwarm);
 			self.aimDistortSwarm = nil;
 		end
 	end
 
-	if MovableMan:IsActor(self.damageThreat) and not self.telekineticCoolDownTimer:IsPastSimMS(self.telekeneticCoolDown) then
-		self.damageThreat:GetController():SetState(Controller.BODY_CROUCH, true);
-		self.damageThreat:GetController():SetState(Controller.AIM_DOWN, true);
+	local damageThreat = self.damageThreatID and MovableMan:FindObjectByUniqueID(self.damageThreatID);
+
+	if damageThreat and MovableMan:IsActor(damageThreat) and not self.telekineticCoolDownTimer:IsPastSimMS(self.telekeneticCoolDown) then
+		damageThreat = ToActor(damageThreat);
+		damageThreat:GetController():SetState(Controller.BODY_CROUCH, true);
+		damageThreat:GetController():SetState(Controller.AIM_DOWN, true);
 	else
-		self.damageThreat = nil;
+		self.damageThreatID = nil;
 	end
 
 	self.energy = math.min(self.maxEnergy, self.energy + self.telekinesisLevel * 1/60);
@@ -1142,7 +1149,7 @@ function Update(self)
 	if self.healLevel > 0 then
 		local healRange = self.maxHealRange;
 		local color = self.visual.Colors[self.visual.CurrentColor];
-		if #self.healTargets > 0 then
+		if #self.healTargetIDs > 0 then
 			self.visual.Rotation = self.visual.Rotation - self.visual.RPM / (TimerMan.DeltaTimeMS * 0.5);
 			local angleSize = 180 / self.visual.ArcCount;
 			for i = 0, self.visual.ArcCount - 1 do
@@ -1155,10 +1162,12 @@ function Update(self)
 		if self.healTimer:IsPastSimTimeLimit() then
 			self.visual.CurrentColor = self.visual.CurrentColor % #self.visual.Colors + 1;
 			self.healTimer:Reset();
-			for _, healTarget in pairs(self.healTargets) do
+			for _, id in pairs(self.healTargetIDs) do
+				local healTarget = MovableMan:FindObjectByUniqueID(id);
+				healTarget = healTarget and MovableMan:IsActor(healTarget) and ToActor(healTarget);
+
 				if
 					healTarget
-					and IsActor(healTarget)
 					and (healTarget.Health < healTarget.MaxHealth or healTarget.WoundCount > 0)
 					and (healTarget.Vel - self.Vel).Largest < 10
 				then
@@ -1192,7 +1201,7 @@ function Update(self)
 			if self.crossTimer:IsPastSimTimeLimit() then
 				self.crossTimer:Reset();
 			end
-			self.healTargets = {};
+			self.healTargetIDs = {};
 			for actor in MovableMan.Actors do
 				if
 					actor.Team == self.Team
@@ -1214,7 +1223,7 @@ function Update(self)
 								3
 							) < 0
 						then
-							table.insert(self.healTargets, actor);
+							table.insert(self.healTargetIDs, actor.UniqueID);
 						end
 					end
 				end
@@ -1222,17 +1231,19 @@ function Update(self)
 			self.healTimer:SetSimTimeLimitMS(
 				self.baseHealDelay
 					+ (self.healIncrementPerWound * self.WoundCount)
-					+ (self.healIncrementPerTarget * #self.healTargets)
+					+ (self.healIncrementPerTarget * #self.healTargetIDs)
 			);
 		end
 	end
 	
-	if self.healTarget ~= nil then
+	if self.healTargetID ~= nil then
 		SwarmUpdate(self.healingSwarm);
 
 		if self.healSkillTimer:IsPastSimMS(6000) then
-			if MovableMan:IsActor(self.healTarget) then
-				local target = self.healTarget;
+			local target = MovableMan:FindObjectByUniqueID(self.healTargetID);
+
+			if target and MovableMan:IsActor(target) then
+				target = ToActor(target);
 				local limbs = {};
 
 				if IsAHuman(target) then
@@ -1262,7 +1273,7 @@ function Update(self)
 				end
 			end
 
-			self.healTarget = nil;
+			self.healTargetID = nil;
 			SwarmDestroy(self.healingSwarm);
 			self.healingSwarm = nil;
 		end
@@ -1342,8 +1353,6 @@ function Update(self)
 	end
 end
 
---Every other target stays in the scene being left, whose objects the next scene's may take the memory of, which
---MovableMan:IsActor then accepts as the same object. A swarm's wasps are of that scene too.
 function LeaveScene(self)
 	if self.aimDistortSwarm then
 		SwarmDestroy(self.aimDistortSwarm);
@@ -1351,20 +1360,19 @@ function LeaveScene(self)
 
 	if self.healingSwarm then
 		SwarmDestroy(self.healingSwarm);
-		self.healingSwarm.WaspRoster = {};
 	end
 
-	if not (MovableMan:IsActor(self.healTarget) and self.healTarget.UniqueID == self.UniqueID) then
-		self.healTarget = nil;
+	if self.healTargetID ~= self.UniqueID then
+		self.healTargetID = nil;
 		self.healingSwarm = nil;
 	end
 
 	self.aimDistortSwarm = nil;
-	self.aimDistortTarget = nil;
-	self.damageThreat = nil;
+	self.aimDistortTargetID = nil;
+	self.damageThreatID = nil;
 	self.affectedActors = {};
 	self.telekineticTargets = {};
-	self.healTargets = {};
+	self.healTargetIDs = {};
 end
 
 function SwarmCreate(self, target)
@@ -1377,7 +1385,7 @@ function SwarmCreate(self, target)
 	swarm.CloudPos = self.Pos;
 	swarm.CloudRadius = 15;
 	swarm.CloudMaxSpeed = 5;
-	swarm.CloudTarget = target;
+	swarm.CloudTargetID = target.UniqueID;
 	swarm.CloudOutterBound = 75;
 
 	for i = 1, swarm.InitialWasps do
@@ -1388,26 +1396,28 @@ function SwarmCreate(self, target)
 			wasp.Vel = Vector(math.random(-10, 10), math.random(-10, 10));
 			swarm.WaspOffsets[i] = Vector(math.random(-swarm.CloudRadius, swarm.CloudRadius), math.random(-swarm.CloudRadius, swarm.CloudRadius));
 			wasp.Pos = swarm.CloudPos + swarm.WaspOffsets[i];
+			swarm.WaspRoster[i] = wasp.UniqueID;
 			MovableMan:AddParticle(wasp);
-			swarm.WaspRoster[i] = wasp;
 		end
 	end
-	
+
 	return swarm;
 end
 
 function SwarmUpdate(self)
-	if MovableMan:IsActor(self.CloudTarget) then
-		for i = 1, #self.WaspRoster do
-			if MovableMan:IsParticle(self.WaspRoster[i]) then
-				local wasp = self.WaspRoster[i];
+	local cloudTarget = MovableMan:FindObjectByUniqueID(self.CloudTargetID);
 
+	if cloudTarget and MovableMan:IsActor(cloudTarget) then
+		for i = 1, #self.WaspRoster do
+			local wasp = MovableMan:FindObjectByUniqueID(self.WaspRoster[i]);
+
+			if wasp then
 				wasp.ToDelete = false;
 				wasp.ToSettle = false;
 				wasp:NotResting();
 				wasp.Age = 0;
 
-				local target = self.CloudTarget.Pos + self.WaspOffsets[i];
+				local target = cloudTarget.Pos + self.WaspOffsets[i];
 				local baseVector = SceneMan:ShortestDistance(wasp.Pos, target, true);
 				local dist = baseVector.Magnitude;
 
@@ -1438,10 +1448,10 @@ function SwarmUpdate(self)
 			else
 				local wasp = CreateMOPixel("Purple Glow 1", "VoidWanderers.rte");
 				wasp:SetEffectStrength(0.25);
-				wasp.Pos = self.CloudTarget.Pos + self.WaspOffsets[i];
+				wasp.Pos = cloudTarget.Pos + self.WaspOffsets[i];
 				wasp.Vel = Vector(math.random(-10, 10), math.random(-10, 10));
+				self.WaspRoster[i] = wasp.UniqueID;
 				MovableMan:AddParticle(wasp);
-				self.WaspRoster[i] = wasp;
 			end
 		end
 	else
@@ -1452,8 +1462,10 @@ end
 function SwarmDestroy(self)
 	if self.WaspRoster ~= nil then
 		for i = 1, #self.WaspRoster do
-			if MovableMan:IsParticle(self.WaspRoster[i]) then
-				self.WaspRoster[i].ToDelete = true;
+			local wasp = MovableMan:FindObjectByUniqueID(self.WaspRoster[i]);
+
+			if wasp then
+				wasp.ToDelete = true;
 			end
 		end
 	end

@@ -31,36 +31,40 @@ function Create(self)
 	self.offeredTo = {};
 
 	if not (self:StringValueExists("spawnPreset")) then
-		local actorTypes = readFromActivity(self, {"constants", "ActorTypes"});
-		local factions = readFromActivity(self, {"registry", "Factions"});
-		local factionPlayable = readFromActivity(self, {"registry", "FactionPlayable"});
+		local isUsingArtifacts = math.random() < 0.2;
 
-		local artifactActorRate = 0.2;
-		local factionsPlayable = {};
+		if not isUsingArtifacts then
+			local actorTypes = readFromActivity(self, {"constants", "ActorTypes"});
+			local factions = readFromActivity(self, {"registry", "factions"});
+			local factionsPlayable = {};
 
-		for i, faction in ipairs(factions) do
-			if factionPlayable[faction] then
-				table.insert(factionsPlayable, i);
+			for i, faction in ipairs(factions) do
+				if faction.playable then
+					table.insert(factionsPlayable, i);
+				end
+			end
+
+			local faction = factions[factionsPlayable[math.random(#factionsPlayable)]];
+			local actors = callInActivity(self, {"factions", "makeListOfMostPowerfulActors"}, {faction, actorTypes.ANY, math.huge});
+			
+			if actors == nil then
+				isUsingArtifacts = true;
+			else
+				local index = actors[math.random(#actors)].Actor;
+
+				self:SetStringValue("spawnPreset", readFromActivity(self, {"registry", "ActPresets", faction, index}));
+				self:SetStringValue("spawnClass", readFromActivity(self, {"registry", "ActClasses", faction, index}) or "AHuman");
+				self:SetStringValue("spawnModule", readFromActivity(self, {"registry", "ActModules", faction, index}));
 			end
 		end
 
-		local faction = factions[factionsPlayable[math.random(#factionsPlayable)]];
-		local actors = callInActivity(self, {"factions", "makeListOfMostPowerfulActors"}, {faction, actorTypes.ANY, math.huge});
-		local isUsingArtifacts = math.random() < artifactActorRate or actors == nil;
-
 		if isUsingArtifacts then
-			local index = math.random(#readFromActivity(self, {"registry", "ArtActPresets"}));
+			local index = math.random(#readFromActivity(self, {"registry", "artifactActors"}));
 
 			self:SetStringValue("spawnPreset", readFromActivity(self, {"registry", "ArtActPresets", index}));
 			self:SetStringValue("spawnClass", readFromActivity(self, {"registry", "ArtActClasses", index}));
 			self:SetStringValue("spawnModule", readFromActivity(self, {"registry", "ArtActModules", index}));
 		else
-			local index = actors[math.random(#actors)].Actor;
-
-			self:SetStringValue("spawnPreset", readFromActivity(self, {"registry", "ActPresets", faction, index}));
-			self:SetStringValue("spawnClass", readFromActivity(self, {"registry", "ActClasses", faction, index}) or "AHuman");
-			self:SetStringValue("spawnModule", readFromActivity(self, {"registry", "ActModules", faction, index}));
-		end
 	end
 end
 
@@ -122,6 +126,7 @@ end
 --MovableMan runs this while deleting, with objects it has already deleted still in its lists, so they must not be looked through.
 --Copying a pie menu, as cloning and saving do, drops the slices other objects added, so only the same object can hold this one.
 function Destroy(self)
+	if true then return; end -- PLACEHOLDER
 	for id in pairs(self.offeredTo) do
 		local actor = MovableMan:FindObjectByUniqueID(id);
 

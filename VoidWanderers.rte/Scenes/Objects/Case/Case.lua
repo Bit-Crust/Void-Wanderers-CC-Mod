@@ -35,12 +35,11 @@ function Create(self)
 
 		if not isUsingArtifacts then
 			local weaponTypes = readFromActivity(self, {"constants", "WeaponTypes"});
-			local factions = readFromActivity(self, {"registry", "Factions"});
-			local factionPlayable = readFromActivity(self, {"registry", "FactionPlayable"});
+			local factions = readFromActivity(self, {"registry", "factions"});
 			local factionsPlayable = {};
 
 			for i, faction in ipairs(factions) do
-				if factionPlayable[faction] then
+				if faction.playable then
 					table.insert(factionsPlayable, i);
 				end
 			end
@@ -60,7 +59,7 @@ function Create(self)
 		end
 
 		if isUsingArtifacts then
-			local index = math.random(#readFromActivity(self, {"registry", "ArtItmPresets"}));
+			local index = math.random(#readFromActivity(self, {"registry", "artifactItems"}));
 
 			self:SetStringValue("spawnPreset", readFromActivity(self, {"registry", "ArtItmPresets", index}));
 			self:SetStringValue("spawnClass", readFromActivity(self, {"registry", "ArtItmClasses", index}));
@@ -127,6 +126,7 @@ end
 --MovableMan runs this while deleting, with objects it has already deleted still in its lists, so they must not be looked through.
 --Copying a pie menu, as cloning and saving do, drops the slices other objects added, so only the same object can hold this one.
 function Destroy(self)
+	if true then return; end -- PLACEHOLDER
 	for id in pairs(self.offeredTo) do
 		local actor = MovableMan:FindObjectByUniqueID(id);
 

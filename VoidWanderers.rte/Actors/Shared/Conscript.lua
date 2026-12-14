@@ -83,6 +83,7 @@ function Update(self)
 
 					self:ClearAIWaypoints();
 					self.units.setAlly(self, false);
+					return;
 				else
 					for slice in actor.PieMenu.PieSlices do
 						if slice.PresetName == self.pieSliceToAdd.PresetName and ToMovableObject(slice.OriginalSource).UniqueID == self.UniqueID then

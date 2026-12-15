@@ -7,9 +7,9 @@ end
 function StoragePanel:Create()
 	local activity = self.activity;
 
-	self.pos = activity.sceneAreas.centers(activity.sceneData, "Storage Control Panel")[1];
+	self.pos = activity.sceneAreas.centers(activity.sceneData, "Systems 1 Storage Control Panel")[1];
 
-	local corners = activity.sceneAreas.corners(activity.sceneData, "Storage Input");
+	local corners = activity.sceneAreas.corners(activity.sceneData, "Systems 1 Storage Input");
 	self.inputBox = corners[2] and Box(corners[1], corners[2]) or nil;
 
 	if self.pos ~= nil then
@@ -195,8 +195,8 @@ function StoragePanel:Update()
 				lowBarCenterText = "L/R - Change filter, U/D - Select, FIRE - Dispense";
 
 				local discarding = mode == self.modes.SELL;
-				local blackMarket = activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], activity.constants.LocationAttributeTypes.BLACKMARKET);
-				local tradeStar = activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], activity.constants.LocationAttributeTypes.TRADESTAR);
+				local blackMarket = activity.locations.isOfKind(activity, activity.GS["Location"], "Black Market");
+				local tradeStar = activity.locations.isOfKind(activity, activity.GS["Location"], "Trade Star");
 				local selling = tradeStar or blackMarket;
 				if discarding then
 					menuPalette = activity.drawing.menuDeniedIdle;
@@ -383,7 +383,7 @@ function StoragePanel:Update()
 	if showIdle and panelActor and panelActor.Team == Activity.TEAM_1 then
 		local player = Activity.PLAYER_NONE;
 		local pos = panelActor.Pos;
-		activity.drawing.drawPanelIcon(player, pos, "VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Storage_Icon.png");
+		activity.drawing.drawPanelIcon(player, pos, "VoidWanderers.rte/Actors/ControlPanels/Storage/Icon.png");
 
 		local text = "Capacity: " .. activity.storage.countUsedStorageInArray(activity.StorageItems) .. " / " .. activity.GS["PlayerVesselStorageCapacity"];
 		activity.drawing.drawString(text, pos + Vector(0, -40), 100, 11, nil, nil, 1);

@@ -63,23 +63,19 @@ function encounter:create(activity)
 	self.scanTimeMax = math.ceil(25 / math.sqrt(vessel.onboard));
 	self.scanTime = math.random(math.min(activity.units.countActors(Activity.TEAM_1) * 5 + 10, self.scanTimeMax - 1), self.scanTimeMax);
 
-	local scene = SceneMan.Scene;
+	local gates = activity.sceneAreas.area(activity.sceneData, "Vessel 1 Right Gates");
 
 	-- Try generating if we don't have a reasonable right gate
-	if not scene:HasArea("Vessel Right Gates") then
+	if not gates then
 		local screenRight = Vector(SceneMan.SceneWidth, SceneMan.SceneHeight / 2);
 		local path = Vector(-10000, 0);
 
 		local strike = Vector(0, 0);
 		SceneMan:CastStrengthRay(screenRight, path, 100, strike, 4, 0);
 
-		local gates = Area("Vessel Right Gates");
-		gates:AddBox(Box(strike - Vector(50, 50), 100, 100));
-
-		scene:SetArea(gates);
+		activity.sceneData["Vessel 1 Right Gates"] = { { x = strike.X - 50, y = strike.Y - 50, width = 100, height = 100 } };
+		gates = activity.sceneAreas.area(activity.sceneData, "Vessel 1 Right Gates");
 	end
-
-	local gates = scene:GetArea("Vessel Right Gates");
 
 	local centerGates = gates:GetCenterPoint();
 

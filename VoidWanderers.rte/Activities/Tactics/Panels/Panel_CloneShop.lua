@@ -7,8 +7,8 @@ end
 function CloneShopPanel:Create()
 	local activity = self.activity;
 
-	self.pos = activity.sceneAreas.centers(activity.sceneData, "Clone Shop Control Panel")[1];
-	self.deployPos = activity.sceneAreas.centers(activity.sceneData, "Clone Shop Deploy")[1];
+	self.pos = activity.sceneAreas.centers(activity.sceneData, "Systems 1 Clone Shop Control Panel")[1];
+	self.deployPos = activity.sceneAreas.centers(activity.sceneData, "Systems 1 Clone Shop Deploy")[1];
 
 	if self.pos ~= nil then
 		local panelActor = nil;
@@ -46,8 +46,8 @@ function CloneShopPanel:Create()
 	self.mode = self.modes.EVERYTHING;
 	self.selectedClone = 1;
 
-	self.tradeStar = activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], activity.constants.LocationAttributeTypes.TRADESTAR);
-	self.blackMarket = activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], activity.constants.LocationAttributeTypes.BLACKMARKET);
+	self.tradeStar = activity.locations.isOfKind(activity, activity.GS["Location"], "Trade Star");
+	self.blackMarket = activity.locations.isOfKind(activity, activity.GS["Location"], "Black Market");
 
 	if self.tradeStar then
 		self.items, self.filters = activity.storage.getCloneShopArray(activity, true);
@@ -167,7 +167,7 @@ function CloneShopPanel:Update()
 				activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X + 1, pos.Y - 70, pos.X + 180, pos.Y + 70, menuPalette);
 			end
 			if self.tradeStar then
-				local path = "VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_CloneShop_Description.png";
+				local path = "VoidWanderers.rte/Actors/ControlPanels/CloneShop/Description.png";
 				PrimitiveMan:DrawPrimitives(activity.drawing.menuBlendMode, activity.drawing.menuBlendAmount, { BitmapPrimitive(Activity.PLAYER_NONE, pos + Vector(90, 0), path, 0, false, false) });
 			end
 
@@ -283,7 +283,7 @@ function CloneShopPanel:Update()
 	if showIdle and panelActor and panelActor.Team == Activity.TEAM_1 then
 		local player = Activity.PLAYER_NONE;
 		local pos = panelActor.Pos;
-		activity.drawing.drawPanelIcon(player, pos, "VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_CloneShop_Icon.png");
+		activity.drawing.drawPanelIcon(player, pos, "VoidWanderers.rte/Actors/ControlPanels/CloneShop/Icon.png");
 	end
 
 	if panelActor then

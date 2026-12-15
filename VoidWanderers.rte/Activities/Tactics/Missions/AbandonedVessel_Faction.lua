@@ -3,7 +3,7 @@ local mission = {};
 -----------------------------------------------------------------------
 --	Location script of abandoned vessels.
 --	Points:		Deployment<n>: AmbientEnemy.
---				Exploration<n>: Explore.
+--				Vessel<n>: Explore.
 --	Events:		AmbientEnemy points are seeded with one random faction's units split among
 --				all four teams, the team 1 share allied.
 -----------------------------------------------------------------------
@@ -12,7 +12,7 @@ function mission:create(activity)
 
 	self.advanceMissions = false;
 
-	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Deployment");
+	local set = self.pointSets.Deployment;
 
 	local enm = activity.missionPoints.getPointsArray(activity.Pts, "Deployment", set, "AmbientEnemy");
 	local amount = math.ceil(activity.constants.AmbientEnemyRate * #enm);
@@ -80,25 +80,7 @@ function mission:create(activity)
 		end
 	end
 
-	for actor in MovableMan.Actors do
-		if actor.ClassName == "ADoor" then
-			actor.Team = Activity.NOTEAM;
-
-			if math.random() < 0.33 then
-				for attachable in actor.Attachables do
-					actor:RemoveAttachable(attachable, false, false);
-				end
-				
-				actor.BodyHitSound = nil;
-				actor.AlarmSound = nil;
-				actor.PainSound = nil;
-				actor.DeathSound = nil;
-				actor.GibSound = nil;
-				actor:GibThis();
-			end
-		end
-	end
-
+	activity.missionHandler:WreckDoors(0.33);
 	activity.missionHandler:InitExplorationPoints();
 end
 

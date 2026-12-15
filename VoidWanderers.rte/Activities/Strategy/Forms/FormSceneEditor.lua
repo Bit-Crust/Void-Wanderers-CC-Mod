@@ -70,44 +70,45 @@ local function clearElementsAfter(document, last)
 	end
 end
 
-local function pointOnClick(element, form, activity)
-	form.selectedPoint = element.Metadata.data;
+local function selectedPoints(form)
+	return form.points[form.selectedGroup][form.selectedSet][form.selectedPointType];
 end
 
 local function pointTypeOnClick(element, form, activity)
-	local document = activity.document;
-
-	clearElementsAfter(document, form.lastPointTypeElement);
-
 	form.selectedPointType = element.Metadata.data;
-	form.selectedPoint = 1;
+	form.selectedPoint = #selectedPoints(form);
+end
 
-	local width = 20;
-	local height = 20;
-	local dimensions = Vector(width, height);
-	local resolution = document.resolution / 2;
-	local bottomRight = resolution - dimensions / 2 - Vector(20 + 140 + 40 + 70, 20);
-	local bottomLeft = bottomRight:GetXFlipped(true);
+local function addSet(form, activity, groupName)
+	local set = {};
 
-	for i = 1, activity.registry.pointGroups[form.selectedGroup].pointTypes[form.selectedPointType].max do
-		addButton(document, activity, tostring(i), bottomLeft - Vector(0, 30 + i * height), width, height, pointOnClick, i, nil, "selectedPoint");
+	for pointType in ipairs(activity.registry.pointGroups[groupName].pointTypes) do
+		set[pointType] = {};
 	end
+
+	table.insert(form.points[groupName], set);
+end
+
+local showGroup;
+
+local function newSetOnClick(element, form, activity)
+	addSet(form, activity, form.selectedGroup);
+	showGroup(form, activity, #form.points[form.selectedGroup]);
 end
 
 local function setOnClick(element, form, activity)
 	form.selectedSet = element.Metadata.data;
+	form.selectedPoint = form.selectedPointType and #selectedPoints(form);
 end
 
-local function groupOnClick(element, form, activity)
+showGroup = function(form, activity, selectedSet)
 	local document = activity.document;
 	local registry = activity.registry;
 
 	clearElementsAfter(document, form.lastGroupElement);
 
-	form.selectedGroup = element.Metadata.data;
-	form.selectedSet = 1;
-	form.selectedPointType = nil;
-	form.selectedPoint = nil;
+	form.selectedSet = selectedSet;
+	form.selectedPoint = form.selectedPointType and #selectedPoints(form);
 
 	local width = 40;
 	local height = 20;
@@ -116,22 +117,70 @@ local function groupOnClick(element, form, activity)
 	local bottomRight = resolution - dimensions / 2 - Vector(20 + 140, 20);
 	local bottomLeft = bottomRight:GetXFlipped(true);
 
-	for i = 1, registry.pointGroups[form.selectedGroup].maxSets do
-		addButton(document, activity, "SET " .. i, bottomLeft - Vector(0, 30 + i * height), width, height, setOnClick, i, nil, "selectedSet");
+	--A new set is saved once it has points.
+	local rows = #form.points[form.selectedGroup] + 1;
+	local columns = math.ceil(rows / form.setsPerColumn);
+
+	for i = 1, rows do
+		local position = bottomLeft + Vector(math.floor((i - 1) / form.setsPerColumn) * width, -30 - ((i - 1) % form.setsPerColumn + 1) * height);
+		local isNew = i == rows;
+		addButton(document, activity, isNew and "NEW" or "SET " .. i, position, width, height, isNew and newSetOnClick or setOnClick, i, nil, not isNew and "selectedSet" or nil);
 	end
 
-	local width = 70;
+	local width = form.pointTypeWidth;
 	local height = 20;
 	local dimensions = Vector(width, height);
 	local resolution = document.resolution / 2;
-	local bottomRight = resolution - dimensions / 2 - Vector(20 + 140 + 40, 20);
+	local bottomRight = resolution - dimensions / 2 - Vector(20 + 140 + 40 * columns, 20);
 	local bottomLeft = bottomRight:GetXFlipped(true);
 
 	for i, pointType in ipairs(registry.pointGroups[form.selectedGroup].pointTypes) do
 		addButton(document, activity, pointType.name, bottomLeft - Vector(0, 30 + i * height), width, height, pointTypeOnClick, i, nil, "selectedPointType");
 	end
+end
 
-	form.lastPointTypeElement = #document.ui;
+local function groupOnClick(element, form, activity)
+	form.selectedGroup = element.Metadata.data;
+	form.selectedPointType = nil;
+	showGroup(form, activity, 1);
+end
+
+--Only the point groups that the location's kind allows, and that it and its missions require, are shown. The points of others are kept as they are.
+local function gatherShownGroups(form, activity)
+	local registry = activity.registry;
+	form.requiredBy = {};
+	form.shownGroups = {};
+
+	for _, groupName in ipairs(registry.pointGroupIds) do
+		local names = {};
+
+		if form.location and registry.locationKinds[form.location.kind].requires[groupName] then
+			table.insert(names, registry.locationKinds[form.location.kind].name);
+		end
+
+		for _, missionId in ipairs(form.location and form.location.missions or {}) do
+			if registry.missions[missionId] and registry.missions[missionId].requires[groupName] then
+				table.insert(names, registry.missions[missionId].name);
+			end
+		end
+
+		local allowed = false;
+
+		for _, allowedGroup in ipairs(form.location and registry.locationKinds[form.location.kind].allows or {}) do
+			allowed = allowed or allowedGroup == groupName;
+		end
+
+		if #names > 0 or allowed then
+			form.requiredBy[groupName] = names;
+			table.insert(form.shownGroups, groupName);
+		end
+	end
+
+	if not form.requiredBy[form.selectedGroup] then
+		form.selectedGroup = nil;
+		form.selectedPointType = nil;
+		form.selectedPoint = nil;
+	end
 end
 
 local function showPointsPage(form, activity)
@@ -142,12 +191,11 @@ local function showPointsPage(form, activity)
 	local height = 20;
 	local bottomLeft = Vector(-document.resolution.X / 2 + 20 + width / 2, document.resolution.Y / 2 - 40);
 
-	for i, groupName in ipairs(activity.registry.pointGroupIds) do
+	for i, groupName in ipairs(form.shownGroups) do
 		addButton(document, activity, groupName, bottomLeft - Vector(0, 20 + i * height), width, height, groupOnClick, groupName);
 	end
 
 	form.lastGroupElement = #document.ui;
-	form.lastPointTypeElement = #document.ui;
 end
 
 local function gatherAreas(form, activity)
@@ -160,12 +208,8 @@ local function gatherAreas(form, activity)
 				local requiredData = registry.pointGroups[groupName].pointTypes[pointType];
 				local boxes = {};
 
-				for i = 1, requiredData.max do
-					if requiredData.type ~= "Box" and points[i] then
-						table.insert(boxes, sceneAreas.pointBox(points[i]));
-					elseif i % 2 == 1 and points[i] and points[i + 1] then
-						table.insert(boxes, sceneAreas.cornerBox(points[i], points[i + 1]));
-					end
+				for i, point in ipairs(points) do
+					boxes[i] = requiredData.type == "Box" and point or sceneAreas.pointBox(point);
 				end
 
 				form.areas[sceneAreas.pointAreaName(groupName, set, requiredData.name)] = #boxes > 0 and boxes or nil;
@@ -178,20 +222,31 @@ local showLocationPage;
 
 local function changeLocation(form, activity)
 	form.locationDirty = true;
+	gatherShownGroups(form, activity);
 	showLocationPage(form, activity);
+end
+
+--What a location has by its kind, before anything is chosen.
+local function fieldsOfKind(activity, kind)
+	local registry = activity.registry;
+	local adrift = registry.locationKinds[kind].adrift;
+
+	return {
+		planet = not adrift and (registry.planets["CC-11Y"] and "CC-11Y" or registry.planetIds[1]) or nil,
+		position = Vector(),
+		bombable = not adrift,
+		security = not adrift and 0 or nil,
+		class = registry.locationKinds[kind].classed and activity.constants.VesselClasses[1] or nil,
+		missions = {},
+	};
 end
 
 local function declareOnClick(element, form, activity)
 	if not form.location then
-		form.location = {
-			planet = activity.registry.planets["CC-11Y"] and "CC-11Y" or activity.registry.planetIds[1],
-			name = SceneMan.Scene.PresetName,
-			position = Vector(),
-			description = SceneMan.Scene.Description,
-			security = 0,
-			goldPresent = false,
-			missions = {},
-		};
+		form.location = fieldsOfKind(activity, activity.constants.DefaultLocationKind);
+		form.location.kind = activity.constants.DefaultLocationKind;
+		form.location.name = SceneMan.Scene.PresetName;
+		form.location.description = SceneMan.Scene.Description;
 	elseif not form.location.inIndex then
 		form.location = nil;
 	end
@@ -206,17 +261,45 @@ local function typeOnClick(element, form, activity)
 	showLocationPage(form, activity);
 end
 
-local function planetOnClick(element, form, activity)
-	local planetIds = activity.registry.planetIds;
-	local next = 1;
+local function following(list, value)
+	local current = 0;
 
-	for i, id in ipairs(planetIds) do
-		if id == form.location.planet then
-			next = i % #planetIds + 1;
+	for i, entry in ipairs(list) do
+		if entry == value then
+			current = i;
 		end
 	end
 
-	form.location.planet = planetIds[next];
+	return list[current % #list + 1];
+end
+
+local function planetOnClick(element, form, activity)
+	form.location.planet = following(activity.registry.planetIds, form.location.planet);
+	changeLocation(form, activity);
+end
+
+local function classOnClick(element, form, activity)
+	form.location.class = following(activity.constants.VesselClasses, form.location.class);
+	changeLocation(form, activity);
+end
+
+--What was chosen for a kind is kept while other kinds are looked at.
+local function kindOnClick(element, form, activity)
+	local location = form.location;
+	local chosen = {};
+
+	for _, field in ipairs(form.kindFields) do
+		chosen[field] = location[field];
+	end
+
+	form.chosenByKind[location.kind] = chosen;
+	location.kind = following(form.sceneKinds, location.kind);
+	chosen = form.chosenByKind[location.kind] or fieldsOfKind(activity, location.kind);
+
+	for _, field in ipairs(form.kindFields) do
+		location[field] = chosen[field];
+	end
+
 	changeLocation(form, activity);
 end
 
@@ -225,30 +308,30 @@ local function securityOnClick(element, form, activity)
 	changeLocation(form, activity);
 end
 
-local function goldOnClick(element, form, activity)
-	form.location.goldPresent = not form.location.goldPresent;
+local function bombingOnClick(element, form, activity)
+	form.location.bombable = not form.location.bombable;
 	changeLocation(form, activity);
 end
 
 local function missionOnClick(element, form, activity)
 	local missions = form.location.missions;
-	local offered = false;
+	local present = false;
 
 	for i = #missions, 1, -1 do
 		if missions[i] == element.Metadata.data then
 			table.remove(missions, i);
-			offered = true;
+			present = true;
 		end
 	end
 
-	if not offered then
+	if not present then
 		table.insert(missions, element.Metadata.data);
 	end
 
 	changeLocation(form, activity);
 end
 
-local function missionOnHover(element, form, activity)
+local function hintOnHover(element, form, activity)
 	form.hint = element.Metadata.hint;
 end
 
@@ -277,20 +360,53 @@ showLocationPage = function(form, activity)
 
 	addButton(document, activity, nil, Vector(left, bottom - 80), width, 120, typeOnClick, "description", form.typing == "description" and drawing.menuSelectPalette);
 	addLabel(document, activity, typed("description"), Vector(left, bottom - 80), width - form.textPadding * 2, 120 - form.textPadding * 2);
-	addButton(document, activity, "Gold: " .. (location.goldPresent and "yes" or "no"), Vector(left, bottom - 160), width, height, goldOnClick);
-	addButton(document, activity, "-", Vector(left - 90, bottom - 180), 20, height, securityOnClick, -5);
-	addLabel(document, activity, "Security: " .. location.security, Vector(left, bottom - 180), width - 40, height, true);
-	addButton(document, activity, "+", Vector(left + 90, bottom - 180), 20, height, securityOnClick, 5);
-	local planet = registry.planets[location.planet];
-	addButton(document, activity, "Planet: " .. (planet and planet.name or "none"), Vector(left, bottom - 200), width, height, planetOnClick);
-	addButton(document, activity, "Name: " .. typed("name"), Vector(left, bottom - 220), width, height, typeOnClick, "name", form.typing == "name" and drawing.menuSelectPalette);
+
+	local kind = registry.locationKinds[location.kind];
+	local row = bottom - 160;
+
+	local function addField(text, onClick, hint, typedField)
+		addButton(document, activity, text, Vector(left, row), width, height, onClick, typedField, typedField and form.typing == typedField and drawing.menuSelectPalette);
+		document.ui[#document.ui].OnHover = hint and hintOnHover;
+		document.ui[#document.ui].Metadata.hint = hint;
+		row = row - height;
+	end
+
+	--Only a place on a planet can be contested or bombed.
+	if not kind.adrift then
+		addField("Bombing: " .. (location.bombable and "yes" or "no"), bombingOnClick, "Whether a team here can call in its ship's bombs.");
+
+		addButton(document, activity, "-", Vector(left - 90, row), 20, height, securityOnClick, -5);
+		addLabel(document, activity, "Security: " .. location.security, Vector(left, row), width - 40, height, true);
+		addButton(document, activity, "+", Vector(left + 90, row), 20, height, securityOnClick, 5);
+		row = row - height;
+
+		local planet = registry.planets[location.planet];
+		addField("Planet: " .. (planet and planet.name or "none"), planetOnClick, "Ships in orbit of this planet can fly here. A module's index file can declare planets of its own.");
+	end
+
+	if kind.classed then
+		addField("Class: " .. location.class, classOnClick, "The size of the vessel. The larger the ambush, the larger the vessel it comes from.");
+	end
 
 	gatherAreas(form, activity);
 	local points = form.missionPoints.readPtsData(activity, form.areas);
+	local lacking = form.missionPoints.unmetRequirements(points, kind);
+	addField("Kind: " .. kind.name, kindOnClick, "The kind of location decides the missions it can have." .. (#lacking > 0 and "\nThe scene still needs points for " .. table.concat(lacking, "; ") .. "." or ""));
+	document.ui[#document.ui].Palettes = #lacking > 0 and drawing.menuWarningPalette or nil;
+	addField("Name: " .. typed("name"), typeOnClick, nil, "name");
+
 	width = 240;
 	local right = document.resolution.X / 2 - 20 - width / 2;
 
-	for i, id in ipairs(registry.missionIds) do
+	local missionIds = {};
+
+	for _, id in ipairs(registry.missionIds) do
+		if registry.missions[id].locationKind == location.kind then
+			table.insert(missionIds, id);
+		end
+	end
+
+	for i, id in ipairs(missionIds) do
 		local mission = registry.missions[id];
 		local unmet = form.missionPoints.unmetRequirements(points, mission);
 		local offered = false;
@@ -306,10 +422,10 @@ showLocationPage = function(form, activity)
 		end
 
 		local palettes = offered and (#unmet > 0 and drawing.menuWarningPalette or drawing.menuSelectPalette) or nil;
-		addButton(document, activity, (offered and (#unmet > 0 and "\197 " or "\194 ") or "") .. mission.name .. (#unmet > 0 and " needs " .. table.concat(groups, ", ") or ""), Vector(right, bottom - (#registry.missionIds - i) * height), width, height, missionOnClick, id, palettes);
+		addButton(document, activity, mission.name .. (mission.contract and "" or " (no contract)") .. (#unmet > 0 and " needs " .. table.concat(groups, ", ") or ""), Vector(right, bottom - (#missionIds - i) * height), width, height, missionOnClick, id, palettes);
 		local element = document.ui[#document.ui];
-		element.OnHover = missionOnHover;
-		element.Metadata.hint = mission.name .. (offered and " is offered here" or " is not offered here") .. (#unmet > 0 and ". The scene still needs points for " .. table.concat(unmet, "; ") .. "." or ". The scene has all the points it needs.");
+		element.OnHover = hintOnHover;
+		element.Metadata.hint = (mission.contract and "Contract: " or "Without a contract: ") .. mission.briefing .. "\n" .. mission.name .. (offered and " can happen here" or " can't happen here") .. (#unmet > 0 and ". The scene still needs points for " .. table.concat(unmet, "; ") .. "." or ". The scene has all the points it needs.");
 	end
 end
 
@@ -404,6 +520,9 @@ function SceneEditorForm:Load(document, activity)
 	self.mapRadius = 70;
 	self.mapPadding = 10;
 	self.textPadding = 8;
+	self.pointTypeWidth = 150;
+	self.grabRadius = 6;
+	self.setsPerColumn = 16;
 	self.flowSpeed = 0.03;
 	self.flowSpacing = 16;
 	self.flowChevronSize = 4;
@@ -442,30 +561,28 @@ function SceneEditorForm:Load(document, activity)
 	for _, groupName in ipairs(registry.pointGroupIds) do
 		self.points[groupName] = {};
 
-		for set = 1, registry.pointGroups[groupName].maxSets do
-			self.points[groupName][set] = {};
+		local sets = activity.sceneAreas.setsOf(self.areas, groupName);
+
+		for set = 1, sets[#sets] or 1 do
+			addSet(self, activity, groupName);
 
 			for pointType, requiredData in ipairs(registry.pointGroups[groupName].pointTypes) do
 				local name = activity.sceneAreas.pointAreaName(groupName, set, requiredData.name);
-				local vectors = requiredData.type == "Box" and activity.sceneAreas.corners(self.areas, name) or activity.sceneAreas.centers(self.areas, name);
-				local points = {};
-				self.points[groupName][set][pointType] = points;
-
-				for i = 1, math.min(#vectors, requiredData.max) do
-					points[i] = vectors[i];
-				end
+				self.points[groupName][set][pointType] = requiredData.type == "Box" and { unpack(self.areas[name] or {}) } or activity.sceneAreas.centers(self.areas, name);
 			end
 		end
 	end
 
-	self.requiredBy = {};
+	--A scene can be of any kind that some mission is for. The others are stations, which have no scene.
+	self.sceneKinds = {};
+	self.chosenByKind = {};
+	self.kindFields = { "planet", "position", "bombable", "security", "class", "missions" };
 
-	for _, groupName in ipairs(registry.pointGroupIds) do
-		self.requiredBy[groupName] = {};
-
+	for _, kind in ipairs(registry.locationKindIds) do
 		for _, mission in ipairs(registry.missionIds) do
-			if registry.missions[mission].requires[groupName] then
-				table.insert(self.requiredBy[groupName], registry.missions[mission].name);
+			if registry.missions[mission].locationKind == kind then
+				table.insert(self.sceneKinds, kind);
+				break;
 			end
 		end
 	end
@@ -487,26 +604,149 @@ function SceneEditorForm:Load(document, activity)
 	-- toggle buttons
 	addButton(document, activity, "Show other groups", Vector(-width, bottomRight.Y), width, height, showOthersOnClick, nil, activity.drawing.menuSelectPalette);
 	addButton(document, activity, "Snap to grid " .. self.gridSize .. "px", Vector(0, bottomRight.Y), width, height, snapToGridOnClick, nil, activity.drawing.menuSelectPalette);
-	addButton(document, activity, "LOCATION", Vector(width, bottomRight.Y), width, height, pageOnClick);
+	addButton(document, activity, self.location and "LOCATION" or "POINTS", Vector(width, bottomRight.Y), width, height, pageOnClick);
 	addButton(document, activity, "BACK", bottomRight, width, height, backButtonOnClick);
 
 	self.lastCommonElement = #document.ui;
-	self.page = "points";
-	showPointsPage(self, activity);
+	gatherShownGroups(self, activity);
 
-	setMenuShown(self, document, false);
+	--A scene has points to place only once it has a kind, so one that isn't a location starts with becoming one.
+	if self.location then
+		self.page = "points";
+		showPointsPage(self, activity);
+	else
+		self.page = "location";
+		showLocationPage(self, activity);
+	end
+
+	setMenuShown(self, document, not self.location);
 	document.scroll = document.bound:GetWithinBox(document.scroll);
 
 	return document.ui;
 end
 
 function SceneEditorForm:Click(document, activity)
-	if self.menuShown or not self.selectedPointType then
+end
+
+--The corners go around the box, so that the one across from the first is the third. A box may cross the seam of a wrapping scene.
+local function cornersOfBox(box)
+	local right = box.x + box.width + (box.width < 0 and SceneMan.Scene.Width or 0);
+	local bottom = box.y + box.height;
+	return { Vector(box.x, box.y), Vector(right, box.y), Vector(right, bottom), Vector(box.x, bottom) };
+end
+
+--The index of the point under the cursor, and, for a box held by a corner, the corner across from it.
+function SceneEditorForm:FindGrabbed(document, isBox, points)
+	local nearest = self.grabRadius;
+	local index, anchor;
+
+	for i, point in ipairs(points) do
+		local corners = isBox and cornersOfBox(point) or { point };
+
+		for j, corner in ipairs(corners) do
+			local distance = SceneMan:ShortestDistance(corner, document.cursor, true).Magnitude;
+
+			if distance < nearest then
+				nearest = distance;
+				index = i;
+				anchor = isBox and corners[(j + 1) % 4 + 1] or nil;
+			end
+		end
+	end
+
+	return index, anchor;
+end
+
+--A press takes hold of the point or the corner under it, or else of a new one, which then follows the cursor until it is let go.
+function SceneEditorForm:UpdatePlacing(document, activity)
+	--The press start index is 0 for as long as a press that began on no element is held.
+	local held = not self.menuShown and self.selectedPointType and document.pressStartIndex == 0;
+	local dragging = self.dragging;
+
+	if not held then
+		local box = dragging and dragging.isBox and dragging.points[dragging.index];
+
+		if box and (box.width == 0 or box.height == 0) then
+			table.remove(dragging.points, dragging.index);
+		end
+
+		self.dragging = nil;
 		return;
 	end
 
-	self.points[self.selectedGroup][self.selectedSet][self.selectedPointType][self.selectedPoint] = placementPosition(self, document);
-	self.pointsDirty = true;
+	local position = placementPosition(self, document);
+
+	if not dragging then
+		local requiredData = activity.registry.pointGroups[self.selectedGroup].pointTypes[self.selectedPointType];
+		local points = selectedPoints(self);
+		dragging = { points = points, isBox = requiredData.type == "Box", from = position };
+		dragging.index, dragging.anchor = self:FindGrabbed(document, dragging.isBox, points);
+
+		if not dragging.index then
+			dragging.index = requiredData.single and 1 or requiredData.ordered and self.selectedPoint + 1 or #points + 1;
+			dragging.anchor = position;
+
+			if not dragging.isBox then
+				if requiredData.single then
+					points[1] = position;
+				else
+					table.insert(points, dragging.index, position);
+				end
+
+				self.pointsDirty = true;
+			end
+		end
+
+		self.selectedPoint = not dragging.isBox and dragging.index or self.selectedPoint;
+		self.dragging = dragging;
+	end
+
+	--Nothing is moved until the cursor is, so that a press alone doesn't snap an old point to the grid.
+	if position.X ~= dragging.from.X or position.Y ~= dragging.from.Y then
+		dragging.moved = true;
+	end
+
+	if dragging.moved then
+		if dragging.isBox then
+			local anchor = dragging.anchor;
+
+			dragging.points[dragging.index] = activity.sceneAreas.cornerBox(
+				Vector(math.min(anchor.X, position.X), math.min(anchor.Y, position.Y)),
+				Vector(math.max(anchor.X, position.X), math.max(anchor.Y, position.Y))
+			);
+		else
+			dragging.points[dragging.index] = position;
+		end
+
+		self.pointsDirty = true;
+	end
+end
+
+--A box is removed by a corner, or else by its inside, the smallest first.
+function SceneEditorForm:RemoveUnderCursor(document, activity)
+	local isBox = activity.registry.pointGroups[self.selectedGroup].pointTypes[self.selectedPointType].type == "Box";
+	local points = selectedPoints(self);
+	local index = self:FindGrabbed(document, isBox, points);
+	local smallest = math.huge;
+
+	if isBox and not index then
+		for i, box in ipairs(points) do
+			local corners = cornersOfBox(box);
+			local size = (corners[3].X - corners[1].X) * (corners[3].Y - corners[1].Y);
+			local x = document.cursor.X < corners[1].X and box.width < 0 and document.cursor.X + SceneMan.Scene.Width or document.cursor.X;
+
+			if size < smallest and x >= corners[1].X and x <= corners[3].X and document.cursor.Y >= corners[1].Y and document.cursor.Y <= corners[3].Y then
+				smallest = size;
+				index = i;
+			end
+		end
+	end
+
+	if index then
+		table.remove(points, index);
+		self.selectedPoint = math.min(self.selectedPoint, #points);
+		self.pointsDirty = true;
+	end
 end
 
 function SceneEditorForm:MapCenter(document)
@@ -515,7 +755,7 @@ end
 
 function SceneEditorForm:UpdateMapDrag(document)
 	--The press start index is 0 for as long as a press that began on no element is held.
-	if not self.menuShown or self.page ~= "location" or not self.location or document.pressStartIndex ~= 0 then
+	if not self.menuShown or self.page ~= "location" or not self.location or not self.location.planet or document.pressStartIndex ~= 0 then
 		self.draggingMap = nil;
 		return;
 	end
@@ -572,34 +812,20 @@ function SceneEditorForm:Update(document, activity)
 		setMenuShown(self, document, not self.menuShown);
 	end
 
-	if not self.selectedPointType then
+	self:UpdatePlacing(document, activity);
+
+	if not self.selectedPointType or self.dragging then
 		return;
 	end
 
-	local max = activity.registry.pointGroups[self.selectedGroup].pointTypes[self.selectedPointType].max;
 	local wheel = UInputMan:MouseWheelMoved();
 
-	if wheel > 0 then
-		self.selectedPoint = (self.selectedPoint - 2) % max + 1;
-	elseif wheel < 0 then
-		self.selectedPoint = self.selectedPoint % max + 1;
+	if wheel ~= 0 then
+		self.selectedPoint = math.max(0, math.min(self.selectedPoint + (wheel < 0 and 1 or -1), #selectedPoints(self)));
 	end
 
-	for i = 1, math.min(max, 9) do
-		if UInputMan:KeyPressed(Key.K_1 + i - 1) then
-			self.selectedPoint = i;
-		end
-	end
-
-	if UInputMan:MouseButtonPressed(MouseButtons.MOUSE_MIDDLE, activity.menuNavigatingPlayer, 0) then
-		for _, points in pairs(self.points[self.selectedGroup][self.selectedSet]) do
-			for i, point in pairs(points) do
-				if SceneMan:ShortestDistance(point, document.cursor, true).Magnitude < 5 then
-					points[i] = nil;
-					self.pointsDirty = true;
-				end
-			end
-		end
+	if UInputMan:MouseButtonPressed(MouseButtons.MOUSE_MIDDLE, activity.menuNavigatingPlayer, 0) or UInputMan:KeyPressed(Key.DELETE) then
+		self:RemoveUnderCursor(document, activity);
 	end
 end
 
@@ -624,34 +850,35 @@ function SceneEditorForm:DrawFlow(from, to, color)
 	end
 end
 
---Points after a missing one are drawn in red, since saving would renumber them to close the gap.
-function SceneEditorForm:DrawOrderedPoints(activity, requiredData, points, selected)
-	local colors = self.markerColors;
-	local alarmed = self.flowTimer.ElapsedRealTimeMS % 500 < 250;
-	local previous = nil;
-	local gap = nil;
+--Only points whose order matters have numbers, and only those that are gone along have arrows. A set's number is given where it isn't the selected one.
+function SceneEditorForm:DrawPoints(activity, requiredData, points, selected, color, set)
+	local drawing = activity.drawing;
 
-	for i = 1, requiredData.max do
-		local point = points[i];
+	for i, point in ipairs(points) do
+		local label = requiredData.name .. (requiredData.ordered and " #" .. i or "") .. (set and " (set " .. set .. ")" or "");
+		local position = point;
 
-		if not point then
-			gap = gap or i;
+		if requiredData.type == "Box" then
+			local corners = cornersOfBox(point);
+			position = (corners[1] + corners[3]) / 2;
+			PrimitiveMan:DrawBoxPrimitive(corners[1], corners[3], color);
+
+			for _, corner in ipairs(selected and corners or {}) do
+				PrimitiveMan:DrawCircleFillPrimitive(corner, 2, color);
+			end
 		else
-			local label = requiredData.name .. "-" .. i;
+			PrimitiveMan:DrawCircleFillPrimitive(point, 2, color);
+		end
 
-			if previous then
-				self:DrawFlow(previous, point, gap and colors.red or colors.yellow);
-			end
+		if requiredData.path and i > 1 then
+			self:DrawFlow(points[i - 1], point, color);
+		end
 
-			if gap then
-				activity:AddObjectivePoint(alarmed and "!! " .. label .. " !!\nPOINT " .. gap .. " IS MISSING" or label, point + Vector(0, -15), Activity.TEAM_1, GameActivity.ARROWDOWN);
-				PrimitiveMan:DrawCirclePrimitive(point, alarmed and 10 or 6, colors.red);
-			elseif selected then
-				local isSelected = self.selectedPoint == i;
-				activity:AddObjectivePoint(label, point + Vector(0, isSelected and -15 or 15), Activity.TEAM_1, isSelected and GameActivity.ARROWDOWN or GameActivity.ARROWUP);
-			end
-
-			previous = point;
+		if selected and requiredData.type ~= "Box" then
+			local isNext = requiredData.ordered and i == self.selectedPoint;
+			activity:AddObjectivePoint(label, point + Vector(0, isNext and 15 or -15), Activity.TEAM_1, isNext and GameActivity.ARROWUP or GameActivity.ARROWDOWN);
+		else
+			drawing.drawString(label, position + Vector(-drawing.getStringPixelWidth(label) / 2, requiredData.type == "Box" and -5 or -20), 150, 20);
 		end
 	end
 end
@@ -705,60 +932,22 @@ function SceneEditorForm:Draw(document, activity)
 	end
 
 	if self.menuShown and self.page == "location" then
-		if self.location then
+		if self.location and self.location.planet then
 			self:DrawMap(document, activity);
 		end
 	elseif self.selectedGroup then
-		for pointType, points in pairs(self.points[self.selectedGroup][self.selectedSet]) do
-			local requiredData = registry.pointGroups[self.selectedGroup].pointTypes[pointType];
+		for _, groupName in ipairs(self.shownGroups) do
+			if groupName == self.selectedGroup or self.showOthers then
+				local sets = self.points[groupName];
 
-			if requiredData.ordered then
-				self:DrawOrderedPoints(activity, requiredData, points, self.selectedPointType == pointType);
-			end
+				for set, pointTypes in ipairs(sets) do
+					local inSelectedSet = groupName == self.selectedGroup and set == self.selectedSet;
 
-			for i, point in pairs(points) do
-				local label = requiredData.name .. "-" .. i;
-				drawing.drawString(label, point + Vector(-drawing.getStringPixelWidth(label) / 2, -20), 150, 20);
-
-				if requiredData.type == "Box" then
-					local pair = i % 2 == 0 and i - 1 or i + 1;
-					local other = points[pair];
-					PrimitiveMan:DrawCircleFillPrimitive(point, 2, other and colors.green or colors.red);
-
-					if other and i % 2 == 1 then
-						local corner = other * 1;
-
-						--Boxes may cross the seam of a wrapping scene.
-						if corner.X < point.X then
-							corner.X = corner.X + SceneMan.Scene.Width;
-						end
-
-						PrimitiveMan:DrawBoxPrimitive(point, corner, colors.yellow);
-						PrimitiveMan:DrawLinePrimitive(point, corner, colors.yellow);
-						PrimitiveMan:DrawLinePrimitive(Vector(corner.X, point.Y), Vector(point.X, corner.Y), colors.yellow);
-					end
-				else
-					PrimitiveMan:DrawCircleFillPrimitive(point, 2, colors.green);
-
-					if self.selectedPointType == pointType and not requiredData.ordered then
-						local arrow = self.selectedPoint == i and GameActivity.ARROWDOWN or GameActivity.ARROWUP;
-						local offset = self.selectedPoint == i and Vector(0, -15) or Vector(0, 15);
-						activity:AddObjectivePoint(label, point + offset, Activity.TEAM_1, arrow);
-					end
-				end
-			end
-		end
-
-		if self.showOthers then
-			for _, groupName in ipairs(registry.pointGroupIds) do
-				if groupName ~= self.selectedGroup then
-					for pointType, points in pairs(self.points[groupName][self.selectedSet] or {}) do
-						local name = registry.pointGroups[groupName].pointTypes[pointType].name;
-
-						for j, point in pairs(points) do
-							local label = name .. "-" .. j;
-							drawing.drawString(label, point + Vector(-drawing.getStringPixelWidth(label) / 2, -20), 150, 20);
-							PrimitiveMan:DrawCircleFillPrimitive(point, 2, colors.blue);
+					if inSelectedSet or self.showOthers then
+						for pointType, points in ipairs(pointTypes) do
+							local selected = inSelectedSet and pointType == self.selectedPointType;
+							local color = selected and colors.yellow or inSelectedSet and colors.green or colors.blue;
+							self:DrawPoints(activity, registry.pointGroups[groupName].pointTypes[pointType], points, selected, color, not inSelectedSet and #sets > 1 and set);
 						end
 					end
 				end
@@ -778,22 +967,34 @@ function SceneEditorForm:Draw(document, activity)
 	end
 
 	if self.page == "location" and self.menuShown then
-		status = status .. (self.hint or self.typing and "Type, then press Enter to finish" or self.location and "" or "This scene is not a location");
+		status = status .. (self.hint or self.typing and "Type, then press Enter to finish" or activity.locations.describeAccess(activity, self.location));
 		self.hint = nil;
 		FrameMan:SetScreenText(status, activity:ScreenOfPlayer(activity.menuNavigatingPlayer), 0, 1000, false);
 		return;
 	end
 
 	if self.selectedGroup then
-		if #self.requiredBy[self.selectedGroup] > 0 then
-			status = status .. "Required by: " .. table.concat(self.requiredBy[self.selectedGroup], ", ") .. "\n";
-		end
-
+		status = status .. (#self.requiredBy[self.selectedGroup] > 0 and "Required by: " .. table.concat(self.requiredBy[self.selectedGroup], ", ") or "Optional here") .. "\n";
 		status = status .. self.selectedGroup .. " - Set " .. self.selectedSet;
 	end
 
+	if #self.shownGroups == 0 then
+		status = status .. "Neither the kind of this scene nor its missions need any points";
+	end
+
 	if self.selectedPointType then
-		status = status .. " - " .. registry.pointGroups[self.selectedGroup].pointTypes[self.selectedPointType].name .. " - " .. self.selectedPoint;
+		local requiredData = registry.pointGroups[self.selectedGroup].pointTypes[self.selectedPointType];
+		status = status .. " - " .. requiredData.name .. "\n";
+
+		if self.menuShown then
+			status = status .. "Press Space to place";
+		elseif requiredData.type == "Box" then
+			status = status .. (requiredData.single and "Drag to draw it, or a corner to resize it" or "Drag to draw a box, or a corner to resize one") .. ". Middle click to remove";
+		elseif requiredData.ordered then
+			status = status .. "Click to add after " .. (self.selectedPoint == 0 and "none" or "#" .. self.selectedPoint) .. ", wheel to change that. Drag to move, middle click to remove";
+		else
+			status = status .. (requiredData.single and "Click to place it" or "Click to add one") .. ". Drag to move, middle click to remove";
+		end
 	end
 
 	FrameMan:SetScreenText(status, activity:ScreenOfPlayer(activity.menuNavigatingPlayer), 0, 1000, false);

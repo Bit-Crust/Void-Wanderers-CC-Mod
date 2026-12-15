@@ -2,7 +2,8 @@ local mission = {};
 
 -----------------------------------------------------------------------
 --	Objective:	Kill the target's squad commander, an RPG brain carrying a blueprint, and
---				any other enemy brain.
+--				any other enemy brain. There is a commander for each player, all weaker
+--				than the first; the rest are of its squad until one has to succeed it.
 --	Points:		Squad<n>: Commander, Trooper; troopers cycle through the points.
 --	Events:		3-8 troopers escort the commander; stragglers brainhunt after 25 seconds.
 --				With the player near, the commander holds and its squad brainhunts after 25
@@ -48,21 +49,26 @@ function mission:create(activity)
 	local troops = activity.missionPoints.getPointsArray(activity.Pts, "Squad", set, "Trooper");
 	local brainPoints = activity.missionPoints.getPointsArray(activity.Pts, "Squad", set, "Commander");
 
-	local faction = activity.factions.getPlayerFaction(activity, self.missionTarget);
-	local brain = activity.spawning.makeRPGBrain(activity, faction, true, math.floor((diff + math.random()) * 21));
+	local commanders = activity.missionHandler:SpawnCommanders(self.missionTarget, brainPoints, math.floor((diff + math.random()) * 21), Actor.AIMODE_NONE);
+	self.brain = table.remove(commanders, 1);
+	local brain = self.brain and self.brain();
 
 	if brain then
-		brain.Team = Activity.TEAM_2;
-		brain.Pos = brainPoints[math.random(#brainPoints)];
-		MovableMan:AddActor(brain);
 		brain:AddInventoryItem(activity.spawning.createBluePrint(activity, self.missionContractor));
-		self.brain = MOHandle(brain);
 	end
 
 	self.sentryRadius = 100 + math.sqrt(FrameMan.PlayerScreenHeight ^ 2 + FrameMan.PlayerScreenWidth ^ 2) * 0.5;
 	self.squad = {};
 	self.brainHuntTriggered = false;
 	self.assaultWaitTime = tonumber(activity.GS["Time"]);
+
+	for _, handle in ipairs(commanders) do
+		local commander = handle();
+		commander.AIMode = Actor.AIMODE_GOTO;
+		commander:AddAIMOWaypoint(brain);
+
+		table.insert(self.squad, { Actor = handle, Abandoned = tonumber(activity.GS["Time"]) });
+	end
 
 	for i = 1, diff + 2 do
 		local actor = activity.missionHandler:SpawnViaTable{
@@ -82,6 +88,7 @@ function mission:update(activity)
 	if self.stage == activity.constants.MissionStages.ACTIVE then
 		local count = 0;
 		local brain = self.brain and self.brain:actor();
+		brain = brain and not brain:IsDead() and brain or nil;
 
 		local enemydist = 100000;
 
@@ -179,11 +186,26 @@ function mission:update(activity)
 			local brainwasfound = false;
 
 			for actor in MovableMan.Actors do
-				if actor.Team == Activity.TEAM_2 and activity.units.isAnyBrain(actor) then
+				if actor.Team == Activity.TEAM_2 and not actor:IsDead() and activity.units.isAnyBrain(actor) then
 					self.brain = MOHandle(actor);
 					brain = actor;
+					brain:ClearAIWaypoints();
 					brainwasfound = true;
 					break;
+				end
+			end
+
+			if brainwasfound then
+				for i = #self.squad, 1, -1 do
+					local member = self.squad[i].Actor:actor();
+
+					if self.squad[i].Actor.tag == self.brain.tag then
+						table.remove(self.squad, i);
+					elseif member and member.AIMode == Actor.AIMODE_GOTO then
+						member:ClearAIWaypoints();
+						member:AddAIMOWaypoint(brain);
+						self.squad[i].Abandoned = tonumber(activity.GS["Time"]);
+					end
 				end
 			end
 
@@ -199,7 +221,7 @@ function mission:update(activity)
 			end
 		end
 
-		if not brain or brain:IsStatus(Actor.DEAD) then
+		if not brain then
 			activity.missionHandler:GiveMissionRewards();
 			self.stage = activity.constants.MissionStages.COMPLETED;
 

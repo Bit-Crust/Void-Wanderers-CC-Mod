@@ -1,13 +1,7 @@
 local encounter = {};
 
 function encounter.isEligible(activity)
-	for _, id in ipairs(activity.registry.locationIds) do
-		if activity.locations.isLocationHasAttribute(activity, id, activity.constants.LocationAttributeTypes.ABANDONEDVESSEL) then
-			return true;
-		end
-	end
-
-	return false;
+	return #activity.locations.deployableOfKind(activity, "Abandoned Vessel") > 0;
 end
 
 -----------------------------------------------------------------------
@@ -18,14 +12,7 @@ end
 function encounter:create(activity)
 	print("ABANDONED VESSEL CREATE");
 
-	local locations = {};
-
-	for _, id in ipairs(activity.registry.locationIds) do
-		if activity.locations.isLocationHasAttribute(activity, id, activity.constants.LocationAttributeTypes.ABANDONEDVESSEL) then
-			locations[#locations + 1] = id;
-		end
-	end
-
+	local locations = activity.locations.deployableOfKind(activity, "Abandoned Vessel");
 	self.location = locations[math.random(#locations)];
 
 	activity.vesselData["flightDisabled"] = true;
@@ -40,6 +27,7 @@ function encounter:create(activity)
 	activity.vesselHandler:SendTransmission(message, options);
 	activity.vesselHandler:GiveFocusToBridge();
 	activity.GS["Location"] = self.location;
+	activity.GS["LocationDifficulty"] = math.random(activity.constants.MaxDifficulty);
 end
 
 function encounter:update(activity)

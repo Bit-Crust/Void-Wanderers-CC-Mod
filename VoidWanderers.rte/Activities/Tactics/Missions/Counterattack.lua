@@ -2,13 +2,14 @@ local mission = {};
 
 -----------------------------------------------------------------------
 --	Location script of hostile vessels; the enemy is the location's inhabitants.
---	Objective:	Kill the vessel's commander, an RPG brain on a random Commander point.
+--	Objective:	Kill the vessel's commanders, an RPG brain for each player on the
+--				Commander points in order, all weaker than the first.
 --	Points:		Garrison<n>: Commander, unit points.
---				Scene key ClonesInput: reinforcement spawn, else no reinforcements.
---	Events:		From the start 3-16 brainhunting units arrive 1-2 at a time at ClonesInput.
---				After 10-30 seconds every enemy but the commander hunts the player. The
---				commander may carry a blueprint, destroyed once reinforcements are spent.
---				On its death enemies die, gib or go berserk. Rewards reputation only.
+--				Systems<n>: Clones Input for reinforcements, else there are none.
+--	Events:		From the start 3-16 brainhunting units arrive 1-2 at a time at Clones Input.
+--				After 10-30 seconds every enemy but the commanders hunts the player. The
+--				first commander may carry a blueprint, destroyed once reinforcements are spent.
+--				On the last one's death enemies die, gib or go berserk. Rewards reputation only.
 -----------------------------------------------------------------------
 function mission:create(activity)
 	print("COUNTERATTACK CREATE");
@@ -49,9 +50,9 @@ function mission:create(activity)
 		self.counterAttackDelay = 10;
 	end
 
-	self.cloneSpawn = activity.sceneAreas.centers(activity.sceneData, "Clones Input")[1];
+	self.cloneSpawn = activity.sceneAreas.centers(activity.sceneData, "Systems 1 Clones Input")[1];
 
-	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Garrison", { "Commander" });
+	local set = self.pointSets.Garrison;
 
 	activity.missionHandler:DeployGenericMissionEnemies(
 		set,
@@ -62,20 +63,10 @@ function mission:create(activity)
 	);
 
 	local cmndrpts = activity.missionPoints.getPointsArray(activity.Pts, "Garrison", set, "Commander");
-	local cpos = cmndrpts[math.random(#cmndrpts)];
+	self.commanders = activity.missionHandler:SpawnCommanders(self.missionContractor, cmndrpts, math.floor((diff + math.random()) * 10), Actor.AIMODE_SENTRY);
 
-	local faction = activity.factions.getPlayerFaction(activity, self.missionContractor);
-	local brain = activity.spawning.makeRPGBrain(activity, faction, true, math.floor((diff + math.random()) * 10));
-
-	if brain then
-		brain.Team = Activity.TEAM_2;
-		brain.Pos = cpos;
-		brain.AIMode = Actor.AIMODE_SENTRY;
-		MovableMan:AddActor(brain);
-		if math.random(activity.constants.MaxDifficulty) <= self.difficulty then
-			brain:AddInventoryItem(activity.spawning.createBluePrint(activity, self.missionContractor));
-		end
-		self.brain = MOHandle(brain);
+	if #self.commanders > 0 and math.random(activity.constants.MaxDifficulty) <= self.difficulty then
+		self.commanders[1]():AddInventoryItem(activity.spawning.createBluePrint(activity, self.missionContractor));
 	end
 	
 	for actor in MovableMan.AddedActors do
@@ -93,20 +84,27 @@ function mission:update(activity)
 	if self.stage == activity.constants.MissionStages.ACTIVE then
 		local count = 0;
 
-		local brain = self.brain and self.brain:actor();
+		activity.missionHandler:RemoveDeadCommanders(self.commanders);
 
-		if brain then
-			if not SceneMan:IsUnseen(brain.Pos.X, brain.Pos.Y, Activity.TEAM_1) then
-				activity:AddObjectivePoint("KILL", brain.AboveHUDPos, Activity.TEAM_1, GameActivity.ARROWDOWN);
+		if #self.commanders > 0 then
+			for _, handle in ipairs(self.commanders) do
+				local commander = handle:actor();
+
+				if commander and not SceneMan:IsUnseen(commander.Pos.X, commander.Pos.Y, Activity.TEAM_1) then
+					activity:AddObjectivePoint("KILL", commander.AboveHUDPos, Activity.TEAM_1, GameActivity.ARROWDOWN);
+				end
 			end
+
 			if
 				self.reinforcementsTriggered
 				and self.reinforcements == 0
 				and tonumber(activity.GS["Time"]) >= self.reinforcementsLast + self.interval
 			then
 				self.reinforcements = -1;
-				if brain:HasObject("Blueprint") then
-					brain:RemoveInventoryItem("Blueprint");
+				local commander = self.commanders[1]:actor();
+
+				if commander and commander:HasObject("Blueprint") then
+					commander:RemoveInventoryItem("Blueprint");
 					print("The enemy has destroyed the evidence!");
 				end
 			end
@@ -165,7 +163,7 @@ function mission:update(activity)
 			end
 		end
 
-		self.missionStatus = "COMMANDER ALIVE";
+		self.missionStatus = #self.commanders > 1 and "COMMANDERS ALIVE: " .. #self.commanders or "COMMANDER ALIVE";
 
 		if
 			self.reinforcementsTriggered
@@ -238,11 +236,17 @@ function mission:update(activity)
 end
 
 function mission:save(activity, saved)
-	saved.brain = self.brain and self.brain.tag;
+	saved.commanders = {};
+
+	for i, commander in ipairs(self.commanders) do
+		saved.commanders[i] = commander.tag;
+	end
 end
 
 function mission:hydrate(activity)
-	self.brain = self.brain and MOHandle(self.brain);
+	for i, tag in ipairs(self.commanders) do
+		self.commanders[i] = MOHandle(tag);
+	end
 end
 
 return mission;

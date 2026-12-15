@@ -3,7 +3,7 @@ local mission = {};
 -----------------------------------------------------------------------
 --	Location script of abandoned vessels.
 --	Points:		Firefight<n>: Team 1, Team 2, Waypoint 1, Waypoint 2.
---				Exploration<n>: Explore.
+--				Vessel<n>: Explore.
 --	Events:		Two random participants fight from their Team points; every second unit
 --				walks its group's waypoints. A group may have a brain. The group of a
 --				participant with 500 reputation, the better of the two, is allied.
@@ -14,7 +14,7 @@ function mission:create(activity)
 
 	self.advanceMissions = false;
 
-	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Firefight");
+	local set = self.pointSets.Firefight;
 	
 	self.difficulty = activity.missionBoard.normalizeDifficulty(activity, math.random(1, 3) + 3);
 
@@ -102,26 +102,7 @@ function mission:create(activity)
 		end
 	end
 
-	for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
-		if actor.ClassName == "ADoor" then
-			actor.Team = Activity.NOTEAM;
-
-			if math.random() < 0.25 then
-				for attachable in actor.Attachables do
-					actor:RemoveAttachable(attachable, false, false);
-				end
-				
-				actor.BodyHitSound = nil;
-				actor.AlarmSound = nil;
-				actor.PainSound = nil;
-				actor.DeathSound = nil;
-				actor.GibSound = nil;
-				-- Ensures no EXP is mistakenly given
-				MovableMan:AddParticle(MovableMan:RemoveActor(actor));
-				actor:GibThis();
-			end
-		end
-	end end
+	activity.missionHandler:WreckDoors(0.25);
 
 	self.showObjectiveTime = -100;
 

@@ -18,6 +18,14 @@ function MissionBoard.normalizeDifficulty(activity, difficulty)
 	return math.floor(math.min(activity.constants.MaxDifficulty, math.max(1, difficulty)));
 end
 
+function MissionBoard.contractAt(activity, location)
+	for i = 1, activity.constants.MaxMissions do
+		if location ~= nil and activity.GS["Mission" .. i .. "Location"] == location then
+			return i;
+		end
+	end
+end
+
 function MissionBoard.getFullMissionDifficulty(activity, location, missionID)
 	if not activity.GS["Mission" .. missionID .. "Difficulty"] then
 		error("No mission at ID " .. tostring(missionID), 2);
@@ -82,7 +90,7 @@ function MissionBoard.generateRandomMissions(activity)
 		local validMissionTypes = {};
 
 		for _, missionType in ipairs(activity.registry.missionIds) do
-			if activity.registry.missions[missionType].minReputation <= reputation then
+			if activity.registry.missions[missionType].contract and activity.registry.missions[missionType].minReputation <= reputation then
 				local missionTypeCandidate = {};
 				missionTypeCandidate.MissionID = missionType;
 				missionTypeCandidate.Scenes = {};
@@ -101,7 +109,7 @@ function MissionBoard.generateRandomMissions(activity)
 						not locationProhibited
 						and activity.registry.locations[locationName].playable ~= false
 						and activity.GS.Location ~= locationName
-						and not activity.locations.isLocationHasAttribute(activity, locationName, activity.constants.LocationAttributeTypes.NOTMISSIONASSIGNABLE)
+						and activity.registry.planets[activity.registry.locations[locationName].planet]
 					then
 						for _, allowedType in pairs(activity.registry.locations[locationName].missions) do
 							if missionType == allowedType then

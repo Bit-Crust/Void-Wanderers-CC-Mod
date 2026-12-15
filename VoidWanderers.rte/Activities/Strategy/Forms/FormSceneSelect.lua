@@ -33,6 +33,12 @@ local function describeScene(activity, missionPoints, scene, module)
 	local points = missionPoints.readPtsData(activity, areas);
 	local names = {};
 	local problems = {};
+	local kind = registry.locationKinds[location.kind];
+	local lacking = missionPoints.unmetRequirements(points, kind);
+
+	if #lacking > 0 then
+		table.insert(problems, "\n" .. kind.name .. " needs points for " .. table.concat(lacking, "; "));
+	end
 
 	for _, missionId in ipairs(location.missions) do
 		local mission = registry.missions[missionId];
@@ -47,7 +53,7 @@ local function describeScene(activity, missionPoints, scene, module)
 	return {
 		glyph = #problems > 0 and "\197" or "\194",
 		palettes = #problems > 0 and drawing.menuWarningPalette or drawing.menuNormalPalette,
-		hint = scene.PresetName .. "\nMissions: " .. (#names > 0 and table.concat(names, ", ") or "none") .. table.concat(problems),
+		hint = scene.PresetName .. "\n" .. registry.locationKinds[location.kind].name .. ". " .. activity.locations.describeAccess(activity, location) .. "\nMissions: " .. (#names > 0 and table.concat(names, ", ") or "none") .. table.concat(problems),
 	};
 end
 

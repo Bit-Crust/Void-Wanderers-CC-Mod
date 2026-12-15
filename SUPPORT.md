@@ -24,7 +24,7 @@ return {
 ```
 
 - **Numbered entries** are files to run, in order, like `IncludeFile`. A file that returns a table supplies data as the index does.
-- **Named entries** are data: `factions`; the listings `rosters`, `bombs`, `blackMarket`, `quantum` and `artifacts`; and `planets`, `locations`, `vessels`, `pointGroups`, `missions`, `encounters`, `pirateBands` and `music`.
+- **Named entries** are data: `factions`; the listings `rosters`, `bombs`, `blackMarket`, `quantum` and `artifacts`; and `planets`, `locationKinds`, `locations`, `vessels`, `pointGroups`, `missions`, `encounters`, `pirateBands` and `music`.
 - **Void Wanderers' own support** for a module is `VoidWanderers.rte/Support/<Module>/Index.lua`, without the `.rte`. It is read only when the module has no index of its own, and only when the module is loaded. It ranks as supplied by `VoidWanderers.rte`.
 - **Void Wanderers' own content** is listed by `VoidWanderers.rte/Support/VoidWanderers/Index.lua`. Both rules name that same file.
 
@@ -156,7 +156,7 @@ artifacts = { ["MyMod.rte/My Relic"] = true },
 
 ## Scenes
 
-A scene's mission points are areas on the scene itself. Each is named `Void Wanderers`, then the point group, its set and the point type: `Void Wanderers Garrison 2 Commander`. A point is the center of its box, and the boxes are in the order of the points. A point type made of boxes, such as `Base`, uses the boxes themselves.
+A scene's mission points are areas on the scene itself. Each is named `Void Wanderers`, then the point group, its set and the point type: `Void Wanderers Garrison 2 Commander`. A point is the center of its box, and the boxes are in the order of the points. A scene can have any number of points of a type, unless it is `single`. A point type made of boxes, such as `Base`, uses the boxes themselves.
 
 ```ini
 AddScene = Scene
@@ -173,34 +173,36 @@ AddScene = Scene
 
 | Group | Its points | Required by |
 |---|---|---|
-| `Deployment` | where the player's units, landing zones and crates go, and where ambient enemies appear and land | every mission, for `PlayerLZ` and `PlayerUnit`; Destroy also needs `AmbientEnemy` |
-| `Garrison` | the units defending the place, their `Commander`, the `Base` boxes they defend, and where their enemies or reinforcements land | Assault, Assassinate, Defend, Dropships, Evacuate |
+| `Deployment` | where the player's units, landing zones and crates go, and where ambient enemies appear and land | every mission, for `PlayerLZ` and `PlayerUnit`; Destroy, Skirmish, Stragglers and Infestation also need `AmbientEnemy`, and Skirmish and Infestation `EnemyLZ` |
+| `Garrison` | the units defending the place, their `Commander`, the `Base` boxes they defend, and where their enemies or reinforcements land | Assault, Assassinate, Defend, Dropships, Evacuate, Boarding |
 | `Mining` | miners, their sentries and their landing zones | Mine, Dropships |
 | `Devices` | where the objects to be destroyed are placed | Zombies, Destroy |
 | `Squad` | a commander and its troopers | Squad |
-| `Firefight`, `Exploration` | two fighting teams and their waypoints, and a holorecord | abandoned vessels |
+| `Firefight` | two fighting teams and their waypoints | Standoff |
+| `Vessel` | a vessel's `Interior`, its `Space Deck` outside where nobody suffocates, its `Left Gates` and `Right Gates`, and where a holorecord may be found | the kinds `Vessel` and `Abandoned Vessel`, for `Interior`; Stragglers, Infestation and Standoff also need `Explore` |
+| `Systems` | what makes a vessel work: its control panels, engines and inputs, and where its crew and brains appear | the kind `Vessel` |
 
-A scene can have several sets of a group, each a complete alternative layout. A mission picks one at random from the sets that have every point type it requires.
+A scene can have any number of sets of a group, one for each distinct base, vessel or other such place, or for another layout of the same one. A mission picks one at random from the sets that have every point type it requires.
 
-Void Wanderers' scene editor places these points on any scene. It saves them to `VoidWanderers.rte/Support/<Module>/Scenes/<Scene>.ini`, ready to paste into the scene's definition. A scene's own areas come first, then those of that file.
+Void Wanderers' scene editor places these points on any scene. It shows only the groups that the location's kind and chosen missions require, and keeps any other points the scene has. It saves them to `VoidWanderers.rte/Support/<Module>/Scenes/<Scene>.ini`, ready to paste into the scene's definition. A scene's own areas come first, then those of that file.
 
-The points of an `ordered` point type, such as `Waypoint 1`, are visited in order. The editor draws arrows from each to the next, and flashes a warning on those that come after a missing one.
+The order of an `ordered` point type's points matters, and only they are numbered in the editor. The first `Commander` is the head of command, and stands at the first point. There is an enemy commander for each player, on the points in order and again from the first if they run out. If the points are also a `path`, such as `Waypoint 1`, they are gone along in that order, and the editor draws arrows from each to the next.
 
 Scene files made before 12/2026 name points by mission, such as `Enemy 1 Rifle`. `tools/convert_scene_points.py` renames them.
 
 ## Places
 
-`planets` are keyed by id. A location is on a planet, and a ship flies between the locations of the planet it orbits.
+`planets` are keyed by id. A ship flies between the locations of the planet it orbits. A vessel is on no planet, and is found only by an encounter.
 
 **A location is a scene.** Its id is the scene's preset name, or `Module.rte/Scene` if an earlier module has a scene of that name. Void Wanderers' scene editor makes any scene a location. It saves it to `VoidWanderers.rte/Support/<Module>/Scenes/<Scene>.lua`, beside the scene's points:
 
 ```lua
 return {
+	kind = "Site",
 	planet = "Miranda",
 	position = Vector(10, -15),
 	security = 35,
-	goldPresent = true,
-	missions = { "Assault", "Assassinate", "Dropships", "Mine" },
+	missions = { "Assault", "Assassinate", "Dropships", "Mine", "Skirmish" },
 };
 ```
 
@@ -212,11 +214,11 @@ planets = {
 },
 locations = {
 	["Grasslands Garrison"] = {
+		kind = "Site",
 		planet = "Miranda",
 		position = Vector(10, -15),
 		security = 35,
-		goldPresent = true,
-		missions = { "Assault", "Assassinate", "Dropships", "Mine" },
+		missions = { "Assault", "Assassinate", "Dropships", "Mine", "Skirmish" },
 	},
 },
 ```
@@ -227,17 +229,61 @@ locations = {
 | `position` | its place on the planet's map | `Vector()` |
 | `glow` | a planet's map image | none |
 | `scale` | a factor on the distances shown in a planet's orbit, for small bodies such as stations | `1` |
-| `planet` | the planet a location is on | none |
+| `kind` | what a location is, one of `locationKinds` | `"Site"` |
+| `planet` | the planet a location is on; a vessel has none | none |
 | `description` | a location's description | none |
-| `security` | a location's starting security | `0` |
-| `goldPresent` | whether a location has gold to mine | `false` |
-| `missions` | the missions offered there; the scene should have the points each one requires | none |
+| `security` | how contested a location is to begin with, from 0 to 100, which sets how hard its missions are. A vessel has none: the encounter that leads to it decides | `0` |
+| `missions` | the missions that can happen there, all of them for its kind; the scene should have the points each one requires | none |
 | `playable` | whether a team can be deployed there | `true` |
-| `attributes` | keys of `LocationAttributeTypes`, such as `"BLACKMARKET"` or `"ABANDONEDVESSEL"` | none |
-| `scripts` | mission scripts, one of which is run when no mission is taken there | the generic mission |
-| `sceneScript` | a script run alongside any mission there | none |
+| `bombable` | whether a team there can call in bombs; never, for a vessel | `true` |
+| `class` | a vessel's class: `"scout"`, `"corvette"`, `"frigate"`, `"destroyer"`, `"cruiser"` or `"battleship"` | `"scout"`, with an error |
+| `sceneScript` | a script run alongside any mission there | its kind's |
 
 A planet several modules need can be declared by each of them. The first declaration gives each field.
+
+### When a team can deploy
+
+Some missions are contracts, offered on the ship's mission board. The others happen without one.
+
+- **A site** with a mission without a contract is open at any time. One with only contracts is listed and open only while a contract is offered there.
+- **A vessel** is found only by an encounter, so it has no contracts.
+
+At a site, the mission without a contract is `Skirmish`. Leave it out of `missions` to make a location that is only for contracts. When a location has several missions without a contract, one is picked at random.
+
+### Kinds of location
+
+`locationKinds` is keyed by id. Every mission is for one kind of location, so the kind decides which missions a location can have, and they decide which points its scene needs.
+
+| Kind | What it is | Its missions |
+|---|---|---|
+| `Site` | anywhere on the ground or in a station that a team fights over | every contract, and `Skirmish` |
+| `Abandoned Vessel` | a wreck, which the abandoned vessel encounter leads to | `Stragglers`, `Infestation`, `Standoff` |
+| `Vessel` | a faction's ship, boarded after it ambushes the player's | `Boarding` |
+| `Trade Star`, `Black Market`, `Shipyard` | stations, which have no scene | none |
+
+```lua
+locationKinds = {
+	["Abandoned Vessel"] = {
+		adrift = true,
+		requires = { Vessel = { "Interior" } },
+		sceneScript = "VoidWanderers.rte/Activities/Tactics/SceneScripts/AbandonedVessel.lua",
+	},
+},
+```
+
+| Field | Meaning | Default |
+|---|---|---|
+| `name` | its display name | the id |
+| `adrift` | whether its locations are on no planet, and so can't be flown to or bombed | `false` |
+| `classed` | whether its locations have a `class` | `false` |
+| `requires` | the point groups every location of the kind needs, as a mission's `requires` | none |
+| `allows` | names of point groups that its locations can have but don't need | none |
+| `sceneScript` | a script run alongside any mission at its locations | none |
+
+- **A vessel's class** is its size. There is a class for each difficulty of an ambush, and the ship to board afterwards is of the smallest class that is up to it, or else of the largest there is.
+- **A vessel's `Interior`** is also where boarders appear, at any spot free of terrain and of other objects. In a wreck, so do skeletons, smoke and explosions.
+- **A site can have vessels too**, such as craft standing on the ground, by the group `Vessel`. They are only places: what keeps a vessel's crew alive in space doesn't apply there.
+- **A vessel with no missions** is never boarded. That suits one only the player can own, such as the Mule.
 
 ## Vessels
 
@@ -261,6 +307,8 @@ vessels = {
 },
 ```
 
+A vessel's `scene` is designed in the scene editor, as a location of the kind `Vessel`. Its points are the groups `Vessel` and `Systems`.
+
 A vessel's `name` is its id by default, and any range left out is `{ start = 0, max = 0 }`.
 
 ## Missions
@@ -283,6 +331,8 @@ missions = {
 |---|---|---|
 | `name` | its display name | the id |
 | `script` | the mission's script; required | none |
+| `locationKind` | the kind of location it is for | `"Site"` |
+| `contract` | whether it is offered on the mission board; if `false`, it happens when a team deploys without a contract | `true` |
 | `minReputation` | the reputation a contractor needs to offer it | `0` |
 | `briefing` | its briefing | none |
 | `goldRewardPerDifficulty`, `reputationRewardPerDifficulty` | its rewards | `0` |
@@ -297,11 +347,10 @@ The mission's script finds the sets picked in `self.pointSets`, which maps each 
 ```lua
 pointGroups = {
 	["Mining"] = {
-		maxSets = 6,
 		pointTypes = {
-			{ name = "Miners", type = "Vector", max = 6 },
-			{ name = "MinerSentries", type = "Vector", max = 6 },
-			{ name = "MinerLZ", type = "Vector", max = 6 },
+			{ name = "Miners", type = "Vector" },
+			{ name = "MinerSentries", type = "Vector" },
+			{ name = "MinerLZ", type = "Vector" },
 		},
 	},
 },
@@ -309,8 +358,7 @@ pointGroups = {
 
 | Field | Meaning | Default |
 |---|---|---|
-| `maxSets` | how many sets of it a scene may have | `1` |
-| `pointTypes` | its point types: a `name`, a `type` of `"Vector"` or `"Box"`, the `max` points of it, and whether they are `ordered` | none |
+| `pointTypes` | its point types: a `name`, a `type` of `"Vector"` or `"Box"`, and whether there is only a `single` one of it or they are `ordered`, and if so whether they are a `path` | none |
 
 ## Encounters
 

@@ -30,7 +30,7 @@ function Create(self)
 
 	local reference = _G["To" .. self.ClassName](PresetMan:GetPreset(self.ClassName, self.PresetName, self.ModuleName));
 	
-	self.PieMenu:AddPieSlice(CreatePieSlice("RPG Brain PDA", "VoidWanderers.rte"), nil);
+	self.PieMenu:AddPieSlice(CreatePieSlice("PDA Menu", "VoidWanderers.rte"), nil);
 	
 	self.distPerPower = 100;
 	self.telekeneticCoolDown = 3000;

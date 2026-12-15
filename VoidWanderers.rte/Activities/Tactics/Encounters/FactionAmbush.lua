@@ -1,6 +1,10 @@
 local encounter = {};
 
 function encounter.isEligible(activity)
+	if #activity.locations.deployableOfKind(activity, "Vessel") == 0 then
+		return false;
+	end
+
 	for i = 1, tonumber(activity.GS["ActiveCPUs"]) do
 		if tonumber(activity.GS["Participant" .. i .. "Reputation"]) <= activity.constants.ReputationHuntThreshold then
 			return true;
@@ -51,18 +55,29 @@ function encounter:create(activity)
 
 	local difficulty = self.difficulty;
 
-	local locations = {};
+	local byClass = {};
 
-	for _, id in ipairs(activity.registry.locationIds) do
-		if activity.locations.isLocationHasAttribute(activity, id, activity.constants.AssaultDifficultyVesselClass[difficulty]) then
-			locations[#locations + 1] = id;
+	for _, id in ipairs(activity.locations.deployableOfKind(activity, "Vessel")) do
+		local class = activity.registry.locations[id].class;
+		byClass[class] = byClass[class] or {};
+		table.insert(byClass[class], id);
+	end
+
+	--The smallest class that is up to the ambush, or else the largest there is.
+	local locations = nil;
+
+	for i = #activity.constants.VesselClasses, 1, -1 do
+		local ofClass = byClass[activity.constants.VesselClasses[i]];
+
+		if ofClass and (i >= difficulty or not locations) then
+			locations = ofClass;
 		end
 	end
 
 	self.counterattackLocation = locations[math.random(#locations)];
 
 	local message = activity.factions.getPlayerFaction(activity, self.ambushAssailant) .. " "
-		.. activity.constants.AssaultDifficultyTexts[difficulty] .. " approaching."
+		.. activity.constants.VesselClasses[difficulty] .. " approaching."
 		.. "\n" .. "BATTLE STATIONS!";
 	activity.vesselHandler:SendTransmission(message, {});
 	activity.vesselHandler:GiveFocusToBridge();
@@ -70,8 +85,7 @@ function encounter:create(activity)
 
 	self.enemiesToSpawn = activity.constants.AssaultDifficultyUnitCount[difficulty];
 	self.nextSpawnTime = self.assaultStartTime;
-	self.assaultSpawn = SceneMan.Scene:GetArea("Vessel Assault Spawn");
-	self.nextSpawnPos = self.assaultSpawn and self.assaultSpawn:GetRandomPoint() or activity.EnemySpawn[math.random(#activity.EnemySpawn)];
+	self.nextSpawnPos = activity.spawning.findFreePoint(activity.vesselData["ship"], activity.constants.BoardingClearance);
 	self.ambushWarningPeriod = 6 - math.floor(difficulty * 0.5 + 0.5);
 
 	local factionAttacking = activity.factions.getPlayerFaction(activity, self.ambushAssailant);
@@ -91,7 +105,7 @@ function encounter:update(activity)
 		end
 
 		local message = activity.factions.getPlayerFaction(activity, self.ambushAssailant) .. " "
-			.. activity.constants.AssaultDifficultyTexts[self.difficulty] .. " approaching in T-" .. timeLeft .. "."
+			.. activity.constants.VesselClasses[self.difficulty] .. " approaching in T-" .. timeLeft .. "."
 			.. "\n" .. "BATTLE STATIONS!";
 		activity.vesselHandler:SendTransmission(message, {});
 		FrameMan:SetScreenText(message, 0, 0, 1000, true);
@@ -156,7 +170,7 @@ function encounter:update(activity)
 		sfx.Pos = self.nextSpawnPos;
 		MovableMan:AddParticle(sfx);
 
-		self.nextSpawnPos = self.assaultSpawn:GetRandomPoint();
+		self.nextSpawnPos = activity.spawning.findFreePoint(activity.vesselData["ship"], activity.constants.BoardingClearance);
 	end
 	
 	if not (unitsPresent or unitsRemaining) then
@@ -166,7 +180,7 @@ function encounter:update(activity)
 			self.counterAttackNotified = true;
 			activity.GS["Location"] = self.counterattackLocation;
 			activity.GS["LocationInhabitants"] = self.ambushAssailant;
-			activity.locations.setLocationSecurity(activity, activity.GS["Location"], self.difficulty * 10);
+			activity.GS["LocationDifficulty"] = self.difficulty;
 		end
 
 		local timeLeft = (self.counterattackExpiration - tonumber(activity.GS["Time"]));
@@ -189,6 +203,7 @@ function encounter:update(activity)
 			self.encounterConcluded = true;
 			activity.GS["Location"] = nil;
 			activity.GS["LocationInhabitants"] = nil;
+			activity.GS["LocationDifficulty"] = nil;
 
 			activity.vesselData["flightDisabled"] = false;
 			activity.vesselData["flightAimless"] = false;

@@ -73,7 +73,6 @@ function encounter:create(activity)
 
 	self.attackLaunched = false;
 	self.attackWarningPeriod = math.random(5, 6);
-	self.attackSpawn = SceneMan.Scene:GetArea("Vessel Assault Spawn");
 end
 
 function encounter:update(activity)
@@ -129,7 +128,7 @@ function encounter:update(activity)
 			activity.GS[self.feeKey] = -1;
 			self.attackLaunched = true;
 			self.attackNextSpawnTime = tonumber(activity.GS["Time"]) + bandEncountered.interval;
-			self.attackNextSpawnPos = self.attackSpawn:GetRandomPoint();
+			self.attackNextSpawnPos = activity.spawning.findFreePoint(activity.vesselData["ship"], activity.constants.BoardingClearance);
 
 			activity.panels.turrets:Destroy();
 			activity.panels.turrets:DeployTurrets();
@@ -263,7 +262,7 @@ function encounter:update(activity)
 			sfx.Pos = self.attackNextSpawnPos;
 			MovableMan:AddParticle(sfx);
 
-			self.attackNextSpawnPos = activity.EnemySpawn[math.random(#activity.EnemySpawn)];
+			self.attackNextSpawnPos = activity.spawning.findFreePoint(activity.vesselData["ship"], activity.constants.BoardingClearance);
 			self.attackNextSpawnTime = tonumber(activity.GS["Time"]) + bandEncountered.interval + math.random(0, 2);
 		end
 

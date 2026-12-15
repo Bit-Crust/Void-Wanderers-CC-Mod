@@ -1,7 +1,7 @@
 local mission = {};
 
 -----------------------------------------------------------------------
---	Runs where no mission is assigned and the location has no script of its own.
+--	Runs at a site deployed to without a contract.
 --	Points:		Deployment<n>: AmbientEnemy, EnemyLZ.
 --	Events:		AmbientEnemy points are seeded alternately for teams 3 and 4, each a random
 --				participant. Periodically a dropship of either lands at an EnemyLZ while it
@@ -15,7 +15,7 @@ function mission:create(activity)
 
 	self.defaultHostilities = { Activity.TEAM_1, Activity.TEAM_4, Activity.TEAM_3 };
 
-	local pointSetIndex = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Deployment");
+	local pointSetIndex = self.pointSets.Deployment;
 	local ambientEnemyLocations = activity.missionPoints.getPointsArray(activity.Pts, "Deployment", pointSetIndex, "AmbientEnemy");
 	self.enemyLandingZones = activity.missionPoints.getPointsArray(activity.Pts, "Deployment", pointSetIndex, "EnemyLZ");
 	local ambientEnemyQuantity = math.ceil(activity.constants.AmbientEnemyRate * #ambientEnemyLocations);

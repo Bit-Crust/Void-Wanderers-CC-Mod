@@ -374,9 +374,9 @@ function TurretsPanel:Update()
 						end
 
 						if empty then
-							activity.drawing.drawPanelIcon(Activity.PLAYER_NONE, self.positions[turr], "VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Turret_EmptyMove_Icon.png", 18);
+							activity.drawing.drawPanelIcon(Activity.PLAYER_NONE, self.positions[turr], "VoidWanderers.rte/Actors/ControlPanels/Turrets/EmptyMoveIcon.png", 18);
 						else
-							activity.drawing.drawPanelIcon(Activity.PLAYER_NONE, self.positions[turr], "VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Turret_Move_Icon.png", 18);
+							activity.drawing.drawPanelIcon(Activity.PLAYER_NONE, self.positions[turr], "VoidWanderers.rte/Actors/ControlPanels/Turrets/MoveIcon.png", 18);
 
 							if
 								activity.GS["DeployedTurret" .. turr .. "Preset"] ~= nil
@@ -402,9 +402,9 @@ function TurretsPanel:Update()
 
 			if showIdle and self.positions[turr] ~= nil then
 				if empty then
-					activity.drawing.drawPanelIcon(Activity.PLAYER_NONE, self.positions[turr], "VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Turret_Empty_Icon.png", 18);
+					activity.drawing.drawPanelIcon(Activity.PLAYER_NONE, self.positions[turr], "VoidWanderers.rte/Actors/ControlPanels/Turrets/EmptyIcon.png", 18);
 				else
-					activity.drawing.drawPanelIcon(Activity.PLAYER_NONE, self.positions[turr], "VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Turret_Icon.png", 18);
+					activity.drawing.drawPanelIcon(Activity.PLAYER_NONE, self.positions[turr], "VoidWanderers.rte/Actors/ControlPanels/Turrets/Icon.png", 18);
 				end
 			end
 

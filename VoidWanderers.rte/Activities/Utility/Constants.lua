@@ -84,13 +84,11 @@ Constants.BombStoragePrice = 200;
 Constants.ShipSellCoeff = 0.25;
 Constants.ShipDevInstallCoeff = 0.1;
 
-Constants.AssaultDifficultyTexts = {};
-Constants.AssaultDifficultyTexts[1] = "scout";
-Constants.AssaultDifficultyTexts[2] = "corvette";
-Constants.AssaultDifficultyTexts[3] = "frigate";
-Constants.AssaultDifficultyTexts[4] = "destroyer";
-Constants.AssaultDifficultyTexts[5] = "cruiser";
-Constants.AssaultDifficultyTexts[6] = "battleship";
+-- From the smallest to the largest, one to each difficulty of an ambush.
+Constants.VesselClasses = { "scout", "corvette", "frigate", "destroyer", "cruiser", "battleship" };
+
+-- The radius that must be free around where a boarder appears.
+Constants.BoardingClearance = 25;
 
 Constants.LocationDifficultyTexts = {};
 Constants.LocationDifficultyTexts[1] = "minimum";
@@ -243,31 +241,6 @@ Constants.MusicTypes = { SHIP_CALM = 0, SHIP_INTENSE = 1, MISSION_CALM = 2, MISS
 
 Constants.StartLocation = "TradeStar Pier #792";
 
-Constants.LocationAttributeTypes = {
-	BLACKMARKET = 0,
-	TRADESTAR = 1,
-	SHIPYARD = 2,
-	VESSEL = 3,
-	NOTMISSIONASSIGNABLE = 4,
-	ALWAYSUNSEEN = 5,
-	TEMPLOCATION = 6,
-	ABANDONEDVESSEL = 7,
-	SCOUT = 8,
-	CORVETTE = 9,
-	FRIGATE = 10,
-	DESTROYER = 11,
-	CRUISER = 12,
-	BATTLESHIP = 13,
-	NOBOMBS = 14,
-};
-
-Constants.AssaultDifficultyVesselClass = {
-	Constants.LocationAttributeTypes.SCOUT;
-	Constants.LocationAttributeTypes.CORVETTE;
-	Constants.LocationAttributeTypes.FRIGATE;
-	Constants.LocationAttributeTypes.DESTROYER;
-	Constants.LocationAttributeTypes.CRUISER;
-	Constants.LocationAttributeTypes.BATTLESHIP;
-};
+Constants.DefaultLocationKind = "Site";
 
 return Constants;

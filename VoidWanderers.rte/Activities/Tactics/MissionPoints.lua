@@ -6,7 +6,7 @@ function MissionPoints.readPtsData(activity, sceneData)
 	for groupName, group in pairs(activity.registry.pointGroups) do
 		points[groupName] = {};
 
-		for set = 1, group.maxSets do
+		for _, set in ipairs(activity.sceneAreas.setsOf(sceneData, groupName)) do
 			for _, pointType in ipairs(group.pointTypes) do
 				local name = activity.sceneAreas.pointAreaName(groupName, set, pointType.name);
 				local vectors = pointType.type == "Box" and activity.sceneAreas.corners(sceneData, name) or activity.sceneAreas.centers(sceneData, name);
@@ -40,11 +40,11 @@ function MissionPoints.completeSets(points, groupName, requiredPointTypes)
 	return sets;
 end
 
---Lists the point groups a mission requires for which the scene has no complete set, each with its required point types.
-function MissionPoints.unmetRequirements(points, mission)
+--Lists the point groups a mission or a kind of location requires for which the scene has no complete set, each with its required point types.
+function MissionPoints.unmetRequirements(points, record)
 	local unmet = {};
 
-	for groupName, pointTypes in pairs(mission.requires) do
+	for groupName, pointTypes in pairs(record.requires) do
 		if #MissionPoints.completeSets(points, groupName, pointTypes) == 0 then
 			table.insert(unmet, groupName .. (#pointTypes > 0 and " (" .. table.concat(pointTypes, ", ") .. ")" or ""));
 		end

@@ -5,6 +5,7 @@ LegacyCF.renamedKeys = {
 	Brains = "BrainPresets",
 	Crafts = "CraftPresets",
 	LocationAmbientScript = "LocationSceneScript",
+	AssaultDifficultyTexts = "VesselClasses",
 };
 
 LegacyCF.renamedSaveKeys = {
@@ -24,6 +25,7 @@ LegacyCF.movedPointGroups = {
 	Assassinate = "Garrison",
 	Mine = "Mining",
 	Zombies = "Devices",
+	Exploration = "Vessel",
 };
 
 LegacyCF.renamedPointTypes = {
@@ -37,6 +39,75 @@ LegacyCF.movedScriptPaths = {
 	["VoidWanderers.rte/Activities/Tactics/Ambience/Generic.lua"] = false,
 	["MirandaZoneReavers.rte/Support/Encounters/Reavers.lua"] = "MirandaZoneReavers.rte/Support/VoidWanderers/Encounters/Reavers.lua",
 };
+
+LegacyCF.locationAttributeTypes = {
+	BLACKMARKET = 0,
+	TRADESTAR = 1,
+	SHIPYARD = 2,
+	VESSEL = 3,
+	NOTMISSIONASSIGNABLE = 4,
+	ALWAYSUNSEEN = 5,
+	TEMPLOCATION = 6,
+	ABANDONEDVESSEL = 7,
+	SCOUT = 8,
+	CORVETTE = 9,
+	FRIGATE = 10,
+	DESTROYER = 11,
+	CRUISER = 12,
+	BATTLESHIP = 13,
+	NOBOMBS = 14,
+};
+
+--The attributes that used to make a location what its kind now does. The first of them decides the kind.
+LegacyCF.kindAttributes = {
+	["Black Market"] = { "BLACKMARKET" },
+	["Trade Star"] = { "TRADESTAR" },
+	["Shipyard"] = { "SHIPYARD" },
+	["Vessel"] = { "VESSEL", "NOTMISSIONASSIGNABLE", "ALWAYSUNSEEN", "TEMPLOCATION" },
+	["Abandoned Vessel"] = { "ABANDONEDVESSEL", "NOTMISSIONASSIGNABLE", "ALWAYSUNSEEN", "TEMPLOCATION" },
+};
+
+--Locations used to name the scripts run there without a contract, which are now missions. A location without any ran the generic one.
+LegacyCF.genericScript = "VoidWanderers.rte/Activities/Tactics/Missions/Generic.lua";
+LegacyCF.scriptMissions = {
+	[LegacyCF.genericScript] = { id = "Skirmish", kind = "Site" },
+	["VoidWanderers.rte/Activities/Tactics/Missions/AbandonedVessel_Faction.lua"] = { id = "Stragglers", kind = "Abandoned Vessel" },
+	["VoidWanderers.rte/Activities/Tactics/Missions/AbandonedVessel_Zombies.lua"] = { id = "Infestation", kind = "Abandoned Vessel" },
+	["VoidWanderers.rte/Activities/Tactics/Missions/AbandonedVessel_Firefight.lua"] = { id = "Standoff", kind = "Abandoned Vessel" },
+	["VoidWanderers.rte/Activities/Tactics/Missions/Counterattack.lua"] = { id = "Boarding", kind = "Vessel" },
+};
+
+--Point types and point groups used to have a maximum, of points and of sets, which old scripts may count up to.
+LegacyCF.pointMax = 64;
+LegacyCF.setMax = 16;
+
+--A vessel's areas used to belong to no point group.
+LegacyCF.movedSceneAreas = {
+	["Vessel"] = "Vessel 1 Interior",
+	["Vessel Spacedeck"] = "Vessel 1 Space Deck",
+	["Vessel Left Gates"] = "Vessel 1 Left Gates",
+	["Vessel Right Gates"] = "Vessel 1 Right Gates",
+};
+
+function LegacyCF.moveAreas(activity, areas, scene)
+	for old, new in pairs(LegacyCF.movedSceneAreas) do
+		if not areas[new] and scene:HasArea(old) then
+			areas[new] = activity.sceneAreas.boxesOf(scene:GetArea(old));
+		end
+	end
+
+	local moved = { ["Exploration 1 Explore"] = "Vessel 1 Explore" };
+
+	for _, pointType in ipairs(activity.registry.pointGroups.Systems.pointTypes) do
+		moved[pointType.name] = activity.sceneAreas.pointAreaName("Systems", 1, pointType.name);
+	end
+
+	for old, new in pairs(moved) do
+		areas[new] = areas[new] or areas[old];
+		areas[old] = nil;
+	end
+end
+
 --The possible prefixes, before the number, of a point's keys in an old scene data file.
 function LegacyCF.pointKeyStems(groupName, set, pointType)
 	local groups = { groupName };
@@ -186,6 +257,7 @@ function LegacyCF.createStore(activity)
 	store.LocationMissions = {};
 	store.LocationPlayable = {}; -- Used by scene editor to discard service locations
 	store.LocationAttributes = {};
+	store.LocationAttributeTypes = LegacyCF.locationAttributeTypes;
 
 	store.Vessel = {};
 	store.VesselName = {};
@@ -344,12 +416,12 @@ function LegacyCF.translate(activity, presets)
 	--The first missions were generic ones that only held points. Any other mission is assumed to require the points it declares.
 	for i, id in ipairs(store.Mission) do
 		local groupName = LegacyCF.movedPointGroups[id] or id;
-		local group = data.pointGroups[groupName] or { maxSets = store.MissionMaxSets[id], pointTypes = {} };
+		local group = data.pointGroups[groupName] or { pointTypes = {} };
 		local required = {};
 
 		for _, requiredData in ipairs(store.MissionRequiredData[id] or {}) do
 			local name = LegacyCF.renamedPointTypes[requiredData.Name] or requiredData.Name;
-			table.insert(group.pointTypes, { name = name, type = requiredData.Type, max = requiredData.Max });
+			table.insert(group.pointTypes, { name = name, type = requiredData.Type, single = requiredData.Max == 1 });
 			table.insert(required, name);
 		end
 
@@ -379,14 +451,48 @@ function LegacyCF.translate(activity, presets)
 	data.locations = {};
 
 	for _, id in ipairs(store.Location) do
-		local attributes = {};
+		local has = {};
 
-		for i, attribute in ipairs(store.LocationAttributes[id] or {}) do
-			for name, value in pairs(activity.constants.LocationAttributeTypes) do
-				if value == attribute then
-					attributes[i] = name;
-				end
+		for _, attribute in ipairs(store.LocationAttributes[id] or {}) do
+			has[LegacyCF.nameOf(LegacyCF.locationAttributeTypes, attribute) or ""] = true;
+		end
+
+		local kind = constants.DefaultLocationKind;
+
+		for kindId, names in pairs(LegacyCF.kindAttributes) do
+			if has[names[1]] then
+				kind = kindId;
 			end
+		end
+
+		--A vessel used to be of several classes, of which it is now the largest.
+		local class = kind == "Vessel" and constants.VesselClasses[1] or nil;
+
+		for _, name in ipairs(constants.VesselClasses) do
+			class = class and has[name:upper()] and name or class;
+		end
+
+		local missions = {};
+
+		if kind == constants.DefaultLocationKind and not has.NOTMISSIONASSIGNABLE then
+			missions = { unpack(store.LocationMissions[id] or {}) };
+		end
+
+		for _, script in ipairs(store.LocationPlayable[id] ~= false and (store.LocationScript[id] or { LegacyCF.genericScript }) or {}) do
+			local mission = LegacyCF.scriptMissions[script];
+
+			if not mission or mission.kind ~= kind then
+				mission = { id = kind .. " " .. script, kind = kind };
+				data.missions[mission.id] = {
+					name = script:match("([^/]+)%.lua$"),
+					locationKind = kind,
+					script = script,
+					contract = false,
+					requires = { Deployment = { "PlayerLZ", "PlayerUnit" } },
+				};
+			end
+
+			table.insert(missions, mission.id);
 		end
 
 		--A location used to list several scenes. Each location is now a single scene.
@@ -398,15 +504,15 @@ function LegacyCF.translate(activity, presets)
 			else
 				data.locations[scene] = {
 					name = store.LocationName[id] or id,
-					planet = store.LocationPlanet[id],
+					kind = kind,
+					planet = store.LocationPlanet[id] ~= "" and store.LocationPlanet[id] or nil,
 					position = store.LocationPos[id],
 					description = store.LocationDescription[id],
 					security = store.LocationSecurity[id],
-					goldPresent = store.LocationGoldPresent[id],
-					missions = store.LocationMissions[id],
+					missions = missions,
 					playable = store.LocationPlayable[id],
-					attributes = attributes,
-					scripts = store.LocationScript[id],
+					class = class,
+					bombable = not has.NOBOMBS,
 					sceneScript = store.LocationSceneScript[id],
 				};
 			end
@@ -676,7 +782,7 @@ function LegacyCF.project(activity)
 	for _, id in ipairs(registry.pointGroupIds) do
 		local group = registry.pointGroups[id];
 
-		if not registry.missions[id] then
+		if not (registry.missions[id] and registry.missions[id].contract) then
 			table.insert(store.Mission, id);
 			store.MissionName[id] = id;
 			store.MissionScript[id] = "";
@@ -684,11 +790,11 @@ function LegacyCF.project(activity)
 			store.MissionBriefingText[id] = "";
 		end
 
-		store.MissionMaxSets[id] = group.maxSets;
+		store.MissionMaxSets[id] = LegacyCF.setMax;
 		store.MissionRequiredData[id] = {};
 
 		for i, pointType in ipairs(group.pointTypes) do
-			store.MissionRequiredData[id][i] = { Name = pointType.name, Type = pointType.type, Max = pointType.max };
+			store.MissionRequiredData[id][i] = { Name = pointType.name, Type = pointType.type, Max = pointType.single and 1 or LegacyCF.pointMax };
 		end
 	end
 
@@ -696,15 +802,18 @@ function LegacyCF.project(activity)
 
 	for _, id in ipairs(registry.missionIds) do
 		local mission = registry.missions[id];
-		table.insert(store.Mission, id);
-		store.MissionName[id] = mission.name;
-		store.MissionScript[id] = mission.script;
-		store.MissionMinReputation[id] = mission.minReputation;
-		store.MissionBriefingText[id] = mission.briefing;
-		store.MissionGoldRewardPerDifficulty[id] = mission.goldRewardPerDifficulty;
-		store.MissionReputationRewardPerDifficulty[id] = mission.reputationRewardPerDifficulty;
-		store.MissionMaxSets[id] = store.MissionMaxSets[id] or 1;
-		store.MissionRequiredData[id] = store.MissionRequiredData[id] or {};
+
+		if mission.contract then
+			table.insert(store.Mission, id);
+			store.MissionName[id] = mission.name;
+			store.MissionScript[id] = mission.script;
+			store.MissionMinReputation[id] = mission.minReputation;
+			store.MissionBriefingText[id] = mission.briefing;
+			store.MissionGoldRewardPerDifficulty[id] = mission.goldRewardPerDifficulty;
+			store.MissionReputationRewardPerDifficulty[id] = mission.reputationRewardPerDifficulty;
+			store.MissionMaxSets[id] = store.MissionMaxSets[id] or 1;
+			store.MissionRequiredData[id] = store.MissionRequiredData[id] or {};
+		end
 	end
 
 	for _, id in ipairs(registry.planetIds) do
@@ -718,19 +827,44 @@ function LegacyCF.project(activity)
 
 	for _, id in ipairs(registry.locationIds) do
 		local location = registry.locations[id];
+		local scripts = {};
+		local contracts = {};
+		local attributes = {};
+
+		for _, missionId in ipairs(location.missions) do
+			local mission = registry.missions[missionId];
+
+			if mission and mission.contract then
+				table.insert(contracts, missionId);
+			elseif mission then
+				table.insert(scripts, mission.script);
+			end
+		end
+
+		for _, name in ipairs(LegacyCF.kindAttributes[location.kind] or {}) do
+			table.insert(attributes, LegacyCF.locationAttributeTypes[name]);
+		end
+
+		if location.class then
+			table.insert(attributes, LegacyCF.locationAttributeTypes[location.class:upper()]);
+		end
+
+		if not location.bombable then
+			table.insert(attributes, LegacyCF.locationAttributeTypes.NOBOMBS);
+		end
+
 		table.insert(store.Location, id);
 		store.LocationName[id] = location.name;
 		store.LocationPos[id] = location.position;
 		store.LocationDescription[id] = location.description;
-		store.LocationSecurity[id] = location.security;
-		store.LocationGoldPresent[id] = location.goldPresent;
+		store.LocationSecurity[id] = location.security or 0;
 		store.LocationScenes[id] = { id };
-		store.LocationPlanet[id] = location.planet;
-		store.LocationScript[id] = location.scripts;
-		store.LocationSceneScript[id] = location.sceneScript;
-		store.LocationMissions[id] = location.missions;
+		store.LocationPlanet[id] = location.planet or "";
+		store.LocationScript[id] = #scripts > 0 and scripts or nil;
+		store.LocationSceneScript[id] = location.sceneScript or registry.locationKinds[location.kind].sceneScript;
+		store.LocationMissions[id] = contracts;
 		store.LocationPlayable[id] = location.playable;
-		store.LocationAttributes[id] = location.attributes;
+		store.LocationAttributes[id] = attributes;
 	end
 
 	for _, id in ipairs(registry.vesselIds) do

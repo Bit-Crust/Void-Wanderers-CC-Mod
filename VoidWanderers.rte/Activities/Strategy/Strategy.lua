@@ -254,7 +254,7 @@ function strategy.update(self)
 
 	self.form:Draw(document, self);
 
-	PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, document.cursor + Vector(5, 5), "VoidWanderers.rte/GUIs/Generic/Cursor.png", 0);
+	PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, document.cursor + Vector(5, 5), "Base.rte/GUIs/Skins/Cursor.png", 0);
 end
 
 function strategy.close(self)

@@ -40,12 +40,12 @@ Drawing.menuWarningPalette = {
 };
 
 Drawing.fontIcons = {
-	[242] = "VoidWanderers.rte/GUIs/Letters/242.png",
-	[243] = "VoidWanderers.rte/GUIs/Letters/243.png",
-	[244] = "VoidWanderers.rte/GUIs/Letters/244.png",
+	[242] = "VoidWanderers.rte/GUIs/Glyphs/242.png",
+	[243] = "VoidWanderers.rte/GUIs/Glyphs/243.png",
+	[244] = "VoidWanderers.rte/GUIs/Glyphs/244.png",
 };
 Drawing.fontGlows = {
-	[244] = "VoidWanderers.rte/GUIs/Letters/244G.png",
+	[244] = "VoidWanderers.rte/GUIs/Glyphs/244G.png",
 };
 Drawing.defaultPos = Vector(0, 0);
 Drawing.widthCaches = { [true] = {}, [false] = {} };

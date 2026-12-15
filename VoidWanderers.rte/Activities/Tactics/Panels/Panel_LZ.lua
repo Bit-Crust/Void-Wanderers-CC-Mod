@@ -119,7 +119,7 @@ function LZPanel:Update()
 		local panelActor = self.actors[player + 1] and self.actors[player + 1]:actor();
 
 		if (not controlled[player + 1]) and panelActor then
-			activity.drawing.drawPanelIcon(Activity.PLAYER_NONE, panelActor.Pos, "VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_LZ_Icon.png");
+			activity.drawing.drawPanelIcon(Activity.PLAYER_NONE, panelActor.Pos, "VoidWanderers.rte/Actors/ControlPanels/LZ/Icon.png");
 		end
 	end
 	
@@ -146,7 +146,7 @@ function LZPanel:Update()
 				if self.selectedModes[selectedpanel] == self.modes.BOMB then
 					if
 						bombs.inBombMode
-						or activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], activity.constants.LocationAttributeTypes.NOBOMBS)
+						or not activity.registry.locations[activity.GS["Location"]].bombable
 					then
 						self.selectedModes[selectedpanel] = self.selectedModes[selectedpanel]
 							- 1;
@@ -161,7 +161,7 @@ function LZPanel:Update()
 				if self.selectedModes[selectedpanel] == self.modes.BOMB then
 					if
 						bombs.inBombMode
-						or activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], activity.constants.LocationAttributeTypes.NOBOMBS)
+						or not activity.registry.locations[activity.GS["Location"]].bombable
 					then
 						self.selectedModes[selectedpanel] = self.selectedModes[selectedpanel]
 							+ 1;

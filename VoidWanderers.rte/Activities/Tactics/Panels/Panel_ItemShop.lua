@@ -7,7 +7,7 @@ end
 function ItemShopPanel:Create()
 	local activity = self.activity;
 
-	self.pos = activity.sceneAreas.centers(activity.sceneData, "Item Shop Control Panel")[1];
+	self.pos = activity.sceneAreas.centers(activity.sceneData, "Systems 1 Item Shop Control Panel")[1];
 
 	if self.pos ~= nil then
 		local panelActor = nil;
@@ -63,8 +63,8 @@ function ItemShopPanel:Create()
 	self.mode = self.modes.EVERYTHING;
 	self.selectedItem = 1;
 
-	self.tradeStar = activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], activity.constants.LocationAttributeTypes.TRADESTAR);
-	self.blackMarket = activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], activity.constants.LocationAttributeTypes.BLACKMARKET);
+	self.tradeStar = activity.locations.isOfKind(activity, activity.GS["Location"], "Trade Star");
+	self.blackMarket = activity.locations.isOfKind(activity, activity.GS["Location"], "Black Market");
 
 	if self.tradeStar then
 		self.items, self.filters = activity.storage.getItemShopArray(activity, true);
@@ -185,7 +185,7 @@ function ItemShopPanel:Update()
 				activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X + 1, item and pos.Y - 22 or pos.Y - 70, pos.X + 180, pos.Y + 70, menuPalette);
 			end
 			if self.tradeStar then
-				local path = "VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_ItemShop_Description.png";
+				local path = "VoidWanderers.rte/Actors/ControlPanels/ItemShop/Description.png";
 				PrimitiveMan:DrawPrimitives(activity.drawing.menuBlendMode, activity.drawing.menuBlendAmount, { BitmapPrimitive(Activity.PLAYER_NONE, pos + Vector(91, 0), path, 0, false, false) });
 			end
 			local isBomb = item and item.Type == activity.constants.WeaponTypes.BOMB;
@@ -328,7 +328,7 @@ function ItemShopPanel:Update()
 	if showIdle and panelActor and panelActor.Team == Activity.TEAM_1 then
 		local player = Activity.PLAYER_NONE;
 		local pos = panelActor.Pos;
-		activity.drawing.drawPanelIcon(player, pos, "VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_ItemShop_Icon.png");
+		activity.drawing.drawPanelIcon(player, pos, "VoidWanderers.rte/Actors/ControlPanels/ItemShop/Icon.png");
 	end
 
 	if panelActor then

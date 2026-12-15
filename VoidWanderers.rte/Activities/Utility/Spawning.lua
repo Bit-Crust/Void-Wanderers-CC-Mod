@@ -533,4 +533,40 @@ function Spawning.makeUnit(activity, participant)
 	return Spawning.makeUnitWithPreset(activity, participant, preset);
 end
 
+--Whether a circle is clear of terrain and of anything that would collide with it.
+function Spawning.isFree(point, radius)
+	if SceneMan:GetTerrMatter(point.X, point.Y) ~= rte.airID then
+		return false;
+	end
+
+	for i = 1, 8 do
+		local edge = point + Vector(radius * 0.9, 0):RadRotate(math.pi * i / 4);
+
+		if SceneMan:GetTerrMatter(edge.X, edge.Y) ~= rte.airID then
+			return false;
+		end
+	end
+
+	for object in MovableMan:GetMOsInRadius(point, radius * 5, Activity.NOTEAM, true) do
+		if SceneMan:ShortestDistance(point, object.Pos, true).Magnitude < radius + object.Radius then
+			return false;
+		end
+	end
+
+	return true;
+end
+
+--A random free point standing on the ground in an area. A crowded area may have none, and then any point of it is given.
+function Spawning.findFreePoint(area, radius)
+	for i = 1, 500 do
+		local point = SceneMan:MovePointToGround(area:GetRandomPoint(), radius, 1);
+
+		if area:IsInside(point) and Spawning.isFree(point, radius) then
+			return point;
+		end
+	end
+
+	return area:GetRandomPoint();
+end
+
 return Spawning;

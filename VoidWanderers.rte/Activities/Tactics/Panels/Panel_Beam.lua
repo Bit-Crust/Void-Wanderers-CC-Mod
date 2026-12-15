@@ -7,7 +7,7 @@ end
 function BeamPanel:Create()
 	local activity = self.activity;
 
-	self.pos = activity.sceneAreas.centers(activity.sceneData, "Beam Control Panel")[1];
+	self.pos = activity.sceneAreas.centers(activity.sceneData, "Systems 1 Beam Control Panel")[1];
 
 	if self.pos ~= nil then
 		local panelActor = nil;
@@ -29,7 +29,7 @@ function BeamPanel:Create()
 		self.actor = MOHandle(panelActor);
 	end
 
-	local corners = activity.sceneAreas.corners(activity.sceneData, "Beam Box");
+	local corners = activity.sceneAreas.corners(activity.sceneData, "Systems 1 Beam Box");
 	self.box = corners[2] and Box(corners[1], corners[2]) or nil;
 end
 
@@ -104,7 +104,7 @@ function BeamPanel:Update()
 				else
 					local location = activity.registry.locations[locationID];
 					if location ~= nil then
-						if location.playable ~= false then
+						if activity.locations.canDeploy(activity, locationID) then
 							if count <= limit or anybraindetached then
 								if count > 0 then
 									beamText = "Deploy away team on\n" .. location.name;
@@ -200,7 +200,7 @@ function BeamPanel:Update()
 	if showIdle and panelActor and panelActor.Team == Activity.TEAM_1 then
 		local player = Activity.PLAYER_NONE;
 		local pos = panelActor.Pos;
-		activity.drawing.drawPanelIcon(player, pos, "VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Beam_Icon.png");
+		activity.drawing.drawPanelIcon(player, pos, "VoidWanderers.rte/Actors/ControlPanels/Beam/Icon.png");
 	end
 
 	if panelActor then

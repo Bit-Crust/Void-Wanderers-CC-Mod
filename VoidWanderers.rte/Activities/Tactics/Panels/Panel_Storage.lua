@@ -383,7 +383,7 @@ function StoragePanel:Update()
 	if showIdle and panelActor and panelActor.Team == Activity.TEAM_1 then
 		local player = Activity.PLAYER_NONE;
 		local pos = panelActor.Pos;
-		activity.drawing.drawPanelIcon(player, pos, "VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Storage_Icon.png");
+		activity.drawing.drawPanelIcon(player, pos, "VoidWanderers.rte/Actors/ControlPanels/Storage/Icon.png");
 
 		local text = "Capacity: " .. activity.storage.countUsedStorageInArray(activity.StorageItems) .. " / " .. activity.GS["PlayerVesselStorageCapacity"];
 		activity.drawing.drawString(text, pos + Vector(0, -40), 100, 11, nil, nil, 1);

@@ -379,31 +379,31 @@ function ClonesPanel:Update()
 					lineOffset = lineOffset + 16;
 
 					local bodyCenter = pos + Vector(26, -40);
-					local path = "VoidWanderers.rte/GUIs/Generic/HumanTorsoSymbol.png";
+					local path = "VoidWanderers.rte/Actors/ControlPanels/Clones/HumanTorsoSymbol.png";
 					PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, bodyCenter, path, 0, false, false);
 
 					if head then
-						local path = "VoidWanderers.rte/GUIs/Generic/HumanHeadSymbol.png";
+						local path = "VoidWanderers.rte/Actors/ControlPanels/Clones/HumanHeadSymbol.png";
 						PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, bodyCenter + Vector(0, -18), path, 0, false, false);
 					end
 
 					if fgArm then
-						local path = "VoidWanderers.rte/GUIs/Generic/HumanFGArmSymbol.png";
+						local path = "VoidWanderers.rte/Actors/ControlPanels/Clones/HumanFGArmSymbol.png";
 						PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, bodyCenter + Vector(-12, -5), path, 0, false, false);
 					end
 
 					if bgArm then
-						local path = "VoidWanderers.rte/GUIs/Generic/HumanBGArmSymbol.png";
+						local path = "VoidWanderers.rte/Actors/ControlPanels/Clones/HumanBGArmSymbol.png";
 						PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, bodyCenter + Vector(12, -5), path, 0, false, false);
 					end
 
 					if fgLeg then
-						local path = "VoidWanderers.rte/GUIs/Generic/HumanFGLegSymbol.png";
+						local path = "VoidWanderers.rte/Actors/ControlPanels/Clones/HumanFGLegSymbol.png";
 						PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, bodyCenter + Vector(-5, 14), path, 0, false, false);
 					end
 
 					if bgLeg then
-						local path = "VoidWanderers.rte/GUIs/Generic/HumanBGLegSymbol.png";
+						local path = "VoidWanderers.rte/Actors/ControlPanels/Clones/HumanBGLegSymbol.png";
 						PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, bodyCenter + Vector(5, 14), path, 0, false, false);
 					end
 
@@ -617,31 +617,31 @@ function ClonesPanel:Update()
 					lineOffset = lineOffset + 16;
 
 					local bodyCenter = pos + Vector(26, -40);
-					local path = "VoidWanderers.rte/GUIs/Generic/HumanTorsoSymbol.png";
+					local path = "VoidWanderers.rte/Actors/ControlPanels/Clones/HumanTorsoSymbol.png";
 					PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, bodyCenter, path, 0, false, false);
 
 					if head then
-						local path = "VoidWanderers.rte/GUIs/Generic/HumanHeadSymbol.png";
+						local path = "VoidWanderers.rte/Actors/ControlPanels/Clones/HumanHeadSymbol.png";
 						PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, bodyCenter + Vector(0, -18), path, 0, false, false);
 					end
 
 					if fgArm then
-						local path = "VoidWanderers.rte/GUIs/Generic/HumanFGArmSymbol.png";
+						local path = "VoidWanderers.rte/Actors/ControlPanels/Clones/HumanFGArmSymbol.png";
 						PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, bodyCenter + Vector(-12, -5), path, 0, false, false);
 					end
 
 					if bgArm then
-						local path = "VoidWanderers.rte/GUIs/Generic/HumanBGArmSymbol.png";
+						local path = "VoidWanderers.rte/Actors/ControlPanels/Clones/HumanBGArmSymbol.png";
 						PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, bodyCenter + Vector(12, -5), path, 0, false, false);
 					end
 
 					if fgLeg then
-						local path = "VoidWanderers.rte/GUIs/Generic/HumanFGLegSymbol.png";
+						local path = "VoidWanderers.rte/Actors/ControlPanels/Clones/HumanFGLegSymbol.png";
 						PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, bodyCenter + Vector(-5, 14), path, 0, false, false);
 					end
 
 					if bgLeg then
-						local path = "VoidWanderers.rte/GUIs/Generic/HumanBGLegSymbol.png";
+						local path = "VoidWanderers.rte/Actors/ControlPanels/Clones/HumanBGLegSymbol.png";
 						PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, bodyCenter + Vector(5, 14), path, 0, false, false);
 					end
 
@@ -874,7 +874,7 @@ function ClonesPanel:Update()
 	if showIdle and panelActor and panelActor.Team == Activity.TEAM_1 then
 		local player = Activity.PLAYER_NONE;
 		local pos = panelActor.Pos;
-		activity.drawing.drawPanelIcon(player, pos, "VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Clones_Icon.png");
+		activity.drawing.drawPanelIcon(player, pos, "VoidWanderers.rte/Actors/ControlPanels/Clones/Icon.png");
 
 		local text = "Capacity: " .. activity.storage.countUsedClonesInArray(activity.Clones) .. "/" .. activity.GS["PlayerVesselClonesCapacity"];
 		activity.drawing.drawString(text, pos + Vector(0, -40), 100, 11, nil, nil, 1);

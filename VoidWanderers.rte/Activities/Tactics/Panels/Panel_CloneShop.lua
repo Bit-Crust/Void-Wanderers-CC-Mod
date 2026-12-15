@@ -167,7 +167,7 @@ function CloneShopPanel:Update()
 				activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X + 1, pos.Y - 70, pos.X + 180, pos.Y + 70, menuPalette);
 			end
 			if self.tradeStar then
-				local path = "VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_CloneShop_Description.png";
+				local path = "VoidWanderers.rte/Actors/ControlPanels/CloneShop/Description.png";
 				PrimitiveMan:DrawPrimitives(activity.drawing.menuBlendMode, activity.drawing.menuBlendAmount, { BitmapPrimitive(Activity.PLAYER_NONE, pos + Vector(90, 0), path, 0, false, false) });
 			end
 
@@ -283,7 +283,7 @@ function CloneShopPanel:Update()
 	if showIdle and panelActor and panelActor.Team == Activity.TEAM_1 then
 		local player = Activity.PLAYER_NONE;
 		local pos = panelActor.Pos;
-		activity.drawing.drawPanelIcon(player, pos, "VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_CloneShop_Icon.png");
+		activity.drawing.drawPanelIcon(player, pos, "VoidWanderers.rte/Actors/ControlPanels/CloneShop/Icon.png");
 	end
 
 	if panelActor then

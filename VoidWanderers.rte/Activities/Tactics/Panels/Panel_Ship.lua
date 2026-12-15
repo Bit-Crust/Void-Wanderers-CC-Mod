@@ -137,7 +137,7 @@ function ShipPanel:Update()
 					activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 70, pos.X, pos.Y + 71, activity.drawing.menuNormalIdle);
 					activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X + 0, pos.Y - 70, pos.X + 141, pos.Y + 71, activity.drawing.menuNormalIdle);
 					if self.mode == self.modes.PLANET then
-						local path = "VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship_GalaxyBackA.png";
+						local path = "VoidWanderers.rte/Actors/ControlPanels/Ship/GalaxyBackA.png";
 						PrimitiveMan:DrawPrimitives(activity.drawing.menuBlendMode, activity.drawing.menuBlendAmount, { BitmapPrimitive(Activity.PLAYER_NONE, pos + Vector(70, 0), path, 0, false, false) });
 					elseif self.mode == self.modes.LOCATION then
 						local path = activity.registry.planets[activity.GS["Planet"]].glow;
@@ -330,10 +330,10 @@ function ShipPanel:Update()
 					
 					lowBarCenterText = "U/D - Select location, L/R - Mode, FIRE - Fly";
 
-					local shippreset = "ControlPanel_Ship_CurrentLocation";
+					local shippreset = "CurrentLocation";
 
 					if activity.missionBoard.contractAt(activity, activity.GS["Location"]) then
-						shippreset = "ControlPanel_Ship_CurrentMissionLocation";
+						shippreset = "CurrentMissionLocation";
 					end
 
 					local sx = tonumber(activity.GS["ShipX"]);
@@ -345,7 +345,7 @@ function ShipPanel:Update()
 					local cx = pos.X + 70;
 					local cy = pos.Y;
 				
-					local path = "VoidWanderers.rte/GUIs/ControlPanels/" .. shippreset .. ".png";
+					local path = "VoidWanderers.rte/Actors/ControlPanels/Ship/" .. shippreset .. ".png";
 					PrimitiveMan:DrawPrimitives(activity.drawing.menuBlendMode, activity.drawing.menuBlendAmount, { BitmapPrimitive(Activity.PLAYER_NONE, pos + Vector(sx, sy) + Vector(70, 0), path, 0, false, false) });
 
 					if dx ~= nil and dy ~= nil then
@@ -371,10 +371,10 @@ function ShipPanel:Update()
 					local locpos = selected and selected.position;
 					if locpos ~= nil then
 						if msn then
-							local path = "VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship_MissionDot.png";
+							local path = "VoidWanderers.rte/Actors/ControlPanels/Ship/MissionDot.png";
 							PrimitiveMan:DrawPrimitives(activity.drawing.menuBlendMode, activity.drawing.menuBlendAmount, { BitmapPrimitive(Activity.PLAYER_NONE, pos + locpos + Vector(70, 0), path, 0, false, false) });
 						else
-							local path = "VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship_LocationDot.png";
+							local path = "VoidWanderers.rte/Actors/ControlPanels/Ship/LocationDot.png";
 							PrimitiveMan:DrawPrimitives(activity.drawing.menuBlendMode, activity.drawing.menuBlendAmount, { BitmapPrimitive(Activity.PLAYER_NONE, pos + locpos + Vector(70, 0), path, 0, false, false) });
 						end
 
@@ -486,13 +486,13 @@ function ShipPanel:Update()
 
 					local locpos = planet and planet.position;
 					if locpos ~= nil then
-						local path = "VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship_CurrentLocation.png";
+						local path = "VoidWanderers.rte/Actors/ControlPanels/Ship/CurrentLocation.png";
 						PrimitiveMan:DrawPrimitives(activity.drawing.menuBlendMode, activity.drawing.menuBlendAmount, { BitmapPrimitive(Activity.PLAYER_NONE, pos + locpos + Vector(70, 0), path, 0, false, false) });
 					end
 
 					local shppos = (activity.registry.planets[planets[planetSelected]] and activity.registry.planets[planets[planetSelected]].position);
 					if shppos ~= nil then
-						local path = "VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship_LocationDot.png";
+						local path = "VoidWanderers.rte/Actors/ControlPanels/Ship/LocationDot.png";
 						PrimitiveMan:DrawPrimitives(activity.drawing.menuBlendMode, activity.drawing.menuBlendAmount, { BitmapPrimitive(Activity.PLAYER_NONE, pos + shppos + Vector(70, 0), path, 0, false, false) });
 					end
 
@@ -515,7 +515,7 @@ function ShipPanel:Update()
 								y1 + (y2 - y1) * t + startOffsetY + (endOffsetY - startOffsetY) * t + math.sin(p + w * t) * scale
 							);
 
-							local path = "VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship_RouteDot.png";
+							local path = "VoidWanderers.rte/Actors/ControlPanels/Ship/RouteDot.png";
 							PrimitiveMan:DrawPrimitives(activity.drawing.menuBlendMode, activity.drawing.menuBlendAmount, { BitmapPrimitive(Activity.PLAYER_NONE, dotPos, path, 0, false, false) });
 
 							t = t + interval / math.min(math.abs(math.sqrt(
@@ -1272,7 +1272,7 @@ function ShipPanel:Update()
 	if showIdle and panelActor and panelActor.Team == Activity.TEAM_1 then
 		local player = Activity.PLAYER_NONE;
 		local pos = panelActor.Pos;
-		activity.drawing.drawPanelIcon(player, pos, "VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship_Icon.png");
+		activity.drawing.drawPanelIcon(player, pos, "VoidWanderers.rte/Actors/ControlPanels/Ship/Icon.png");
 	end
 
 	if panelActor then
@@ -1292,7 +1292,7 @@ function ShipPanel:DrawDottedLine(x1, y1, x2, y2, player, interval)
 	i = math.floor(i);
 
 	for i = 1, i, interval do
-		local path = "VoidWanderers.rte/GUIs/ControlPanels/ControlPanel_Ship_RouteDot.png";
+		local path = "VoidWanderers.rte/Actors/ControlPanels/Ship/RouteDot.png";
 		PrimitiveMan:DrawPrimitives(self.activity.drawing.menuBlendMode, self.activity.drawing.menuBlendAmount, { BitmapPrimitive(player, Vector(x, y), path, 0, false, false) });
 
 		x = x + ax;

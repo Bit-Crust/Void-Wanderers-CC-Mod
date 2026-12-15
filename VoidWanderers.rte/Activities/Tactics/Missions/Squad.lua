@@ -44,7 +44,7 @@ function mission:create(activity)
 		activity.constants.PresetTypes.SHOTGUN,
 	};
 
-	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Squad");
+	local set = self.pointSets.Squad;
 	local troops = activity.missionPoints.getPointsArray(activity.Pts, "Squad", set, "Trooper");
 	local brainPoints = activity.missionPoints.getPointsArray(activity.Pts, "Squad", set, "Commander");
 

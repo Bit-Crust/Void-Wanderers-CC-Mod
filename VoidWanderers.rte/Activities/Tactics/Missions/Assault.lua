@@ -2,9 +2,9 @@ local mission = {};
 
 -----------------------------------------------------------------------
 --	Objective:	Kill every enemy AHuman and ACrab on the scene.
---	Points:		Enemy<n>: unit points, LZ.
+--	Points:		Garrison<n>: unit points, LZ.
 --	Events:		Infantry mines scale with the target's hostility. Once any enemy is hurt,
---				0-4 dropships of 1-2 units land at Enemy LZs one per interval. From difficulty
+--				0-4 dropships of 1-2 units land at Garrison LZs one per interval. From difficulty
 --				2, a delay after the first is hurt every third enemy hunts the player.
 -----------------------------------------------------------------------
 function mission:create(activity)
@@ -51,11 +51,11 @@ function mission:create(activity)
 	end
 
 	local target = self.missionTarget;
-	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Enemy");
+	local set = self.pointSets.Garrison;
 
-	activity.missionHandler:DeployGenericMissionEnemies(set, "Enemy", target, Activity.TEAM_2, self.spawnRate);
+	activity.missionHandler:DeployGenericMissionEnemies(set, "Garrison", target, Activity.TEAM_2, self.spawnRate);
 
-	self.landingZones = activity.missionPoints.getPointsArray(activity.Pts, "Enemy", set, "LZ");
+	self.landingZones = activity.missionPoints.getPointsArray(activity.Pts, "Garrison", set, "LZ");
 
 	local rate = math.min(-tonumber(activity.GS["Participant" .. target .. "Reputation"]) / (activity.constants.MaxDifficulty * activity.constants.ReputationPerDifficulty), 1) - 0.75;
 	activity.missionHandler:DeployInfantryMines(Activity.TEAM_2, rate);

@@ -10,6 +10,7 @@ function Registry.load(activity)
 		artifactItems = {},
 		artifactActors = {},
 		quantum = {},
+		sceneModules = {},
 	};
 
 	activity.legacyCF.runContent(activity, function()
@@ -115,6 +116,33 @@ function Registry.load(activity)
 			end
 		end
 
+		--Unqualified lookup finds the scene of the earliest module, so that one owns the bare name.
+		local sceneModules = activity.registry.sceneModules;
+		local sceneLocations = {};
+
+		for module in PresetMan.Modules do
+			for scene in PresetMan:GetAllEntitiesOfGroup("All", "Scene", PresetMan:GetModuleID(module.FileName)) do
+				local qualified = module.FileName .. "/" .. scene.PresetName;
+
+				if not sceneModules[qualified] then
+					sceneModules[qualified] = module.FileName;
+					sceneModules[scene.PresetName] = sceneModules[scene.PresetName] or module.FileName;
+
+					local path = activity.locations.supportPath(activity, module.FileName, scene.PresetName);
+
+					if LuaMan:FileExists(path) then
+						local chunk, message = loadfile(path);
+
+						if chunk then
+							table.insert(sceneLocations, { id = activity.locations.idOfScene(activity, module.FileName, scene.PresetName), record = chunk() });
+						else
+							print("ERROR: Void Wanderers location " .. path .. " could not be read, so it was skipped: " .. tostring(message));
+						end
+					end
+				end
+			end
+		end
+
 		local supplied = {};
 
 		for module in PresetMan.Modules do
@@ -132,9 +160,10 @@ function Registry.load(activity)
 		records.buildMusic(activity, supplied);
 		records.buildPirateBands(activity, supplied, presets);
 		records.buildEncounters(activity, supplied);
+		records.buildPointGroups(activity, supplied);
 		records.buildMissions(activity, supplied);
 		records.buildPlanets(activity, supplied);
-		records.buildLocations(activity, supplied);
+		records.buildLocations(activity, supplied, sceneLocations);
 		records.buildVessels(activity, supplied);
 
 		dofile("VoidWanderers.rte/Activities/Utility/FactionRecords.lua").apply(activity, supplied, defaults, factionOrder, presets, listings);

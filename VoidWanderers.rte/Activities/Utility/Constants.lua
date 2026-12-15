@@ -162,7 +162,7 @@ Constants.PresetNames = {
 	"Armor 1",
 	"Armor 2",
 	"Engineer",
-	"Defender",
+	"Turret",
 };
 
 Constants.PresetTypes = {
@@ -175,7 +175,7 @@ Constants.PresetTypes = {
 	ARMOR1 = 7,
 	ARMOR2 = 8,
 	ENGINEER = 9,
-	DEFENDER = 10,
+	TURRET = 10,
 };
 
 Constants.DefaultTacticalPresets = {

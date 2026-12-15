@@ -3,8 +3,8 @@ local SceneAreas = {};
 SceneAreas.prefix = "Void Wanderers ";
 SceneAreas.pointSize = 24;
 
-function SceneAreas.missionAreaName(missionType, set, pointType)
-	return missionType .. " " .. set .. " " .. pointType;
+function SceneAreas.pointAreaName(groupName, set, pointType)
+	return groupName .. " " .. set .. " " .. pointType;
 end
 
 function SceneAreas.supportDirectory(moduleName)
@@ -143,27 +143,29 @@ function SceneAreas.fromDataFile(activity, config)
 		end
 	end
 
-	--A mission's points are read as its missions read them: up to its maximum, a box only if both its corners are given.
-	for _, missionType in ipairs(registry.missionIds) do
-		for set = 1, registry.missions[missionType].maxSets do
-			for _, requiredData in ipairs(registry.missions[missionType].pointTypes) do
-				local slotsPerEntry = requiredData.type == "Box" and 2 or 1;
-				local boxes = {};
+	--Points are read as they were then: up to their maximum, a box only if both its corners are given.
+	for _, groupName in ipairs(registry.pointGroupIds) do
+		for set = 1, registry.pointGroups[groupName].maxSets do
+			for _, pointType in ipairs(registry.pointGroups[groupName].pointTypes) do
+				local slotsPerEntry = pointType.type == "Box" and 2 or 1;
 
-				for entry = 1, requiredData.max, slotsPerEntry do
-					local id = missionType .. set .. requiredData.name;
-					local first = point(id .. entry);
-					local second = slotsPerEntry == 2 and point(id .. (entry + 1));
+				for _, stem in ipairs(activity.legacyCF.pointKeyStems(groupName, set, pointType.name)) do
+					local boxes = {};
 
-					if slotsPerEntry == 1 and first then
-						table.insert(boxes, SceneAreas.pointBox(first));
-					elseif first and second then
-						table.insert(boxes, SceneAreas.cornerBox(first, second));
+					for entry = 1, pointType.max, slotsPerEntry do
+						local first = point(stem .. entry);
+						local second = slotsPerEntry == 2 and point(stem .. (entry + 1));
+
+						if slotsPerEntry == 1 and first then
+							table.insert(boxes, SceneAreas.pointBox(first));
+						elseif first and second then
+							table.insert(boxes, SceneAreas.cornerBox(first, second));
+						end
 					end
-				end
 
-				if #boxes > 0 then
-					areas[SceneAreas.missionAreaName(missionType, set, requiredData.name)] = boxes;
+					if #boxes > 0 then
+						areas[SceneAreas.pointAreaName(groupName, set, pointType.name)] = boxes;
+					end
 				end
 			end
 		end

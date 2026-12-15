@@ -1,7 +1,6 @@
 return {
-	missions = {
-		["Deploy"] = {
-			generic = true,
+	pointGroups = {
+		["Deployment"] = {
 			pointTypes = {
 				{ name = "PlayerLZ", type = "Vector", max = 8 },
 				{ name = "EnemyLZ", type = "Vector", max = 8 },
@@ -10,58 +9,72 @@ return {
 				{ name = "Crates", type = "Vector", max = 16 },
 			},
 		},
-		["Enemy"] = {
-			generic = true,
+		["Garrison"] = {
 			maxSets = 6,
 			pointTypes = {
+				{ name = "Commander", type = "Vector", max = 4 },
 				{ name = "Any", type = "Vector", max = 6 },
 				{ name = "Rifle", type = "Vector", max = 6 },
 				{ name = "Heavy", type = "Vector", max = 4 },
 				{ name = "Shotgun", type = "Vector", max = 4 },
-				{ name = "Defender", type = "Vector", max = 4 },
+				{ name = "Turret", type = "Vector", max = 4 },
 				{ name = "Armor", type = "Vector", max = 4 },
 				{ name = "Sniper", type = "Vector", max = 4 },
 				{ name = "Base", type = "Box", max = 16 },
 				{ name = "LZ", type = "Vector", max = 12 },
 			},
 		},
+		["Mining"] = {
+			maxSets = 6,
+			pointTypes = {
+				{ name = "Miners", type = "Vector", max = 6 },
+				{ name = "MinerSentries", type = "Vector", max = 6 },
+				{ name = "MinerLZ", type = "Vector", max = 6 },
+			},
+		},
+		["Devices"] = {
+			maxSets = 6,
+			pointTypes = {
+				{ name = "Device", type = "Vector", max = 8 },
+			},
+		},
+		["Squad"] = {
+			maxSets = 6,
+			pointTypes = {
+				{ name = "Commander", type = "Vector", max = 1 },
+				{ name = "Trooper", type = "Vector", max = 4 },
+			},
+		},
 		["Firefight"] = {
-			name = "Vessel_Firefight",
-			generic = true,
 			maxSets = 6,
 			pointTypes = {
 				{ name = "Team 1", type = "Vector", max = 8 },
 				{ name = "Team 2", type = "Vector", max = 8 },
-				{ name = "Waypoint 1", type = "Vector", max = 6 },
-				{ name = "Waypoint 2", type = "Vector", max = 6 },
+				{ name = "Waypoint 1", type = "Vector", max = 6, ordered = true },
+				{ name = "Waypoint 2", type = "Vector", max = 6, ordered = true },
 			},
 		},
 		["Exploration"] = {
-			name = "Vessel_exploration",
-			generic = true,
 			maxSets = 6,
 			pointTypes = {
 				{ name = "Explore", type = "Vector", max = 16 },
 			},
 		},
+	},
+	missions = {
 		["Assault"] = {
 			script = "VoidWanderers.rte/Activities/Tactics/Missions/Assault.lua",
 			minReputation = -math.huge,
 			briefing = "Attack the enemy installation and wipe out any enemy forces.",
 			reputationRewardPerDifficulty = 100,
-			maxSets = 6,
-			pointTypes = {
-			},
+			requires = { Deployment = { "PlayerLZ", "PlayerUnit" }, Garrison = {} },
 		},
 		["Assassinate"] = {
 			script = "VoidWanderers.rte/Activities/Tactics/Missions/Assassinate.lua",
 			briefing = "Locate and assassinate enemy commander.",
 			goldRewardPerDifficulty = 600,
 			reputationRewardPerDifficulty = 70,
-			maxSets = 6,
-			pointTypes = {
-				{ name = "Commander", type = "Vector", max = 4 },
-			},
+			requires = { Deployment = { "PlayerLZ", "PlayerUnit" }, Garrison = { "Commander" } },
 		},
 		["Mine"] = {
 			name = "Establish Mining",
@@ -69,12 +82,7 @@ return {
 			minReputation = 700,
 			briefing = "Establish mining camp and protect enough miners from enemy. Brain presence recommended.",
 			reputationRewardPerDifficulty = 175,
-			maxSets = 6,
-			pointTypes = {
-				{ name = "Miners", type = "Vector", max = 6 },
-				{ name = "MinerSentries", type = "Vector", max = 6 },
-				{ name = "MinerLZ", type = "Vector", max = 6 },
-			},
+			requires = { Deployment = { "PlayerLZ", "PlayerUnit" }, Mining = { "Miners" } },
 		},
 		["Dropships"] = {
 			name = "Disrupt Mining",
@@ -83,9 +91,7 @@ return {
 			briefing = "Disrupt enemy mining operations and destroy all incoming drop ships. Brain presence recommended.",
 			goldRewardPerDifficulty = 750,
 			reputationRewardPerDifficulty = 150,
-			maxSets = 6,
-			pointTypes = {
-			},
+			requires = { Deployment = { "PlayerLZ", "PlayerUnit" }, Mining = { "Miners", "MinerLZ" }, Garrison = {} },
 		},
 		["Zombies"] = {
 			name = "Zombie onslaught",
@@ -94,10 +100,7 @@ return {
 			briefing = "Destroy hacked cloning vats producing aggressive unbaked bodies.",
 			goldRewardPerDifficulty = 800,
 			reputationRewardPerDifficulty = 175,
-			maxSets = 6,
-			pointTypes = {
-				{ name = "Vat", type = "Vector", max = 8 },
-			},
+			requires = { Deployment = { "PlayerLZ", "PlayerUnit" }, Devices = { "Device" } },
 		},
 		["Defend"] = {
 			name = "Hold position",
@@ -106,9 +109,7 @@ return {
 			briefing = "Assist allied troops and protect the base from incoming enemies. Brain presence recommended.",
 			goldRewardPerDifficulty = 1000,
 			reputationRewardPerDifficulty = 200,
-			maxSets = 6,
-			pointTypes = {
-			},
+			requires = { Deployment = { "PlayerLZ", "PlayerUnit" }, Garrison = { "Base", "LZ" } },
 		},
 		["Destroy"] = {
 			script = "VoidWanderers.rte/Activities/Tactics/Missions/Destroy.lua",
@@ -116,9 +117,7 @@ return {
 			briefing = "Locate and destroy enemy data relays.",
 			goldRewardPerDifficulty = 1250,
 			reputationRewardPerDifficulty = 200,
-			maxSets = 6,
-			pointTypes = {
-			},
+			requires = { Deployment = { "PlayerLZ", "PlayerUnit", "AmbientEnemy" }, Devices = { "Device" } },
 		},
 		["Squad"] = {
 			name = "Wipe squad",
@@ -127,11 +126,7 @@ return {
 			briefing = "Locate and destroy enemy spec ops squad and their commander.",
 			goldRewardPerDifficulty = 1300,
 			reputationRewardPerDifficulty = 220,
-			maxSets = 6,
-			pointTypes = {
-				{ name = "Commander", type = "Vector", max = 1 },
-				{ name = "Trooper", type = "Vector", max = 4 },
-			},
+			requires = { Deployment = { "PlayerLZ", "PlayerUnit" }, Squad = { "Commander", "Trooper" } },
 		},
 		["Evacuate"] = {
 			script = "VoidWanderers.rte/Activities/Tactics/Missions/Evacuate.lua",
@@ -139,10 +134,7 @@ return {
 			briefing = "Rescue and evacuate allied commander amid the enemy assault.",
 			goldRewardPerDifficulty = 1500,
 			reputationRewardPerDifficulty = 300,
-			maxSets = 6,
-			pointTypes = {
-				{ name = "Commander", type = "Vector", max = 4 },
-			},
+			requires = { Deployment = { "PlayerLZ", "PlayerUnit" }, Garrison = { "Commander" } },
 		},
 	},
 };

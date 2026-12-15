@@ -3,8 +3,7 @@ local mission = {};
 -----------------------------------------------------------------------
 --	Location script of hostile vessels; the enemy is the location's inhabitants.
 --	Objective:	Kill the vessel's commander, an RPG brain on a random Commander point.
---	Points:		Enemy<n>: unit points.
---				Assassinate<n>: Commander, where n is the set drawn from Enemy.
+--	Points:		Garrison<n>: Commander, unit points.
 --				Scene key ClonesInput: reinforcement spawn, else no reinforcements.
 --	Events:		From the start 3-16 brainhunting units arrive 1-2 at a time at ClonesInput.
 --				After 10-30 seconds every enemy but the commander hunts the player. The
@@ -52,17 +51,17 @@ function mission:create(activity)
 
 	self.cloneSpawn = activity.sceneAreas.centers(activity.sceneData, "Clones Input")[1];
 
-	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Enemy");
+	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Garrison", { "Commander" });
 
 	activity.missionHandler:DeployGenericMissionEnemies(
 		set,
-		"Enemy",
+		"Garrison",
 		self.missionContractor,
 		Activity.TEAM_2,
 		self.spawnRate
 	);
 
-	local cmndrpts = activity.missionPoints.getPointsArray(activity.Pts, "Assassinate", set, "Commander");
+	local cmndrpts = activity.missionPoints.getPointsArray(activity.Pts, "Garrison", set, "Commander");
 	local cpos = cmndrpts[math.random(#cmndrpts)];
 
 	local faction = activity.factions.getPlayerFaction(activity, self.missionContractor);
@@ -74,7 +73,7 @@ function mission:create(activity)
 		brain.AIMode = Actor.AIMODE_SENTRY;
 		MovableMan:AddActor(brain);
 		if math.random(activity.constants.MaxDifficulty) <= self.difficulty then
-			brain:AddInventoryItem(activity.spawning.createBluePrint(activity, faction));
+			brain:AddInventoryItem(activity.spawning.createBluePrint(activity, self.missionContractor));
 		end
 		self.brain = MOHandle(brain);
 	end

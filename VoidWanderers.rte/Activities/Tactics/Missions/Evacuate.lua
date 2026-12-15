@@ -3,12 +3,11 @@ local mission = {};
 -----------------------------------------------------------------------
 --	Objective:	Get the contractor's commander, a brain on a random Commander point,
 --				into orbit aboard a craft. Fails if it dies.
---	Points:		Enemy<n>: unit points for the contractor's allied garrison, LZ.
---				Assassinate<n>: Commander, where n is the set drawn from Enemy.
---				Deploy<n>: PlayerLZ, the commander's first destination.
+--	Points:		Garrison<n>: Commander, unit points for the contractor's allied garrison, LZ.
+--				Deployment<n>: PlayerLZ, the commander's first destination.
 --	Events:		Given open sky, a contractor craft comes for the commander. The player's
 --				commander reaching it hands it over and quickens the enemy. Dropships of
---				the target's units land at Enemy LZs without end, hunting the commander.
+--				the target's units land at Garrison LZs without end, hunting the commander.
 -----------------------------------------------------------------------
 function mission:create(activity)
 	print("EVACUATE CREATE");
@@ -53,19 +52,19 @@ function mission:create(activity)
 		end
 	end
 
-	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Enemy");
+	local set = self.pointSets.Garrison;
 		
-	self.landingZones = activity.missionPoints.getPointsArray(activity.Pts, "Enemy", set, "LZ");
+	self.landingZones = activity.missionPoints.getPointsArray(activity.Pts, "Garrison", set, "LZ");
 
 	activity.missionHandler:DeployGenericMissionEnemies(
 		set,
-		"Enemy",
+		"Garrison",
 		self.missionContractor,
 		Activity.TEAM_1,
 		self.spawnRate
 	);
 
-	local cmndrpts = activity.missionPoints.getPointsArray(activity.Pts, "Assassinate", set, "Commander");
+	local cmndrpts = activity.missionPoints.getPointsArray(activity.Pts, "Garrison", set, "Commander");
 	local cpos = cmndrpts[math.random(#cmndrpts)];
 
 	local faction = activity.factions.getPlayerFaction(activity, self.missionContractor);
@@ -94,7 +93,7 @@ function mission:create(activity)
 
 		brain.AIMode = Actor.AIMODE_GOTO;
 		local lzs = activity.selection.randomSampleOfList(
-			activity.missionPoints.getPointsArray(activity.Pts, "Deploy", activity.MissionDeploySet, "PlayerLZ"),
+			activity.missionPoints.getPointsArray(activity.Pts, "Deployment", activity.MissionDeploySet, "PlayerLZ"),
 			Activity.MAXPLAYERCOUNT
 		);
 		brain:AddAISceneWaypoint(lzs[math.random(#lzs)]);

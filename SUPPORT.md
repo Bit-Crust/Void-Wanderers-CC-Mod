@@ -14,7 +14,7 @@ A module's index is `<Module>.rte/Support/VoidWanderers/Index.lua`. It returns a
 
 ```lua
 return {
-	"MyMod.rte/Support/VoidWanderers/Locations.lua",
+	"MyMod.rte/Support/VoidWanderers/Planets.lua",
 	factions = {
 		["My Faction"] = { modules = { "Base.rte", "MyMod.rte" } },
 	},
@@ -24,7 +24,7 @@ return {
 ```
 
 - **Numbered entries** are files to run, in order, like `IncludeFile`. A file that returns a table supplies data as the index does.
-- **Named entries** are data: `factions`; the listings `rosters`, `bombs`, `blackMarket`, `quantum` and `artifacts`; and `planets`, `locations`, `vessels`, `missions`, `encounters`, `pirateBands` and `music`.
+- **Named entries** are data: `factions`; the listings `rosters`, `bombs`, `blackMarket`, `quantum` and `artifacts`; and `planets`, `locations`, `vessels`, `pointGroups`, `missions`, `encounters`, `pirateBands` and `music`.
 - **Void Wanderers' own support** for a module is `VoidWanderers.rte/Support/<Module>/Index.lua`, without the `.rte`. It is read only when the module has no index of its own, and only when the module is loaded. It ranks as supplied by `VoidWanderers.rte`.
 - **Void Wanderers' own content** is listed by `VoidWanderers.rte/Support/VoidWanderers/Index.lua`. Both rules name that same file.
 
@@ -156,7 +156,7 @@ artifacts = { ["MyMod.rte/My Relic"] = true },
 
 ## Scenes
 
-A scene's mission points are areas on the scene itself. Each is named `Void Wanderers`, then the mission, its set and the point type: `Void Wanderers Assassinate 2 Commander`. A point is the center of its box, and the boxes are in the order of the points. A point type made of boxes, such as `Base`, uses the boxes themselves.
+A scene's mission points are areas on the scene itself. Each is named `Void Wanderers`, then the point group, its set and the point type: `Void Wanderers Garrison 2 Commander`. A point is the center of its box, and the boxes are in the order of the points. A point type made of boxes, such as `Base`, uses the boxes themselves.
 
 ```ini
 AddScene = Scene
@@ -168,14 +168,43 @@ AddScene = Scene
 				Y = 1632
 			Width = 24
 			Height = 24
-		Name = Void Wanderers Assassinate 2 Commander
+		Name = Void Wanderers Garrison 2 Commander
 ```
+
+| Group | Its points | Required by |
+|---|---|---|
+| `Deployment` | where the player's units, landing zones and crates go, and where ambient enemies appear and land | every mission, for `PlayerLZ` and `PlayerUnit`; Destroy also needs `AmbientEnemy` |
+| `Garrison` | the units defending the place, their `Commander`, the `Base` boxes they defend, and where their enemies or reinforcements land | Assault, Assassinate, Defend, Dropships, Evacuate |
+| `Mining` | miners, their sentries and their landing zones | Mine, Dropships |
+| `Devices` | where the objects to be destroyed are placed | Zombies, Destroy |
+| `Squad` | a commander and its troopers | Squad |
+| `Firefight`, `Exploration` | two fighting teams and their waypoints, and a holorecord | abandoned vessels |
+
+A scene can have several sets of a group, each a complete alternative layout. A mission picks one at random from the sets that have every point type it requires.
 
 Void Wanderers' scene editor places these points on any scene. It saves them to `VoidWanderers.rte/Support/<Module>/Scenes/<Scene>.ini`, ready to paste into the scene's definition. A scene's own areas come first, then those of that file.
 
+The points of an `ordered` point type, such as `Waypoint 1`, are visited in order. The editor draws arrows from each to the next, and flashes a warning on those that come after a missing one.
+
+Scene files made before 12/2026 name points by mission, such as `Enemy 1 Rifle`. `tools/convert_scene_points.py` renames them.
+
 ## Places
 
-`planets` and `locations` are keyed by id. A location is on a planet, and a ship flies between the locations of the planet it orbits.
+`planets` are keyed by id. A location is on a planet, and a ship flies between the locations of the planet it orbits.
+
+**A location is a scene.** Its id is the scene's preset name, or `Module.rte/Scene` if an earlier module has a scene of that name. Void Wanderers' scene editor makes any scene a location. It saves it to `VoidWanderers.rte/Support/<Module>/Scenes/<Scene>.lua`, beside the scene's points:
+
+```lua
+return {
+	planet = "Miranda",
+	position = Vector(10, -15),
+	security = 35,
+	goldPresent = true,
+	missions = { "Assault", "Assassinate", "Dropships", "Mine" },
+};
+```
+
+An index can declare locations too, under `locations`, by the same ids. If a scene has its own file, that file replaces the index's entry for it. A place without a scene, such as a trading pier, can only be declared in an index, and no team can be deployed there.
 
 ```lua
 planets = {
@@ -187,7 +216,6 @@ locations = {
 		position = Vector(10, -15),
 		security = 35,
 		goldPresent = true,
-		scenes = { "Grasslands Garrison" },
 		missions = { "Assault", "Assassinate", "Dropships", "Mine" },
 	},
 },
@@ -203,8 +231,7 @@ locations = {
 | `description` | a location's description | none |
 | `security` | a location's starting security | `0` |
 | `goldPresent` | whether a location has gold to mine | `false` |
-| `scenes` | the scenes a mission there is fought on | none |
-| `missions` | the missions offered there | none |
+| `missions` | the missions offered there; the scene should have the points each one requires | none |
 | `playable` | whether a team can be deployed there | `true` |
 | `attributes` | keys of `LocationAttributeTypes`, such as `"BLACKMARKET"` or `"ABANDONEDVESSEL"` | none |
 | `scripts` | mission scripts, one of which is run when no mission is taken there | the generic mission |
@@ -238,7 +265,7 @@ A vessel's `name` is its id by default, and any range left out is `{ start = 0, 
 
 ## Missions
 
-`missions` is keyed by id. A mission is fought over points of the types it names, which a scene gives as areas.
+`missions` is keyed by id. A mission takes place at points from the point groups it requires, which a scene supplies as areas.
 
 ```lua
 missions = {
@@ -247,10 +274,7 @@ missions = {
 		briefing = "Locate and assassinate enemy commander.",
 		goldRewardPerDifficulty = 600,
 		reputationRewardPerDifficulty = 70,
-		maxSets = 6,
-		pointTypes = {
-			{ name = "Commander", type = "Vector", max = 4 },
-		},
+		requires = { Deployment = { "PlayerLZ", "PlayerUnit" }, Garrison = { "Commander" } },
 	},
 },
 ```
@@ -258,13 +282,35 @@ missions = {
 | Field | Meaning | Default |
 |---|---|---|
 | `name` | its display name | the id |
-| `script` | the mission's script; required unless `generic` | none |
-| `generic` | whether it is a set of points every scene may have, with no script of its own | `false` |
+| `script` | the mission's script; required | none |
 | `minReputation` | the reputation a contractor needs to offer it | `0` |
 | `briefing` | its briefing | none |
 | `goldRewardPerDifficulty`, `reputationRewardPerDifficulty` | its rewards | `0` |
-| `maxSets` | how many sets of points a scene may give it | `1` |
-| `pointTypes` | its point types: a `name`, a `type` of `"Vector"` or `"Box"`, and the `max` points of it | none |
+| `requires` | the point groups it uses, each with the point types a set must have to be picked. `{}` accepts any set of the group | none |
+
+The mission's script finds the sets picked in `self.pointSets`, which maps each group to its set's number. A mission requiring a group or point type that isn't declared is skipped with an error.
+
+### Point groups
+
+`pointGroups` is keyed by id. A mission can require the groups Void Wanderers declares, or ones of its own.
+
+```lua
+pointGroups = {
+	["Mining"] = {
+		maxSets = 6,
+		pointTypes = {
+			{ name = "Miners", type = "Vector", max = 6 },
+			{ name = "MinerSentries", type = "Vector", max = 6 },
+			{ name = "MinerLZ", type = "Vector", max = 6 },
+		},
+	},
+},
+```
+
+| Field | Meaning | Default |
+|---|---|---|
+| `maxSets` | how many sets of it a scene may have | `1` |
+| `pointTypes` | its point types: a `name`, a `type` of `"Vector"` or `"Box"`, the `max` points of it, and whether they are `ordered` | none |
 
 ## Encounters
 

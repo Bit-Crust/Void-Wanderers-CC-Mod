@@ -4,8 +4,8 @@ local mission = {};
 --	Objective:	Keep a team 1 actor inside the Base boxes until the enemy's 2-4 dropships
 --				are spent and its units are dead. Fails if the boxes are emptied after
 --				being entered.
---	Points:		Enemy<n>: unit points for the contractor's allied garrison, Base, LZ.
---	Events:		Dropships of the target's units land at Enemy LZs from 10 seconds after the
+--	Points:		Garrison<n>: unit points for the contractor's allied garrison, Base, LZ.
+--	Events:		Dropships of the target's units land at Garrison LZs from 10 seconds after the
 --				boxes are first entered, slower the more enemies outnumber the defenders.
 --				Every enemy hunts the player.
 -----------------------------------------------------------------------
@@ -52,14 +52,14 @@ function mission:create(activity)
 		end
 	end
 
-	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Enemy");
+	local set = self.pointSets.Garrison;
 
-	self.landingZones = activity.missionPoints.getPointsArray(activity.Pts, "Enemy", set, "LZ");
+	self.landingZones = activity.missionPoints.getPointsArray(activity.Pts, "Garrison", set, "LZ");
 
 	self.baseSet = set;
-	self.missionBase = activity.missionHandler:ObtainBaseBoxes("Enemy", self.baseSet);
+	self.missionBase = activity.missionHandler:ObtainBaseBoxes("Garrison", self.baseSet);
 
-	activity.missionHandler:DeployGenericMissionEnemies(set, "Enemy", self.missionContractor, Activity.TEAM_1, self.spawnRate);
+	activity.missionHandler:DeployGenericMissionEnemies(set, "Garrison", self.missionContractor, Activity.TEAM_1, self.spawnRate);
 
 	self.reinforcementsTriggered = false;
 	self.reinforcementsNext = tonumber(activity.GS["Time"]) + math.ceil(self.interval * 0.5);
@@ -204,7 +204,7 @@ function mission:save(activity, saved)
 end
 
 function mission:hydrate(activity)
-	self.missionBase = activity.missionHandler:ObtainBaseBoxes("Enemy", self.baseSet);
+	self.missionBase = activity.missionHandler:ObtainBaseBoxes("Garrison", self.baseSet);
 end
 
 return mission;

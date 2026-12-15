@@ -1,3 +1,3 @@
 return {
-	"VoidWanderers.rte/Support/Bedrock/Locations.lua",
+	"VoidWanderers.rte/Support/Bedrock/Planets.lua",
 };

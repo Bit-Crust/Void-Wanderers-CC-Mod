@@ -70,7 +70,7 @@ end
 function MissionHandler:DeployGenericMissionEnemies(setnumber, setname, plr, team, spawnrate)
 	local deployments = {};
 
-	table.insert(deployments, { PointName = "Defender", Presets = { self.activity.constants.PresetTypes.DEFENDER } });
+	table.insert(deployments, { PointName = "Turret", Presets = { self.activity.constants.PresetTypes.TURRET } });
 	table.insert(deployments, { PointName = "Sniper", Presets = { self.activity.constants.PresetTypes.SNIPER } });
 	table.insert(deployments, { PointName = "Heavy", Presets = { self.activity.constants.PresetTypes.HEAVY1, self.activity.constants.PresetTypes.HEAVY2 } });
 	table.insert(deployments, { PointName = "Shotgun", Presets = { self.activity.constants.PresetTypes.SHOTGUN } });

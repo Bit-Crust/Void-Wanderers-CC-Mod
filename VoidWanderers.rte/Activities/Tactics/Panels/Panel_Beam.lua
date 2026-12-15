@@ -171,12 +171,10 @@ function BeamPanel:Update()
 
 					activity.deploymentToSerialize = deployed;
 					activity.onboardToSerialize = onboard;
-					local locationScenes = activity.registry.locations[locationID].scenes;
-					local scene = locationScenes[math.random(#locationScenes)];
 
 					activity.GS["BrainsOnMission"] = brainCount == activity.PlayerCount and "True" or "False";
 					activity.GS["Mode"] = "Mission";
-					activity.GS["Scene"] = scene;
+					activity.GS["Scene"] = locationID;
 					for _, panel in pairs(activity.panels) do
 						panel:Destroy();
 					end

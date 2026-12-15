@@ -12,9 +12,9 @@ Drawing.menuNormalPalette = {
 	[Drawing.elementStates.PRESSED] = Drawing.menuNormalPressed,
 };
 
-Drawing.menuSelectIdle = { 228, 50, 192 };
-Drawing.menuSelectMouseOver = { 228, 50, 191 };
-Drawing.menuSelectPressed = { 228, 224, 191 };
+Drawing.menuSelectIdle = { 228, 50, 104 };
+Drawing.menuSelectMouseOver = { 228, 50, 107 };
+Drawing.menuSelectPressed = { 228, 224, 107 };
 Drawing.menuSelectPalette = {
 	[Drawing.elementStates.IDLE] = Drawing.menuSelectIdle,
 	[Drawing.elementStates.MOUSE_OVER] = Drawing.menuSelectMouseOver,
@@ -28,6 +28,15 @@ Drawing.menuDeniedPalette = {
 	[Drawing.elementStates.IDLE] = Drawing.menuDeniedIdle,
 	[Drawing.elementStates.MOUSE_OVER] = Drawing.menuDeniedMouseOver,
 	[Drawing.elementStates.PRESSED] = Drawing.menuDeniedPressed,
+};
+
+Drawing.menuWarningIdle = { 228, 50, 80 };
+Drawing.menuWarningMouseOver = { 228, 50, 81 };
+Drawing.menuWarningPressed = { 228, 224, 81 };
+Drawing.menuWarningPalette = {
+	[Drawing.elementStates.IDLE] = Drawing.menuWarningIdle,
+	[Drawing.elementStates.MOUSE_OVER] = Drawing.menuWarningMouseOver,
+	[Drawing.elementStates.PRESSED] = Drawing.menuWarningPressed,
 };
 
 Drawing.fontIcons = {

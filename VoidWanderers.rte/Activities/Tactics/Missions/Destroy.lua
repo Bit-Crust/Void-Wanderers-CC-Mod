@@ -2,8 +2,8 @@ local mission = {};
 
 -----------------------------------------------------------------------
 --	Objective:	Destroy 3-8 data relays.
---	Points:		Deploy<n>: AmbientEnemy for the target's units, EnemyLZ.
---				Zombies<n>: Vat for the relays, doubling up if there are too few.
+--	Points:		Deployment<n>: AmbientEnemy for the target's units, EnemyLZ.
+--				Devices<n>: Device for the relays, doubling up if there are too few.
 --	Events:		A damaged relay sends enemies within 450 hunting the player and, from
 --				difficulty 4, starts 1-3 dropships of 3 units to EnemyLZs. With one relay
 --				left every enemy hunts.
@@ -51,10 +51,10 @@ function mission:create(activity)
 		end
 	end
 
-	local enmset = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Deploy");
-	local enm = activity.missionPoints.getPointsArray(activity.Pts, "Deploy", enmset, "AmbientEnemy");
+	local enmset = self.pointSets.Deployment;
+	local enm = activity.missionPoints.getPointsArray(activity.Pts, "Deployment", enmset, "AmbientEnemy");
 	local enmpos = activity.selection.randomSampleOfList(enm, math.floor(self.spawnRate * #enm));
-	self.enemyLandingZones = activity.missionPoints.getPointsArray(activity.Pts, "Deploy", enmset, "EnemyLZ");
+	self.enemyLandingZones = activity.missionPoints.getPointsArray(activity.Pts, "Deployment", enmset, "EnemyLZ");
 
 	for i = 1, #enmpos do
 		local pre = math.random(activity.constants.PresetTypes.ENGINEER);
@@ -68,9 +68,9 @@ function mission:create(activity)
 		activity.missionHandler:SpawnViaTable(nw);
 	end
 
-	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Zombies");
+	local set = self.pointSets.Devices;
 
-	local missionDevicePos = activity.missionPoints.getPointsArray(activity.Pts, "Zombies", set, "Vat");
+	local missionDevicePos = activity.missionPoints.getPointsArray(activity.Pts, "Devices", set, "Device");
 	missionDevicePos = activity.selection.randomSampleOfList(missionDevicePos, self.deviceCount);
 
 	self.devices = {};

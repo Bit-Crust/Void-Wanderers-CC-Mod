@@ -34,10 +34,6 @@ function Update(self)
 			elseif human and self.units.attemptReplaceLimb(human, self) then
 				if isHead and human:IsDead() then
 					human.Team = parent.Team;
-
-					if human:NumberValueExists("VW_CarryingTeam") then
-						human:SetNumberValue("VW_CarryingTeam", parent.Team);
-					end
 				end
 
 				human:FlashWhite(50);

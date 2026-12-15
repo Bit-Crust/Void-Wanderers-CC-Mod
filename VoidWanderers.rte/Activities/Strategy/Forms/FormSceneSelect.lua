@@ -7,9 +7,48 @@ local function sceneButtonOnClick(element, form, activity)
 		return;
 	end
 
-	activity.editedLocation = element.Metadata.location;
 	activity.sceneToLaunch = scene;
 	activity.formToLoad = "FormSceneEditor.lua";
+end
+
+local function sceneButtonOnHover(element, form, activity)
+	form.hint = element.Metadata.hint;
+end
+
+--Whether a scene is a location, and whether it has the points its missions need.
+local function describeScene(activity, missionPoints, scene, module)
+	local registry = activity.registry;
+	local drawing = activity.drawing;
+	local location = registry.locations[activity.locations.idOfScene(activity, module, scene.PresetName)];
+	local areas = activity.sceneAreas.read(activity, ToScene(scene), module);
+
+	if not location then
+		return {
+			glyph = "\219",
+			palettes = drawing.menuSelectPalette,
+			hint = scene.PresetName .. "\nNot a location" .. (next(areas) and ", though it has points" or ""),
+		};
+	end
+
+	local points = missionPoints.readPtsData(activity, areas);
+	local names = {};
+	local problems = {};
+
+	for _, missionId in ipairs(location.missions) do
+		local mission = registry.missions[missionId];
+		local unmet = mission and missionPoints.unmetRequirements(points, mission) or { "a mission declaration" };
+		table.insert(names, mission and mission.name or missionId);
+
+		if #unmet > 0 then
+			table.insert(problems, "\n" .. names[#names] .. " needs " .. (mission and "points for " or "") .. table.concat(unmet, "; "));
+		end
+	end
+
+	return {
+		glyph = #problems > 0 and "\197" or "\194",
+		palettes = #problems > 0 and drawing.menuWarningPalette or drawing.menuNormalPalette,
+		hint = scene.PresetName .. "\nMissions: " .. (#names > 0 and table.concat(names, ", ") or "none") .. table.concat(problems),
+	};
 end
 
 local function placeElements(form, document)
@@ -24,34 +63,25 @@ end
 
 function SceneSelectForm:Load(document, activity)
 	local ui = {};
-	local registry = activity.registry;
 	local drawing = activity.drawing;
+	local missionPoints = dofile("VoidWanderers.rte/Activities/Tactics/MissionPoints.lua");
 
 	local buttonWidth = 140;
-	local buttonHeight = 40;
+	local buttonHeight = 20;
 	local headingHeight = 30;
-	local columns = 5;
+	local columns = math.floor(document.resolution.X / buttonWidth);
 	local y = document.center.Y - document.resolution.Y / 2 + buttonHeight;
-
-	local sceneLocations = {};
-
-	for _, location in ipairs(registry.locationIds) do
-		for _, scene in ipairs(registry.locations[location].scenes) do
-			sceneLocations[scene] = sceneLocations[scene] or location;
-		end
-	end
 
 	local sections = {};
 	local sectionsByModule = {};
 
 	for moduleID = 0, PresetMan:GetTotalModuleCount() - 1 do
 		local module = PresetMan:GetDataModule(moduleID).FileName;
-		local section = { module = module, scenes = {}, loaded = {}, data = {} };
+		local section = { module = module, scenes = {}, loaded = {} };
 
 		for scene in PresetMan:GetAllEntitiesOfGroup("All", "Scene", moduleID) do
 			table.insert(section.scenes, scene.PresetName);
-			section.loaded[scene.PresetName] = true;
-			section.data[scene.PresetName] = next(activity.sceneAreas.read(activity, ToScene(scene), module)) ~= nil;
+			section.loaded[scene.PresetName] = describeScene(activity, missionPoints, scene, module);
 		end
 
 		if #section.scenes > 0 then
@@ -77,12 +107,11 @@ function SceneSelectForm:Load(document, activity)
 
 			if scene and not (section and section.loaded[scene]) then
 				if not section then
-					section = { module = module, scenes = {}, loaded = {}, data = {} };
+					section = { module = module, scenes = {}, loaded = {} };
 					table.insert(sections, section);
 					sectionsByModule[module] = section;
 				end
 
-				section.data[scene] = true;
 				table.insert(section.scenes, scene);
 			end
 		end
@@ -105,18 +134,21 @@ function SceneSelectForm:Load(document, activity)
 		for i, scene in ipairs(section.scenes) do
 			local column = (i - 1) % columns + 1;
 			local row = math.floor((i - 1) / columns);
+			local loaded = section.loaded[scene];
+			local description = loaded or { glyph = "\217", palettes = drawing.menuDeniedPalette, hint = scene .. "\nThis scene's module isn't loaded" };
 
 			table.insert(ui, {
 				Type = drawing.elementTypes.BUTTON,
 				Pos = Vector(document.center.X + (column - (columns + 1) / 2) * buttonWidth, y + row * buttonHeight),
-				Text = scene,
+				Text = description.glyph .. " " .. scene,
 				Width = buttonWidth,
 				Height = buttonHeight,
-				Palettes = not section.loaded[scene] and drawing.menuDeniedPalette or not section.data[scene] and drawing.menuSelectPalette or drawing.menuNormalPalette,
+				Palettes = description.palettes,
+				OnHover = sceneButtonOnHover,
 				OnClick = sceneButtonOnClick,
 				Metadata = {
-					scene = section.loaded[scene] and section.module .. "/" .. scene,
-					location = sceneLocations[scene],
+					scene = loaded and section.module .. "/" .. scene,
+					hint = description.hint,
 				},
 			});
 		end
@@ -156,7 +188,21 @@ function SceneSelectForm:Update(document, activity)
 	placeElements(self, document);
 end
 
-function SceneSelectForm:Draw()
+function SceneSelectForm:Draw(document, activity)
+	if self.hint then
+		local _, breaks = self.hint:gsub("\n", "");
+		local width = document.resolution.X;
+		local height = 20 + (breaks + 1) * 11;
+		local corner = document.center + Vector(-width / 2, document.resolution.Y / 2 - height);
+
+		if document.mouse.Y > 0 then
+			corner.Y = document.center.Y - document.resolution.Y / 2;
+		end
+
+		PrimitiveMan:DrawBoxFillPrimitive(corner, corner + Vector(width, height), activity.drawing.menuNormalIdle[1]);
+		activity.drawing.drawString(self.hint, corner + Vector(width / 2, 6), width - 40, height, nil, nil, 1);
+		self.hint = nil;
+	end
 end
 
 function SceneSelectForm:Close()

@@ -59,6 +59,7 @@ end
 function vessel:updatePanels(activity)
 	activity.panels.brain:Update();
 	activity.panels.ship:Update();
+	activity.panels.turrets:Update();
 
 	for _, system in ipairs{
 		{ panel = activity.panels.storage, enabled = self.itemStorageEnabled },

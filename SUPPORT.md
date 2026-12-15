@@ -173,7 +173,7 @@ AddScene = Scene
 
 | Group | Its points | Required by |
 |---|---|---|
-| `Deployment` | where the player's units, landing zones and crates go, and where ambient enemies appear and land | every mission, for `PlayerLZ` and `PlayerUnit`; Destroy, Skirmish, Stragglers and Infestation also need `AmbientEnemy`, and Skirmish and Infestation `EnemyLZ` |
+| `Deployment` | where the player's units, landing zones and crates go, and where ambient enemies appear and land | every mission, for `Player LZ` and `Player Unit`; Destroy, Skirmish, Stragglers and Infestation also need `Ambient Enemy`, and Skirmish and Infestation `Enemy LZ` |
 | `Garrison` | the units defending the place, their `Commander`, the `Base` boxes they defend, and where their enemies or reinforcements land | Assault, Assassinate, Defend, Dropships, Evacuate, Boarding |
 | `Mining` | miners, their sentries and their landing zones | Mine, Dropships |
 | `Devices` | where the objects to be destroyed are placed | Zombies, Destroy |
@@ -188,7 +188,7 @@ Void Wanderers' scene editor places these points on any scene. It shows only the
 
 The order of an `ordered` point type's points matters, and only they are numbered in the editor. The first `Commander` is the head of command, and stands at the first point. There is an enemy commander for each player, on the points in order and again from the first if they run out. If the points are also a `path`, such as `Waypoint 1`, they are gone along in that order, and the editor draws arrows from each to the next.
 
-Scene files made before 12/2026 name points by mission, such as `Enemy 1 Rifle`. `tools/convert_scene_points.py` renames them.
+Scene files made before 12/2026 name points by mission, such as `Enemy 1 Rifle`, and run words together, such as `PlayerLZ`. `tools/convert_scene_points.py` renames them.
 
 ## Places
 
@@ -322,7 +322,7 @@ missions = {
 		briefing = "Locate and assassinate enemy commander.",
 		goldRewardPerDifficulty = 600,
 		reputationRewardPerDifficulty = 70,
-		requires = { Deployment = { "PlayerLZ", "PlayerUnit" }, Garrison = { "Commander" } },
+		requires = { Deployment = { "Player LZ", "Player Unit" }, Garrison = { "Commander" } },
 	},
 },
 ```
@@ -348,9 +348,9 @@ The mission's script finds the sets picked in `self.pointSets`, which maps each 
 pointGroups = {
 	["Mining"] = {
 		pointTypes = {
-			{ name = "Miners", type = "Vector" },
-			{ name = "MinerSentries", type = "Vector" },
-			{ name = "MinerLZ", type = "Vector" },
+			{ name = "Miner", type = "Vector" },
+			{ name = "Miner Sentry", type = "Vector" },
+			{ name = "Miner LZ", type = "Vector" },
 		},
 	},
 },

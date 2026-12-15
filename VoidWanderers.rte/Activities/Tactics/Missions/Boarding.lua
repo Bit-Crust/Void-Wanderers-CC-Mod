@@ -12,7 +12,7 @@ local mission = {};
 --				On the last one's death enemies die, gib or go berserk. Rewards reputation only.
 -----------------------------------------------------------------------
 function mission:create(activity)
-	print("COUNTERATTACK CREATE");
+	print("BOARDING CREATE");
 
 	self.advanceMissions = false;
 	self.missionContractor = activity.GS["LocationInhabitants"];

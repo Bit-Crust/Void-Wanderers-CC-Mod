@@ -10,7 +10,7 @@ local mission = {};
 -----------------------------------------------------------------------
 -- To-do: try to diminish the amount of allies this missino spawns cus god damn does it bloat the ship when you rescue them
 function mission:create(activity)
-	print("ABANDONED VESSEL FIREFIGHT CREATE");
+	print("STANDOFF CREATE");
 
 	self.advanceMissions = false;
 

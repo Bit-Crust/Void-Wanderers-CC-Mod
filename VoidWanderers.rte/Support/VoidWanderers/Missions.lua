@@ -2,11 +2,11 @@ return {
 	pointGroups = {
 		["Deployment"] = {
 			pointTypes = {
-				{ name = "PlayerLZ", type = "Vector" },
-				{ name = "EnemyLZ", type = "Vector" },
-				{ name = "PlayerUnit", type = "Vector" },
-				{ name = "AmbientEnemy", type = "Vector" },
-				{ name = "Crates", type = "Vector" },
+				{ name = "Player LZ", type = "Vector" },
+				{ name = "Enemy LZ", type = "Vector" },
+				{ name = "Player Unit", type = "Vector" },
+				{ name = "Ambient Enemy", type = "Vector" },
+				{ name = "Crate", type = "Vector" },
 			},
 		},
 		["Garrison"] = {
@@ -25,9 +25,9 @@ return {
 		},
 		["Mining"] = {
 			pointTypes = {
-				{ name = "Miners", type = "Vector" },
-				{ name = "MinerSentries", type = "Vector" },
-				{ name = "MinerLZ", type = "Vector" },
+				{ name = "Miner", type = "Vector" },
+				{ name = "Miner Sentry", type = "Vector" },
+				{ name = "Miner LZ", type = "Vector" },
 			},
 		},
 		["Devices"] = {
@@ -83,14 +83,14 @@ return {
 			minReputation = -math.huge,
 			briefing = "Attack the enemy installation and wipe out any enemy forces.",
 			reputationRewardPerDifficulty = 100,
-			requires = { Deployment = { "PlayerLZ", "PlayerUnit" }, Garrison = {} },
+			requires = { Deployment = { "Player LZ", "Player Unit" }, Garrison = {} },
 		},
 		["Assassinate"] = {
 			script = "VoidWanderers.rte/Activities/Tactics/Missions/Assassinate.lua",
 			briefing = "Locate and assassinate enemy commander.",
 			goldRewardPerDifficulty = 600,
 			reputationRewardPerDifficulty = 70,
-			requires = { Deployment = { "PlayerLZ", "PlayerUnit" }, Garrison = { "Commander" } },
+			requires = { Deployment = { "Player LZ", "Player Unit" }, Garrison = { "Commander" } },
 		},
 		["Mine"] = {
 			name = "Establish Mining",
@@ -98,7 +98,7 @@ return {
 			minReputation = 700,
 			briefing = "Establish mining camp and protect enough miners from enemy. Brain presence recommended.",
 			reputationRewardPerDifficulty = 175,
-			requires = { Deployment = { "PlayerLZ", "PlayerUnit" }, Mining = { "Miners" } },
+			requires = { Deployment = { "Player LZ", "Player Unit" }, Mining = { "Miner" } },
 		},
 		["Dropships"] = {
 			name = "Disrupt Mining",
@@ -107,7 +107,7 @@ return {
 			briefing = "Disrupt enemy mining operations and destroy all incoming drop ships. Brain presence recommended.",
 			goldRewardPerDifficulty = 750,
 			reputationRewardPerDifficulty = 150,
-			requires = { Deployment = { "PlayerLZ", "PlayerUnit" }, Mining = { "Miners", "MinerLZ" }, Garrison = {} },
+			requires = { Deployment = { "Player LZ", "Player Unit" }, Mining = { "Miner", "Miner LZ" }, Garrison = {} },
 		},
 		["Zombies"] = {
 			name = "Zombie onslaught",
@@ -116,7 +116,7 @@ return {
 			briefing = "Destroy hacked cloning vats producing aggressive unbaked bodies.",
 			goldRewardPerDifficulty = 800,
 			reputationRewardPerDifficulty = 175,
-			requires = { Deployment = { "PlayerLZ", "PlayerUnit" }, Devices = { "Device" } },
+			requires = { Deployment = { "Player LZ", "Player Unit" }, Devices = { "Device" } },
 		},
 		["Defend"] = {
 			name = "Hold position",
@@ -125,7 +125,7 @@ return {
 			briefing = "Assist allied troops and protect the base from incoming enemies. Brain presence recommended.",
 			goldRewardPerDifficulty = 1000,
 			reputationRewardPerDifficulty = 200,
-			requires = { Deployment = { "PlayerLZ", "PlayerUnit" }, Garrison = { "Base", "LZ" } },
+			requires = { Deployment = { "Player LZ", "Player Unit" }, Garrison = { "Base", "LZ" } },
 		},
 		["Destroy"] = {
 			script = "VoidWanderers.rte/Activities/Tactics/Missions/Destroy.lua",
@@ -133,7 +133,7 @@ return {
 			briefing = "Locate and destroy enemy data relays.",
 			goldRewardPerDifficulty = 1250,
 			reputationRewardPerDifficulty = 200,
-			requires = { Deployment = { "PlayerLZ", "PlayerUnit", "AmbientEnemy" }, Devices = { "Device" } },
+			requires = { Deployment = { "Player LZ", "Player Unit", "Ambient Enemy" }, Devices = { "Device" } },
 		},
 		["Squad"] = {
 			name = "Wipe squad",
@@ -142,7 +142,7 @@ return {
 			briefing = "Locate and destroy enemy spec ops squad and their commander.",
 			goldRewardPerDifficulty = 1300,
 			reputationRewardPerDifficulty = 220,
-			requires = { Deployment = { "PlayerLZ", "PlayerUnit" }, Squad = { "Commander", "Trooper" } },
+			requires = { Deployment = { "Player LZ", "Player Unit" }, Squad = { "Commander", "Trooper" } },
 		},
 		["Evacuate"] = {
 			script = "VoidWanderers.rte/Activities/Tactics/Missions/Evacuate.lua",
@@ -150,41 +150,41 @@ return {
 			briefing = "Rescue and evacuate allied commander amid the enemy assault.",
 			goldRewardPerDifficulty = 1500,
 			reputationRewardPerDifficulty = 300,
-			requires = { Deployment = { "PlayerLZ", "PlayerUnit" }, Garrison = { "Commander" } },
+			requires = { Deployment = { "Player LZ", "Player Unit" }, Garrison = { "Commander" } },
 		},
 		["Skirmish"] = {
-			script = "VoidWanderers.rte/Activities/Tactics/Missions/Generic.lua",
+			script = "VoidWanderers.rte/Activities/Tactics/Missions/Skirmish.lua",
 			contract = false,
 			briefing = "Roaming factions fight over the place.",
-			requires = { Deployment = { "PlayerLZ", "PlayerUnit", "AmbientEnemy", "EnemyLZ" } },
+			requires = { Deployment = { "Player LZ", "Player Unit", "Ambient Enemy", "Enemy LZ" } },
 		},
 		["Stragglers"] = {
 			locationKind = "Abandoned Vessel",
-			script = "VoidWanderers.rte/Activities/Tactics/Missions/AbandonedVessel_Faction.lua",
+			script = "VoidWanderers.rte/Activities/Tactics/Missions/Stragglers.lua",
 			contract = false,
 			briefing = "One faction's units, some of them friendly, are aboard the wreck.",
-			requires = { Deployment = { "PlayerLZ", "PlayerUnit", "AmbientEnemy" }, Vessel = { "Interior", "Explore" } },
+			requires = { Deployment = { "Player LZ", "Player Unit", "Ambient Enemy" }, Vessel = { "Interior", "Explore" } },
 		},
 		["Infestation"] = {
 			locationKind = "Abandoned Vessel",
-			script = "VoidWanderers.rte/Activities/Tactics/Missions/AbandonedVessel_Zombies.lua",
+			script = "VoidWanderers.rte/Activities/Tactics/Missions/Infestation.lua",
 			contract = false,
 			briefing = "Zombies keep appearing aboard the wreck.",
-			requires = { Deployment = { "PlayerLZ", "PlayerUnit", "AmbientEnemy", "EnemyLZ" }, Vessel = { "Interior", "Explore" } },
+			requires = { Deployment = { "Player LZ", "Player Unit", "Ambient Enemy", "Enemy LZ" }, Vessel = { "Interior", "Explore" } },
 		},
 		["Standoff"] = {
 			locationKind = "Abandoned Vessel",
-			script = "VoidWanderers.rte/Activities/Tactics/Missions/AbandonedVessel_Firefight.lua",
+			script = "VoidWanderers.rte/Activities/Tactics/Missions/Standoff.lua",
 			contract = false,
 			briefing = "Two factions fight each other aboard the wreck.",
-			requires = { Deployment = { "PlayerLZ", "PlayerUnit" }, Firefight = { "Team 1", "Team 2" }, Vessel = { "Interior", "Explore" } },
+			requires = { Deployment = { "Player LZ", "Player Unit" }, Firefight = { "Team 1", "Team 2" }, Vessel = { "Interior", "Explore" } },
 		},
 		["Boarding"] = {
 			locationKind = "Vessel",
-			script = "VoidWanderers.rte/Activities/Tactics/Missions/Counterattack.lua",
+			script = "VoidWanderers.rte/Activities/Tactics/Missions/Boarding.lua",
 			contract = false,
 			briefing = "Board the ship of a faction that ambushed yours, and kill its commander.",
-			requires = { Deployment = { "PlayerLZ", "PlayerUnit" }, Garrison = { "Commander" } },
+			requires = { Deployment = { "Player LZ", "Player Unit" }, Garrison = { "Commander" } },
 		},
 	},
 };

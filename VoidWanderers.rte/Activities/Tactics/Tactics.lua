@@ -20,7 +20,7 @@ function tactics.start(self, isNewGame)
 	self.panels = {};
 
 	for key, name in pairs({ ship = "Ship", storage = "Storage", clones = "Clones", beam = "Beam", turrets = "Turrets", itemShop = "ItemShop", cloneShop = "CloneShop", lz = "LZ", bombs = "Bombs", brain = "Brain" }) do
-		self.panels[key] = dofile("VoidWanderers.rte/Activities/Tactics/Panels/Panel_" .. name .. ".lua");
+		self.panels[key] = dofile("VoidWanderers.rte/Activities/Tactics/Panels/" .. name .. ".lua");
 		self.panels[key]:Initialize(self);
 	end
 
@@ -365,7 +365,7 @@ function tactics.start(self, isNewGame)
 		self.panels.lz:Create();
 
 		local dest = 1;
-		local dsts = self.missionPoints.getPointsArray(self.Pts, "Deployment", self.MissionDeploySet, "PlayerUnit");
+		local dsts = self.missionPoints.getPointsArray(self.Pts, "Deployment", self.MissionDeploySet, "Player Unit");
 
 		if tonumber(self.GS["Deployed#"]) ~= 0 then
 			self.GS["MissionDeployedTroops"] = 1;
@@ -523,7 +523,7 @@ function tactics.start(self, isNewGame)
 		end
 
 		if isNewGame then
-			local crts = self.missionPoints.getPointsArray(self.Pts, "Deployment", self.MissionDeploySet, "Crates");
+			local crts = self.missionPoints.getPointsArray(self.Pts, "Deployment", self.MissionDeploySet, "Crate");
 			local amount = math.min(math.ceil(self.constants.CratesRate * #crts), #crts);
 			local crtspos = self.selection.randomSampleOfList(crts, amount);
 

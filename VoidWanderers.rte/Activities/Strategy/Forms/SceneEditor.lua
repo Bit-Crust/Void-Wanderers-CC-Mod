@@ -498,7 +498,7 @@ local function backButtonOnClick(element, form, activity)
 	end
 
 	activity.sceneToLaunch = "Void Wanderers";
-	activity.formToLoad = "FormSceneSelect.lua";
+	activity.formToLoad = "SceneSelect.lua";
 end
 
 local function showOthersOnClick(element, form, activity)

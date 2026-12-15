@@ -3,9 +3,9 @@ local mission = {};
 -----------------------------------------------------------------------
 --	Objective:	Have 2-5 allied diggers alive once 120-240 seconds have passed since the
 --				start. Fails if allied dropships run out short of that.
---	Points:		Mining<n>: Miners for the first allied engineers, MinerLZ.
+--	Points:		Mining<n>: Miner for the first allied engineers, Miner LZ.
 --	Events:		While short of diggers, up to 5-6 allied dropships of 1-2 diggers land at
---				MinerLZs. Dropships of the target's units land at MinerLZs without end,
+--				Miner LZs. Dropships of the target's units land at Miner LZs without end,
 --				worthless after completion. Every enemy hunts the player.
 -----------------------------------------------------------------------
 function mission:create(activity)
@@ -75,13 +75,13 @@ function mission:create(activity)
 
 	local minerSet = self.pointSets.Mining;
 
-	local miners = activity.missionPoints.getPointsArray(activity.Pts, "Mining", minerSet, "Miners");
+	local miners = activity.missionPoints.getPointsArray(activity.Pts, "Mining", minerSet, "Miner");
 	if #miners == 0 then
 		miners = { SceneMan:MovePointToGround(Vector(math.random(SceneMan.SceneWidth), 0), 0, 5) };
 	end
 	miners = activity.selection.randomSampleOfList(miners, self.initialMiners);
 
-	self.minerLandingZones = activity.missionPoints.getPointsArray(activity.Pts, "Mining", minerSet, "MinerLZ");
+	self.minerLandingZones = activity.missionPoints.getPointsArray(activity.Pts, "Mining", minerSet, "Miner LZ");
 	if #self.minerLandingZones == 0 then
 		self.minerLandingZones = miners;
 	end

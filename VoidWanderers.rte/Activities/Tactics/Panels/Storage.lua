@@ -7,9 +7,9 @@ end
 function StoragePanel:Create()
 	local activity = self.activity;
 
-	self.pos = activity.sceneAreas.centers(activity.sceneData, "Systems 1 Storage Control Panel")[1];
+	self.pos = activity.vessel:systemCenters(activity, "Storage Control Panel")[1];
 
-	local corners = activity.sceneAreas.corners(activity.sceneData, "Systems 1 Storage Input");
+	local corners = activity.vessel:systemCorners(activity, "Storage Input");
 	self.inputBox = corners[2] and Box(corners[1], corners[2]) or nil;
 
 	if self.pos ~= nil then
@@ -396,7 +396,7 @@ function StoragePanel:Update()
 			local foundItem = nil;
 
 			for item in MovableMan.Items do
-				if IsHeldDevice(item) and self.inputBox:IsWithinBox(item.Pos) and activity.vesselData["ship"]:IsInside(item.Pos) then
+				if IsHeldDevice(item) and self.inputBox:IsWithinBox(item.Pos) and activity.vessel.interior:IsInside(item.Pos) then
 					item = ToHeldDevice(item);
 
 					if IsHDFirearm(item) then

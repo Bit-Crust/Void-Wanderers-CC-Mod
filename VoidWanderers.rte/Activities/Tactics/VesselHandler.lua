@@ -34,11 +34,11 @@ function VesselHandler:GiveFocusToBridge()
 end
 
 function VesselHandler:SendTransmission(message, options)
-	local vesselData = self.activity.vesselData;
-	vesselData["dialog"] = { message=message, options=options };
-	vesselData["dialogDefaultTimer"]:Reset();
-	vesselData["dialogOptionSelected"] = 1;
-	vesselData["dialogOptionChosen"] = 0;
+	local vessel = self.activity.vessel;
+	vessel.dialog = { message=message, options=options };
+	vessel.dialogDefaultTimer:Reset();
+	vessel.dialogOptionSelected = 1;
+	vessel.dialogOptionChosen = 0;
 end
 
 return VesselHandler;

@@ -99,7 +99,7 @@ function encounter:create(activity)
 	self.vessel = vessel;
 	self.gates = gates;
 
-	activity.vesselData["flightDisabled"] = true;
+	activity.vessel.flightDisabled = true;
 
 	local options = { "Fight the bastards!", "Stay low", "RUN!!!" };
 	activity.vesselHandler:SendTransmission(message, options);
@@ -116,7 +116,7 @@ function encounter:update(activity)
 		end
 	end
 
-	local variant = activity.vesselData["dialogOptionChosen"];
+	local variant = activity.vessel.dialogOptionChosen;
 	if variant == 1 then
 		activity.vesselHandler:SendTransmission("BATTLE STATIONS!!!", {});
 		self.fightSelected = true;
@@ -124,7 +124,7 @@ function encounter:update(activity)
 		self.runStarted = tonumber(activity.GS["Time"]);
 		self.chaseTimer = Timer();
 		
-		activity.vesselData["flightDisabled"] = false;
+		activity.vessel.flightDisabled = false;
 	end
 
 	if variant == 2 then
@@ -139,7 +139,7 @@ function encounter:update(activity)
 		self.runStarted = tonumber(activity.GS["Time"]);
 		self.chaseTimer = Timer();
 		
-		activity.vesselData["flightDisabled"] = false;
+		activity.vessel.flightDisabled = false;
 	end
 
 	if self.scanLaunched == true then
@@ -169,7 +169,7 @@ function encounter:update(activity)
 			activity.vesselHandler:SendTransmission("BATTLE STATIONS!!!", {});
 			self.Text = "BATTLE STATIONS!!!";
 			self.Variants = {};
-			activity.vesselData["dialogOptionChosen"] = 0;
+			activity.vessel.dialogOptionChosen = 0;
 			self.runLaunched = true;
 			self.scanLaunched = false;
 			self.runStarted = tonumber(activity.GS["Time"]);
@@ -182,9 +182,9 @@ function encounter:update(activity)
 			activity.missionBoard.saveMissionReport(activity, activity.reportData);
 
 			self.encounterConcluded = true;
-			activity.vesselData["flightDisabled"] = false;
-			activity.vesselData["dialog"] = nil;
-			activity.vesselData["beamEnabled"] = true;
+			activity.vessel.flightDisabled = false;
+			activity.vessel.dialog = nil;
+			activity.vessel.beamEnabled = true;
 			activity.panels.turrets:RemoveDeployedTurrets();
 		end
 	end
@@ -231,9 +231,9 @@ function encounter:update(activity)
 					activity.missionBoard.saveMissionReport(activity, activity.reportData);
 
 					self.encounterConcluded = true;
-					activity.vesselData["flightDisabled"] = false;
-					activity.vesselData["dialog"] = nil;
-					activity.vesselData["beamEnabled"] = true;
+					activity.vessel.flightDisabled = false;
+					activity.vessel.dialog = nil;
+					activity.vessel.beamEnabled = true;
 					activity.panels.turrets:RemoveDeployedTurrets();
 				end
 			end
@@ -416,7 +416,7 @@ function encounter:update(activity)
 				local boundsDist = self.gateDistance * 0.8 - 150;
 				if
 					(
-						activity.vesselData["ship"]:IsInside(rocket.Pos)
+						activity.vessel.interior:IsInside(rocket.Pos)
 						or not (rocket.Pos.X > SceneMan.SceneWidth - boundsDist or rocket.Pos.X < boundsDist)
 					) and not empty
 				then
@@ -466,9 +466,9 @@ function encounter:update(activity)
 
 			-- Finish encounter
 			self.encounterConcluded = true;
-			activity.vesselData["flightDisabled"] = false;
-			activity.vesselData["dialog"] = nil;
-			activity.vesselData["beamEnabled"] = true;
+			activity.vessel.flightDisabled = false;
+			activity.vessel.dialog = nil;
+			activity.vessel.beamEnabled = true;
 			activity.panels.turrets:RemoveDeployedTurrets();
 			activity.missionBoard.saveMissionReport(activity, activity.reportData);
 			-- Rebuild destroyed consoles
@@ -480,7 +480,7 @@ function encounter:update(activity)
 			for actor in MovableMan.Actors do
 				local boundsDist = self.gateDistance - actor.IndividualRadius;
 				--Reavers in danger of flying out of bounds
-				if actor.Team == Activity.TEAM_2 and IsAHuman(actor) and not activity.vesselData["ship"]:IsInside(actor.Pos) then --(actor.Pos.X > SceneMan.SceneWidth - boundsDist or actor.Pos.X < boundsDist) then
+				if actor.Team == Activity.TEAM_2 and IsAHuman(actor) and not activity.vessel.interior:IsInside(actor.Pos) then --(actor.Pos.X > SceneMan.SceneWidth - boundsDist or actor.Pos.X < boundsDist) then
 					local active = actor.Status < Actor.INACTIVE;
 					if active then
 						actor.Status = Actor.UNSTABLE;

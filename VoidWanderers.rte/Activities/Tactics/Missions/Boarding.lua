@@ -50,7 +50,7 @@ function mission:create(activity)
 		self.counterAttackDelay = 10;
 	end
 
-	self.cloneSpawn = activity.sceneAreas.centers(activity.sceneData, "Systems 1 Clones Input")[1];
+	self.cloneSpawn = activity.vessel:systemCenters(activity, "Clones Input")[1];
 
 	local set = self.pointSets.Garrison;
 

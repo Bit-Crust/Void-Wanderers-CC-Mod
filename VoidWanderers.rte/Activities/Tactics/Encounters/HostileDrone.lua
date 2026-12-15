@@ -38,7 +38,7 @@ function encounter:update(activity)
 	local concludeEncounter = false;
 	local conclusionMessage = "";
 
-	local variant = activity.vesselData["dialogOptionChosen"];
+	local variant = activity.vessel.dialogOptionChosen;
 
 	if variant == 1 then
 		if self.droneAlive then
@@ -58,7 +58,7 @@ function encounter:update(activity)
 
 	if variant == 2 then
 		activity.vesselHandler:SendTransmission("Engines cut, lights out. If that thing is alive, it's scanning us...", {});
-		activity.vesselData["flightDisabled"] = true;
+		activity.vessel.flightDisabled = true;
 
 		self.scanLaunched = true;
 	end
@@ -113,7 +113,7 @@ function encounter:update(activity)
 			local r = math.random(#actorTable);
 			t = actorTable[r].Pos;
 		else
-			t = activity.vesselData["ship"]:GetRandomPoint();
+			t = activity.vessel.interior:GetRandomPoint();
 		end
 		
 		self.droneTargetPos = Vector(t.X, t.Y);
@@ -192,10 +192,10 @@ function encounter:update(activity)
 		activity.missionBoard.saveMissionReport(activity, activity.reportData);
 
 		self.encounterConcluded = true;
-		activity.vesselData["flightDisabled"] = false;
-		activity.vesselData["lifeSupportEnabled"] = true;
-		activity.vesselData["dialog"] = nil;
-		activity.vesselData["beamEnabled"] = true;
+		activity.vessel.flightDisabled = false;
+		activity.vessel.lifeSupportEnabled = true;
+		activity.vessel.dialog = nil;
+		activity.vessel.beamEnabled = true;
 		activity.panels.turrets:RemoveDeployedTurrets();
 	end
 end

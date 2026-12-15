@@ -26,7 +26,7 @@ function tactics.start(self, isNewGame)
 
 	self.atShop = false;
 
-	self.vesselData = {};
+	self.vessel = nil;
 	self.mission = nil;
 	self.sceneScript = nil;
 	self.encounter = nil;
@@ -67,52 +67,23 @@ function tactics.start(self, isNewGame)
 
 	self.sceneData = self.sceneAreas.read(self, SceneMan.Scene, sceneModule);
 
-	--A vessel on the ground has none of what keeps one in space alive, so a site's vessels are only places.
-	local location = self.registry.locations[self.GS["Location"]];
-	local inSpace = self.GS["Mode"] == "Vessel" or location and self.registry.locationKinds[location.kind].adrift;
-	local vesselArea = inSpace and self.sceneAreas.areaOfSets(self.sceneData, "Vessel", "Interior") or nil;
+	if not isNewGame then
+		self.vessel = self:loadObject("vesselData");
+	else
+		--A vessel on the ground has none of what keeps one in space alive, so a site's vessels are only places.
+		local location = self.registry.locations[self.GS["Location"]];
+		local isPlayers = self.GS["Mode"] == "Vessel";
+		local inSpace = isPlayers or location and self.registry.locationKinds[location.kind].adrift;
+		local set = inSpace and self.sceneAreas.setsWith(self.sceneData, "Vessel", "Interior")[1];
 
-	if vesselArea then
-		if not isNewGame then
-			self.vesselData = self.saveLoadHandler:ReadSavedStringAsTable("vesselData");
+		if set then
+			local scriptPath = "VoidWanderers.rte/Activities/Tactics/Vessel.lua";
+			local vessel = { scriptPath = scriptPath, set = set, team = isPlayers and Activity.TEAM_1 or Activity.TEAM_2 };
 
-			for i, tag in pairs(self.vesselData.engines) do
-				self.vesselData.engines[i] = MOHandle(tag);
-			end
-		else
-			self.vesselData = {};
-			self.vesselData["initialized"] = true;
-			self.vesselData["team"] = self.GS["Mode"] == "Vessel" and 0 or 1;
-			self.vesselData["artificialGravity"] = Vector(0, rte.PxTravelledPerFrame / (1 + SceneMan.Scene.GlobalAcc.Y));
-			self.vesselData["throttle"] = self.vesselData["team"] == 0 and 1 or 0;
-			self.vesselData["lifeSupportEnabled"] = true;
-			self.vesselData["beamEnabled"] = true;
-			self.vesselData["itemStorageEnabled"] = true;
-			self.vesselData["cloneStorageEnabled"] = true;
-			self.vesselData["bridgeEnabled"] = true;
-			self.vesselData["flightDisabled"] = false;
-
-			self.vesselData["dialogDefaultTimer"] = Timer();
-
-			self.vesselData["engines"] = {};
-			for i, position in ipairs(self.sceneAreas.centers(self.sceneData, "Systems 1 Engine")) do
-				local em = CreateAEmitter("Vessel Main Thruster");
-
-				if em then
-					em.Pos = position;
-					MovableMan:AddParticle(em);
-					self.vesselData["engines"][i] = MOHandle(em);
-					em:EnableEmission(not self.vesselData["flightDisabled"]);
-					em.Throttle = self.vesselData["throttle"];
-				else
-					break;
-				end
-			end
+			self.vessel = setmetatable(vessel, { __index = dofile(scriptPath) });
+			self.vessel:create(self);
 		end
 	end
-
-	self.vesselData["ship"] = vesselArea;
-	self.vesselData["spaceDeck"] = self.sceneAreas.areaOfSets(self.sceneData, "Vessel", "Space Deck") or Area("Void Wanderers Vessel Space Deck");
 
 	
 	-- Display gold like normal since the buy menu is disabled
@@ -139,8 +110,8 @@ function tactics.start(self, isNewGame)
 
 		self.soundHandler:StartMusic(self.constants.MusicTypes.SHIP_CALM);
 
-		self.BrainPos = self.sceneAreas.centers(self.sceneData, "Systems 1 Brain Spawn");
-		self.AwayTeamPos = self.sceneAreas.centers(self.sceneData, "Systems 1 Away Team Spawn");
+		self.BrainPos = self.vessel:systemCenters(self, "Brain Spawn");
+		self.AwayTeamPos = self.vessel:systemCenters(self, "Away Team Spawn");
 
 		local dest = 1;
 
@@ -591,7 +562,7 @@ function tactics.start(self, isNewGame)
 				SceneMan:MakeAllUnseen(Vector(self.constants.FogOfWarResolution, self.constants.FogOfWarResolution), Activity.TEAM_2);
 				SceneMan:MakeAllUnseen(Vector(self.constants.FogOfWarResolution, self.constants.FogOfWarResolution), Activity.TEAM_1);
 
-				if not self.vesselData["initialized"] then
+				if not self.vessel then
 					for x = 0, SceneMan.SceneWidth - 1, self.constants.FogOfWarResolution do
 						local altitude = Vector(0, 0);
 						SceneMan:CastTerrainPenetrationRay(Vector(x, 0), Vector(0, SceneMan.Scene.Height), altitude, 50, 0);
@@ -1176,58 +1147,8 @@ function tactics.update(self)
 		end
 	end
 	
-	if self.vesselData["initialized"] then
-		if self.vesselData["team"] == 0 then
-			self.panels.brain:Update();
-
-			if self.vesselData["bridgeEnabled"] then
-				if not self.panels.ship.actor then
-					self.panels.ship:Create();
-				end
-
-				self.panels.ship:Update();
-			else
-				if self.panels.ship.actor then
-					self.panels.ship:Destroy();
-				end
-			end
-
-			if self.vesselData["itemStorageEnabled"] then
-				if not self.panels.storage.actor then
-					self.panels.storage:Create();
-				end
-
-				self.panels.storage:Update();
-			else
-				if self.panels.storage.actor then
-					self.panels.storage:Destroy();
-				end
-			end
-
-			if self.vesselData["cloneStorageEnabled"] then
-				if not self.panels.clones.actor then
-					self.panels.clones:Create();
-				end
-
-				self.panels.clones:Update();
-			else
-				if self.panels.clones.actor then
-					self.panels.clones:Destroy();
-				end
-			end
-
-			if self.vesselData["beamEnabled"] then
-				if not self.panels.beam.actor then
-					self.panels.beam:Create();
-				end
-
-				self.panels.beam:Update();
-			else
-				if self.panels.beam.actor then
-					self.panels.beam:Destroy();
-				end
-			end
-		end
+	if self.vessel then
+		self.vessel:update(self);
 
 		local isTradeStar = self.locations.isOfKind(self, self.GS["Location"], "Trade Star");
 		local isBlackMarket = self.locations.isOfKind(self, self.GS["Location"], "Black Market");
@@ -1252,12 +1173,8 @@ function tactics.update(self)
 			end
 		end
 
-		local flightSpeed = tonumber(self.GS["PlayerVesselSpeed"]);
-		local engineBurst = false;
-		local engineBoost = 0;
-		local isUserVessel = self.vesselData["team"] == 0;
-
-		if isUserVessel and self.GS["Destination"] ~= nil and not self.encounter and not self.vesselData["flightDisabled"] then
+		if self.vessel.team == Activity.TEAM_1 and self.GS["Destination"] ~= nil and not self.encounter and not self.vessel.flightDisabled then
+			local flightSpeed = tonumber(self.GS["PlayerVesselSpeed"]);
 			local dx = tonumber(self.GS["DestX"]);
 			local dy = tonumber(self.GS["DestY"]);
 
@@ -1305,230 +1222,6 @@ function tactics.update(self)
 					self.GS["ShipX"] = sx + (dx - sx) / i * (flightSpeed / self.constants.KmPerPixel);
 					self.GS["ShipY"] = sy + (dy - sy) / i * (flightSpeed / self.constants.KmPerPixel);
 				end
-			end
-		end
-
-		if isUserVessel and self.GS["Destination"] ~= nil and not self.vesselData["flightDisabled"] then
-			engineBurst = true;
-			engineBoost = flightSpeed;
-		end
-
-		for i, handle in ipairs(self.vesselData["engines"]) do
-			local engine = handle();
-
-			if engine then
-				engine:EnableEmission(engineBurst);
-				engine.Throttle = self.vesselData["throttle"];
-			end
-		end
-
-		local acceleration = 0.1;
-		local targetVel = -math.ceil(engineBoost/5) + 0.2;
-		for background in SceneMan.Scene.BackgroundLayers do
-			local scroll = background.AutoScrollStepX * (isUserVessel and 1 or 0);
-			background.AutoScrollStepX = scroll + math.min(acceleration, math.max(-acceleration, targetVel - scroll));
-		end
-
-		local overCrowd = self.units.countActors(Activity.TEAM_1) - tonumber(self.GS["PlayerVesselLifeSupport"]);
-
-		if isUserVessel and overCrowd > 0 then
-			local text = "LIFE SUPPORT OVERLOADED\nSTORE OR DUMP " .. overCrowd .. (overCrowd == 1 and " BODY" or " BODIES");
-
-			FrameMan:ClearScreenText(0);
-			FrameMan:SetScreenText(text, 0, 0, 1000, true);
-
-			self.soundHandler:MakeAlertSound(0.25);
-		end
-
-		for actor in MovableMan.Actors do
-			local sentient = actor.ClassName == "AHuman" or actor.ClassName == "ACrab";
-			
-			if sentient then
-				local ourTeam = actor.Team == self.vesselData["team"];
-				local spaceWalking = not self.vesselData["ship"]:IsInside(actor.Pos) and not self.vesselData["spaceDeck"]:IsInside(actor.Pos);
-
-				if (isUserVessel and overCrowd > 0) or spaceWalking then
-					actor.Health = actor.Health - 1 / math.sqrt(1 + math.abs(actor.Mass + actor.Material.StructuralIntegrity));
-
-					if spaceWalking and ourTeam and isUserVessel then
-						if not self.flyPhase then
-							self.flyPhase = {};
-						end
-
-						self.flyPhase[#self.flyPhase] = { actor };
-					end
-				else
-					if actor.Health > 0 and actor.Health < actor.MaxHealth and ourTeam and isUserVessel and self.vesselData["lifeSupportEnabled"] then
-						actor.Health = math.min(actor.Health + 0.1, actor.MaxHealth);
-					end
-				end
-			end
-		end
-
-		local coll = { MovableMan.Actors, MovableMan.Items };
-		for i = 1, #coll do
-			for mo in coll[i] do
-				if mo.PinStrength == 0 then
-					local inShip = self.vesselData["ship"]:IsInside(mo.Pos);
-					local onDeck = self.vesselData["spaceDeck"]:IsInside(mo.Pos);
-					local artGrav = self.vesselData["artificialGravity"] * mo.GlobalAccScalar;
-
-					if artGrav then
-						if inShip then
-							mo.Vel = mo.Vel + artGrav;
-						elseif onDeck then
-							mo.Vel = mo.Vel + artGrav / 2;
-						end
-					end
-
-					if engineBoost > 0 then
-						if false and IsAHuman(mo) then
-							local actor = ToAHuman(mo);
-							local stillness = 1 / (1 + (actor.Vel.Magnitude + math.abs(actor.AngularVel) * 0.1) * 0.1);
-							if actor.Team ~= Activity.TEAM_1 then
-								if actor.Status == Actor.STABLE then
-									actor.Vel = actor.Vel + Vector(0, 0.1 * stillness);
-								end
-							elseif actor.Status < Actor.INACTIVE and actor.Radius < 1000 and actor.Mass > 0 then
-								local controller = actor:GetController();
-								local aimAngle = actor:GetAimAngle(false);
-								local playerControlled = actor:IsPlayerControlled();
-								actor.Status = Actor.UNSTABLE;
-
-								local targetAngle = 0;
-								local moveSpeed = 0.001;
-
-								if playerControlled then
-									if actor.FGArm then
-										local moID = SceneMan:CastMORay(
-											actor.FGArm.Pos,
-											Vector(
-												(1 + actor.IndividualRadius * 0.5 + actor.FGArm.MaxLength)
-													* actor.FlipFactor
-													* math.random(),
-												0
-											):RadRotate(aimAngle + RangeRand(-0.5, 0.5)),
-											actor.ID,
-											Activity.NOTEAM,
-											rte.grassID,
-											true,
-											3
-										);
-										if moID == rte.NoMOID then
-											moID = actor.HitWhatMOID;
-										end
-										if moID ~= rte.NoMOID then
-											local item = MovableMan:GetMOFromID(moID);
-											if item and IsMOSRotating(item) then
-												item = ToMOSRotating(item):GetRootParent();
-												if IsHeldDevice(item) then
-													actor.ItemInReach = ToHeldDevice(item);
-												end
-											end
-										end
-									end
-									local limbs = { actor.FGArm, actor.BGArm, actor.FGFoot, actor.BGFoot };
-									for _, limb in pairs(limbs) do
-										if limb then
-											local checkPos = limb.HandPos or limb.Pos;
-											if checkPos then
-												checkPos = checkPos
-													+ Vector(0, 1)
-													+ SceneMan
-														:ShortestDistance(actor.Pos, checkPos, true)
-														:SetMagnitude(1);
-												local terrCheck = SceneMan:GetTerrMatter(checkPos.X, checkPos.Y);
-												if terrCheck ~= rte.airID then
-													moveSpeed = math.min(
-														SceneMan:GetMaterialFromID(terrCheck).Friction * 0.1,
-														1
-													);
-													break;
-												end
-											end
-										end
-									end
-									moveSpeed = moveSpeed * stillness;
-
-									if actor.Status == Actor.UNSTABLE then
-										targetAngle = math.pi * 0.5;
-									end
-
-									if controller:IsState(Controller.BODY_JUMP) then
-										actor.Vel = actor.Vel
-											+ Vector(0, -moveSpeed * 0.5)
-											+ Vector(moveSpeed * 0.5, 0):RadRotate(actor:GetAimAngle(true));
-									elseif controller:IsState(Controller.BODY_CROUCH) then
-										actor.Vel = actor.Vel
-											+ Vector(0, moveSpeed * 0.5)
-											- Vector(moveSpeed * 0.5, 0):RadRotate(actor:GetAimAngle(true));
-									elseif
-										controller:IsState(Controller.AIM_UP) or controller:IsState(Controller.AIM_DOWN)
-									then
-										actor.Vel = actor.Vel + Vector(0, -moveSpeed * math.sin(aimAngle));
-									else
-										if controller:IsState(Controller.MOVE_RIGHT) then
-											actor.Vel = actor.Vel
-												+ Vector(moveSpeed * 0.5, 0)
-												+ Vector(moveSpeed * 0.5, 0):RadRotate(actor:GetAimAngle(true));
-										end
-										if controller:IsState(Controller.MOVE_LEFT) then
-											actor.Vel = actor.Vel
-												+ Vector(-moveSpeed * 0.5, 0)
-												+ Vector(moveSpeed * 0.5, 0):RadRotate(actor:GetAimAngle(true));
-										end
-									end
-								end
-								actor.AngularVel = actor.AngularVel * (1 - stillness)
-									- (actor.RotAngle - (aimAngle - targetAngle) * actor.FlipFactor)
-										/ (1 + actor.TravelImpulse.Magnitude / actor.Mass)
-										* 4
-										* stillness;
-							end
-						end
-					end
-				end
-			end
-		end
-	end
-
-	if self.flyPhase then
-		for i, phase in ipairs(self.flyPhase) do
-			if IsActor(phase[1]) then
-				local dir = Vector(
-					phase[1].Pos.X - SceneMan.SceneWidth * 0.5,
-					phase[1].Pos.Y - SceneMan.SceneHeight * 0.5
-				);
-				if self.vesselData["ship"]:IsInside(phase[1].Pos) then
-					if #phase == 5 and dir.X * phase[2] > 0 then
-						if phase[1]:NumberValueExists("VW_Rank") then
-							phase[1].GoldCarried = phase[1].GoldCarried + math.floor(phase[1].Health);
-						else
-							self.experienceHandler:GiveXP(phase[1], self.units.ranks[1]);
-						end
-						phase = nil;
-					else
-						phase = nil;
-					end
-				elseif #phase < 5 then
-					if #phase == 4 then
-						if dir.X * phase[2] > 0 and dir.Y * phase[3] < 0 then
-							phase[#phase + 1] = true;
-						end
-					elseif #phase > 1 then
-						if dir.X * phase[2] < 0 then
-							if #phase == 2 then
-								phase[#phase + 1] = dir.Y > 0 and 1 or -1;
-							elseif dir.Y * phase[3] < 0 then
-								phase[#phase + 1] = dir.Y > 0 and 1 or -1;
-							end
-						end
-					else
-						phase[#phase + 1] = dir.X > 0 and 1 or -1;
-					end
-				end
-			else
-				self.flyPhase[i] = nil;
 			end
 		end
 	end

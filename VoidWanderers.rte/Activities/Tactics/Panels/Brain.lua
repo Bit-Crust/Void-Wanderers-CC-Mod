@@ -113,7 +113,7 @@ function BrainPanel:Update()
 						actor.ToDelete = true;
 					end
 				end
-			elseif actor.Team == activity.vesselData["team"] and actor:GetNumberValue("VW_BrainOfPlayer") - 1 ~= Activity.PLAYER_NONE then
+			elseif actor.Team == activity.vessel.team and actor:GetNumberValue("VW_BrainOfPlayer") - 1 ~= Activity.PLAYER_NONE then
 				local readytoattach = actor.Pos.X > activity.BrainPos[player + 1].X - 10
 					and actor.Pos.X < activity.BrainPos[player + 1].X + 10
 					and actor.Pos.Y > activity.BrainPos[player + 1].Y

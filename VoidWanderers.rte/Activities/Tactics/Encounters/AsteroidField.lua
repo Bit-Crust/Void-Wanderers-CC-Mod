@@ -19,7 +19,7 @@ function encounter:create(activity)
 	activity.vesselHandler:SendTransmission(message, options);
 	activity.vesselHandler:GiveFocusToBridge();
 
-	activity.vesselData["flightDisabled"] = true;
+	activity.vessel.flightDisabled = true;
 end
 
 function encounter:update(activity)
@@ -29,7 +29,7 @@ function encounter:update(activity)
 		end
 	end
 	
-	local variant = activity.vesselData["dialogOptionChosen"];
+	local variant = activity.vessel.dialogOptionChosen;
 
 	if variant == 1 then
 		local reaction = {"Easy does it...", "Steady as she goes..."};
@@ -40,10 +40,10 @@ function encounter:update(activity)
 		self.asteroidVelocity = 10;
 		self.asteroidTriggered = true;
 		self.asteroidNextTime = tonumber(activity.GS["Time"]) + 8;
-		activity.vesselData["flightDisabled"] = false;
+		activity.vessel.flightDisabled = false;
 
-		if activity.vesselData["engines"] ~= nil then
-			activity.vesselData["throttle"] = 0.2;
+		if activity.vessel.engines ~= nil then
+			activity.vessel.throttle = 0.2;
 		end
 	end
 
@@ -58,7 +58,7 @@ function encounter:update(activity)
 		self.asteroidVelocity = 40 + shipSpeed;
 		self.asteroidTriggered = true;
 		self.asteroidNextTime = tonumber(activity.GS["Time"]) + 4;
-		activity.vesselData["flightDisabled"] = false;
+		activity.vessel.flightDisabled = false;
 	end
 	
 	if self.asteroidTriggered then
@@ -66,7 +66,7 @@ function encounter:update(activity)
 		
 		if tonumber(activity.GS["Time"]) >= self.asteroidNextTime then
 			if asteroidsRemaining then
-				activity.vesselData["dialogDefaultTimer"]:Reset();
+				activity.vessel.dialogDefaultTimer:Reset();
 
 				for i = 1, self.asteroidSpawn do
 					local asteroid;
@@ -92,16 +92,16 @@ function encounter:update(activity)
 
 		local crossingTime = 1000 * SceneMan.SceneWidth / (self.asteroidVelocity * GetPPM());
 
-		if not asteroidsRemaining and activity.vesselData["dialogDefaultTimer"]:IsPastSimMS(math.max(crossingTime, 5000)) then
+		if not asteroidsRemaining and activity.vessel.dialogDefaultTimer:IsPastSimMS(math.max(crossingTime, 5000)) then
 			activity.reportData = {};
 			activity.reportData[#activity.reportData + 1] = "Looks like we've made it through.";
 			activity.missionBoard.saveMissionReport(activity, activity.reportData);
 
 			self.encounterConcluded = true;
-			activity.vesselData["flightDisabled"] = false;
-			activity.vesselData["beamEnabled"] = true;
-			activity.vesselData["throttle"] = 1;
-			activity.vesselData["dialog"] = nil;
+			activity.vessel.flightDisabled = false;
+			activity.vessel.beamEnabled = true;
+			activity.vessel.throttle = 1;
+			activity.vessel.dialog = nil;
 		end
 	end
 end

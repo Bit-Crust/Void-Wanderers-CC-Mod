@@ -27,12 +27,12 @@ function encounter:create(activity)
 	self.assaultDelay = 15;
 	self.assaultStartTime = tonumber(activity.GS["Time"]) + self.assaultDelay;
 	
-	activity.vesselData["flightDisabled"] = false;
-	activity.vesselData["lifeSupportEnabled"] = true;
-	activity.vesselData["beamEnabled"] = false;
-	activity.vesselData["itemStorageEnabled"] = true;
-	activity.vesselData["cloneStorageEnabled"] = true;
-	activity.vesselData["bridgeEnabled"] = true;
+	activity.vessel.flightDisabled = false;
+	activity.vessel.lifeSupportEnabled = true;
+	activity.vessel.beamEnabled = false;
+	activity.vessel.itemStorageEnabled = true;
+	activity.vessel.cloneStorageEnabled = true;
+	activity.vessel.bridgeEnabled = true;
 
 	local angry = {};
 	local anger = {};
@@ -84,7 +84,7 @@ function encounter:create(activity)
 
 	self.enemiesToSpawn = activity.constants.AssaultDifficultyUnitCount[difficulty];
 	self.nextSpawnTime = self.assaultStartTime;
-	self.nextSpawnPos = activity.spawning.findFreePoint(activity.vesselData["ship"], activity.constants.BoardingClearance);
+	self.nextSpawnPos = activity.spawning.findFreePoint(activity.vessel.interior, activity.constants.BoardingClearance);
 	self.ambushWarningPeriod = 6 - math.floor(difficulty * 0.5 + 0.5);
 
 	local factionAttacking = activity.factions.getPlayerFaction(activity, self.ambushAssailant);
@@ -114,9 +114,9 @@ function encounter:update(activity)
 		self.assaultLaunched = true;
 		activity.panels.turrets:Destroy();
 		activity.panels.turrets:DeployTurrets();
-		activity.vesselData["lifeSupportEnabled"] = false;
-		activity.vesselData["itemStorageEnabled"] = false;
-		activity.vesselData["cloneStorageEnabled"] = true;
+		activity.vessel.lifeSupportEnabled = false;
+		activity.vessel.itemStorageEnabled = false;
+		activity.vessel.cloneStorageEnabled = true;
 	end
 
 	if tonumber(activity.GS["Time"]) % 10 == 0 and self.enemiesToSpawn > 0 then
@@ -169,7 +169,7 @@ function encounter:update(activity)
 		sfx.Pos = self.nextSpawnPos;
 		MovableMan:AddParticle(sfx);
 
-		self.nextSpawnPos = activity.spawning.findFreePoint(activity.vesselData["ship"], activity.constants.BoardingClearance);
+		self.nextSpawnPos = activity.spawning.findFreePoint(activity.vessel.interior, activity.constants.BoardingClearance);
 	end
 	
 	if not (unitsPresent or unitsRemaining) then
@@ -189,11 +189,11 @@ function encounter:update(activity)
 		message = "Enemy will charge its FTL drive in T-" .. timeLeft .. ", we can counterattack!"
 			.. "\n\n" .. "Deploy your away team to the enemy ship!";
 
-		activity.vesselData["dialog"].message = message;
+		activity.vessel.dialog.message = message;
 		FrameMan:SetScreenText(message, 0, 0, 1000, true);
-		activity.vesselData["beamEnabled"] = true;
+		activity.vessel.beamEnabled = true;
 
-		local variant = activity.vesselData["dialogOptionChosen"];
+		local variant = activity.vessel.dialogOptionChosen;
 
 		if tonumber(activity.GS["Time"]) > self.counterattackExpiration or variant == 1 then
 			activity.reportData = {};
@@ -205,12 +205,12 @@ function encounter:update(activity)
 			activity.GS["LocationInhabitants"] = nil;
 			activity.GS["LocationDifficulty"] = nil;
 
-			activity.vesselData["flightDisabled"] = false;
-			activity.vesselData["lifeSupportEnabled"] = true;
-			activity.vesselData["beamEnabled"] = true;
-			activity.vesselData["itemStorageEnabled"] = true;
-			activity.vesselData["cloneStorageEnabled"] = true;
-			activity.vesselData["bridgeEnabled"] = true;
+			activity.vessel.flightDisabled = false;
+			activity.vessel.lifeSupportEnabled = true;
+			activity.vessel.beamEnabled = true;
+			activity.vessel.itemStorageEnabled = true;
+			activity.vessel.cloneStorageEnabled = true;
+			activity.vessel.bridgeEnabled = true;
 			activity.panels.turrets:RemoveDeployedTurrets();
 			activity.panels.turrets:Create();
 		end

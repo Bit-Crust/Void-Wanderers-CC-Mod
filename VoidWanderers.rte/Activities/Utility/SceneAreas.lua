@@ -33,18 +33,32 @@ function SceneAreas.setsOf(areas, groupName)
 	return sets;
 end
 
---One area of every set's boxes of a type, or nil if there are none. It isn't on the scene, so it can't be saved.
-function SceneAreas.areaOfSets(areas, groupName, pointType)
-	local area = nil;
+--The sets of a group that have a type of point, in order.
+function SceneAreas.setsWith(areas, groupName, pointType)
+	local sets = {};
 
 	for _, set in ipairs(SceneAreas.setsOf(areas, groupName)) do
-		for _, box in ipairs(areas[SceneAreas.pointAreaName(groupName, set, pointType)] or {}) do
-			area = area or Area(SceneAreas.prefix .. groupName .. " " .. pointType);
-			area:AddBox(Box(Vector(box.x, box.y), box.width, box.height));
+		if areas[SceneAreas.pointAreaName(groupName, set, pointType)] then
+			table.insert(sets, set);
 		end
 	end
 
+	return sets;
+end
+
+local function makeArea(boxes, fullName)
+	local area = Area(fullName);
+
+	for _, box in ipairs(boxes) do
+		area:AddBox(Box(Vector(box.x, box.y), box.width, box.height));
+	end
+
 	return area;
+end
+
+--An area that isn't put on the scene, so it can't be saved; nil if the scene has none by that name.
+function SceneAreas.unsavedArea(areas, name)
+	return areas[name] and makeArea(areas[name], SceneAreas.prefix .. name) or nil;
 end
 
 function SceneAreas.pointBox(point)
@@ -96,13 +110,7 @@ function SceneAreas.area(areas, name)
 	local fullName = SceneAreas.prefix .. name;
 
 	if not SceneMan.Scene:HasArea(fullName) then
-		local area = Area(fullName);
-
-		for _, box in ipairs(areas[name]) do
-			area:AddBox(Box(Vector(box.x, box.y), box.width, box.height));
-		end
-
-		SceneMan.Scene:SetArea(area);
+		SceneMan.Scene:SetArea(makeArea(areas[name], fullName));
 	end
 
 	return SceneMan.Scene:GetArea(fullName);

@@ -315,28 +315,7 @@ function VoidWanderers:OnSave()
 	self:saveObject("sceneScriptData", self.sceneScript);
 	self:saveObject(self.legacyCF.renamedSaveKeys.sceneScriptData, nil);
 	self:saveObject("encounterData", self.encounter);
-
-	if self.vesselData then
-		local vessel = {};
-
-		for key, value in pairs(self.vesselData) do
-			vessel[key] = value;
-		end
-
-		--These are made anew from the scene's points each time.
-		vessel.ship = nil;
-		vessel.spaceDeck = nil;
-
-		if self.vesselData.engines then
-			vessel.engines = {};
-
-			for i, engine in pairs(self.vesselData.engines) do
-				vessel.engines[i] = engine.tag;
-			end
-		end
-
-		self.saveLoadHandler:SaveTableAsString("vesselData", vessel);
-	end
+	self:saveObject("vesselData", self.vessel);
 
 	if self.reportData then
 		self.saveLoadHandler:SaveTableAsString("reportData", self.reportData);

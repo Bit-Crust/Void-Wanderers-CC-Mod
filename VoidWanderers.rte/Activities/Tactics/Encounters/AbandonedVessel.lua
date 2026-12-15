@@ -15,7 +15,7 @@ function encounter:create(activity)
 	local locations = activity.locations.deployableOfKind(activity, "Abandoned Vessel");
 	self.location = locations[math.random(#locations)];
 
-	activity.vesselData["flightDisabled"] = true;
+	activity.vessel.flightDisabled = true;
 
 	local message = "A dead vessel floats in an asteroid field. It might have been abandoned for years, although that does not mean that it is empty.\n\nYou may deploy at will.";
 	local options = {
@@ -30,7 +30,7 @@ function encounter:create(activity)
 end
 
 function encounter:update(activity)
-	local variant = activity.vesselData["dialogOptionChosen"];
+	local variant = activity.vessel.dialogOptionChosen;
 
 	if variant == 1 then
 		local devices = {
@@ -164,8 +164,8 @@ function encounter:update(activity)
 		self.encounterConcluded = true;
 		activity.GS["Location"] = nil;
 		activity.GS["LocationDifficulty"] = nil;
-		activity.vesselData["flightDisabled"] = false;
-		activity.vesselData["dialog"] = nil;
+		activity.vessel.flightDisabled = false;
+		activity.vessel.dialog = nil;
 		activity.panels.turrets:RemoveDeployedTurrets();
 	end
 
@@ -177,8 +177,8 @@ function encounter:update(activity)
 		self.encounterConcluded = true;
 		activity.GS["Location"] = nil;
 		activity.GS["LocationDifficulty"] = nil;
-		activity.vesselData["flightDisabled"] = false;
-		activity.vesselData["dialog"] = nil;
+		activity.vessel.flightDisabled = false;
+		activity.vessel.dialog = nil;
 		activity.panels.turrets:RemoveDeployedTurrets();
 	end
 end

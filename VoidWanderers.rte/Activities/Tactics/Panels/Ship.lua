@@ -7,7 +7,7 @@ end
 function ShipPanel:Create()
 	local activity = self.activity;
 
-	self.pos = activity.sceneAreas.centers(activity.sceneData, "Systems 1 Ship Control Panel")[1];
+	self.pos = activity.vessel:systemCenters(activity, "Ship Control Panel")[1];
 	
 	self.presetName = "Ship Control Panel";
 	if self.pos ~= nil then
@@ -157,7 +157,7 @@ function ShipPanel:Update()
 				local topOfPage = -68;
 
 				if self.mode == self.modes.REPORT then
-					if not activity.vesselData.dialog then
+					if not activity.vessel.dialog then
 						highBarCenterText = "REPORT";
 						lowBarCenterText = "Press DOWN to save game";
 
@@ -212,38 +212,38 @@ function ShipPanel:Update()
 						end
 					else
 						local lineOffset = topOfPage;
-						local message = activity.drawing.splitStringToFitWidth(activity.vesselData.dialog.message, 276, false);
+						local message = activity.drawing.splitStringToFitWidth(activity.vessel.dialog.message, 276, false);
 						local offset = activity.drawing.drawString(message, pos + Vector(0, lineOffset), 276, 135, nil, nil, 1);
 
-						if #activity.vesselData.dialog.options > 0 and activity.vesselData.dialogDefaultTimer:IsPastSimMS(1000) then
+						if #activity.vessel.dialog.options > 0 and activity.vessel.dialogDefaultTimer:IsPastSimMS(1000) then
 							if up then
-								activity.vesselData.dialogOptionSelected = activity.vesselData.dialogOptionSelected - 1;
+								activity.vessel.dialogOptionSelected = activity.vessel.dialogOptionSelected - 1;
 
-								if activity.vesselData.dialogOptionSelected < 1 then
-									activity.vesselData.dialogOptionSelected = #activity.vesselData.dialog.options;
+								if activity.vessel.dialogOptionSelected < 1 then
+									activity.vessel.dialogOptionSelected = #activity.vessel.dialog.options;
 								end
 							end
 
 							if down then
-								activity.vesselData.dialogOptionSelected = activity.vesselData.dialogOptionSelected + 1;
+								activity.vessel.dialogOptionSelected = activity.vessel.dialogOptionSelected + 1;
 
-								if activity.vesselData.dialogOptionSelected > #activity.vesselData.dialog.options then
-									activity.vesselData.dialogOptionSelected = 1;
+								if activity.vessel.dialogOptionSelected > #activity.vessel.dialog.options then
+									activity.vessel.dialogOptionSelected = 1;
 								end
 							end
 
-							if activity.vesselData.dialogDefaultTimer:IsPastSimMS(self.dialogDefaultTime) then
-								activity.vesselData.dialogOptionChosen = #activity.vesselData.dialog.options;
+							if activity.vessel.dialogDefaultTimer:IsPastSimMS(self.dialogDefaultTime) then
+								activity.vessel.dialogOptionChosen = #activity.vessel.dialog.options;
 							end
 
 							if activity.firePressState[player] == activity.pressStates.FRESH then
-								activity.vesselData.dialogOptionChosen = activity.vesselData.dialogOptionSelected;
+								activity.vessel.dialogOptionChosen = activity.vessel.dialogOptionSelected;
 							end
 						end
 
-						for i = 1, #activity.vesselData.dialog.options do
-							local prefix = activity.vesselData.dialogOptionSelected == i and "> " or "";
-							message = prefix .. activity.vesselData.dialog.options[i];
+						for i = 1, #activity.vessel.dialog.options do
+							local prefix = activity.vessel.dialogOptionSelected == i and "> " or "";
+							message = prefix .. activity.vessel.dialog.options[i];
 							offset = offset + activity.drawing.drawString(message, pos + Vector(-137, -55) + offset, 276, 135);
 							offset.Y = offset.Y + 5;
 						end

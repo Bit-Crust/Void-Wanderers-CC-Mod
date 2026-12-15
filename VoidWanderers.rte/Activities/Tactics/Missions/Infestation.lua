@@ -76,7 +76,7 @@ function mission:create(activity)
 			zombie.HUDVisible = false;
 			zombie.AIMode = Actor.AIMODE_GOTO;
 			activity.experienceHandler:SetRank(zombie, math.random(math.min(difficulty, #activity.units.ranks)));
-			local target = activity.vesselData["ship"]:GetRandomPoint();
+			local target = activity.vessel.interior:GetRandomPoint();
 			zombie:AddAISceneWaypoint(target);
 
 			if #self.weaponPresetNames ~= 0 then
@@ -123,7 +123,7 @@ function mission:update(activity)
 				zombie.HUDVisible = false;
 				zombie.AIMode = Actor.AIMODE_GOTO;
 				activity.experienceHandler:SetRank(zombie, math.random(math.min(self.difficulty, #activity.units.ranks)));
-				local target = activity.vesselData["ship"]:GetRandomPoint();
+				local target = activity.vessel.interior:GetRandomPoint();
 				zombie:AddAISceneWaypoint(target);
 
 				local weaponPresets = self.weaponPresetNames;

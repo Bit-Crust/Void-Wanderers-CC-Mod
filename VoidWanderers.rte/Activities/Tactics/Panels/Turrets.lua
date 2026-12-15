@@ -360,7 +360,7 @@ function TurretsPanel:Update()
 								panelActor.Pos.Y + ay * 8
 							);
 
-							if activity.vesselData["ship"]:IsInside(newpos) then
+							if activity.vessel.interior:IsInside(newpos) then
 								panelActor.Pos = newpos;
 								self.positions[turr] = newpos;
 								activity.GS["Actors - Turret" .. turr .. "X"] = math.floor(newpos.X);

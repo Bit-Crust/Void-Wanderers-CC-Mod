@@ -1,14 +1,4 @@
 local tactics = {};
------------------------------------------------------------------------
---
------------------------------------------------------------------------
-local function drawIcon(self, preset, pos)
-	if preset then
-		for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-			PrimitiveMan:DrawBitmapPrimitive(self:ScreenOfPlayer(player), pos, self.Icon, 0, preset);
-		end
-	end
-end
 
 function tactics.start(self, isNewGame)
 	print("VoidWanderers:Tactics:start");
@@ -714,28 +704,20 @@ function tactics.start(self, isNewGame)
 		end
 	end
 
-	self.Icon = CreateMOSRotating("Icon Generic", self.ModuleName);
-	self.IconFrame = {};
-	self.IconFrame[1] = { comboOf = { 4, 5, 6 }, findByGroup = { "Tools - Breaching", "Tools - Diggers" } };
-	self.IconFrame[2] = { comboOf = { 3, 7, 8 }, findByGroup = { "Weapons - Sniper", "Weapons - Explosive" } };
-	self.IconFrame[3] = { comboOf = { 4, 8, 9 }, findByGroup = { "Weapons - Sniper" }, findByName = {
-		"Scanner",
-		"Disarmer",
-	} };
-	self.IconFrame[4] =
-		{ comboOf = { 6, 9 }, findByGroup = { "Tools - Diggers" }, findByName = {
-			"Scanner",
-			"Disarmer",
-		} };
-	self.IconFrame[5] =
-		{ findByName = { "Remote Explosive", "Timed Explosive" }, findByGroup = {
-			"Tools - Breaching",
-		} };
-	self.IconFrame[6] = { findByGroup = { "Tools - Diggers" } };
-	self.IconFrame[7] = { findByGroup = { "Weapons - Explosive" } };
-	self.IconFrame[8] = { findByGroup = { "Weapons - Sniper" } };
-	self.IconFrame[9] = { findByName = { "Scanner", "Disarmer" } };
-	self.IconFrame[10] = { findByName = { "Medikit", "Medical Dart Gun", "First Aid Kit", "Medical Healer Mk3" } };
+	self.loadoutIcons = {
+		{ path = "VoidWanderers.rte/GUIs/Icons/Brain.png", groups = { "MissionBrain" } },
+		{ path = "VoidWanderers.rte/GUIs/Icons/Elite.png", groups = { "Artifacts" } },
+		{ path = "VoidWanderers.rte/GUIs/Icons/Breacher.png", groups = { "Tools - Breaching" } },
+		{ path = "VoidWanderers.rte/GUIs/Icons/Digger.png", groups = { "Tools - Diggers" } },
+		{ path = "VoidWanderers.rte/GUIs/Icons/Builder.png", groups = { "Tools - Constructors" } },
+		{ path = "VoidWanderers.rte/GUIs/Icons/Explosives.png", groups = { "Weapons - Explosive" } },
+		{ path = "VoidWanderers.rte/GUIs/Icons/Sniper.png", groups = { "Weapons - Sniper" } },
+		{ path = "VoidWanderers.rte/GUIs/Icons/Melee.png", groups = { "Weapons - Melee" } },
+		{ path = "VoidWanderers.rte/GUIs/Icons/Shield.png", groups = { "Shields" } },
+		{ path = "VoidWanderers.rte/GUIs/Icons/Scanner.png", names = { "Scanner" } },
+		{ path = "VoidWanderers.rte/GUIs/Icons/Engineer.png", names = { "Disarmer" } },
+		{ path = "VoidWanderers.rte/GUIs/Icons/Medic.png", names = { "Medikit", "Medical Dart Gun", "First Aid Kit", "Medical Healer Mk3" } },
+	};
 
 	self.namingActor = nil;
 	self.namingPlayer = nil;
@@ -989,80 +971,31 @@ function tactics.update(self)
 
 				local iconColumnDrawn = false;
 
-				if (not nameToDisplay) and isFriendly and not pieMenuOpen then
-					local icons = {};
-					local teamIconPos = (actor.Pos + velOffset + Vector(-8, -math.ceil(actor.Height * 0.5) + 8)).Floored;
+				if isFriendly and not pieMenuOpen then
+					local iconPos = (actor.Pos + velOffset + Vector(-8, -math.ceil(actor.Height * 0.5) + 8)).Floored;
+
 					if self.units.isAlly(actor) then
-						drawIcon(self, 0, teamIconPos);
+						local path = self.units.isAnyBrain(actor) and "VoidWanderers.rte/GUIs/Icons/Brain.png" or "VoidWanderers.rte/GUIs/Icons/Ally.png";
+						PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, iconPos, path, 0, false, false);
 					else
-						local skip = {};
-						for i = 1, #self.IconFrame do
-							local skipThis = false;
-							for s = 1, #skip do
-								if skip[s] == i then
-									skipThis = true;
-									break;
-								end
+						iconPos = iconPos + Vector(-13, 0);
+						local step = Vector(0, nameToDisplay and 13 or -13);
+
+						for _, icon in ipairs(self.loadoutIcons) do
+							local carried = false;
+
+							for _, group in ipairs(icon.groups or {}) do
+								carried = carried or actor:HasObjectInGroup(group);
 							end
-							if skipThis == false then
-								if self.IconFrame[i].comboOf then
-									while true do
-										local iconFound = true;
-										if self.IconFrame[i].findByGroup then
-											for _, group in pairs(self.IconFrame[i].findByGroup) do
-												if not actor:HasObjectInGroup(group) then
-													iconFound = false;
-												end
-											end
-											if iconFound == false then
-												break;
-											end
-										end
-										if self.IconFrame[i].findByName then
-											for _, name in pairs(self.IconFrame[i].findByName) do
-												if actor:HasObject(name) then
-													iconFound = true;
-													break;
-												else
-													iconFound = false;
-												end
-											end
-										end
-										if iconFound then
-											icons[#icons + 1] = i;
-											for _, omit in pairs(self.IconFrame[i].comboOf) do
-												table.insert(skip, omit);
-											end
-										end
-										break;
-									end
-								elseif self.IconFrame[i].findByGroup then
-									for _, group in pairs(self.IconFrame[i].findByGroup) do
-										if actor:HasObjectInGroup(group) then
-											icons[#icons + 1] = i;
-											break;
-										end
-									end
-								elseif self.IconFrame[i].findByName then
-									for _, name in pairs(self.IconFrame[i].findByName) do
-										if actor:HasObject(name) then
-											icons[#icons + 1] = i;
-											break;
-										end
-									end
-								end
+
+							for _, name in ipairs(icon.names or {}) do
+								carried = carried or actor:HasObject(name);
 							end
-						end
-						if #icons > 0 then
-							iconColumnDrawn = true;
-							if #icons > 3 then
-								drawIcon(self, self.Icon.FrameCount - 1, teamIconPos + Vector(-13, 0));
-							else
-								local pos = teamIconPos + Vector(-13, 0);
-								for _, frame in pairs(icons) do
-									drawIcon(self, frame, pos);
-									pos = pos + Vector(0, -13);
-								end
+
+							if carried then
+								PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, iconPos, icon.path, 0, false, false);
+								iconPos = iconPos + step;
+								iconColumnDrawn = true;
 							end
 						end
 					end

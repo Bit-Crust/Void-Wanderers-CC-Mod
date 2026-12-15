@@ -186,27 +186,7 @@ function Update(self)
 						local screen = ActivityMan:GetActivity():ScreenOfPlayer(self:GetController().Player);
 
 						if screen ~= -1 then
-							local drawPos = (self.AboveHUDPos
-								+ Vector(
-									1
-										+ (
-												8
-												- FrameMan:CalculateTextWidth(displayName, true)
-											)
-											* 0.5,
-									-3
-								)).Floored;
-
-							PrimitiveMan:DrawBitmapPrimitive(
-								screen,
-								drawPos + Vector(-6, 5),
-								"VoidWanderers.rte/GUIs/Icons/Pickup.png",
-								0,
-								false,
-								false
-							);
-
-							PrimitiveMan:DrawTextPrimitive(screen, drawPos, displayName, true, 0);
+							PrimitiveMan:DrawTextPrimitive(screen, (self.AboveHUDPos + Vector(1, -3)).Floored, " \207 " .. displayName, true, 1);
 						end
 
 						if self:GetController():IsState(Controller.WEAPON_PICKUP) then

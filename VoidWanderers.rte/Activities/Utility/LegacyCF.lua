@@ -5,6 +5,7 @@ LegacyCF.renamedKeys = {
 	Brains = "BrainPresets",
 	Crafts = "CraftPresets",
 	LocationAmbientScript = "LocationSceneScript",
+	AssaultDifficultyTexts = "VesselClasses",
 };
 
 LegacyCF.renamedSaveKeys = {
@@ -431,12 +432,11 @@ function LegacyCF.translate(activity, presets)
 			end
 		end
 
-		local attributes = {};
+		--A vessel used to be of several classes, of which it is now the largest.
+		local class = kind == "Vessel" and constants.VesselClasses[1] or nil;
 
-		for _, name in ipairs({ "NOBOMBS", "SCOUT", "CORVETTE", "FRIGATE", "DESTROYER", "CRUISER", "BATTLESHIP" }) do
-			if has[name] and (name == "NOBOMBS" or kind == "Vessel") then
-				table.insert(attributes, name);
-			end
+		for _, name in ipairs(constants.VesselClasses) do
+			class = class and has[name:upper()] and name or class;
 		end
 
 		local missions = {};
@@ -479,7 +479,8 @@ function LegacyCF.translate(activity, presets)
 					goldPresent = store.LocationGoldPresent[id],
 					missions = missions,
 					playable = store.LocationPlayable[id],
-					attributes = attributes,
+					class = class,
+					bombable = not has.NOBOMBS,
 					sceneScript = store.LocationSceneScript[id],
 				};
 			end
@@ -808,10 +809,16 @@ function LegacyCF.project(activity)
 			end
 		end
 
-		for _, names in ipairs({ LegacyCF.kindAttributes[location.kind] or {}, location.attributes }) do
-			for _, name in ipairs(names) do
-				table.insert(attributes, LegacyCF.locationAttributeTypes[name]);
-			end
+		for _, name in ipairs(LegacyCF.kindAttributes[location.kind] or {}) do
+			table.insert(attributes, LegacyCF.locationAttributeTypes[name]);
+		end
+
+		if location.class then
+			table.insert(attributes, LegacyCF.locationAttributeTypes[location.class:upper()]);
+		end
+
+		if not location.bombable then
+			table.insert(attributes, LegacyCF.locationAttributeTypes.NOBOMBS);
 		end
 
 		table.insert(store.Location, id);

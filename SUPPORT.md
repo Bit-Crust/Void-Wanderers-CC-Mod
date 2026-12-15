@@ -191,7 +191,7 @@ Scene files made before 12/2026 name points by mission, such as `Enemy 1 Rifle`.
 
 ## Places
 
-`planets` are keyed by id. A ship flies between the locations of the planet it orbits. A location on no planet is found only by an encounter.
+`planets` are keyed by id. A ship flies between the locations of the planet it orbits. A vessel is on no planet, and is found only by an encounter.
 
 **A location is a scene.** Its id is the scene's preset name, or `Module.rte/Scene` if an earlier module has a scene of that name. Void Wanderers' scene editor makes any scene a location. It saves it to `VoidWanderers.rte/Support/<Module>/Scenes/<Scene>.lua`, beside the scene's points:
 
@@ -231,25 +231,24 @@ locations = {
 | `glow` | a planet's map image | none |
 | `scale` | a factor on the distances shown in a planet's orbit, for small bodies such as stations | `1` |
 | `kind` | what a location is, one of `locationKinds` | `"Site"` |
-| `planet` | the planet a location is on | none: it is adrift |
+| `planet` | the planet a location is on; a vessel has none | none |
 | `description` | a location's description | none |
 | `security` | a location's starting security | `0` |
 | `goldPresent` | whether a location has gold to mine | `false` |
 | `missions` | the missions that can happen there, all of them for its kind; the scene should have the points each one requires | none |
 | `playable` | whether a team can be deployed there | `true` |
-| `attributes` | ids of its kind's attributes, such as `"NOBOMBS"` | none |
+| `bombable` | whether a team there can call in bombs; never, for a vessel | `true` |
+| `class` | a vessel's class: `"scout"`, `"corvette"`, `"frigate"`, `"destroyer"`, `"cruiser"` or `"battleship"` | `"scout"`, with an error |
 | `sceneScript` | a script run alongside any mission there | its kind's |
 
 A planet several modules need can be declared by each of them. The first declaration gives each field.
 
 ### When a team can deploy
 
-A location's planet and missions decide this together. Some missions are contracts, offered on the ship's mission board. The others happen without one.
+Some missions are contracts, offered on the ship's mission board. The others happen without one.
 
-| | Has a mission without a contract | Has only contracts |
-|---|---|---|
-| **On a planet** | open at any time | listed and open only while a contract is offered there |
-| **On no planet** | found only by an encounter | out of reach |
+- **A site** with a mission without a contract is open at any time. One with only contracts is listed and open only while a contract is offered there.
+- **A vessel** is found only by an encounter, so it has no contracts.
 
 At a site, the mission without a contract is `Skirmish`. Leave it out of `missions` to make a location that is only for contracts. When a location has several missions without a contract, one is picked at random.
 
@@ -260,14 +259,14 @@ At a site, the mission without a contract is `Skirmish`. Leave it out of `missio
 | Kind | What it is | Its missions |
 |---|---|---|
 | `Site` | anywhere on the ground or in a station that a team fights over | every contract, and `Skirmish` |
-| `Abandoned Vessel` | a wreck, which the abandoned vessel encounter leads to when it is on no planet | `Stragglers`, `Infestation`, `Standoff` |
-| `Vessel` | a faction's ship, boarded after it ambushes the player's, when it is on no planet | `Boarding` |
+| `Abandoned Vessel` | a wreck, which the abandoned vessel encounter leads to | `Stragglers`, `Infestation`, `Standoff` |
+| `Vessel` | a faction's ship, boarded after it ambushes the player's | `Boarding` |
 | `Trade Star`, `Black Market`, `Shipyard` | stations, which have no scene | none |
 
 ```lua
 locationKinds = {
 	["Abandoned Vessel"] = {
-		attributes = { { id = "NOBOMBS", name = "Can't be bombed" } },
+		adrift = true,
 		sceneScript = "VoidWanderers.rte/Activities/Tactics/SceneScripts/AbandonedVessel.lua",
 	},
 },
@@ -276,10 +275,11 @@ locationKinds = {
 | Field | Meaning | Default |
 |---|---|---|
 | `name` | its display name | the id |
-| `attributes` | the attributes its locations can have, each an `id` and the `name` the scene editor shows | none |
+| `adrift` | whether its locations are on no planet, and so can't be flown to, mined or bombed | `false` |
+| `classed` | whether its locations have a `class` | `false` |
 | `sceneScript` | a script run alongside any mission at its locations | none |
 
-- **A vessel's attributes** `SCOUT`, `CORVETTE`, `FRIGATE`, `DESTROYER`, `CRUISER` and `BATTLESHIP` are the ambushes it is used for.
+- **A vessel's class** is its size. There is a class for each difficulty of an ambush, and the ship to board afterwards is of the smallest class that is up to it, or else of the largest there is.
 - **A wreck's inside** is its scene's area `Vessel Interior`, or else `Vessel`, or else the whole scene. Skeletons, smoke and explosions appear there.
 
 ## Vessels

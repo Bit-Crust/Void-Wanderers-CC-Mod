@@ -1,6 +1,10 @@
 local encounter = {};
 
 function encounter.isEligible(activity)
+	if #activity.locations.deployableOfKind(activity, "Vessel") == 0 then
+		return false;
+	end
+
 	for i = 1, tonumber(activity.GS["ActiveCPUs"]) do
 		if tonumber(activity.GS["Participant" .. i .. "Reputation"]) <= activity.constants.ReputationHuntThreshold then
 			return true;
@@ -51,18 +55,29 @@ function encounter:create(activity)
 
 	local difficulty = self.difficulty;
 
-	local locations = {};
+	local byClass = {};
 
-	for _, id in ipairs(activity.locations.adrift(activity, "Vessel")) do
-		if activity.locations.isLocationHasAttribute(activity, id, activity.constants.AssaultDifficultyVesselClass[difficulty]) then
-			locations[#locations + 1] = id;
+	for _, id in ipairs(activity.locations.deployableOfKind(activity, "Vessel")) do
+		local class = activity.registry.locations[id].class;
+		byClass[class] = byClass[class] or {};
+		table.insert(byClass[class], id);
+	end
+
+	--The smallest class that is up to the ambush, or else the largest there is.
+	local locations = nil;
+
+	for i = #activity.constants.VesselClasses, 1, -1 do
+		local ofClass = byClass[activity.constants.VesselClasses[i]];
+
+		if ofClass and (i >= difficulty or not locations) then
+			locations = ofClass;
 		end
 	end
 
 	self.counterattackLocation = locations[math.random(#locations)];
 
 	local message = activity.factions.getPlayerFaction(activity, self.ambushAssailant) .. " "
-		.. activity.constants.AssaultDifficultyTexts[difficulty] .. " approaching."
+		.. activity.constants.VesselClasses[difficulty] .. " approaching."
 		.. "\n" .. "BATTLE STATIONS!";
 	activity.vesselHandler:SendTransmission(message, {});
 	activity.vesselHandler:GiveFocusToBridge();
@@ -91,7 +106,7 @@ function encounter:update(activity)
 		end
 
 		local message = activity.factions.getPlayerFaction(activity, self.ambushAssailant) .. " "
-			.. activity.constants.AssaultDifficultyTexts[self.difficulty] .. " approaching in T-" .. timeLeft .. "."
+			.. activity.constants.VesselClasses[self.difficulty] .. " approaching in T-" .. timeLeft .. "."
 			.. "\n" .. "BATTLE STATIONS!";
 		activity.vesselHandler:SendTransmission(message, {});
 		FrameMan:SetScreenText(message, 0, 0, 1000, true);

@@ -84,13 +84,8 @@ Constants.BombStoragePrice = 200;
 Constants.ShipSellCoeff = 0.25;
 Constants.ShipDevInstallCoeff = 0.1;
 
-Constants.AssaultDifficultyTexts = {};
-Constants.AssaultDifficultyTexts[1] = "scout";
-Constants.AssaultDifficultyTexts[2] = "corvette";
-Constants.AssaultDifficultyTexts[3] = "frigate";
-Constants.AssaultDifficultyTexts[4] = "destroyer";
-Constants.AssaultDifficultyTexts[5] = "cruiser";
-Constants.AssaultDifficultyTexts[6] = "battleship";
+-- From the smallest to the largest, one to each difficulty of an ambush.
+Constants.VesselClasses = { "scout", "corvette", "frigate", "destroyer", "cruiser", "battleship" };
 
 Constants.LocationDifficultyTexts = {};
 Constants.LocationDifficultyTexts[1] = "minimum";
@@ -244,7 +239,5 @@ Constants.MusicTypes = { SHIP_CALM = 0, SHIP_INTENSE = 1, MISSION_CALM = 2, MISS
 Constants.StartLocation = "TradeStar Pier #792";
 
 Constants.DefaultLocationKind = "Site";
-
-Constants.AssaultDifficultyVesselClass = { "SCOUT", "CORVETTE", "FRIGATE", "DESTROYER", "CRUISER", "BATTLESHIP" };
 
 return Constants;

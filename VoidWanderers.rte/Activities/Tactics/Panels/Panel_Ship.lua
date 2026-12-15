@@ -724,7 +724,7 @@ function ShipPanel:Update()
 							local diff = math.floor(math.abs(faction.Reputation / activity.constants.ReputationPerDifficulty));
 							diff = math.max(1, math.min(activity.constants.MaxDifficulty, diff));
 
-							local text = "Sent " .. activity.constants.AssaultDifficultyTexts[diff] .. "s!";
+							local text = "Sent " .. activity.constants.VesselClasses[diff] .. "s!";
 							activity.drawing.drawString(text, pos + Vector(33, lineOffset + 6), 270, 11, true, nil, 0, 1);
 						end
 

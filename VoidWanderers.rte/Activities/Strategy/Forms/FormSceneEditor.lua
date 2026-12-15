@@ -210,19 +210,28 @@ local function changeLocation(form, activity)
 	showLocationPage(form, activity);
 end
 
+--What a location has by its kind, before anything is chosen.
+local function fieldsOfKind(activity, kind)
+	local registry = activity.registry;
+	local adrift = registry.locationKinds[kind].adrift;
+
+	return {
+		planet = not adrift and (registry.planets["CC-11Y"] and "CC-11Y" or registry.planetIds[1]) or nil,
+		position = Vector(),
+		goldPresent = false,
+		bombable = not adrift,
+		class = registry.locationKinds[kind].classed and activity.constants.VesselClasses[1] or nil,
+		missions = {},
+	};
+end
+
 local function declareOnClick(element, form, activity)
 	if not form.location then
-		form.location = {
-			kind = activity.constants.DefaultLocationKind,
-			planet = activity.registry.planets["CC-11Y"] and "CC-11Y" or activity.registry.planetIds[1],
-			name = SceneMan.Scene.PresetName,
-			position = Vector(),
-			description = SceneMan.Scene.Description,
-			security = 0,
-			goldPresent = false,
-			missions = {},
-			attributes = {},
-		};
+		form.location = fieldsOfKind(activity, activity.constants.DefaultLocationKind);
+		form.location.kind = activity.constants.DefaultLocationKind;
+		form.location.name = SceneMan.Scene.PresetName;
+		form.location.description = SceneMan.Scene.Description;
+		form.location.security = 0;
 	elseif not form.location.inIndex then
 		form.location = nil;
 	end
@@ -237,37 +246,45 @@ local function typeOnClick(element, form, activity)
 	showLocationPage(form, activity);
 end
 
-local function planetOnClick(element, form, activity)
-	local planetIds = activity.registry.planetIds;
+local function following(list, value)
 	local current = 0;
 
-	for i, id in ipairs(planetIds) do
-		if id == form.location.planet then
+	for i, entry in ipairs(list) do
+		if entry == value then
 			current = i;
 		end
 	end
 
-	--Past the last planet is none.
-	form.location.planet = planetIds[current + 1];
+	return list[current % #list + 1];
+end
+
+local function planetOnClick(element, form, activity)
+	form.location.planet = following(activity.registry.planetIds, form.location.planet);
+	changeLocation(form, activity);
+end
+
+local function classOnClick(element, form, activity)
+	form.location.class = following(activity.constants.VesselClasses, form.location.class);
 	changeLocation(form, activity);
 end
 
 --What was chosen for a kind is kept while other kinds are looked at.
 local function kindOnClick(element, form, activity)
 	local location = form.location;
-	local current = 0;
+	local chosen = {};
 
-	for i, id in ipairs(form.sceneKinds) do
-		if id == location.kind then
-			current = i;
-		end
+	for _, field in ipairs(form.kindFields) do
+		chosen[field] = location[field];
 	end
 
-	form.choicesByKind[location.kind] = { missions = location.missions, attributes = location.attributes };
-	location.kind = form.sceneKinds[current % #form.sceneKinds + 1];
-	local choices = form.choicesByKind[location.kind] or { missions = {}, attributes = {} };
-	location.missions = choices.missions;
-	location.attributes = choices.attributes;
+	form.chosenByKind[location.kind] = chosen;
+	location.kind = following(form.sceneKinds, location.kind);
+	chosen = form.chosenByKind[location.kind] or fieldsOfKind(activity, location.kind);
+
+	for _, field in ipairs(form.kindFields) do
+		location[field] = chosen[field];
+	end
+
 	changeLocation(form, activity);
 end
 
@@ -281,28 +298,26 @@ local function goldOnClick(element, form, activity)
 	changeLocation(form, activity);
 end
 
-local function toggle(list, value)
+local function bombingOnClick(element, form, activity)
+	form.location.bombable = not form.location.bombable;
+	changeLocation(form, activity);
+end
+
+local function missionOnClick(element, form, activity)
+	local missions = form.location.missions;
 	local present = false;
 
-	for i = #list, 1, -1 do
-		if list[i] == value then
-			table.remove(list, i);
+	for i = #missions, 1, -1 do
+		if missions[i] == element.Metadata.data then
+			table.remove(missions, i);
 			present = true;
 		end
 	end
 
 	if not present then
-		table.insert(list, value);
+		table.insert(missions, element.Metadata.data);
 	end
-end
 
-local function missionOnClick(element, form, activity)
-	toggle(form.location.missions, element.Metadata.data);
-	changeLocation(form, activity);
-end
-
-local function attributeOnClick(element, form, activity)
-	toggle(form.location.attributes, element.Metadata.data);
 	changeLocation(form, activity);
 end
 
@@ -335,18 +350,38 @@ showLocationPage = function(form, activity)
 
 	addButton(document, activity, nil, Vector(left, bottom - 80), width, 120, typeOnClick, "description", form.typing == "description" and drawing.menuSelectPalette);
 	addLabel(document, activity, typed("description"), Vector(left, bottom - 80), width - form.textPadding * 2, 120 - form.textPadding * 2);
-	addButton(document, activity, "Gold: " .. (location.goldPresent and "yes" or "no"), Vector(left, bottom - 160), width, height, goldOnClick);
-	addButton(document, activity, "-", Vector(left - 90, bottom - 180), 20, height, securityOnClick, -5);
-	addLabel(document, activity, "Security: " .. location.security, Vector(left, bottom - 180), width - 40, height, true);
-	addButton(document, activity, "+", Vector(left + 90, bottom - 180), 20, height, securityOnClick, 5);
-	local planet = registry.planets[location.planet];
-	addButton(document, activity, "Planet: " .. (planet and planet.name or "none"), Vector(left, bottom - 200), width, height, planetOnClick);
-	document.ui[#document.ui].OnHover = hintOnHover;
-	document.ui[#document.ui].Metadata.hint = location.planet and "Ships in orbit of this planet can fly here." or "On no planet. No ship can fly here: only an encounter leads to it.";
-	addButton(document, activity, "Kind: " .. registry.locationKinds[location.kind].name, Vector(left, bottom - 220), width, height, kindOnClick);
-	document.ui[#document.ui].OnHover = hintOnHover;
-	document.ui[#document.ui].Metadata.hint = "The kind of location decides the missions it can have.";
-	addButton(document, activity, "Name: " .. typed("name"), Vector(left, bottom - 240), width, height, typeOnClick, "name", form.typing == "name" and drawing.menuSelectPalette);
+
+	local kind = registry.locationKinds[location.kind];
+	local row = bottom - 160;
+
+	local function addField(text, onClick, hint, typedField)
+		addButton(document, activity, text, Vector(left, row), width, height, onClick, typedField, typedField and form.typing == typedField and drawing.menuSelectPalette);
+		document.ui[#document.ui].OnHover = hint and hintOnHover;
+		document.ui[#document.ui].Metadata.hint = hint;
+		row = row - height;
+	end
+
+	if not kind.adrift then
+		addField("Gold: " .. (location.goldPresent and "yes" or "no"), goldOnClick);
+		addField("Bombing: " .. (location.bombable and "yes" or "no"), bombingOnClick, "Whether a team here can call in its ship's bombs.");
+	end
+
+	addButton(document, activity, "-", Vector(left - 90, row), 20, height, securityOnClick, -5);
+	addLabel(document, activity, "Security: " .. location.security, Vector(left, row), width - 40, height, true);
+	addButton(document, activity, "+", Vector(left + 90, row), 20, height, securityOnClick, 5);
+	row = row - height;
+
+	if not kind.adrift then
+		local planet = registry.planets[location.planet];
+		addField("Planet: " .. (planet and planet.name or "none"), planetOnClick, "Ships in orbit of this planet can fly here. A module's index file can declare planets of its own.");
+	end
+
+	if kind.classed then
+		addField("Class: " .. location.class, classOnClick, "The size of the vessel. The larger the ambush, the larger the vessel it comes from.");
+	end
+
+	addField("Kind: " .. kind.name, kindOnClick, "The kind of location decides the missions it can have.");
+	addField("Name: " .. typed("name"), typeOnClick, nil, "name");
 
 	gatherAreas(form, activity);
 	local points = form.missionPoints.readPtsData(activity, form.areas);
@@ -377,22 +412,10 @@ showLocationPage = function(form, activity)
 		end
 
 		local palettes = offered and (#unmet > 0 and drawing.menuWarningPalette or drawing.menuSelectPalette) or nil;
-		addButton(document, activity, (offered and (#unmet > 0 and "\197 " or "\194 ") or "") .. mission.name .. (mission.contract and "" or " (no contract)") .. (#unmet > 0 and " needs " .. table.concat(groups, ", ") or ""), Vector(right, bottom - (#missionIds - i) * height), width, height, missionOnClick, id, palettes);
+		addButton(document, activity, mission.name .. (mission.contract and "" or " (no contract)") .. (#unmet > 0 and " needs " .. table.concat(groups, ", ") or ""), Vector(right, bottom - (#missionIds - i) * height), width, height, missionOnClick, id, palettes);
 		local element = document.ui[#document.ui];
 		element.OnHover = hintOnHover;
 		element.Metadata.hint = (mission.contract and "Contract: " or "Without a contract: ") .. mission.briefing .. "\n" .. mission.name .. (offered and " can happen here" or " can't happen here") .. (#unmet > 0 and ". The scene still needs points for " .. table.concat(unmet, "; ") .. "." or ". The scene has all the points it needs.");
-	end
-
-	local attributes = registry.locationKinds[location.kind].attributes;
-
-	for i, attribute in ipairs(attributes) do
-		local present = false;
-
-		for _, id in ipairs(location.attributes) do
-			present = present or id == attribute.id;
-		end
-
-		addButton(document, activity, (present and "\194 " or "") .. attribute.name, Vector(right, bottom - (#missionIds + 1 + #attributes - i) * height), width, height, attributeOnClick, attribute.id, present and drawing.menuSelectPalette);
 	end
 end
 
@@ -516,7 +539,6 @@ function SceneEditorForm:Load(document, activity)
 
 		copy.position = location.position * 1;
 		copy.missions = { unpack(location.missions) };
-		copy.attributes = { unpack(location.attributes) };
 		return copy;
 	end;
 
@@ -544,7 +566,8 @@ function SceneEditorForm:Load(document, activity)
 
 	--A scene can be of any kind that some mission is for. The others are stations, which have no scene.
 	self.sceneKinds = {};
-	self.choicesByKind = {};
+	self.chosenByKind = {};
+	self.kindFields = { "planet", "position", "goldPresent", "bombable", "class", "missions" };
 
 	for _, kind in ipairs(registry.locationKindIds) do
 		for _, mission in ipairs(registry.missionIds) do

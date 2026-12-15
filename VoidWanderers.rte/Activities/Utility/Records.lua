@@ -122,7 +122,7 @@ function Records.buildPointGroups(activity, supplied)
 	end
 end
 
---What a location can be. Each mission is for one kind of location, and each attribute is for the kinds that list it.
+--What a location can be. Each mission is for one kind of location. A kind that is adrift is on no planet, so only an encounter leads to it.
 function Records.buildLocationKinds(activity, supplied)
 	local gathered = Records.gather(supplied, "locationKinds");
 	activity.registry.locationKindIds = gathered.ids;
@@ -132,7 +132,8 @@ function Records.buildLocationKinds(activity, supplied)
 		local kind = gathered.byId[id];
 		kind.id = id;
 		kind.name = kind.name or id;
-		kind.attributes = kind.attributes or {};
+		kind.adrift = kind.adrift == true;
+		kind.classed = kind.classed == true;
 	end
 end
 
@@ -182,6 +183,8 @@ function Records.buildMissions(activity, supplied)
 			print("ERROR: Void Wanderers mission " .. id .. " has no script " .. tostring(mission.script) .. ", so it was skipped.");
 		elseif not activity.registry.locationKinds[mission.locationKind] then
 			print("ERROR: Void Wanderers mission " .. id .. " is for an unknown kind of location " .. tostring(mission.locationKind) .. ", so it was skipped.");
+		elseif mission.contract and activity.registry.locationKinds[mission.locationKind].adrift then
+			print("ERROR: Void Wanderers mission " .. id .. " is a contract for a " .. mission.locationKind .. ", which no ship can fly to, so it was skipped.");
 		elseif missing then
 			print("ERROR: Void Wanderers mission " .. id .. " requires unknown points " .. missing .. ", so it was skipped.");
 		else
@@ -214,22 +217,6 @@ function Records.completeLocation(activity, id, location)
 		location.kind = activity.constants.DefaultLocationKind;
 	end
 
-	local attributes = {};
-
-	for _, attribute in ipairs(location.attributes or {}) do
-		local known = false;
-
-		for _, kindAttribute in ipairs(registry.locationKinds[location.kind].attributes) do
-			known = known or kindAttribute.id == attribute;
-		end
-
-		if known then
-			table.insert(attributes, attribute);
-		else
-			print("ERROR: Void Wanderers location " .. id .. " has an attribute " .. tostring(attribute) .. " that a " .. location.kind .. " can't have.");
-		end
-	end
-
 	local missions = {};
 
 	for _, missionId in ipairs(location.missions or {}) do
@@ -249,7 +236,32 @@ function Records.completeLocation(activity, id, location)
 	location.security = location.security or 0;
 	location.goldPresent = location.goldPresent == true;
 	location.missions = missions;
-	location.attributes = attributes;
+	location.bombable = location.bombable ~= false;
+
+	local kind = registry.locationKinds[location.kind];
+
+	--What is adrift has no ground to mine, and no gravity to drop bombs by.
+	if kind.adrift then
+		location.planet = nil;
+		location.position = Vector();
+		location.goldPresent = false;
+		location.bombable = false;
+	end
+
+	if kind.classed then
+		local known = false;
+
+		for _, class in ipairs(activity.constants.VesselClasses) do
+			known = known or class == location.class;
+		end
+
+		if not known then
+			print("ERROR: Void Wanderers location " .. id .. " is of an unknown class " .. tostring(location.class) .. ", so it was made a " .. activity.constants.VesselClasses[1] .. ".");
+			location.class = activity.constants.VesselClasses[1];
+		end
+	else
+		location.class = nil;
+	end
 
 	if location.playable ~= false and not activity.registry.sceneModules[id] then
 		print("ERROR: Void Wanderers location " .. id .. " is not the name of any scene, so no team can be deployed there.");

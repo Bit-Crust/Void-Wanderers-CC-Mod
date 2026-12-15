@@ -1,7 +1,7 @@
 local encounter = {};
 
 function encounter.isEligible(activity)
-	return #activity.locations.adrift(activity, "Abandoned Vessel") > 0;
+	return #activity.locations.deployableOfKind(activity, "Abandoned Vessel") > 0;
 end
 
 -----------------------------------------------------------------------
@@ -12,7 +12,7 @@ end
 function encounter:create(activity)
 	print("ABANDONED VESSEL CREATE");
 
-	local locations = activity.locations.adrift(activity, "Abandoned Vessel");
+	local locations = activity.locations.deployableOfKind(activity, "Abandoned Vessel");
 	self.location = locations[math.random(#locations)];
 
 	activity.vesselData["flightDisabled"] = true;

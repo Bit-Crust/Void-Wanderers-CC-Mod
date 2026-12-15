@@ -1,15 +1,5 @@
 local Locations = {};
 
-function Locations.isLocationHasAttribute(activity, location, attribute)
-	for _, locationAttribute in ipairs(activity.registry.locations[location] and activity.registry.locations[location].attributes or {}) do
-		if locationAttribute == attribute then
-			return true;
-		end
-	end
-
-	return false;
-end
-
 function Locations.isOfKind(activity, location, kind)
 	return activity.registry.locations[location] ~= nil and activity.registry.locations[location].kind == kind;
 end
@@ -35,29 +25,26 @@ function Locations.canDeploy(activity, location)
 		and (activity.missionBoard.contractAt(activity, location) ~= nil or #Locations.uncontractedMissions(activity, record) > 0);
 end
 
---How a team comes to be at a location, which follows from its planet and its missions.
+--How a team comes to be at a location, which follows from its kind and its missions.
 function Locations.describeAccess(activity, record)
 	if not record then
 		return "This scene is not a location";
-	end
-
-	local uncontracted = #Locations.uncontractedMissions(activity, record) > 0;
-
-	if #record.missions == 0 then
+	elseif #record.missions == 0 then
 		return "No team can deploy here: no missions are chosen";
-	elseif record.planet then
-		return uncontracted and "Open at any time" or "Open only while a contract is offered here";
-	else
-		return uncontracted and "Found only by an encounter" or "Out of reach: contracts are offered only on planets";
+	elseif activity.registry.locationKinds[record.kind].adrift then
+		return "Found only by an encounter";
+	elseif not activity.registry.planets[record.planet] then
+		return "Out of reach: it is on no planet that is loaded";
 	end
+
+	return #Locations.uncontractedMissions(activity, record) > 0 and "Open at any time" or "Open only while a contract is offered here";
 end
 
---Locations that are on no planet, which only an encounter leads to.
-function Locations.adrift(activity, kind)
+function Locations.deployableOfKind(activity, kind)
 	local locations = {};
 
 	for _, id in ipairs(activity.registry.locationIds) do
-		if Locations.isOfKind(activity, id, kind) and not activity.registry.locations[id].planet and Locations.canDeploy(activity, id) then
+		if Locations.isOfKind(activity, id, kind) and Locations.canDeploy(activity, id) then
 			table.insert(locations, id);
 		end
 	end
@@ -120,6 +107,10 @@ function Locations.format(activity, id, location)
 
 	add("kind", Locations.quote(location.kind));
 
+	if location.class then
+		add("class", Locations.quote(location.class));
+	end
+
 	if location.planet then
 		add("planet", Locations.quote(location.planet));
 		add("position", "Vector(" .. location.position.X .. ", " .. location.position.Y .. ")");
@@ -143,8 +134,8 @@ function Locations.format(activity, id, location)
 
 	add("missions", Locations.quoteList(location.missions));
 
-	if #location.attributes > 0 then
-		add("attributes", Locations.quoteList(location.attributes));
+	if not location.bombable and not activity.registry.locationKinds[location.kind].adrift then
+		add("bombable", "false");
 	end
 
 	if location.sceneScript then

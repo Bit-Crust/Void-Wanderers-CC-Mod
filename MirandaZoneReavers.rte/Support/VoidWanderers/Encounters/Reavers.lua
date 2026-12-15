@@ -102,7 +102,7 @@ function encounter:create(activity)
 	activity.vessel.flightDisabled = true;
 
 	local options = { "Fight the bastards!", "Stay low", "RUN!!!" };
-	activity.vesselHandler:SendTransmission(message, options);
+	activity.panels.ship:Transmit(self, message, options);
 end
 -----------------------------------------------------------------------
 --
@@ -116,9 +116,9 @@ function encounter:update(activity)
 		end
 	end
 
-	local variant = activity.vessel.dialogOptionChosen;
+	local variant = self.transmission.chosen;
 	if variant == 1 then
-		activity.vesselHandler:SendTransmission("BATTLE STATIONS!!!", {});
+		activity.panels.ship:Transmit(self, "BATTLE STATIONS!!!", {});
 		self.fightSelected = true;
 		self.runLaunched = true;
 		self.runStarted = tonumber(activity.GS["Time"]);
@@ -128,12 +128,12 @@ function encounter:update(activity)
 	end
 
 	if variant == 2 then
-		activity.vesselHandler:SendTransmission("They are scanning us...", {});
+		activity.panels.ship:Transmit(self, "They are scanning us...", {});
 		self.scanLaunched = true;
 	end
 
 	if variant == 3 then
-		activity.vesselHandler:SendTransmission("Let's pray we're faster...", {});
+		activity.panels.ship:Transmit(self, "Let's pray we're faster...", {});
 		self.boostTriggered = false;
 		self.runLaunched = true;
 		self.runStarted = tonumber(activity.GS["Time"]);
@@ -166,10 +166,9 @@ function encounter:update(activity)
 		self.scanProgress = self.scanProgress + TimerMan.DeltaTimeSecs;
 
 		if math.random() < 1 - (1 - prob / 100) ^ (TimerMan.DeltaTimeSecs / self.scanTime) then
-			activity.vesselHandler:SendTransmission("BATTLE STATIONS!!!", {});
+			activity.panels.ship:Transmit(self, "BATTLE STATIONS!!!", {});
 			self.Text = "BATTLE STATIONS!!!";
 			self.Variants = {};
-			activity.vessel.dialogOptionChosen = 0;
 			self.runLaunched = true;
 			self.scanLaunched = false;
 			self.runStarted = tonumber(activity.GS["Time"]);
@@ -182,9 +181,6 @@ function encounter:update(activity)
 			activity.missionBoard.saveMissionReport(activity, activity.reportData);
 
 			self.encounterConcluded = true;
-			activity.vessel.flightDisabled = false;
-			activity.vessel.dialog = nil;
-			activity.vessel.beamEnabled = true;
 			activity.panels.turrets:RemoveDeployedTurrets();
 		end
 	end
@@ -231,9 +227,6 @@ function encounter:update(activity)
 					activity.missionBoard.saveMissionReport(activity, activity.reportData);
 
 					self.encounterConcluded = true;
-					activity.vessel.flightDisabled = false;
-					activity.vessel.dialog = nil;
-					activity.vessel.beamEnabled = true;
 					activity.panels.turrets:RemoveDeployedTurrets();
 				end
 			end
@@ -466,9 +459,6 @@ function encounter:update(activity)
 
 			-- Finish encounter
 			self.encounterConcluded = true;
-			activity.vessel.flightDisabled = false;
-			activity.vessel.dialog = nil;
-			activity.vessel.beamEnabled = true;
 			activity.panels.turrets:RemoveDeployedTurrets();
 			activity.missionBoard.saveMissionReport(activity, activity.reportData);
 			-- Rebuild destroyed consoles

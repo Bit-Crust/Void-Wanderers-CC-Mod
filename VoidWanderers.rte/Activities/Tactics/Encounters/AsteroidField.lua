@@ -16,8 +16,8 @@ function encounter:create(activity)
 
 	local message = "We are intersecting a dense asteroid field! Advancing at current pace may damage the ship.";
 	local options = { "Let's slow down.", "Full speed ahead!" };
-	activity.vesselHandler:SendTransmission(message, options);
-	activity.vesselHandler:GiveFocusToBridge();
+	activity.panels.ship:Transmit(self, message, options);
+	activity.panels.ship:CallToBridge();
 
 	activity.vessel.flightDisabled = true;
 end
@@ -29,11 +29,11 @@ function encounter:update(activity)
 		end
 	end
 	
-	local variant = activity.vessel.dialogOptionChosen;
+	local variant = self.transmission.chosen;
 
 	if variant == 1 then
 		local reaction = {"Easy does it...", "Steady as she goes..."};
-		activity.vesselHandler:SendTransmission(reaction[math.random(#reaction)], {});
+		activity.panels.ship:Transmit(self, reaction[math.random(#reaction)], {});
 		
 		self.asteroidInterval = 1;
 		self.asteroidSpawn = 5;
@@ -42,16 +42,14 @@ function encounter:update(activity)
 		self.asteroidNextTime = tonumber(activity.GS["Time"]) + 8;
 		activity.vessel.flightDisabled = false;
 
-		if activity.vessel.engines ~= nil then
-			activity.vessel.throttle = 0.2;
-		end
+		activity.vessel.throttle = 0.2;
 	end
 
 	if variant == 2 then
 		local reaction = {"OOO KURWAAAAA!!", "DAVAI BLYAT!!", "OH MAN, OH GOD, OH MAN!!", "LEEROOOY JENKINNSSS!!", "GAME OVER MAN, GAME OVER!!"};
 		local shipSpeed = tonumber(activity.GS["PlayerVesselSpeed"]);
 		reaction = math.random(100) < shipSpeed and reaction[math.random(#reaction)] or "BRACE FOR IMPACT!!";
-		activity.vesselHandler:SendTransmission(reaction, {});
+		activity.panels.ship:Transmit(self, reaction, {});
 		
 		self.asteroidInterval = 0;
 		self.asteroidSpawn = 1;
@@ -66,7 +64,7 @@ function encounter:update(activity)
 		
 		if tonumber(activity.GS["Time"]) >= self.asteroidNextTime then
 			if asteroidsRemaining then
-				activity.vessel.dialogDefaultTimer:Reset();
+				self.transmission.timer:Reset();
 
 				for i = 1, self.asteroidSpawn do
 					local asteroid;
@@ -92,16 +90,12 @@ function encounter:update(activity)
 
 		local crossingTime = 1000 * SceneMan.SceneWidth / (self.asteroidVelocity * GetPPM());
 
-		if not asteroidsRemaining and activity.vessel.dialogDefaultTimer:IsPastSimMS(math.max(crossingTime, 5000)) then
+		if not asteroidsRemaining and self.transmission.timer:IsPastSimMS(math.max(crossingTime, 5000)) then
 			activity.reportData = {};
 			activity.reportData[#activity.reportData + 1] = "Looks like we've made it through.";
 			activity.missionBoard.saveMissionReport(activity, activity.reportData);
 
 			self.encounterConcluded = true;
-			activity.vessel.flightDisabled = false;
-			activity.vessel.beamEnabled = true;
-			activity.vessel.throttle = 1;
-			activity.vessel.dialog = nil;
 		end
 	end
 end

@@ -23,14 +23,14 @@ function encounter:create(activity)
 		"Leave it alone... we're going elsewhere.",
 	};
 
-	activity.vesselHandler:SendTransmission(message, options);
-	activity.vesselHandler:GiveFocusToBridge();
+	activity.panels.ship:Transmit(self, message, options);
+	activity.panels.ship:CallToBridge();
 	activity.GS["Location"] = self.location;
 	activity.GS["LocationDifficulty"] = math.random(activity.constants.MaxDifficulty);
 end
 
 function encounter:update(activity)
-	local variant = activity.vessel.dialogOptionChosen;
+	local variant = self.transmission.chosen;
 
 	if variant == 1 then
 		local devices = {
@@ -164,8 +164,6 @@ function encounter:update(activity)
 		self.encounterConcluded = true;
 		activity.GS["Location"] = nil;
 		activity.GS["LocationDifficulty"] = nil;
-		activity.vessel.flightDisabled = false;
-		activity.vessel.dialog = nil;
 		activity.panels.turrets:RemoveDeployedTurrets();
 	end
 
@@ -177,8 +175,6 @@ function encounter:update(activity)
 		self.encounterConcluded = true;
 		activity.GS["Location"] = nil;
 		activity.GS["LocationDifficulty"] = nil;
-		activity.vessel.flightDisabled = false;
-		activity.vessel.dialog = nil;
 		activity.panels.turrets:RemoveDeployedTurrets();
 	end
 end

@@ -15,11 +15,7 @@ function encounter:create(activity)
 	print("PIRATE ENCOUNTER CREATE");
 
 	activity.vessel.flightDisabled = true;
-	activity.vessel.lifeSupportEnabled = true;
 	activity.vessel.beamEnabled = false;
-	activity.vessel.itemStorageEnabled = true;
-	activity.vessel.cloneStorageEnabled = true;
-	activity.vessel.bridgeEnabled = true;
 
 	local bandEncountered = activity.registry.pirateBands[math.random(#activity.registry.pirateBands)];
 	local feeKey = "RandomEncounter_" .. self.encounterName .. "_" .. bandEncountered.organization .. "_" .. "Fee";
@@ -35,14 +31,6 @@ function encounter:create(activity)
 		activity.economy.changePlayerGold(activity, gold);
 		
 		self.encounterConcluded = true;
-		activity.vessel.dialog = nil;
-
-		activity.vessel.flightDisabled = false;
-		activity.vessel.lifeSupportEnabled = true;
-		activity.vessel.beamEnabled = true;
-		activity.vessel.itemStorageEnabled = true;
-		activity.vessel.cloneStorageEnabled = true;
-		activity.vessel.bridgeEnabled = true;
 		activity.panels.turrets:RemoveDeployedTurrets();
 		activity.panels.turrets:Create();
 	else
@@ -62,8 +50,8 @@ function encounter:create(activity)
 				.. "oz of gold to pass. Comply at once and no one will get hurt.";
 		end
 
-		activity.vesselHandler:SendTransmission(message, {"I'm at your mercy, take whatever you want.", "Kid, don't threaten me. There are worse things than death and I can do all of them."});
-		activity.vesselHandler:GiveFocusToBridge();
+		activity.panels.ship:Transmit(self, message, {"I'm at your mercy, take whatever you want.", "Kid, don't threaten me. There are worse things than death and I can do all of them."});
+		activity.panels.ship:CallToBridge();
 		activity.soundHandler:StartMusic(activity.constants.MusicTypes.SHIP_INTENSE);
 
 		activity.GS[feeKey] = fee + bandEncountered.fee;
@@ -81,7 +69,7 @@ function encounter:update(activity)
 	local bandEncountered = self.bandEncountered;
 
 	if not self.attackLaunched then
-		local variant = activity.vessel.dialogOptionChosen;
+		local variant = self.transmission.chosen;
 		local launchAttack = false;
 
 		if variant == 1 then
@@ -97,8 +85,8 @@ function encounter:update(activity)
 					message = bandEncountered.messages.broke or "In that case, we take your ship. " .. bandEncountered.captain .. " out.";
 				end
 
-				activity.vesselHandler:SendTransmission(message, {});
-				activity.vesselHandler:GiveFocusToBridge();
+				activity.panels.ship:Transmit(self, message, {});
+				activity.panels.ship:CallToBridge();
 				launchAttack = true;
 			else
 				gold = activity.economy.getPlayerGold(activity) - self.askingFee;
@@ -117,8 +105,8 @@ function encounter:update(activity)
 
 		if variant == 2 then
 			local message = bandEncountered.messages.hostile or "Prepare to be punished! " .. bandEncountered.captain .. " out.";
-			activity.vesselHandler:SendTransmission(message, {});
-			activity.vesselHandler:GiveFocusToBridge();
+			activity.panels.ship:Transmit(self, message, {});
+			activity.panels.ship:CallToBridge();
 			launchAttack = true;
 		end
 
@@ -286,14 +274,6 @@ function encounter:update(activity)
 		activity.missionBoard.saveMissionReport(activity, activity.reportData);
 
 		self.encounterConcluded = true;
-		activity.vessel.dialog = nil;
-
-		activity.vessel.flightDisabled = false;
-		activity.vessel.lifeSupportEnabled = true;
-		activity.vessel.beamEnabled = true;
-		activity.vessel.itemStorageEnabled = true;
-		activity.vessel.cloneStorageEnabled = true;
-		activity.vessel.bridgeEnabled = true;
 		activity.panels.turrets:RemoveDeployedTurrets();
 		activity.panels.turrets:Create();
 	end

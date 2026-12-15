@@ -75,6 +75,37 @@ function ShipPanel:Destroy()
 	self.actor = nil;
 end
 
+--What an encounter has to say, and what may be answered. It is the encounter's own, so it is saved and ends with it.
+function ShipPanel:Transmit(encounter, message, options)
+	encounter.transmission = { message = message, options = options, selected = 1, chosen = 0, timer = Timer() };
+end
+
+function ShipPanel:CallToBridge()
+	local activity = self.activity;
+	local bridgeEmpty = true;
+	local playerCandidate = Activity.PLAYER_NONE;
+
+	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
+		local actor = activity:GetControlledActor(player);
+
+		if actor and MovableMan:IsActor(actor) then
+			if actor.PresetName == "Ship Control Panel" then
+				bridgeEmpty = false;
+			elseif playerCandidate == Activity.PLAYER_NONE then
+				playerCandidate = player;
+			end
+		end
+	end
+
+	local panelActor = self.actor and self.actor:actor();
+
+	if playerCandidate ~= Activity.PLAYER_NONE and bridgeEmpty and panelActor then
+		activity:SwitchToActor(panelActor, playerCandidate, Activity.TEAM_1);
+	end
+
+	self.mode = self.modes.REPORT;
+end
+
 function ShipPanel:SetRandomOrbitLocation()
 	local activity = self.activity;
 	local planetPanelWidth = 60;
@@ -157,7 +188,9 @@ function ShipPanel:Update()
 				local topOfPage = -68;
 
 				if self.mode == self.modes.REPORT then
-					if not activity.vessel.dialog then
+					local transmission = activity.encounter and activity.encounter.transmission;
+
+					if not transmission then
 						highBarCenterText = "REPORT";
 						lowBarCenterText = "Press DOWN to save game";
 
@@ -212,38 +245,38 @@ function ShipPanel:Update()
 						end
 					else
 						local lineOffset = topOfPage;
-						local message = activity.drawing.splitStringToFitWidth(activity.vessel.dialog.message, 276, false);
+						local message = activity.drawing.splitStringToFitWidth(transmission.message, 276, false);
 						local offset = activity.drawing.drawString(message, pos + Vector(0, lineOffset), 276, 135, nil, nil, 1);
 
-						if #activity.vessel.dialog.options > 0 and activity.vessel.dialogDefaultTimer:IsPastSimMS(1000) then
+						if #transmission.options > 0 and transmission.timer:IsPastSimMS(1000) then
 							if up then
-								activity.vessel.dialogOptionSelected = activity.vessel.dialogOptionSelected - 1;
+								transmission.selected = transmission.selected - 1;
 
-								if activity.vessel.dialogOptionSelected < 1 then
-									activity.vessel.dialogOptionSelected = #activity.vessel.dialog.options;
+								if transmission.selected < 1 then
+									transmission.selected = #transmission.options;
 								end
 							end
 
 							if down then
-								activity.vessel.dialogOptionSelected = activity.vessel.dialogOptionSelected + 1;
+								transmission.selected = transmission.selected + 1;
 
-								if activity.vessel.dialogOptionSelected > #activity.vessel.dialog.options then
-									activity.vessel.dialogOptionSelected = 1;
+								if transmission.selected > #transmission.options then
+									transmission.selected = 1;
 								end
 							end
 
-							if activity.vessel.dialogDefaultTimer:IsPastSimMS(self.dialogDefaultTime) then
-								activity.vessel.dialogOptionChosen = #activity.vessel.dialog.options;
+							if transmission.timer:IsPastSimMS(self.dialogDefaultTime) then
+								transmission.chosen = #transmission.options;
 							end
 
 							if activity.firePressState[player] == activity.pressStates.FRESH then
-								activity.vessel.dialogOptionChosen = activity.vessel.dialogOptionSelected;
+								transmission.chosen = transmission.selected;
 							end
 						end
 
-						for i = 1, #activity.vessel.dialog.options do
-							local prefix = activity.vessel.dialogOptionSelected == i and "> " or "";
-							message = prefix .. activity.vessel.dialog.options[i];
+						for i = 1, #transmission.options do
+							local prefix = transmission.selected == i and "> " or "";
+							message = prefix .. transmission.options[i];
 							offset = offset + activity.drawing.drawString(message, pos + Vector(-137, -55) + offset, 276, 135);
 							offset.Y = offset.Y + 5;
 						end

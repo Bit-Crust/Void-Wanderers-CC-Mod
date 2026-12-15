@@ -13,15 +13,7 @@ function vessel:create(activity)
 	self:findAreas(activity);
 
 	self.artificialGravity = Vector(0, rte.PxTravelledPerFrame / (1 + SceneMan.Scene.GlobalAcc.Y));
-	self.throttle = self.team == Activity.TEAM_1 and 1 or 0;
-	self.lifeSupportEnabled = true;
-	self.beamEnabled = true;
-	self.itemStorageEnabled = true;
-	self.cloneStorageEnabled = true;
-	self.bridgeEnabled = true;
-	self.flightDisabled = false;
-
-	self.dialogDefaultTimer = Timer();
+	self:restoreSystems();
 
 	self.engines = {};
 
@@ -44,6 +36,15 @@ function vessel:findAreas(activity)
 	self.spaceDeck = find("Space Deck");
 end
 
+function vessel:restoreSystems()
+	self.throttle = self.team == Activity.TEAM_1 and 1 or 0;
+	self.flightDisabled = false;
+	self.lifeSupportEnabled = true;
+	self.beamEnabled = true;
+	self.itemStorageEnabled = true;
+	self.cloneStorageEnabled = true;
+end
+
 function vessel:update(activity)
 	if self.team == Activity.TEAM_1 then
 		self:updatePanels(activity);
@@ -57,9 +58,9 @@ end
 
 function vessel:updatePanels(activity)
 	activity.panels.brain:Update();
+	activity.panels.ship:Update();
 
 	for _, system in ipairs{
-		{ panel = activity.panels.ship, enabled = self.bridgeEnabled },
 		{ panel = activity.panels.storage, enabled = self.itemStorageEnabled },
 		{ panel = activity.panels.clones, enabled = self.cloneStorageEnabled },
 		{ panel = activity.panels.beam, enabled = self.beamEnabled },

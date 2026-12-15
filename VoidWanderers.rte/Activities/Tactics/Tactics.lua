@@ -12,8 +12,6 @@ function tactics.start(self, isNewGame)
 	self.missionHandler:Initialize(self);
 	self.experienceHandler = dofile("VoidWanderers.rte/Activities/Tactics/ExperienceHandler.lua");
 	self.experienceHandler:Initialize(self);
-	self.vesselHandler = dofile("VoidWanderers.rte/Activities/Tactics/VesselHandler.lua");
-	self.vesselHandler:Initialize(self);
 	self.soundHandler = dofile("VoidWanderers.rte/Activities/Tactics/SoundHandler.lua");
 	self.soundHandler:Initialize(self);
 
@@ -1057,10 +1055,13 @@ function tactics.update(self)
 
 	tracy.ZoneBeginN("Encounter");
 	if self.encounter then
-		self.encounter:update(self);
+		if not self.encounter.encounterConcluded then
+			self.encounter:update(self);
+		end
 
 		if self.encounter.encounterConcluded then
 			self.encounter = nil;
+			self.vessel:restoreSystems();
 		end
 	end
 	tracy.ZoneEnd();

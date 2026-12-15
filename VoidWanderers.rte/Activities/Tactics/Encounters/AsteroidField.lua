@@ -20,7 +20,6 @@ function encounter:create(activity)
 	activity.vesselHandler:GiveFocusToBridge();
 
 	activity.vesselData["flightDisabled"] = true;
-	activity.vesselData["flightAimless"] = true;
 end
 
 function encounter:update(activity)
@@ -42,7 +41,6 @@ function encounter:update(activity)
 		self.asteroidTriggered = true;
 		self.asteroidNextTime = tonumber(activity.GS["Time"]) + 8;
 		activity.vesselData["flightDisabled"] = false;
-		activity.vesselData["flightAimless"] = false;
 
 		if activity.vesselData["engines"] ~= nil then
 			activity.vesselData["throttle"] = 0.2;
@@ -61,7 +59,6 @@ function encounter:update(activity)
 		self.asteroidTriggered = true;
 		self.asteroidNextTime = tonumber(activity.GS["Time"]) + 4;
 		activity.vesselData["flightDisabled"] = false;
-		activity.vesselData["flightAimless"] = false;
 	end
 	
 	if self.asteroidTriggered then
@@ -93,14 +90,15 @@ function encounter:update(activity)
 			end
 		end
 
-		if activity.GS["Destination"] == nil or (not asteroidsRemaining and activity.vesselData["dialogDefaultTimer"]:IsPastSimMS(5000)) then
+		local crossingTime = 1000 * SceneMan.SceneWidth / (self.asteroidVelocity * GetPPM());
+
+		if not asteroidsRemaining and activity.vesselData["dialogDefaultTimer"]:IsPastSimMS(math.max(crossingTime, 5000)) then
 			activity.reportData = {};
 			activity.reportData[#activity.reportData + 1] = "Looks like we've made it through.";
 			activity.missionBoard.saveMissionReport(activity, activity.reportData);
 
 			self.encounterConcluded = true;
 			activity.vesselData["flightDisabled"] = false;
-			activity.vesselData["flightAimless"] = false;
 			activity.vesselData["beamEnabled"] = true;
 			activity.vesselData["throttle"] = 1;
 			activity.vesselData["dialog"] = nil;

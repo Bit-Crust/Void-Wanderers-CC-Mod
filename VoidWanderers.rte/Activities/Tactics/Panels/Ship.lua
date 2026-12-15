@@ -215,7 +215,7 @@ function ShipPanel:Update()
 						local message = activity.drawing.splitStringToFitWidth(activity.vesselData.dialog.message, 276, false);
 						local offset = activity.drawing.drawString(message, pos + Vector(0, lineOffset), 276, 135, nil, nil, 1);
 
-						if activity.vesselData.dialog.options and activity.vesselData.dialogDefaultTimer:IsPastSimMS(1000) then
+						if #activity.vesselData.dialog.options > 0 and activity.vesselData.dialogDefaultTimer:IsPastSimMS(1000) then
 							if up then
 								activity.vesselData.dialogOptionSelected = activity.vesselData.dialogOptionSelected - 1;
 

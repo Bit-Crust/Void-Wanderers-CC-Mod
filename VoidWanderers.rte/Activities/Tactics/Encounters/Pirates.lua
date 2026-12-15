@@ -15,7 +15,6 @@ function encounter:create(activity)
 	print("PIRATE ENCOUNTER CREATE");
 
 	activity.vesselData["flightDisabled"] = true;
-	activity.vesselData["flightAimless"] = true;
 	activity.vesselData["lifeSupportEnabled"] = true;
 	activity.vesselData["beamEnabled"] = false;
 	activity.vesselData["itemStorageEnabled"] = true;
@@ -39,7 +38,6 @@ function encounter:create(activity)
 		activity.vesselData["dialog"] = nil;
 
 		activity.vesselData["flightDisabled"] = false;
-		activity.vesselData["flightAimless"] = false;
 		activity.vesselData["lifeSupportEnabled"] = true;
 		activity.vesselData["beamEnabled"] = true;
 		activity.vesselData["itemStorageEnabled"] = true;
@@ -291,7 +289,6 @@ function encounter:update(activity)
 		activity.vesselData["dialog"] = nil;
 
 		activity.vesselData["flightDisabled"] = false;
-		activity.vesselData["flightAimless"] = false;
 		activity.vesselData["lifeSupportEnabled"] = true;
 		activity.vesselData["beamEnabled"] = true;
 		activity.vesselData["itemStorageEnabled"] = true;

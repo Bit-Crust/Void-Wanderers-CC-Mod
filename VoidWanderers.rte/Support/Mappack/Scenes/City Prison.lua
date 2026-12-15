@@ -1,0 +1,6 @@
+return {
+	planet = "MapPack-City",
+	position = Vector(-45, 19),
+	goldPresent = true,
+	missions = { "Assault", "Assassinate", "Dropships", "Mine", "Zombies", "Defend", "Destroy", "Squad", "Evacuate" },
+};

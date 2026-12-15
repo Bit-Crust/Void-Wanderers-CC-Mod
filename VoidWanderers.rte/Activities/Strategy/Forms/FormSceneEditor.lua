@@ -1,23 +1,35 @@
 local SceneEditorForm = {};
 
-local function addButton(document, activity, text, relPos, width, onClick, data)
+local function addButton(document, activity, text, relPos, width, height, onClick, data, palettes, selection)
 	local element = {
 		Type = activity.drawing.elementTypes.BUTTON,
 		RelPos = relPos,
 		Pos = document.scroll + relPos,
 		Text = text,
 		Width = width,
-		Height = 20,
+		Height = height,
 		Visible = true,
 		OnClick = onClick,
-		Metadata = { data = data },
+		Metadata = { data = data, selection = selection },
+		Palettes = palettes,
 	};
 
 	table.insert(document.ui, element);
 end
 
-local function menuOrigin(document, width)
-	return Vector(-document.resolution.X / 2 + 20 + width / 2, -document.resolution.Y / 2 + 20);
+local function addLabel(document, activity, text, relPos, width, height, backdrop)
+	table.insert(document.ui, {
+		Type = activity.drawing.elementTypes.LABEL,
+		RelPos = relPos,
+		Pos = document.scroll + relPos,
+		Text = text,
+		Width = width,
+		Height = height,
+		Visible = true,
+		Centered = true,
+		Backdrop = backdrop,
+		Metadata = {},
+	});
 end
 
 local function setMenuShown(form, document, shown)
@@ -52,6 +64,12 @@ local function placementPosition(form, document)
 	return Vector(math.floor(cursor.X), math.floor(cursor.Y));
 end
 
+local function clearElementsAfter(document, last)
+	for i = #document.ui, last + 1, -1 do
+		table.remove(document.ui, i);
+	end
+end
+
 local function pointOnClick(element, form, activity)
 	form.selectedPoint = element.Metadata.data;
 end
@@ -59,18 +77,20 @@ end
 local function pointTypeOnClick(element, form, activity)
 	local document = activity.document;
 
-	for i = #document.ui, form.lastPointTypeElement + 1, -1 do
-		table.remove(document.ui, i);
-	end
+	clearElementsAfter(document, form.lastPointTypeElement);
 
 	form.selectedPointType = element.Metadata.data;
 	form.selectedPoint = 1;
 
-	local width = 90;
-	local origin = menuOrigin(document, width) + Vector(252 + 161, 0);
+	local width = 20;
+	local height = 20;
+	local dimensions = Vector(width, height);
+	local resolution = document.resolution / 2;
+	local bottomRight = resolution - dimensions / 2 - Vector(20 + 140 + 40 + 70, 20);
+	local bottomLeft = bottomRight:GetXFlipped(true);
 
-	for i = 1, activity.registry.missions[form.selectedType].pointTypes[form.selectedPointType].max do
-		addButton(document, activity, tostring(i), origin + Vector(0, i * 20), width, pointOnClick, i);
+	for i = 1, activity.registry.pointGroups[form.selectedGroup].pointTypes[form.selectedPointType].max do
+		addButton(document, activity, tostring(i), bottomLeft - Vector(0, 30 + i * height), width, height, pointOnClick, i, nil, "selectedPoint");
 	end
 end
 
@@ -78,44 +98,66 @@ local function setOnClick(element, form, activity)
 	form.selectedSet = element.Metadata.data;
 end
 
-local function missionTypeOnClick(element, form, activity)
+local function groupOnClick(element, form, activity)
 	local document = activity.document;
 	local registry = activity.registry;
 
-	for i = #document.ui, form.lastTypeElement + 1, -1 do
-		table.remove(document.ui, i);
-	end
+	clearElementsAfter(document, form.lastGroupElement);
 
-	form.selectedType = element.Metadata.data;
+	form.selectedGroup = element.Metadata.data;
 	form.selectedSet = 1;
 	form.selectedPointType = nil;
 	form.selectedPoint = nil;
 
-	local setWidth = 90;
-	local setOrigin = menuOrigin(document, setWidth) + Vector(161, 0);
+	local width = 40;
+	local height = 20;
+	local dimensions = Vector(width, height);
+	local resolution = document.resolution / 2;
+	local bottomRight = resolution - dimensions / 2 - Vector(20 + 140, 20);
+	local bottomLeft = bottomRight:GetXFlipped(true);
 
-	for i = 1, registry.missions[form.selectedType].maxSets do
-		addButton(document, activity, "SET " .. i, setOrigin + Vector(0, i * 20), setWidth, setOnClick, i);
+	for i = 1, registry.pointGroups[form.selectedGroup].maxSets do
+		addButton(document, activity, "SET " .. i, bottomLeft - Vector(0, 30 + i * height), width, height, setOnClick, i, nil, "selectedSet");
 	end
 
-	local typeWidth = 160;
-	local typeOrigin = menuOrigin(document, typeWidth) + Vector(252, 0);
+	local width = 70;
+	local height = 20;
+	local dimensions = Vector(width, height);
+	local resolution = document.resolution / 2;
+	local bottomRight = resolution - dimensions / 2 - Vector(20 + 140 + 40, 20);
+	local bottomLeft = bottomRight:GetXFlipped(true);
 
-	for i, pointType in ipairs(registry.missions[form.selectedType].pointTypes) do
-		addButton(document, activity, pointType.name, typeOrigin + Vector(0, i * 20), typeWidth, pointTypeOnClick, i);
+	for i, pointType in ipairs(registry.pointGroups[form.selectedGroup].pointTypes) do
+		addButton(document, activity, pointType.name, bottomLeft - Vector(0, 30 + i * height), width, height, pointTypeOnClick, i, nil, "selectedPointType");
 	end
 
 	form.lastPointTypeElement = #document.ui;
 end
 
-local function saveOnClick(element, form, activity)
+local function showPointsPage(form, activity)
+	local document = activity.document;
+	clearElementsAfter(document, form.lastCommonElement);
+
+	local width = 140;
+	local height = 20;
+	local bottomLeft = Vector(-document.resolution.X / 2 + 20 + width / 2, document.resolution.Y / 2 - 40);
+
+	for i, groupName in ipairs(activity.registry.pointGroupIds) do
+		addButton(document, activity, groupName, bottomLeft - Vector(0, 20 + i * height), width, height, groupOnClick, groupName);
+	end
+
+	form.lastGroupElement = #document.ui;
+	form.lastPointTypeElement = #document.ui;
+end
+
+local function gatherAreas(form, activity)
 	local registry = activity.registry;
 	local sceneAreas = activity.sceneAreas;
 
-	for missionType, sets in pairs(form.points) do
+	for groupName, sets in pairs(form.points) do
 		for set, pointTypes in pairs(sets) do
 			for pointType, points in pairs(pointTypes) do
-				local requiredData = registry.missions[missionType].pointTypes[pointType];
+				local requiredData = registry.pointGroups[groupName].pointTypes[pointType];
 				local boxes = {};
 
 				for i = 1, requiredData.max do
@@ -126,68 +168,304 @@ local function saveOnClick(element, form, activity)
 					end
 				end
 
-				form.areas[sceneAreas.missionAreaName(missionType, set, requiredData.name)] = #boxes > 0 and boxes or nil;
+				form.areas[sceneAreas.pointAreaName(groupName, set, requiredData.name)] = #boxes > 0 and boxes or nil;
 			end
 		end
 	end
-
-	sceneAreas.writeFile(form.supportPath, form.areas);
-	form.saved = true;
 end
 
-local function showGenericOnClick(element, form, activity)
-	form.showGeneric = not form.showGeneric;
+local showLocationPage;
+
+local function changeLocation(form, activity)
+	form.locationDirty = true;
+	showLocationPage(form, activity);
+end
+
+local function declareOnClick(element, form, activity)
+	if not form.location then
+		form.location = {
+			planet = activity.registry.planets["CC-11Y"] and "CC-11Y" or activity.registry.planetIds[1],
+			name = SceneMan.Scene.PresetName,
+			position = Vector(),
+			description = SceneMan.Scene.Description,
+			security = 0,
+			goldPresent = false,
+			missions = {},
+		};
+	elseif not form.location.inIndex then
+		form.location = nil;
+	end
+
+	form.typing = nil;
+	changeLocation(form, activity);
+end
+
+local function typeOnClick(element, form, activity)
+	local field = element.Metadata.data;
+	form.typing = form.typing ~= field and field or nil;
+	showLocationPage(form, activity);
+end
+
+local function planetOnClick(element, form, activity)
+	local planetIds = activity.registry.planetIds;
+	local next = 1;
+
+	for i, id in ipairs(planetIds) do
+		if id == form.location.planet then
+			next = i % #planetIds + 1;
+		end
+	end
+
+	form.location.planet = planetIds[next];
+	changeLocation(form, activity);
+end
+
+local function securityOnClick(element, form, activity)
+	form.location.security = math.max(0, math.min(form.location.security + element.Metadata.data, 100));
+	changeLocation(form, activity);
+end
+
+local function goldOnClick(element, form, activity)
+	form.location.goldPresent = not form.location.goldPresent;
+	changeLocation(form, activity);
+end
+
+local function missionOnClick(element, form, activity)
+	local missions = form.location.missions;
+	local offered = false;
+
+	for i = #missions, 1, -1 do
+		if missions[i] == element.Metadata.data then
+			table.remove(missions, i);
+			offered = true;
+		end
+	end
+
+	if not offered then
+		table.insert(missions, element.Metadata.data);
+	end
+
+	changeLocation(form, activity);
+end
+
+local function missionOnHover(element, form, activity)
+	form.hint = element.Metadata.hint;
+end
+
+showLocationPage = function(form, activity)
+	local document = activity.document;
+	local registry = activity.registry;
+	local drawing = activity.drawing;
+	local location = form.location;
+	clearElementsAfter(document, form.lastCommonElement);
+
+	local width = 200;
+	local height = 20;
+	local left = -document.resolution.X / 2 + 20 + width / 2;
+	local bottom = document.resolution.Y / 2 - 90;
+
+	local declareText = not location and "MAKE THIS SCENE A LOCATION" or location.inIndex and "LOCATION SET BY INDEX FILE" or "REMOVE THIS LOCATION";
+	addButton(document, activity, declareText, Vector(left, bottom), width, height, declareOnClick, nil, location and drawing.menuDeniedPalette);
+
+	if not location then
+		return;
+	end
+
+	local function typed(field)
+		return (location[field] or "") .. (form.typing == field and "_" or "");
+	end
+
+	addButton(document, activity, nil, Vector(left, bottom - 80), width, 120, typeOnClick, "description", form.typing == "description" and drawing.menuSelectPalette);
+	addLabel(document, activity, typed("description"), Vector(left, bottom - 80), width - form.textPadding * 2, 120 - form.textPadding * 2);
+	addButton(document, activity, "Gold: " .. (location.goldPresent and "yes" or "no"), Vector(left, bottom - 160), width, height, goldOnClick);
+	addButton(document, activity, "-", Vector(left - 90, bottom - 180), 20, height, securityOnClick, -5);
+	addLabel(document, activity, "Security: " .. location.security, Vector(left, bottom - 180), width - 40, height, true);
+	addButton(document, activity, "+", Vector(left + 90, bottom - 180), 20, height, securityOnClick, 5);
+	local planet = registry.planets[location.planet];
+	addButton(document, activity, "Planet: " .. (planet and planet.name or "none"), Vector(left, bottom - 200), width, height, planetOnClick);
+	addButton(document, activity, "Name: " .. typed("name"), Vector(left, bottom - 220), width, height, typeOnClick, "name", form.typing == "name" and drawing.menuSelectPalette);
+
+	gatherAreas(form, activity);
+	local points = form.missionPoints.readPtsData(activity, form.areas);
+	width = 240;
+	local right = document.resolution.X / 2 - 20 - width / 2;
+
+	for i, id in ipairs(registry.missionIds) do
+		local mission = registry.missions[id];
+		local unmet = form.missionPoints.unmetRequirements(points, mission);
+		local offered = false;
+
+		for _, offeredId in ipairs(location.missions) do
+			offered = offered or offeredId == id;
+		end
+
+		local groups = {};
+
+		for j, requirement in ipairs(unmet) do
+			groups[j] = requirement:match("^%S+");
+		end
+
+		local palettes = offered and (#unmet > 0 and drawing.menuWarningPalette or drawing.menuSelectPalette) or nil;
+		addButton(document, activity, (offered and (#unmet > 0 and "\197 " or "\194 ") or "") .. mission.name .. (#unmet > 0 and " needs " .. table.concat(groups, ", ") or ""), Vector(right, bottom - (#registry.missionIds - i) * height), width, height, missionOnClick, id, palettes);
+		local element = document.ui[#document.ui];
+		element.OnHover = missionOnHover;
+		element.Metadata.hint = mission.name .. (offered and " is offered here" or " is not offered here") .. (#unmet > 0 and ". The scene still needs points for " .. table.concat(unmet, "; ") .. "." or ". The scene has all the points it needs.");
+	end
+end
+
+local function pageOnClick(element, form, activity)
+	form.typing = nil;
+	form.page = form.page == "points" and "location" or "points";
+	element.Text = form.page == "points" and "LOCATION" or "POINTS";
+
+	if form.page == "points" then
+		showPointsPage(form, activity);
+	else
+		showLocationPage(form, activity);
+	end
+end
+
+local function saveOnClick(element, form, activity)
+	local registry = activity.registry;
+	form.typing = nil;
+	form.savedPaths = {};
+
+	--When only the location was changed, the points are not written out: they may be on the scene itself, with no file of their own.
+	if form.pointsDirty or not form.locationDirty then
+		gatherAreas(form, activity);
+		activity.sceneAreas.writeFile(form.supportPath, form.areas);
+		form.pointsDirty = false;
+		table.insert(form.savedPaths, form.supportPath);
+	end
+
+	if form.locationDirty then
+		if form.location then
+			activity.locations.writeFile(activity, form.locationPath, form.locationId, form.location);
+			table.insert(form.savedPaths, form.locationPath);
+
+			if not registry.locations[form.locationId] then
+				table.insert(registry.locationIds, form.locationId);
+			end
+
+			local saved = form.copyLocation(form.location);
+			saved.name = saved.name ~= "" and saved.name or form.locationId:match("[^/]+$");
+			registry.locations[form.locationId] = saved;
+		else
+			if LuaMan:FileExists(form.locationPath) then
+				LuaMan:FileRemove(form.locationPath);
+				table.insert(form.savedPaths, form.locationPath .. " (removed)");
+			end
+
+			registry.locations[form.locationId] = nil;
+
+			for i = #registry.locationIds, 1, -1 do
+				if registry.locationIds[i] == form.locationId then
+					table.remove(registry.locationIds, i);
+				end
+			end
+		end
+
+		form.locationDirty = false;
+	end
+
+	if form.page == "location" then
+		showLocationPage(form, activity);
+	end
+end
+
+local function backButtonOnClick(element, form, activity)
+	if (form.pointsDirty or form.locationDirty) and not element.Metadata.confirming then
+		element.Metadata.confirming = true;
+		element.Text = "\217 UNSAVED CHANGES\nCLICK AGAIN TO LEAVE";
+		element.Palettes = activity.drawing.menuDeniedPalette;
+		return;
+	end
+
+	activity.sceneToLaunch = "Void Wanderers";
+	activity.formToLoad = "FormSceneSelect.lua";
+end
+
+local function showOthersOnClick(element, form, activity)
+	form.showOthers = not form.showOthers;
+	element.Palettes = form.showOthers and activity.drawing.menuSelectPalette or nil;
 end
 
 local function snapToGridOnClick(element, form, activity)
 	form.snapToGrid = not form.snapToGrid;
+	element.Palettes = form.snapToGrid and activity.drawing.menuSelectPalette or nil;
 end
 
 function SceneEditorForm:Load(document, activity)
 	local registry = activity.registry;
-	local location = activity.editedLocation;
 
-	self.showGeneric = true;
+	self.showOthers = true;
 	self.snapToGrid = true;
 	self.gridSize = 12;
+	self.mapRadius = 70;
+	self.mapPadding = 10;
+	self.textPadding = 8;
+	self.flowSpeed = 0.03;
+	self.flowSpacing = 16;
+	self.flowChevronSize = 4;
 	self.markerColors = { green = 147, red = 13, yellow = 120, blue = 5 };
-
-	self.missionTypes = {};
-
-	for _, missionType in ipairs(registry.missionIds) do
-		if registry.missions[missionType].generic then
-			table.insert(self.missionTypes, missionType);
-		end
-	end
-
-	if location then
-		for _, missionType in ipairs(registry.locations[location].missions) do
-			table.insert(self.missionTypes, missionType);
-		end
-	end
 
 	--Everything the scene has is saved, its own areas too, so that the file can be pasted whole into its definition.
 	self.supportPath = activity.sceneAreas.supportPath(SceneMan.Scene.ModuleName, SceneMan.Scene.PresetName);
 	self.areas = activity.sceneAreas.read(activity, SceneMan.Scene, SceneMan.Scene.ModuleName);
 	self.carriesOwn = next(activity.sceneAreas.ofScene(SceneMan.Scene)) ~= nil;
-	self.saved = false;
+	self.savedPaths = {};
+	self.pointsDirty = false;
+	self.locationDirty = false;
+	self.missionPoints = dofile("VoidWanderers.rte/Activities/Tactics/MissionPoints.lua");
+	self.flowTimer = Timer();
+	self.backspaceTimer = Timer();
+
+	self.locationId = activity.locations.idOfScene(activity, SceneMan.Scene.ModuleName, SceneMan.Scene.PresetName);
+	self.locationPath = activity.locations.supportPath(activity, SceneMan.Scene.ModuleName, SceneMan.Scene.PresetName);
+
+	--The copy is edited so that nothing is changed until it is saved.
+	self.copyLocation = function(location)
+		local copy = {};
+
+		for field, value in pairs(location) do
+			copy[field] = value;
+		end
+
+		copy.position = location.position * 1;
+		copy.missions = { unpack(location.missions) };
+		return copy;
+	end;
+
+	self.location = registry.locations[self.locationId] and self.copyLocation(registry.locations[self.locationId]);
 	self.points = {};
 
-	for _, missionType in ipairs(self.missionTypes) do
-		self.points[missionType] = {};
+	for _, groupName in ipairs(registry.pointGroupIds) do
+		self.points[groupName] = {};
 
-		for set = 1, registry.missions[missionType].maxSets do
-			self.points[missionType][set] = {};
+		for set = 1, registry.pointGroups[groupName].maxSets do
+			self.points[groupName][set] = {};
 
-			for pointType, requiredData in ipairs(registry.missions[missionType].pointTypes) do
-				local name = activity.sceneAreas.missionAreaName(missionType, set, requiredData.name);
+			for pointType, requiredData in ipairs(registry.pointGroups[groupName].pointTypes) do
+				local name = activity.sceneAreas.pointAreaName(groupName, set, requiredData.name);
 				local vectors = requiredData.type == "Box" and activity.sceneAreas.corners(self.areas, name) or activity.sceneAreas.centers(self.areas, name);
 				local points = {};
-				self.points[missionType][set][pointType] = points;
+				self.points[groupName][set][pointType] = points;
 
 				for i = 1, math.min(#vectors, requiredData.max) do
 					points[i] = vectors[i];
 				end
+			end
+		end
+	end
+
+	self.requiredBy = {};
+
+	for _, groupName in ipairs(registry.pointGroupIds) do
+		self.requiredBy[groupName] = {};
+
+		for _, mission in ipairs(registry.missionIds) do
+			if registry.missions[mission].requires[groupName] then
+				table.insert(self.requiredBy[groupName], registry.missions[mission].name);
 			end
 		end
 	end
@@ -197,17 +475,24 @@ function SceneEditorForm:Load(document, activity)
 	document.mouse = Vector();
 	document.scroll = Vector(SceneMan.Scene.Width / 2, SceneMan.Scene.Height / 2);
 
-	local width = 160;
-	local origin = menuOrigin(document, width);
-	addButton(document, activity, "SAVE", origin, width, saveOnClick);
-	addButton(document, activity, "Show Generic", origin + Vector(161, 0), width, showGenericOnClick);
-	addButton(document, activity, "Snap to grid 12px", origin + Vector(321, 0), width, snapToGridOnClick);
+	local width = 140;
+	local height = 40;
+	local dimensions = Vector(width, height);
+	local resolution = document.resolution / 2;
+	local bottomRight = resolution - dimensions / 2 - Vector(20, 20);
+	local bottomLeft = bottomRight:GetXFlipped(true);
 
-	for i, missionType in ipairs(self.missionTypes) do
-		addButton(document, activity, missionType, origin + Vector(0, i * 20), width, missionTypeOnClick, missionType);
-	end
+	addButton(document, activity, "SAVE", bottomLeft, width, height, saveOnClick);
 
-	self.lastTypeElement = #document.ui;
+	-- toggle buttons
+	addButton(document, activity, "Show other groups", Vector(-width, bottomRight.Y), width, height, showOthersOnClick, nil, activity.drawing.menuSelectPalette);
+	addButton(document, activity, "Snap to grid " .. self.gridSize .. "px", Vector(0, bottomRight.Y), width, height, snapToGridOnClick, nil, activity.drawing.menuSelectPalette);
+	addButton(document, activity, "LOCATION", Vector(width, bottomRight.Y), width, height, pageOnClick);
+	addButton(document, activity, "BACK", bottomRight, width, height, backButtonOnClick);
+
+	self.lastCommonElement = #document.ui;
+	self.page = "points";
+	showPointsPage(self, activity);
 
 	setMenuShown(self, document, false);
 	document.scroll = document.bound:GetWithinBox(document.scroll);
@@ -220,10 +505,69 @@ function SceneEditorForm:Click(document, activity)
 		return;
 	end
 
-	self.points[self.selectedType][self.selectedSet][self.selectedPointType][self.selectedPoint] = placementPosition(self, document);
+	self.points[self.selectedGroup][self.selectedSet][self.selectedPointType][self.selectedPoint] = placementPosition(self, document);
+	self.pointsDirty = true;
+end
+
+function SceneEditorForm:MapCenter(document)
+	return document.scroll + Vector(0, -20);
+end
+
+function SceneEditorForm:UpdateMapDrag(document)
+	--The press start index is 0 for as long as a press that began on no element is held.
+	if not self.menuShown or self.page ~= "location" or not self.location or document.pressStartIndex ~= 0 then
+		self.draggingMap = nil;
+		return;
+	end
+
+	local radius = self.mapRadius;
+	local position = document.cursor - self:MapCenter(document);
+
+	if self.draggingMap == nil then
+		self.draggingMap = math.abs(position.X) <= radius and math.abs(position.Y) <= radius;
+	end
+
+	if self.draggingMap then
+		self.location.position = Vector(
+			math.max(-radius, math.min(math.floor(position.X + 0.5), radius)),
+			math.max(-radius, math.min(math.floor(position.Y + 0.5), radius))
+		);
+		self.locationDirty = true;
+	end
+end
+
+function SceneEditorForm:UpdateTyping(activity)
+	local old = self.location[self.typing] or "";
+	local new = old;
+
+	if UInputMan:HasTextInput() then
+		new = new .. UInputMan:GetTextInput();
+	end
+
+	if UInputMan:KeyPressed(Key.BACKSPACE) then
+		new = new:sub(1, -2);
+		self.backspaceTimer:Reset();
+	elseif UInputMan:KeyHeld(Key.BACKSPACE) and self.backspaceTimer:IsPastRealMS(400) then
+		new = new:sub(1, -2);
+	end
+
+	if UInputMan:KeyPressed(Key.RETURN) then
+		self.typing = nil;
+		showLocationPage(self, activity);
+	elseif new ~= old then
+		self.location[self.typing] = new;
+		changeLocation(self, activity);
+	end
 end
 
 function SceneEditorForm:Update(document, activity)
+	self:UpdateMapDrag(document);
+
+	if self.typing then
+		self:UpdateTyping(activity);
+		return;
+	end
+
 	if UInputMan:KeyPressed(Key.SPACE) then
 		setMenuShown(self, document, not self.menuShown);
 	end
@@ -232,7 +576,7 @@ function SceneEditorForm:Update(document, activity)
 		return;
 	end
 
-	local max = activity.registry.missions[self.selectedType].pointTypes[self.selectedPointType].max;
+	local max = activity.registry.pointGroups[self.selectedGroup].pointTypes[self.selectedPointType].max;
 	local wheel = UInputMan:MouseWheelMoved();
 
 	if wheel > 0 then
@@ -248,14 +592,94 @@ function SceneEditorForm:Update(document, activity)
 	end
 
 	if UInputMan:MouseButtonPressed(MouseButtons.MOUSE_MIDDLE, activity.menuNavigatingPlayer, 0) then
-		for _, points in pairs(self.points[self.selectedType][self.selectedSet]) do
+		for _, points in pairs(self.points[self.selectedGroup][self.selectedSet]) do
 			for i, point in pairs(points) do
 				if SceneMan:ShortestDistance(point, document.cursor, true).Magnitude < 5 then
 					points[i] = nil;
+					self.pointsDirty = true;
 				end
 			end
 		end
 	end
+end
+
+--Chevrons run along the line from one point to the next.
+function SceneEditorForm:DrawFlow(from, to, color)
+	local path = SceneMan:ShortestDistance(from, to, true);
+	local length = path.Magnitude;
+
+	if length < 1 then
+		return;
+	end
+
+	local forward = path / length;
+	local side = Vector(-forward.Y, forward.X) * self.flowChevronSize;
+	PrimitiveMan:DrawLinePrimitive(from, from + path, color);
+
+	for distance = self.flowTimer.ElapsedRealTimeMS * self.flowSpeed % self.flowSpacing, length, self.flowSpacing do
+		local tip = from + forward * distance;
+		local back = tip - forward * self.flowChevronSize;
+		PrimitiveMan:DrawLinePrimitive(back + side, tip, color);
+		PrimitiveMan:DrawLinePrimitive(back - side, tip, color);
+	end
+end
+
+--Points after a missing one are drawn in red, since saving would renumber them to close the gap.
+function SceneEditorForm:DrawOrderedPoints(activity, requiredData, points, selected)
+	local colors = self.markerColors;
+	local alarmed = self.flowTimer.ElapsedRealTimeMS % 500 < 250;
+	local previous = nil;
+	local gap = nil;
+
+	for i = 1, requiredData.max do
+		local point = points[i];
+
+		if not point then
+			gap = gap or i;
+		else
+			local label = requiredData.name .. "-" .. i;
+
+			if previous then
+				self:DrawFlow(previous, point, gap and colors.red or colors.yellow);
+			end
+
+			if gap then
+				activity:AddObjectivePoint(alarmed and "!! " .. label .. " !!\nPOINT " .. gap .. " IS MISSING" or label, point + Vector(0, -15), Activity.TEAM_1, GameActivity.ARROWDOWN);
+				PrimitiveMan:DrawCirclePrimitive(point, alarmed and 10 or 6, colors.red);
+			elseif selected then
+				local isSelected = self.selectedPoint == i;
+				activity:AddObjectivePoint(label, point + Vector(0, isSelected and -15 or 15), Activity.TEAM_1, isSelected and GameActivity.ARROWDOWN or GameActivity.ARROWUP);
+			end
+
+			previous = point;
+		end
+	end
+end
+
+function SceneEditorForm:DrawMap(document, activity)
+	local registry = activity.registry;
+	local colors = self.markerColors;
+	local center = self:MapCenter(document);
+	local radius = self.mapRadius;
+	local planet = registry.planets[self.location.planet];
+	local extent = radius + self.mapPadding;
+	activity.drawing.drawMenuBox(nil, center.X - extent, center.Y - extent, center.X + extent, center.Y + extent);
+
+	if planet and planet.glow then
+		PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, center, planet.glow, 0, false, false);
+	end
+
+	for _, id in ipairs(registry.locationIds) do
+		local location = registry.locations[id];
+
+		if id ~= self.locationId and location.planet == self.location.planet then
+			PrimitiveMan:DrawCircleFillPrimitive(center + location.position, 1, colors.blue);
+		end
+	end
+
+	PrimitiveMan:DrawCircleFillPrimitive(center + self.location.position, 2, colors.yellow);
+	PrimitiveMan:DrawCirclePrimitive(center + self.location.position, 5, colors.yellow);
+	activity.drawing.drawString("Click or drag to move: " .. self.location.position.X .. ", " .. self.location.position.Y, center + Vector(0, extent + 3), radius * 4, 20, nil, nil, 1);
 end
 
 function SceneEditorForm:Draw(document, activity)
@@ -263,22 +687,38 @@ function SceneEditorForm:Draw(document, activity)
 	local drawing = activity.drawing;
 	local colors = self.markerColors;
 
+	for _, element in ipairs(document.ui) do
+		local selection = element.Metadata.selection;
+
+		if selection then
+			element.Palettes = self[selection] == element.Metadata.data and drawing.menuSelectPalette or nil;
+		end
+	end
+
 	if not self.menuShown then
 		local position = placementPosition(self, document);
-		drawing.drawString(position.X .. "-" .. position.Y, document.cursor + Vector(-14, 40), 100, 100);
+		drawing.drawString(position.X .. "-" .. position.Y, document.cursor + Vector(12, 12), 100, 100);
 
 		if self.snapToGrid then
 			PrimitiveMan:DrawCircleFillPrimitive(position, 1, colors.yellow);
 		end
 	end
 
-	if self.selectedType then
-		for pointType, points in pairs(self.points[self.selectedType][self.selectedSet]) do
-			local requiredData = registry.missions[self.selectedType].pointTypes[pointType];
+	if self.menuShown and self.page == "location" then
+		if self.location then
+			self:DrawMap(document, activity);
+		end
+	elseif self.selectedGroup then
+		for pointType, points in pairs(self.points[self.selectedGroup][self.selectedSet]) do
+			local requiredData = registry.pointGroups[self.selectedGroup].pointTypes[pointType];
+
+			if requiredData.ordered then
+				self:DrawOrderedPoints(activity, requiredData, points, self.selectedPointType == pointType);
+			end
 
 			for i, point in pairs(points) do
 				local label = requiredData.name .. "-" .. i;
-				drawing.drawString(label, point + Vector(-drawing.getStringPixelWidth(label) / 2, -10), 150, 20);
+				drawing.drawString(label, point + Vector(-drawing.getStringPixelWidth(label) / 2, -20), 150, 20);
 
 				if requiredData.type == "Box" then
 					local pair = i % 2 == 0 and i - 1 or i + 1;
@@ -300,7 +740,7 @@ function SceneEditorForm:Draw(document, activity)
 				else
 					PrimitiveMan:DrawCircleFillPrimitive(point, 2, colors.green);
 
-					if self.selectedPointType == pointType then
+					if self.selectedPointType == pointType and not requiredData.ordered then
 						local arrow = self.selectedPoint == i and GameActivity.ARROWDOWN or GameActivity.ARROWUP;
 						local offset = self.selectedPoint == i and Vector(0, -15) or Vector(0, 15);
 						activity:AddObjectivePoint(label, point + offset, Activity.TEAM_1, arrow);
@@ -309,15 +749,15 @@ function SceneEditorForm:Draw(document, activity)
 			end
 		end
 
-		if self.showGeneric then
-			for _, missionType in ipairs(self.missionTypes) do
-				if registry.missions[missionType].generic and missionType ~= self.selectedType then
-					for pointType, points in pairs(self.points[missionType][self.selectedSet] or {}) do
-						local name = registry.missions[missionType].pointTypes[pointType].name;
+		if self.showOthers then
+			for _, groupName in ipairs(registry.pointGroupIds) do
+				if groupName ~= self.selectedGroup then
+					for pointType, points in pairs(self.points[groupName][self.selectedSet] or {}) do
+						local name = registry.pointGroups[groupName].pointTypes[pointType].name;
 
 						for j, point in pairs(points) do
 							local label = name .. "-" .. j;
-							drawing.drawString(label, point + Vector(-drawing.getStringPixelWidth(label) / 2, -10), 150, 20);
+							drawing.drawString(label, point + Vector(-drawing.getStringPixelWidth(label) / 2, -20), 150, 20);
 							PrimitiveMan:DrawCircleFillPrimitive(point, 2, colors.blue);
 						end
 					end
@@ -328,16 +768,32 @@ function SceneEditorForm:Draw(document, activity)
 
 	local status = SceneMan.Scene.PresetName .. "\n";
 
-	if self.saved then
-		status = status .. "Saved to " .. self.supportPath .. (self.carriesOwn and ", but the scene's own areas come first" or "") .. "\n";
+	for _, path in ipairs(self.savedPaths) do
+		status = status .. "Saved to " .. path .. "\n";
+
+		if self.carriesOwn and path == self.supportPath then
+			status = status .. "The scene's own areas take priority over those in this file.\n";
+			status = status .. "Replace them in the scene's INI with the saved ones, then restart the game.\n";
+		end
 	end
 
-	if self.selectedType then
-		status = status .. self.selectedType .. " - S " .. self.selectedSet;
+	if self.page == "location" and self.menuShown then
+		status = status .. (self.hint or self.typing and "Type, then press Enter to finish" or self.location and "" or "This scene is not a location");
+		self.hint = nil;
+		FrameMan:SetScreenText(status, activity:ScreenOfPlayer(activity.menuNavigatingPlayer), 0, 1000, false);
+		return;
+	end
+
+	if self.selectedGroup then
+		if #self.requiredBy[self.selectedGroup] > 0 then
+			status = status .. "Required by: " .. table.concat(self.requiredBy[self.selectedGroup], ", ") .. "\n";
+		end
+
+		status = status .. self.selectedGroup .. " - Set " .. self.selectedSet;
 	end
 
 	if self.selectedPointType then
-		status = status .. " - " .. registry.missions[self.selectedType].pointTypes[self.selectedPointType].name .. " - " .. self.selectedPoint;
+		status = status .. " - " .. registry.pointGroups[self.selectedGroup].pointTypes[self.selectedPointType].name .. " - " .. self.selectedPoint;
 	end
 
 	FrameMan:SetScreenText(status, activity:ScreenOfPlayer(activity.menuNavigatingPlayer), 0, 1000, false);

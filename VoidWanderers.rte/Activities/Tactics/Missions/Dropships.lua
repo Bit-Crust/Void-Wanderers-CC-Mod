@@ -3,8 +3,8 @@ local mission = {};
 -----------------------------------------------------------------------
 --	Objective:	Once the target's 2-6 dropships are spent, kill its every digger-carrying
 --				unit and craft. Fails if the target's funds reach 5000-7500.
---	Points:		Mine<m>: Miners, MinerSentries, MinerLZ.
---				Enemy<n>: Sniper, where m and n are drawn independently.
+--	Points:		Mining<m>: Miners, MinerSentries, MinerLZ.
+--				Garrison<n>: Sniper, where m and n are drawn independently.
 --	Events:		While fewer than 3 diggers remain, a dropship of 1-2 units bought from the
 --				target's funds lands at a MinerLZ once per interval.
 -----------------------------------------------------------------------
@@ -63,22 +63,22 @@ function mission:create(activity)
 
 	activity:SetTeamFunds(self.enemyBudget, Activity.TEAM_2);
 
-	local minerSet = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Mine");
-	local enemySet = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Enemy");
+	local minerSet = self.pointSets.Mining;
+	local garrisonSet = self.pointSets.Garrison;
 
-	self.minerLandingZones = activity.missionPoints.getPointsArray(activity.Pts, "Mine", minerSet, "MinerLZ");
+	self.minerLandingZones = activity.missionPoints.getPointsArray(activity.Pts, "Mining", minerSet, "MinerLZ");
 
 	local count = nil;
 
-	local miners = activity.missionPoints.getPointsArray(activity.Pts, "Mine", minerSet, "Miners");
+	local miners = activity.missionPoints.getPointsArray(activity.Pts, "Mining", minerSet, "Miners");
 	count = math.max(1, math.ceil(#miners * self.spawnRate * 2));
 	miners = activity.selection.randomSampleOfList(miners, count);
 
-	local security = activity.missionPoints.getPointsArray(activity.Pts, "Mine", minerSet, "MinerSentries");
+	local security = activity.missionPoints.getPointsArray(activity.Pts, "Mining", minerSet, "MinerSentries");
 	count = math.max(1, math.ceil(#security * self.spawnRate));
 	security = activity.selection.randomSampleOfList(security, count);
 
-	local snipers = activity.missionPoints.getPointsArray(activity.Pts, "Enemy", enemySet, "Sniper");
+	local snipers = activity.missionPoints.getPointsArray(activity.Pts, "Garrison", garrisonSet, "Sniper");
 	count = math.max(1, math.ceil(#snipers * self.spawnRate / 2));
 	snipers = activity.selection.randomSampleOfList(snipers, count);
 

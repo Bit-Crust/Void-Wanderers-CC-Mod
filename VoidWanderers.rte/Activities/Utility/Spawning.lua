@@ -218,7 +218,7 @@ function Spawning.createAIUnitPresets(activity, participant, maxTech)
 			end
 		end
 	else
-		for preset = activity.constants.PresetTypes.INFANTRY1, activity.constants.PresetTypes.DEFENDER do
+		for preset = activity.constants.PresetTypes.INFANTRY1, activity.constants.PresetTypes.TURRET do
 			local actors, weights = activity.factions.makeListOfMostPowerfulActors(activity, faction, idealPresetActorTypes[preset], maxTech);
 
 			if not actors then

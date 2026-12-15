@@ -1,27 +1,19 @@
 local MissionPoints = {};
 
-function MissionPoints.readPtsData(activity, sceneName, sceneData)
+function MissionPoints.readPtsData(activity, sceneData)
 	local points = {};
 
-	for _, missionType in ipairs(activity.registry.missionIds) do
-		if activity.registry.missions[missionType].generic then
-			points[missionType] = {};
-		end
-	end
+	for groupName, group in pairs(activity.registry.pointGroups) do
+		points[groupName] = {};
 
-	for _, missionType in ipairs(activity.registry.locations[sceneName].missions) do
-		points[missionType] = {};
-	end
-
-	for msntype in pairs(points) do
-		for set = 1, activity.registry.missions[msntype].maxSets do
-			for _, requiredData in ipairs(activity.registry.missions[msntype].pointTypes) do
-				local name = activity.sceneAreas.missionAreaName(msntype, set, requiredData.name);
-				local vectors = requiredData.type == "Box" and activity.sceneAreas.corners(sceneData, name) or activity.sceneAreas.centers(sceneData, name);
+		for set = 1, group.maxSets do
+			for _, pointType in ipairs(group.pointTypes) do
+				local name = activity.sceneAreas.pointAreaName(groupName, set, pointType.name);
+				local vectors = pointType.type == "Box" and activity.sceneAreas.corners(sceneData, name) or activity.sceneAreas.centers(sceneData, name);
 
 				if #vectors > 0 then
-					points[msntype][set] = points[msntype][set] or {};
-					points[msntype][set][requiredData.name] = vectors;
+					points[groupName][set] = points[groupName][set] or {};
+					points[groupName][set][pointType.name] = vectors;
 				end
 			end
 		end
@@ -30,29 +22,62 @@ function MissionPoints.readPtsData(activity, sceneName, sceneData)
 	return points;
 end
 
-function MissionPoints.getRandomMissionPointsSet(points, missionType)
+function MissionPoints.completeSets(points, groupName, requiredPointTypes)
 	local sets = {};
 
-	for k, v in pairs(points[missionType]) do
-		sets[#sets + 1] = k;
+	for set, pointTypes in pairs(points[groupName]) do
+		local complete = true;
+
+		for _, pointType in ipairs(requiredPointTypes or {}) do
+			complete = complete and pointTypes[pointType] ~= nil;
+		end
+
+		if complete then
+			table.insert(sets, set);
+		end
 	end
-	-- TODO: Sometimes only first set works, fix this!
-	return #sets > 0 and sets[math.random(#sets)] or nil;
+
+	return sets;
 end
 
-function MissionPoints.getPointsArray(points, missionType, setIndex, pointsType)
+--Lists the point groups a mission requires for which the scene has no complete set, each with its required point types.
+function MissionPoints.unmetRequirements(points, mission)
+	local unmet = {};
+
+	for groupName, pointTypes in pairs(mission.requires) do
+		if #MissionPoints.completeSets(points, groupName, pointTypes) == 0 then
+			table.insert(unmet, groupName .. (#pointTypes > 0 and " (" .. table.concat(pointTypes, ", ") .. ")" or ""));
+		end
+	end
+
+	table.sort(unmet);
+	return unmet;
+end
+
+function MissionPoints.getRandomMissionPointsSet(points, groupName, requiredPointTypes)
+	local sets = MissionPoints.completeSets(points, groupName, requiredPointTypes);
+
+	if #sets == 0 then
+		print("ERROR: Void Wanderers scene " .. SceneMan.Scene.PresetName .. " has no usable " .. groupName .. " set. Required point types: " .. table.concat(requiredPointTypes or {}, ", "));
+		return nil;
+	end
+
+	return sets[math.random(#sets)];
+end
+
+function MissionPoints.getPointsArray(points, groupName, setIndex, pointsType)
 	local vectors = {};
 
 	if
-		points[missionType]
-	and points[missionType][setIndex]
-	and points[missionType][setIndex][pointsType]
+		points[groupName]
+	and points[groupName][setIndex]
+	and points[groupName][setIndex][pointsType]
 	then
-		for _, vector in ipairs(points[missionType][setIndex][pointsType]) do
+		for _, vector in ipairs(points[groupName][setIndex][pointsType]) do
 			table.insert(vectors, vector);
 		end
 	else
-		print('Mission points "' .. tostring(missionType) .. ", " .. tostring(setIndex) .. ", " .. tostring(pointsType) .. '" not found.');
+		print('Mission points "' .. tostring(groupName) .. ", " .. tostring(setIndex) .. ", " .. tostring(pointsType) .. '" not found.');
 	end
 
 	return vectors;

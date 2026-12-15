@@ -8,7 +8,7 @@ function LZPanel:Create()
 	local activity = self.activity;
 	local brainsAbsent = activity.GS["BrainsOnMission"] == "False";
 
-	local lzs = activity.missionPoints.getPointsArray(activity.Pts, "Deploy", activity.MissionDeploySet, "PlayerLZ");
+	local lzs = activity.missionPoints.getPointsArray(activity.Pts, "Deployment", activity.MissionDeploySet, "PlayerLZ");
 	self.positions = activity.selection.randomSampleOfList(lzs, Activity.MAXPLAYERCOUNT);
 
 	self.actors = {};
@@ -313,7 +313,7 @@ function LZPanel:Update()
 
 							for actor in MovableMan:GetMOsInBox(self.box, Activity.NOTEAM, false) do
 								if
-									(actor.Team == Activity.TEAM_1 and (not actor:NumberValueExists("VW_CarryingTeam") or actor:GetNumberValue("VW_CarryingTeam") == Activity.TEAM_1))
+									actor.Team == Activity.TEAM_1
 									and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab")
 									and ToActor(actor):IsDead()
 									and not activity.units.isAlly(ToActor(actor))

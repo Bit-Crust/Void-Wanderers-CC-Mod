@@ -1,3 +1,3 @@
 return {
-	"VoidWanderers.rte/Support/MiroCliffside/Locations.lua",
+	"VoidWanderers.rte/Support/MiroCliffside/Planets.lua",
 };

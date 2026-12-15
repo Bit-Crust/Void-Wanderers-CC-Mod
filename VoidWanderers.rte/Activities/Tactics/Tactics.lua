@@ -352,18 +352,18 @@ function tactics.start(self, isNewGame)
 		print("VoidWanderers:Tactics:StartActivity:Mission");
 		self.soundHandler:StartMusic(self.constants.MusicTypes.MISSION_CALM);
 
-		self.Pts = self.missionPoints.readPtsData(self, self.GS["Location"], self.sceneData);
+		self.Pts = self.missionPoints.readPtsData(self, self.sceneData);
 
 		if not isNewGame then
 			self.mission = self:loadObject("missionData");
 		end
 
-		self.MissionDeploySet = self.mission and self.mission.deploySet or self.missionPoints.getRandomMissionPointsSet(self.Pts, "Deploy");
+		self.MissionDeploySet = self.mission and self.mission.deploySet or self.missionPoints.getRandomMissionPointsSet(self.Pts, "Deployment");
 
 		self.panels.lz:Create();
 
 		local dest = 1;
-		local dsts = self.missionPoints.getPointsArray(self.Pts, "Deploy", self.MissionDeploySet, "PlayerUnit");
+		local dsts = self.missionPoints.getPointsArray(self.Pts, "Deployment", self.MissionDeploySet, "PlayerUnit");
 
 		if tonumber(self.GS["Deployed#"]) ~= 0 then
 			self.GS["MissionDeployedTroops"] = 1;
@@ -488,6 +488,12 @@ function tactics.start(self, isNewGame)
 					mission.difficulty = self.missionBoard.getFullMissionDifficulty(self, self.GS["Location"], index);
 					local missionRecord = self.registry.missions[missionType];
 					mission.scriptPath = missionRecord.script;
+					mission.pointSets = {};
+
+					for group, pointTypes in pairs(missionRecord.requires) do
+						mission.pointSets[group] = self.missionPoints.getRandomMissionPointsSet(self.Pts, group, pointTypes);
+					end
+
 					mission.goldReward = self.missionBoard.calculateReward(self, missionRecord.goldRewardPerDifficulty, mission.difficulty);
 					mission.reputationReward = self.missionBoard.calculateReward(self, missionRecord.reputationRewardPerDifficulty, mission.difficulty);
 
@@ -529,7 +535,7 @@ function tactics.start(self, isNewGame)
 		end
 
 		if isNewGame then
-			local crts = self.missionPoints.getPointsArray(self.Pts, "Deploy", self.MissionDeploySet, "Crates");
+			local crts = self.missionPoints.getPointsArray(self.Pts, "Deployment", self.MissionDeploySet, "Crates");
 			local amount = math.min(math.ceil(self.constants.CratesRate * #crts), #crts);
 			local crtspos = self.selection.randomSampleOfList(crts, amount);
 

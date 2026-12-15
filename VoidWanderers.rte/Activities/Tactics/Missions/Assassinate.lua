@@ -3,11 +3,10 @@ local mission = {};
 -----------------------------------------------------------------------
 --	Objective:	Kill the target's commander, an RPG brain on a random Commander point.
 --				Fails if it reaches orbit aboard a craft.
---	Points:		Enemy<n>: unit points, LZ.
---				Assassinate<n>: Commander, where n is the set drawn from Enemy.
+--	Points:		Garrison<n>: Commander, unit points, LZ.
 --	Events:		Infantry mines scale with the target's hostility. The commander may carry
 --				a blueprint of the contractor or the target. Once a wounded enemy is alerted,
---				0-5 dropships of 2-3 units land at Enemy LZs one per interval; when they are
+--				0-5 dropships of 2-3 units land at Garrison LZs one per interval; when they are
 --				spent the blueprint is destroyed and, given open sky, a craft comes for the
 --				commander. From difficulty 2, after a delay every second enemy hunts the
 --				player. On the commander's death enemies die, gib or go berserk.
@@ -49,13 +48,13 @@ function mission:create(activity)
 		self.counterAttackDelay = 180;
 	end
 
-	local pointSetIndex = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Enemy");
+	local pointSetIndex = self.pointSets.Garrison;
 
-	activity.missionHandler:DeployGenericMissionEnemies(pointSetIndex, "Enemy", self.missionTarget, Activity.TEAM_2, self.spawnRate);
-	self.landingZones = activity.missionPoints.getPointsArray(activity.Pts, "Enemy", pointSetIndex, "LZ");
+	activity.missionHandler:DeployGenericMissionEnemies(pointSetIndex, "Garrison", self.missionTarget, Activity.TEAM_2, self.spawnRate);
+	self.landingZones = activity.missionPoints.getPointsArray(activity.Pts, "Garrison", pointSetIndex, "LZ");
 	activity.missionHandler:DeployInfantryMines(Activity.TEAM_2, math.min(-tonumber(activity.GS["Participant" .. self.missionTarget .. "Reputation"]) / (activity.constants.MaxDifficulty * activity.constants.ReputationPerDifficulty), 1) - 0.5);
 
-	local cmndrpts = activity.missionPoints.getPointsArray(activity.Pts, "Assassinate", pointSetIndex, "Commander");
+	local cmndrpts = activity.missionPoints.getPointsArray(activity.Pts, "Garrison", pointSetIndex, "Commander");
 	local cpos = cmndrpts[math.random(#cmndrpts)];
 
 	local faction = activity.factions.getPlayerFaction(activity, self.missionTarget);

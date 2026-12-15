@@ -108,7 +108,43 @@ function Records.buildEncounters(activity, supplied)
 	end
 end
 
---A generic mission is a set of points other missions are fought over, and has no script of its own.
+--The kinds of points a scene may have. A scene may have several sets of each group.
+function Records.buildPointGroups(activity, supplied)
+	local gathered = Records.gather(supplied, "pointGroups");
+	activity.registry.pointGroupIds = gathered.ids;
+	activity.registry.pointGroups = gathered.byId;
+
+	for _, id in ipairs(gathered.ids) do
+		local group = gathered.byId[id];
+		group.id = id;
+		group.maxSets = group.maxSets or 1;
+		group.pointTypes = group.pointTypes or {};
+	end
+end
+
+--A mission's requirements are the point groups it uses, each with the point types a set must have to be picked.
+function Records.missingRequirement(activity, mission)
+	for groupName, pointTypes in pairs(mission.requires) do
+		local group = activity.registry.pointGroups[groupName];
+
+		if not group then
+			return groupName;
+		end
+
+		for _, name in ipairs(pointTypes) do
+			local found = false;
+
+			for _, pointType in ipairs(group.pointTypes) do
+				found = found or pointType.name == name;
+			end
+
+			if not found then
+				return groupName .. " " .. name;
+			end
+		end
+	end
+end
+
 function Records.buildMissions(activity, supplied)
 	local gathered = Records.gather(supplied, "missions");
 	activity.registry.missionIds = {};
@@ -122,14 +158,17 @@ function Records.buildMissions(activity, supplied)
 		mission.briefing = mission.briefing or "";
 		mission.goldRewardPerDifficulty = mission.goldRewardPerDifficulty or 0;
 		mission.reputationRewardPerDifficulty = mission.reputationRewardPerDifficulty or 0;
-		mission.maxSets = mission.maxSets or 1;
-		mission.pointTypes = mission.pointTypes or {};
+		mission.requires = mission.requires or {};
 
-		if mission.generic or (mission.script and LuaMan:FileExists(mission.script)) then
+		local missing = Records.missingRequirement(activity, mission);
+
+		if not mission.script or not LuaMan:FileExists(mission.script) then
+			print("ERROR: Void Wanderers mission " .. id .. " has no script " .. tostring(mission.script) .. ", so it was skipped.");
+		elseif missing then
+			print("ERROR: Void Wanderers mission " .. id .. " requires unknown points " .. missing .. ", so it was skipped.");
+		else
 			table.insert(activity.registry.missionIds, id);
 			activity.registry.missions[id] = mission;
-		else
-			print("ERROR: Void Wanderers mission " .. id .. " has no script " .. tostring(mission.script) .. ", so it was skipped.");
 		end
 	end
 end
@@ -149,33 +188,57 @@ function Records.buildPlanets(activity, supplied)
 end
 
 --A location's attributes are given by name, and are kept as LocationAttributeTypes.
-function Records.buildLocations(activity, supplied)
-	local gathered = Records.gather(supplied, "locations");
+function Records.completeLocation(activity, id, location)
 	local attributeTypes = activity.constants.LocationAttributeTypes;
+	local attributes = {};
+
+	for _, attribute in ipairs(location.attributes or {}) do
+		if attributeTypes[attribute] then
+			table.insert(attributes, attributeTypes[attribute]);
+		else
+			print("ERROR: Void Wanderers location " .. id .. " has an unknown attribute " .. tostring(attribute) .. ".");
+		end
+	end
+
+	location.id = id;
+	location.name = location.name or id:match("[^/]+$");
+	location.position = location.position or Vector();
+	location.description = location.description or "";
+	location.security = location.security or 0;
+	location.goldPresent = location.goldPresent == true;
+	location.missions = location.missions or {};
+	location.attributes = attributes;
+
+	if location.playable ~= false and not activity.registry.sceneModules[id] then
+		print("ERROR: Void Wanderers location " .. id .. " is not the name of any scene, so no team can be deployed there.");
+		location.playable = false;
+	end
+end
+
+--A scene's own location file replaces any index's entry for it.
+function Records.buildLocations(activity, supplied, sceneLocations)
+	local gathered = Records.gather(supplied, "locations");
 	activity.registry.locationIds = gathered.ids;
 	activity.registry.locations = gathered.byId;
 
-	for _, id in ipairs(gathered.ids) do
-		local location = gathered.byId[id];
-		local attributes = {};
+	for _, location in pairs(gathered.byId) do
+		location.inIndex = true;
+	end
 
-		for _, attribute in ipairs(location.attributes or {}) do
-			if attributeTypes[attribute] then
-				table.insert(attributes, attributeTypes[attribute]);
-			else
-				print("ERROR: Void Wanderers location " .. id .. " has an unknown attribute " .. tostring(attribute) .. ".");
-			end
+	for _, sceneLocation in ipairs(sceneLocations) do
+		local indexed = gathered.byId[sceneLocation.id];
+
+		if indexed then
+			sceneLocation.record.inIndex = true;
+		else
+			table.insert(gathered.ids, sceneLocation.id);
 		end
 
-		location.id = id;
-		location.name = location.name or id;
-		location.position = location.position or Vector();
-		location.description = location.description or "";
-		location.security = location.security or 0;
-		location.goldPresent = location.goldPresent == true;
-		location.scenes = location.scenes or {};
-		location.missions = location.missions or {};
-		location.attributes = attributes;
+		gathered.byId[sceneLocation.id] = sceneLocation.record;
+	end
+
+	for _, id in ipairs(gathered.ids) do
+		Records.completeLocation(activity, id, gathered.byId[id]);
 	end
 end
 

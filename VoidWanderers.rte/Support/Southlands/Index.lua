@@ -1,3 +1,3 @@
 return {
-	"VoidWanderers.rte/Support/Southlands/Locations.lua",
+	"VoidWanderers.rte/Support/Southlands/Planets.lua",
 };

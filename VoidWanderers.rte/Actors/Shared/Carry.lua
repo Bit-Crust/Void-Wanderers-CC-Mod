@@ -11,7 +11,31 @@ local function findInScene(id)
 	return cast and cast(object) or object;
 end
 
+--TODO: For the next release, have the engine tell a jump from a jetpack. Both are an AEJetpack, and mostly of the same JetpackType, but
+--a jump has next to no mass and the blank 3x3 sprite. Some real jetpacks lack one or the other, never both.
+local function wearsJetpack(human)
+	local jetpack = human.Jetpack;
+	return jetpack ~= nil and (jetpack.Mass >= 0.1 or jetpack:GetSpriteWidth() > 3);
+end
+
+local function canCarry(self, object)
+	if not IsActor(object) or IsACrab(object) or object.Status ~= Actor.STABLE then
+		return true;
+	end
+
+	if not IsAHuman(object) then
+		return false;
+	end
+
+	if not object.FGLeg and not object.BGLeg then
+		return true;
+	end
+
+	return not object:IsPlayerControlled() and (object.Mass <= self.maxConsciousCarryMass or not wearsJetpack(object));
+end
+
 function Create(self)
+	self.maxConsciousCarryMass = 100;
 	self.carriedID = nil;
 	self.standinPresetName = nil;
 	self.inReachID = nil;
@@ -31,7 +55,7 @@ function Update(self)
 		and armToUse
 		and self.EquippedItem and IsThrownDevice(self.EquippedItem)
 		and self.EquippedItem.PresetName == self.standinPresetName
-		and (not IsActor(carried) or (IsACrab(carried) or (IsAHuman(carried) and (not carried.FGLeg) and (not carried.BGLeg) or carried.Status ~= Actor.STABLE)))
+		and canCarry(self, carried)
 	then
 		--TODO: Transfer impulse forces?
 		carried:NotResting();
@@ -71,12 +95,6 @@ function Update(self)
 		end
 	else
 		if self.standinPresetName then
-			local released = self.carriedID and MovableMan:FindObjectByUniqueID(self.carriedID);
-
-			if released then
-				released.Team = released:GetNumberValue("VW_CarryingTeam");
-			end
-
 			self:RemoveInventoryItem(self.standinPresetName);
 
 			if self.EquippedItem and self.EquippedItem.PresetName == self.standinPresetName then
@@ -146,7 +164,7 @@ function Update(self)
 				else
 					if
 						not IsMOSRotating(inReach)
-						or (IsActor(inReach) and not IsACrab(inReach) and not (IsAHuman(inReach) and (not inReach.FGLeg) and (not inReach.BGLeg)) and inReach.Status == Actor.STABLE)
+						or not canCarry(self, inReach)
 						or inReach.UniqueID == self.UniqueID
 						or SceneMan
 							:ShortestDistance(reachPoint, inReach.Pos, true)
@@ -224,8 +242,6 @@ function Update(self)
 							end
 
 							local standinHoldable = CreateThrownDevice("Null Throwable", "VoidWanderers.rte");
-							carried:SetNumberValue("VW_CarryingTeam", carried.Team);
-							carried.Team = self.Team;
 							self.standinPresetName = standinHoldable.PresetName;
 
 							if IsActor(carried) then

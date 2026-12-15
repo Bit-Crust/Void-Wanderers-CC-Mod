@@ -11,12 +11,59 @@ LegacyCF.renamedSaveKeys = {
 	sceneScriptData = "ambientData",
 };
 
+LegacyCF.renamedLocations = {
+	["Hostile Vessel Lynx"] = "Vessel Lynx",
+	["Hostile Vessel Gryphon"] = "Vessel Gryphon",
+	["Hostile Vessel Titan"] = "Vessel Titan",
+};
+
+--Points used to belong to missions, some of which existed only to hold points. An Enemy set's commander was in the Assassinate set of the same number.
+LegacyCF.movedPointGroups = {
+	Deploy = "Deployment",
+	Enemy = "Garrison",
+	Assassinate = "Garrison",
+	Mine = "Mining",
+	Zombies = "Devices",
+};
+
+LegacyCF.renamedPointTypes = {
+	Vat = "Device",
+	Defender = "Turret",
+};
+
 LegacyCF.movedScriptPaths = {
 	["VoidWanderers.rte/Activities/Tactics/Ambience/Smokes.lua"] = "VoidWanderers.rte/Activities/Tactics/SceneScripts/AbandonedVessel.lua",
 	["VoidWanderers.rte/Activities/Tactics/Ambience/Space.lua"] = false,
 	["VoidWanderers.rte/Activities/Tactics/Ambience/Generic.lua"] = false,
 	["MirandaZoneReavers.rte/Support/Encounters/Reavers.lua"] = "MirandaZoneReavers.rte/Support/VoidWanderers/Encounters/Reavers.lua",
 };
+--The possible prefixes, before the number, of a point's keys in an old scene data file.
+function LegacyCF.pointKeyStems(groupName, set, pointType)
+	local groups = { groupName };
+	local names = { pointType };
+	local stems = {};
+
+	for old, new in pairs(LegacyCF.movedPointGroups) do
+		if new == groupName then
+			table.insert(groups, old);
+		end
+	end
+
+	for old, new in pairs(LegacyCF.renamedPointTypes) do
+		if new == pointType then
+			table.insert(names, old);
+		end
+	end
+
+	for _, group in ipairs(groups) do
+		for _, name in ipairs(names) do
+			table.insert(stems, group .. set .. name);
+		end
+	end
+
+	return stems;
+end
+
 --What old scripts write to CF is kept in arrays of these names, which are translated into supplied data once they have run.
 function LegacyCF.createStore(activity)
 	local store = {};
@@ -292,25 +339,35 @@ function LegacyCF.translate(activity, presets)
 	end
 
 	data.missions = {};
+	data.pointGroups = {};
 
+	--The first missions were generic ones that only held points. Any other mission is assumed to require the points it declares.
 	for i, id in ipairs(store.Mission) do
-		local pointTypes = {};
+		local groupName = LegacyCF.movedPointGroups[id] or id;
+		local group = data.pointGroups[groupName] or { maxSets = store.MissionMaxSets[id], pointTypes = {} };
+		local required = {};
 
-		for j, requiredData in ipairs(store.MissionRequiredData[id] or {}) do
-			pointTypes[j] = { name = requiredData.Name, type = requiredData.Type, max = requiredData.Max };
+		for _, requiredData in ipairs(store.MissionRequiredData[id] or {}) do
+			local name = LegacyCF.renamedPointTypes[requiredData.Name] or requiredData.Name;
+			table.insert(group.pointTypes, { name = name, type = requiredData.Type, max = requiredData.Max });
+			table.insert(required, name);
 		end
 
-		data.missions[id] = {
-			name = store.MissionName[id],
-			generic = i <= (store.GenericMissionCount or 0),
-			script = store.MissionScript[id] ~= "" and store.MissionScript[id] or nil,
-			minReputation = store.MissionMinReputation[id],
-			briefing = store.MissionBriefingText[id],
-			goldRewardPerDifficulty = store.MissionGoldRewardPerDifficulty[id],
-			reputationRewardPerDifficulty = store.MissionReputationRewardPerDifficulty[id],
-			maxSets = store.MissionMaxSets[id],
-			pointTypes = pointTypes,
-		};
+		if #required > 0 then
+			data.pointGroups[groupName] = group;
+		end
+
+		if i > (store.GenericMissionCount or 0) then
+			data.missions[id] = {
+				name = store.MissionName[id],
+				script = store.MissionScript[id],
+				minReputation = store.MissionMinReputation[id],
+				briefing = store.MissionBriefingText[id],
+				goldRewardPerDifficulty = store.MissionGoldRewardPerDifficulty[id],
+				reputationRewardPerDifficulty = store.MissionReputationRewardPerDifficulty[id],
+				requires = #required > 0 and { [groupName] = required } or nil,
+			};
+		end
 	end
 
 	data.planets = {};
@@ -332,20 +389,28 @@ function LegacyCF.translate(activity, presets)
 			end
 		end
 
-		data.locations[id] = {
-			name = store.LocationName[id],
-			planet = store.LocationPlanet[id],
-			position = store.LocationPos[id],
-			description = store.LocationDescription[id],
-			security = store.LocationSecurity[id],
-			goldPresent = store.LocationGoldPresent[id],
-			scenes = store.LocationScenes[id],
-			missions = store.LocationMissions[id],
-			playable = store.LocationPlayable[id],
-			attributes = attributes,
-			scripts = store.LocationScript[id],
-			sceneScript = store.LocationSceneScript[id],
-		};
+		--A location used to list several scenes. Each location is now a single scene.
+		local scenes = store.LocationScenes[id] or {};
+
+		for _, scene in ipairs(#scenes > 0 and scenes or { id }) do
+			if data.locations[scene] then
+				print("ERROR: Void Wanderers location " .. id .. " shares the scene " .. scene .. " with another, so it was skipped.");
+			else
+				data.locations[scene] = {
+					name = store.LocationName[id] or id,
+					planet = store.LocationPlanet[id],
+					position = store.LocationPos[id],
+					description = store.LocationDescription[id],
+					security = store.LocationSecurity[id],
+					goldPresent = store.LocationGoldPresent[id],
+					missions = store.LocationMissions[id],
+					playable = store.LocationPlayable[id],
+					attributes = attributes,
+					scripts = store.LocationScript[id],
+					sceneScript = store.LocationSceneScript[id],
+				};
+			end
+		end
 	end
 
 	data.vessels = {};
@@ -607,29 +672,39 @@ function LegacyCF.project(activity)
 		store.RandomEncounterEligibilityTests[id] = encounter.isEligible;
 	end
 
-	--Old scripts take the first missions to be the generic ones.
-	for _, generic in ipairs({ true, false }) do
-		for _, id in ipairs(registry.missionIds) do
-			local mission = registry.missions[id];
+	--Old scripts expect the first missions to be the generic ones that only held points.
+	for _, id in ipairs(registry.pointGroupIds) do
+		local group = registry.pointGroups[id];
 
-			if (mission.generic == true) == generic then
-				table.insert(store.Mission, id);
-				store.MissionName[id] = mission.name;
-				store.MissionScript[id] = mission.script or "";
-				store.MissionMinReputation[id] = mission.minReputation;
-				store.MissionBriefingText[id] = mission.briefing;
-				store.MissionGoldRewardPerDifficulty[id] = mission.goldRewardPerDifficulty;
-				store.MissionReputationRewardPerDifficulty[id] = mission.reputationRewardPerDifficulty;
-				store.MissionMaxSets[id] = mission.maxSets;
-				store.MissionRequiredData[id] = {};
-
-				for i, pointType in ipairs(mission.pointTypes) do
-					store.MissionRequiredData[id][i] = { Name = pointType.name, Type = pointType.type, Max = pointType.max };
-				end
-			end
+		if not registry.missions[id] then
+			table.insert(store.Mission, id);
+			store.MissionName[id] = id;
+			store.MissionScript[id] = "";
+			store.MissionMinReputation[id] = 0;
+			store.MissionBriefingText[id] = "";
 		end
 
-		store.GenericMissionCount = store.GenericMissionCount or #store.Mission;
+		store.MissionMaxSets[id] = group.maxSets;
+		store.MissionRequiredData[id] = {};
+
+		for i, pointType in ipairs(group.pointTypes) do
+			store.MissionRequiredData[id][i] = { Name = pointType.name, Type = pointType.type, Max = pointType.max };
+		end
+	end
+
+	store.GenericMissionCount = #store.Mission;
+
+	for _, id in ipairs(registry.missionIds) do
+		local mission = registry.missions[id];
+		table.insert(store.Mission, id);
+		store.MissionName[id] = mission.name;
+		store.MissionScript[id] = mission.script;
+		store.MissionMinReputation[id] = mission.minReputation;
+		store.MissionBriefingText[id] = mission.briefing;
+		store.MissionGoldRewardPerDifficulty[id] = mission.goldRewardPerDifficulty;
+		store.MissionReputationRewardPerDifficulty[id] = mission.reputationRewardPerDifficulty;
+		store.MissionMaxSets[id] = store.MissionMaxSets[id] or 1;
+		store.MissionRequiredData[id] = store.MissionRequiredData[id] or {};
 	end
 
 	for _, id in ipairs(registry.planetIds) do
@@ -649,7 +724,7 @@ function LegacyCF.project(activity)
 		store.LocationDescription[id] = location.description;
 		store.LocationSecurity[id] = location.security;
 		store.LocationGoldPresent[id] = location.goldPresent;
-		store.LocationScenes[id] = location.scenes;
+		store.LocationScenes[id] = { id };
 		store.LocationPlanet[id] = location.planet;
 		store.LocationScript[id] = location.scripts;
 		store.LocationSceneScript[id] = location.sceneScript;

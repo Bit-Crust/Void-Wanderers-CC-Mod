@@ -28,16 +28,11 @@ function Update(self)
 							local effect = self.spawning.createTextEffect("Are you crazy?");
 							effect.Pos = parent.AboveHUDPos + Vector(0, -8);
 							MovableMan:AddParticle(effect);
-						elseif human:IsDead() and human.Head and (human.Team ~= parent.Team or (human:NumberValueExists("VW_CarryingTeam") and human:GetNumberValue("VW_CarryingTeam") ~= parent.Team)) then
+						elseif human:IsDead() and human.Head and human.Team ~= parent.Team then
 							human:FlashWhite(50);
 							self.attachSound:Play(human.Pos);
 							self:GetParent():RemoveAttachable(self, false, false);
 							human.Team = parent.Team;
-
-							if human:NumberValueExists("VW_CarryingTeam") then
-								human:SetNumberValue("VW_CarryingTeam", parent.Team);
-							end
-
 							success = true;
 						end
 					end

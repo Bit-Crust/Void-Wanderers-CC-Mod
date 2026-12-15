@@ -2,7 +2,7 @@ local mission = {};
 
 -----------------------------------------------------------------------
 --	Location script of abandoned vessels.
---	Points:		Deploy<n>: AmbientEnemy for the first zombies, EnemyLZ for the rest.
+--	Points:		Deployment<n>: AmbientEnemy for the first zombies, EnemyLZ for the rest.
 --				Exploration<n>: Explore.
 --	Events:		Zombies spawn over time, hunting the player. One may carry a blackprint.
 -----------------------------------------------------------------------
@@ -11,13 +11,13 @@ function mission:create(activity)
 
 	self.advanceMissions = false;
 
-	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Deploy");
+	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Deployment");
 	local difficulty = self.difficulty;
 
-	local enm = activity.missionPoints.getPointsArray(activity.Pts, "Deploy", set, "AmbientEnemy");
+	local enm = activity.missionPoints.getPointsArray(activity.Pts, "Deployment", set, "AmbientEnemy");
 	local enmpos = activity.selection.randomSampleOfList(enm, math.ceil(#enm / (8 - difficulty)));
 
-	self.landingZones = activity.missionPoints.getPointsArray(activity.Pts, "Deploy", set, "EnemyLZ");
+	self.landingZones = activity.missionPoints.getPointsArray(activity.Pts, "Deployment", set, "EnemyLZ");
 
 	self.selectedFaction = activity.factions.getPlayerFaction(activity, math.random(tonumber(activity.GS["ActiveCPUs"])));
 	local faction = self.selectedFaction;

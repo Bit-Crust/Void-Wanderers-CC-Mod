@@ -2,7 +2,7 @@ local mission = {};
 
 -----------------------------------------------------------------------
 --	Objective:	Destroy 3-8 zombie generators.
---	Points:		Zombies<n>: Vat, doubling up if there are too few.
+--	Points:		Devices<n>: Device, doubling up if there are too few.
 --	Events:		Generators emit while there are fewer than 3-5 unteamed AHumans per live
 --				generator; every newborn unarmed one gets a contractor weapon.
 -----------------------------------------------------------------------
@@ -50,9 +50,9 @@ function mission:create(activity)
 		end
 	end
 
-	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Zombies");
+	local set = self.pointSets.Devices;
 
-	local missionVatsPos = activity.missionPoints.getPointsArray(activity.Pts, "Zombies", set, "Vat");
+	local missionVatsPos = activity.missionPoints.getPointsArray(activity.Pts, "Devices", set, "Device");
 	missionVatsPos = activity.selection.randomSampleOfList(missionVatsPos, self.vatsCount);
 
 	self.vats = {};

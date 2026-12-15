@@ -2,7 +2,7 @@ local mission = {};
 
 -----------------------------------------------------------------------
 --	Location script of abandoned vessels.
---	Points:		Deploy<n>: AmbientEnemy.
+--	Points:		Deployment<n>: AmbientEnemy.
 --				Exploration<n>: Explore.
 --	Events:		AmbientEnemy points are seeded with one random faction's units split among
 --				all four teams, the team 1 share allied.
@@ -12,13 +12,13 @@ function mission:create(activity)
 
 	self.advanceMissions = false;
 
-	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Deploy");
+	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Deployment");
 
-	local enm = activity.missionPoints.getPointsArray(activity.Pts, "Deploy", set, "AmbientEnemy");
+	local enm = activity.missionPoints.getPointsArray(activity.Pts, "Deployment", set, "AmbientEnemy");
 	local amount = math.ceil(activity.constants.AmbientEnemyRate * #enm);
 	local enmpos = activity.selection.randomSampleOfList(enm, amount);
 
-	self.landingZones = activity.missionPoints.getPointsArray(activity.Pts, "Deploy", set, "EnemyLZ");
+	self.landingZones = activity.missionPoints.getPointsArray(activity.Pts, "Deployment", set, "EnemyLZ");
 
 	self.selectedFaction = activity.factions.getPlayerFaction(activity, math.random(tonumber(activity.GS["ActiveCPUs"])));
 	

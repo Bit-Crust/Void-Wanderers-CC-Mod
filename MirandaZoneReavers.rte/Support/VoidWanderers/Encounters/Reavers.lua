@@ -91,6 +91,7 @@ function encounter:create(activity)
 
 	self.attackLaunched = false;
 	self.scanLaunched = false;
+	self.scanProgress = 0;
 	self.runLaunched = false;
 	self.fightSelected = false;
 	self.abortChase = false;
@@ -129,7 +130,6 @@ function encounter:update(activity)
 	if variant == 2 then
 		activity.vesselHandler:SendTransmission("They are scanning us...", {});
 		self.scanLaunched = true;
-		self.ScanStarted = tonumber(activity.GS["Time"]);
 	end
 
 	if variant == 3 then
@@ -151,11 +151,9 @@ function encounter:update(activity)
 			99
 		);
 
-		local progress = tonumber(activity.GS["Time"]) - self.ScanStarted;
-
 		FrameMan:SetScreenText(
 			"Scan progress "
-				.. math.floor(progress / self.scanTimeMax * 100)
+				.. math.floor(self.scanProgress / self.scanTimeMax * 100)
 				.. "%\nProbability of being detected: "
 				.. prob
 				.. "%",
@@ -165,29 +163,29 @@ function encounter:update(activity)
 			true
 		);
 
-		if tonumber(activity.GS["Time"]) >= self.ScanStarted + self.scanTime then
-			if math.random(100) < prob then
-				activity.vesselHandler:SendTransmission("BATTLE STATIONS!!!", {});
-				self.Text = "BATTLE STATIONS!!!";
-				self.Variants = {};
-				activity.vesselData["dialogOptionChosen"] = 0;
-				self.runLaunched = true;
-				self.scanLaunched = false;
-				self.runStarted = tonumber(activity.GS["Time"]);
-				self.fightSelected = true;
-				self.chaseTimer = Timer();
-			else
-				activity.reportData = {};
-				activity.reportData[#activity.reportData + 1] = prob > 90 and "They must be blind..."
-					or "We tricked them. Lucky we are.";
-				activity.missionBoard.saveMissionReport(activity, activity.reportData);
+		self.scanProgress = self.scanProgress + TimerMan.DeltaTimeSecs;
 
-				self.encounterConcluded = true;
-				activity.vesselData["flightDisabled"] = false;
-				activity.vesselData["dialog"] = nil;
-				activity.vesselData["beamEnabled"] = true;
-				activity.panels.turrets:RemoveDeployedTurrets();
-			end
+		if math.random() < 1 - (1 - prob / 100) ^ (TimerMan.DeltaTimeSecs / self.scanTime) then
+			activity.vesselHandler:SendTransmission("BATTLE STATIONS!!!", {});
+			self.Text = "BATTLE STATIONS!!!";
+			self.Variants = {};
+			activity.vesselData["dialogOptionChosen"] = 0;
+			self.runLaunched = true;
+			self.scanLaunched = false;
+			self.runStarted = tonumber(activity.GS["Time"]);
+			self.fightSelected = true;
+			self.chaseTimer = Timer();
+		elseif self.scanProgress >= self.scanTime then
+			activity.reportData = {};
+			activity.reportData[#activity.reportData + 1] = prob > 90 and "They must be blind..."
+				or "We tricked them. Lucky we are.";
+			activity.missionBoard.saveMissionReport(activity, activity.reportData);
+
+			self.encounterConcluded = true;
+			activity.vesselData["flightDisabled"] = false;
+			activity.vesselData["dialog"] = nil;
+			activity.vesselData["beamEnabled"] = true;
+			activity.panels.turrets:RemoveDeployedTurrets();
 		end
 	end
 

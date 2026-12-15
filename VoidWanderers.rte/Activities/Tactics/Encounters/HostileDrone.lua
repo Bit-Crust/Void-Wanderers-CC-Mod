@@ -7,22 +7,29 @@ local encounter = {};
 -----------------------------------------------------------------------
 function encounter:create(activity)
 	print("HOSTILE DRONE ENCOUNTER CREATE");
+	self.droneAlive = math.random(2) == 1;
 	self.droneAlerted = false;
-	self.droneCharges = math.max(10 - math.floor(tonumber(activity.GS["PlayerVesselSpeed"]) * 0.1 + 0.5), 1);
-	self.droneShotsFired = 0;
-	self.droneShotInterval = 0;
+	self.droneCharges = math.random(10, 15);
 	self.droneChargeInterval = 3;
 	self.droneNoTarget = true;
 	self.droneSourcePos = Vector(SceneMan.SceneWidth / 2 + math.random(-200, 200), SceneMan.SceneHeight / 2 + 1000 * (1 - 2 * math.random(0, 1)));
 	self.droneInitialVelocity = Vector(1 / 3, math.random() * 1 / 2 / 3);
 	self.droneTargetPos = nil;
-	self.droneTargetAngle = nil;
-	self.droneTargetImpactZone = nil;
 	self.droneNextShot = 0;
-	self.encounterStage = 0;
+	self.droneAimError = 0;
+	self.droneSwingPhase = math.random() * 1000;
+	self.droneSwingRate = 0;
+	self.distance = math.random(100, 300);
+	self.droneRange = 1400;
+	self.escapeRate = 0;
+	self.playerGoldScalar = math.sqrt(1 + activity.economy.getPlayerGold(activity) * 0.001);
+	self.scanLaunched = false;
+	self.scanProgress = 0;
+	self.scanTimeMax = 25;
+	self.scanTime = math.random(math.min(activity.units.countActors(Activity.TEAM_1) * 5 + 10, self.scanTimeMax - 1), self.scanTimeMax);
 
 	local message = "We have detected a pre-historic assault drone is floating nearby. We don't know if it is dead or not.";
-	local options = {"Initiate evasive maneuvers!", "Just ignore the damn thing.", "Get closer. Why not?"};
+	local options = {"Initiate evasive maneuvers!", "Cut the engines and drift past.", "Full speed ahead, straight through!"};
 	activity.vesselHandler:SendTransmission(message, options);
 	activity.vesselHandler:GiveFocusToBridge();
 end
@@ -31,51 +38,68 @@ function encounter:update(activity)
 	local concludeEncounter = false;
 	local conclusionMessage = "";
 
-	if self.encounterStage == 0 then
-		local variant = activity.vesselData["dialogOptionChosen"];
+	local variant = activity.vesselData["dialogOptionChosen"];
 
-		if variant == 1 then
-			if math.random(50) < tonumber(activity.GS["PlayerVesselSpeed"]) then
-				concludeEncounter = true;
-				conclusionMessage = "Got away safely!";
-			elseif math.random(2) == 1 then
-				local message = "The drone is charging its weapons, move units deeper inside the ship!";
-				activity.vesselHandler:SendTransmission(message, {});
-				self.droneAlerted = true;
-				self.droneNextShot = tonumber(activity.GS["Time"]) + 18;
-			else
-				concludeEncounter = true;
-				conclusionMessage = "Looks like it was dead after all.";
-			end
-		end
-	
-		if variant == 2 then
-			activity.vesselData["flightDisabled"] = true;
-
-			if math.random(2) == 1 then
-				local message = "Shit, its readying its weapons! Move deeper inside the ship! INCOMING!";
-				activity.vesselHandler:SendTransmission(message, {});
-			
-				self.droneAlerted = true;
-				self.droneNextShot = tonumber(activity.GS["Time"]) + 6;
-				self.droneCharges = self.droneCharges + 1;
-			else
-				concludeEncounter = true;
-				conclusionMessage = "Looks like it could not detect us. Phew...";
-			end
-		end
-	
-		if variant == 3 then
-			local message = "Really done it now! Its readying its weapons! Move deeper inside the ship!";
+	if variant == 1 then
+		if self.droneAlive then
+			local message = "It's awake and taking aim! We're rolling the ship to throw it off, but it'll take us twice as long to get clear. Hang on to something!";
 			activity.vesselHandler:SendTransmission(message, {});
-			
+
 			self.droneAlerted = true;
-			self.droneNextShot = tonumber(activity.GS["Time"]) + 4;
-			self.droneCharges = self.droneCharges + 4;
+			self.droneNextShot = tonumber(activity.GS["Time"]) + 18;
+			self.droneAimError = math.min(tonumber(activity.GS["PlayerVesselSpeed"]) / 50, 1);
+			self.droneSwingRate = 2.5;
+			self.escapeRate = 0.5;
+		else
+			concludeEncounter = true;
+			conclusionMessage = "All that rolling for nothing. Looks like it was dead after all.";
 		end
 	end
-	
-	if self.droneNoTarget then
+
+	if variant == 2 then
+		activity.vesselHandler:SendTransmission("Engines cut, lights out. If that thing is alive, it's scanning us...", {});
+		activity.vesselData["flightDisabled"] = true;
+
+		self.scanLaunched = true;
+	end
+
+	if variant == 3 then
+		if self.droneAlive then
+			local message = "It's awake! The drone is charging its weapons, move units deeper inside the ship!";
+			activity.vesselHandler:SendTransmission(message, {});
+
+			self.droneAlerted = true;
+			self.droneNextShot = tonumber(activity.GS["Time"]) + 18;
+			self.droneAimError = 0.03;
+			self.droneSwingRate = 0.5;
+			self.escapeRate = 1;
+		else
+			concludeEncounter = true;
+			conclusionMessage = "We flew right past it. Looks like it was dead after all.";
+		end
+	end
+
+	if self.scanLaunched then
+		local prob = math.min(math.floor(self.playerGoldScalar + activity.units.countActors(Activity.TEAM_1) * math.max(self.playerGoldScalar, 5)), 99);
+
+		FrameMan:SetScreenText("Scan progress " .. math.floor(self.scanProgress / self.scanTimeMax * 100) .. "%\nProbability of being detected: " .. prob .. "%", 0, 0, 1500, true);
+
+		self.scanProgress = self.scanProgress + TimerMan.DeltaTimeSecs;
+
+		if self.droneAlive and math.random() < 1 - (1 - prob / 100) ^ (TimerMan.DeltaTimeSecs / self.scanTime) then
+			local message = "Shit, it found us and its readying its weapons! We're a sitting duck! Move deeper inside the ship! INCOMING!";
+			activity.vesselHandler:SendTransmission(message, {});
+
+			self.scanLaunched = false;
+			self.droneAlerted = true;
+			self.droneNextShot = tonumber(activity.GS["Time"]) + 6;
+		elseif self.scanProgress >= self.scanTime then
+			concludeEncounter = true;
+			conclusionMessage = "Looks like it could not detect us. Phew...";
+		end
+	end
+
+	if self.droneAlerted and self.droneNoTarget then
 		local actorTable = {};
 		
 		for actor in MovableMan.Actors do
@@ -93,64 +117,71 @@ function encounter:update(activity)
 		end
 		
 		self.droneTargetPos = Vector(t.X, t.Y);
-		self.droneTargetAngle = (t - self.droneSourcePos).AbsRadAngle;
-		self.droneTargetImpactZone = Vector();
-		
-		local lastgood = Vector();
-		local pos = Vector();
-		
-		for rds = 1, 5000, 50 do
-			pos = self.droneTargetPos + Vector(-math.cos(self.droneTargetAngle) * rds, -math.sin(self.droneTargetAngle) * rds);
-			if pos.X < 10 or pos.Y < 10 or pos.X > SceneMan.Scene.Width - 10 or pos.Y > SceneMan.Scene.Height - 10 then
-				break;
-			else
-				self.fireOrigin = pos;
-			end
-		end
-		
-		SceneMan:CastStrengthRay(self.fireOrigin, self.droneTargetPos - self.fireOrigin, 10, self.droneTargetImpactZone, 6, -1, true);
 		self.droneNoTarget = false;
 	end
 	
 	if self.droneAlerted then
 		self.droneSourcePos = self.droneSourcePos + self.droneInitialVelocity;	
-		self.droneTargetAngle = (self.droneTargetPos - self.droneSourcePos).AbsRadAngle;
+
+		self.droneSwingPhase = self.droneSwingPhase + self.droneSwingRate * TimerMan.DeltaTimeSecs;
+
+		local aimPos = Vector(self.droneTargetPos.X, self.droneTargetPos.Y);
+		local fireOrigin = Vector(aimPos.X, aimPos.Y);
+		local fireDirection = Vector();
 
 		if tonumber(activity.GS["Time"]) > self.droneNextShot - self.droneChargeInterval then
-			for i = self.droneShotsFired , 2 do
-				local a = self.droneTargetAngle;
-				activity:AddObjectivePoint("DANGER!!!", self.droneTargetImpactZone + Vector(-math.cos(a + math.pi) * (i * 50), -math.sin(a + math.pi) * (i * 50)) , Activity.TEAM_1, GameActivity.ARROWDOWN);
+			local swing = math.sin(self.droneSwingPhase + 3 * math.sin(self.droneSwingPhase * 0.618));
+			fireDirection = (aimPos - self.droneSourcePos).Normalized;
+			aimPos.X = math.max(math.min(aimPos.X + SceneMan.SceneWidth * swing * self.droneAimError, SceneMan.SceneWidth - 20), 20);
+
+			for rds = 1, 5000, 50 do
+				local pos = aimPos - fireDirection * rds;
+
+				if pos.X < 10 or pos.Y < 10 or pos.X > SceneMan.SceneWidth - 10 or pos.Y > SceneMan.SceneHeight - 10 then
+					break;
+				else
+					fireOrigin = pos;
+				end
+			end
+
+			local impactPos = Vector();
+
+			if not SceneMan:CastStrengthRay(fireOrigin, aimPos - fireOrigin, 10, impactPos, 6, -1, true) then
+				impactPos = aimPos;
+			end
+
+			for i = 0, 2 do
+				activity:AddObjectivePoint("DANGER!!!", impactPos + fireDirection * (i * 50), Activity.TEAM_1, GameActivity.ARROWDOWN);
 			end
 		end
 		
 		if tonumber(activity.GS["Time"]) >= self.droneNextShot then
-			local a = self.droneTargetAngle;
-	
 			for i = 1, 25 do
 				local expl = CreateAEmitter("Destroyer Cannon Shot");
-				expl.Pos = self.fireOrigin + Vector(-math.cos(a + math.pi) * (i * 10), -math.sin(a + math.pi) * (i * 10));
-				
-				expl.Vel = Vector(-math.cos(a + math.pi) * 150, -math.sin(a + math.pi) * 150);
+				expl.Pos = fireOrigin + fireDirection * (i * 10);
+				expl.Vel = fireDirection * 150;
 				expl.Mass = 1000000;
 				MovableMan:AddParticle(expl);
 			end
 			
-			self.droneShotsFired = self.droneShotsFired + 1;
-			
-			if self.droneShotsFired == 1 then
-				self.droneShotsFired = 0;
-				self.droneNoTarget = true;
-				self.droneCharges = self.droneCharges - 1;
-				
-				if self.droneCharges == 0 then
-					activity.experienceHandler:GiveRandomExperienceReward();
-					concludeEncounter = true;
-					conclusionMessage = "The drone overloaded its reactor and exploded.";
-				end
-				
-				self.droneNextShot = tonumber(activity.GS["Time"]) + self.droneChargeInterval;
-			else
-				self.droneNextShot = tonumber(activity.GS["Time"]);
+			self.droneNoTarget = true;
+			self.droneNextShot = tonumber(activity.GS["Time"]) + self.droneChargeInterval;
+			self.droneCharges = self.droneCharges - 1;
+
+			if self.droneCharges == 0 then
+				activity.experienceHandler:GiveRandomExperienceReward();
+				concludeEncounter = true;
+				conclusionMessage = "The drone overloaded its reactor and exploded.";
+			end
+		end
+
+		if self.escapeRate > 0 and not concludeEncounter then
+			self.distance = self.distance + tonumber(activity.GS["PlayerVesselSpeed"]) * self.escapeRate * TimerMan.DeltaTimeSecs;
+			FrameMan:SetScreenText("\nDistance: " .. math.floor(self.distance) .. "km\nDrone's range: " .. self.droneRange .. "km", 0, 0, 1500, true);
+
+			if self.distance > self.droneRange then
+				concludeEncounter = true;
+				conclusionMessage = "We're out of its range. Got away!";
 			end
 		end
 	end

@@ -10,9 +10,8 @@ return {
 			},
 		},
 		["Garrison"] = {
-			maxSets = 6,
 			pointTypes = {
-				{ name = "Commander", type = "Vector" },
+				{ name = "Commander", type = "Vector", ordered = true },
 				{ name = "Any", type = "Vector" },
 				{ name = "Rifle", type = "Vector" },
 				{ name = "Heavy", type = "Vector" },
@@ -25,7 +24,6 @@ return {
 			},
 		},
 		["Mining"] = {
-			maxSets = 6,
 			pointTypes = {
 				{ name = "Miners", type = "Vector" },
 				{ name = "MinerSentries", type = "Vector" },
@@ -33,31 +31,29 @@ return {
 			},
 		},
 		["Devices"] = {
-			maxSets = 6,
 			pointTypes = {
 				{ name = "Device", type = "Vector" },
 			},
 		},
 		["Squad"] = {
-			maxSets = 6,
 			pointTypes = {
 				{ name = "Commander", type = "Vector", single = true },
 				{ name = "Trooper", type = "Vector" },
 			},
 		},
 		["Firefight"] = {
-			maxSets = 6,
 			pointTypes = {
 				{ name = "Team 1", type = "Vector" },
 				{ name = "Team 2", type = "Vector" },
-				{ name = "Waypoint 1", type = "Vector", ordered = true },
-				{ name = "Waypoint 2", type = "Vector", ordered = true },
+				{ name = "Waypoint 1", type = "Vector", ordered = true, path = true },
+				{ name = "Waypoint 2", type = "Vector", ordered = true, path = true },
 			},
 		},
 		["Vessel"] = {
 			pointTypes = {
 				{ name = "Interior", type = "Box" },
 				{ name = "Space Deck", type = "Box" },
+				{ name = "Left Gates", type = "Box", single = true },
 				{ name = "Right Gates", type = "Box", single = true },
 				{ name = "Explore", type = "Vector" },
 			},

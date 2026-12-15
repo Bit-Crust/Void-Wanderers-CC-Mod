@@ -76,7 +76,11 @@ function tactics.start(self, isNewGame)
 	end
 
 	self.sceneData = self.sceneAreas.read(self, SceneMan.Scene, sceneModule);
-	local vesselArea = self.sceneAreas.area(self.sceneData, "Vessel 1 Interior");
+
+	--A vessel on the ground has none of what keeps one in space alive, so a site's vessels are only places.
+	local location = self.registry.locations[self.GS["Location"]];
+	local inSpace = self.GS["Mode"] == "Vessel" or location and self.registry.locationKinds[location.kind].adrift;
+	local vesselArea = inSpace and self.sceneAreas.areaOfSets(self.sceneData, "Vessel", "Interior") or nil;
 
 	if vesselArea then
 		if not isNewGame then
@@ -119,7 +123,7 @@ function tactics.start(self, isNewGame)
 	end
 
 	self.vesselData["ship"] = vesselArea;
-	self.vesselData["spaceDeck"] = self.sceneAreas.area(self.sceneData, "Vessel 1 Space Deck") or Area("Void Wanderers Vessel 1 Space Deck");
+	self.vesselData["spaceDeck"] = self.sceneAreas.areaOfSets(self.sceneData, "Vessel", "Space Deck") or Area("Void Wanderers Vessel Space Deck");
 
 	
 	-- Display gold like normal since the buy menu is disabled
@@ -358,7 +362,15 @@ function tactics.start(self, isNewGame)
 			self.mission = self:loadObject("missionData");
 		end
 
-		self.MissionDeploySet = self.mission and self.mission.deploySet or self.missionPoints.getRandomMissionPointsSet(self.Pts, "Deployment");
+		local contract = self.missionBoard.contractAt(self, self.GS["Location"]);
+		local missionRecord = nil;
+
+		if isNewGame then
+			local uncontracted = self.locations.uncontractedMissions(self, self.registry.locations[self.GS["Location"]]);
+			missionRecord = self.registry.missions[contract and self.GS["Mission" .. contract .. "Type"] or uncontracted[math.random(#uncontracted)]];
+		end
+
+		self.MissionDeploySet = self.mission and self.mission.deploySet or self.missionPoints.getRandomMissionPointsSet(self.Pts, "Deployment", missionRecord and missionRecord.requires.Deployment);
 
 		self.panels.lz:Create();
 
@@ -481,14 +493,11 @@ function tactics.start(self, isNewGame)
 			mission.reputationReward = 0;
 			mission.goldReward = 0;
 
-			local contract = self.missionBoard.contractAt(self, self.GS["Location"]);
-			local uncontracted = self.locations.uncontractedMissions(self, self.registry.locations[self.GS["Location"]]);
-			local missionRecord = self.registry.missions[contract and self.GS["Mission" .. contract .. "Type"] or uncontracted[math.random(#uncontracted)]];
 			mission.scriptPath = missionRecord.script;
 			mission.pointSets = {};
 
 			for group, pointTypes in pairs(missionRecord.requires) do
-				mission.pointSets[group] = self.missionPoints.getRandomMissionPointsSet(self.Pts, group, pointTypes);
+				mission.pointSets[group] = group == "Deployment" and self.MissionDeploySet or self.missionPoints.getRandomMissionPointsSet(self.Pts, group, pointTypes);
 			end
 
 			if contract then

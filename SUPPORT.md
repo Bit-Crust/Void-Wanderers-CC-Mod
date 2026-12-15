@@ -179,14 +179,14 @@ AddScene = Scene
 | `Devices` | where the objects to be destroyed are placed | Zombies, Destroy |
 | `Squad` | a commander and its troopers | Squad |
 | `Firefight` | two fighting teams and their waypoints | Standoff |
-| `Vessel` | a vessel's `Interior`, its `Space Deck` outside where nobody suffocates, its `Right Gates`, and where a holorecord may be found | the kinds `Vessel` and `Abandoned Vessel`, for `Interior`; Stragglers, Infestation and Standoff also need `Explore` |
+| `Vessel` | a vessel's `Interior`, its `Space Deck` outside where nobody suffocates, its `Left Gates` and `Right Gates`, and where a holorecord may be found | the kinds `Vessel` and `Abandoned Vessel`, for `Interior`; Stragglers, Infestation and Standoff also need `Explore` |
 | `Systems` | what makes a vessel work: its control panels, engines and inputs, and where its crew and brains appear | the kind `Vessel` |
 
-A scene can have several sets of a group, each a complete alternative layout. A mission picks one at random from the sets that have every point type it requires.
+A scene can have any number of sets of a group, one for each distinct base, vessel or other such place, or for another layout of the same one. A mission picks one at random from the sets that have every point type it requires.
 
 Void Wanderers' scene editor places these points on any scene. It shows only the groups that the location's kind and chosen missions require, and keeps any other points the scene has. It saves them to `VoidWanderers.rte/Support/<Module>/Scenes/<Scene>.ini`, ready to paste into the scene's definition. A scene's own areas come first, then those of that file.
 
-The points of an `ordered` point type, such as `Waypoint 1`, are visited in order. Only they are numbered in the editor, which draws arrows from each to the next.
+The order of an `ordered` point type's points matters, and only they are numbered in the editor. The first `Commander` is the head of command, though missions still pick among them at random, one for each player's worth of enemy commanders and repeating if there are too few. If the points are also a `path`, such as `Waypoint 1`, they are gone along in that order, and the editor draws arrows from each to the next.
 
 Scene files made before 12/2026 name points by mission, such as `Enemy 1 Rifle`. `tools/convert_scene_points.py` renames them.
 
@@ -277,10 +277,12 @@ locationKinds = {
 | `adrift` | whether its locations are on no planet, and so can't be flown to or bombed | `false` |
 | `classed` | whether its locations have a `class` | `false` |
 | `requires` | the point groups every location of the kind needs, as a mission's `requires` | none |
+| `allows` | names of point groups that its locations can have but don't need | none |
 | `sceneScript` | a script run alongside any mission at its locations | none |
 
 - **A vessel's class** is its size. There is a class for each difficulty of an ambush, and the ship to board afterwards is of the smallest class that is up to it, or else of the largest there is.
 - **A vessel's `Interior`** is also where boarders appear, at any spot free of terrain and of other objects. In a wreck, so do skeletons, smoke and explosions.
+- **A site can have vessels too**, such as craft standing on the ground, by the group `Vessel`. They are only places: what keeps a vessel's crew alive in space doesn't apply there.
 - **A vessel with no missions** is never boarded. That suits one only the player can own, such as the Mule.
 
 ## Vessels
@@ -345,7 +347,6 @@ The mission's script finds the sets picked in `self.pointSets`, which maps each 
 ```lua
 pointGroups = {
 	["Mining"] = {
-		maxSets = 6,
 		pointTypes = {
 			{ name = "Miners", type = "Vector" },
 			{ name = "MinerSentries", type = "Vector" },
@@ -357,8 +358,7 @@ pointGroups = {
 
 | Field | Meaning | Default |
 |---|---|---|
-| `maxSets` | how many sets of it a scene may have | `1` |
-| `pointTypes` | its point types: a `name`, a `type` of `"Vector"` or `"Box"`, and whether there is only a `single` one of it or they are `ordered` | none |
+| `pointTypes` | its point types: a `name`, a `type` of `"Vector"` or `"Box"`, and whether there is only a `single` one of it or they are `ordered`, and if so whether they are a `path` | none |
 
 ## Encounters
 

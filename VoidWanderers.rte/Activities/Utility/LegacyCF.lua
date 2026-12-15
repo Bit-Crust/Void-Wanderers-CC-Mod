@@ -77,13 +77,15 @@ LegacyCF.scriptMissions = {
 	["VoidWanderers.rte/Activities/Tactics/Missions/Counterattack.lua"] = { id = "Boarding", kind = "Vessel" },
 };
 
---Point types used to have a maximum, which old scripts may count up to.
+--Point types and point groups used to have a maximum, of points and of sets, which old scripts may count up to.
 LegacyCF.pointMax = 64;
+LegacyCF.setMax = 16;
 
 --A vessel's areas used to belong to no point group.
 LegacyCF.movedSceneAreas = {
 	["Vessel"] = "Vessel 1 Interior",
 	["Vessel Spacedeck"] = "Vessel 1 Space Deck",
+	["Vessel Left Gates"] = "Vessel 1 Left Gates",
 	["Vessel Right Gates"] = "Vessel 1 Right Gates",
 };
 
@@ -413,7 +415,7 @@ function LegacyCF.translate(activity, presets)
 	--The first missions were generic ones that only held points. Any other mission is assumed to require the points it declares.
 	for i, id in ipairs(store.Mission) do
 		local groupName = LegacyCF.movedPointGroups[id] or id;
-		local group = data.pointGroups[groupName] or { maxSets = store.MissionMaxSets[id], pointTypes = {} };
+		local group = data.pointGroups[groupName] or { pointTypes = {} };
 		local required = {};
 
 		for _, requiredData in ipairs(store.MissionRequiredData[id] or {}) do
@@ -787,7 +789,7 @@ function LegacyCF.project(activity)
 			store.MissionBriefingText[id] = "";
 		end
 
-		store.MissionMaxSets[id] = group.maxSets;
+		store.MissionMaxSets[id] = LegacyCF.setMax;
 		store.MissionRequiredData[id] = {};
 
 		for i, pointType in ipairs(group.pointTypes) do

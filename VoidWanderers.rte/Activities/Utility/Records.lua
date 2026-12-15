@@ -117,7 +117,6 @@ function Records.buildPointGroups(activity, supplied)
 	for _, id in ipairs(gathered.ids) do
 		local group = gathered.byId[id];
 		group.id = id;
-		group.maxSets = group.maxSets or 1;
 		group.pointTypes = group.pointTypes or {};
 	end
 end
@@ -135,6 +134,7 @@ function Records.buildLocationKinds(activity, supplied)
 		kind.adrift = kind.adrift == true;
 		kind.classed = kind.classed == true;
 		kind.requires = kind.requires or {};
+		kind.allows = kind.allows or {};
 
 		local missing = Records.missingRequirement(activity, kind);
 

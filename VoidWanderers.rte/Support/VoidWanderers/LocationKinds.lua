@@ -1,6 +1,8 @@
 return {
 	locationKinds = {
-		["Site"] = {},
+		["Site"] = {
+			allows = { "Vessel" },
+		},
 		["Abandoned Vessel"] = {
 			adrift = true,
 			requires = { Vessel = { "Interior" } },

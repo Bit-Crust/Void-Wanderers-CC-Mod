@@ -79,21 +79,36 @@ local function pointTypeOnClick(element, form, activity)
 	form.selectedPoint = #selectedPoints(form);
 end
 
+local function addSet(form, activity, groupName)
+	local set = {};
+
+	for pointType in ipairs(activity.registry.pointGroups[groupName].pointTypes) do
+		set[pointType] = {};
+	end
+
+	table.insert(form.points[groupName], set);
+end
+
+local showGroup;
+
+local function newSetOnClick(element, form, activity)
+	addSet(form, activity, form.selectedGroup);
+	showGroup(form, activity, #form.points[form.selectedGroup]);
+end
+
 local function setOnClick(element, form, activity)
 	form.selectedSet = element.Metadata.data;
 	form.selectedPoint = form.selectedPointType and #selectedPoints(form);
 end
 
-local function groupOnClick(element, form, activity)
+showGroup = function(form, activity, selectedSet)
 	local document = activity.document;
 	local registry = activity.registry;
 
 	clearElementsAfter(document, form.lastGroupElement);
 
-	form.selectedGroup = element.Metadata.data;
-	form.selectedSet = 1;
-	form.selectedPointType = nil;
-	form.selectedPoint = nil;
+	form.selectedSet = selectedSet;
+	form.selectedPoint = form.selectedPointType and #selectedPoints(form);
 
 	local width = 40;
 	local height = 20;
@@ -102,24 +117,35 @@ local function groupOnClick(element, form, activity)
 	local bottomRight = resolution - dimensions / 2 - Vector(20 + 140, 20);
 	local bottomLeft = bottomRight:GetXFlipped(true);
 
-	for i = 1, registry.pointGroups[form.selectedGroup].maxSets do
-		addButton(document, activity, "SET " .. i, bottomLeft - Vector(0, 30 + i * height), width, height, setOnClick, i, nil, "selectedSet");
+	--A new set is saved once it has points.
+	local rows = #form.points[form.selectedGroup] + 1;
+	local columns = math.ceil(rows / form.setsPerColumn);
+
+	for i = 1, rows do
+		local position = bottomLeft + Vector(math.floor((i - 1) / form.setsPerColumn) * width, -30 - ((i - 1) % form.setsPerColumn + 1) * height);
+		local isNew = i == rows;
+		addButton(document, activity, isNew and "NEW" or "SET " .. i, position, width, height, isNew and newSetOnClick or setOnClick, i, nil, not isNew and "selectedSet" or nil);
 	end
 
 	local width = form.pointTypeWidth;
 	local height = 20;
 	local dimensions = Vector(width, height);
 	local resolution = document.resolution / 2;
-	local bottomRight = resolution - dimensions / 2 - Vector(20 + 140 + 40, 20);
+	local bottomRight = resolution - dimensions / 2 - Vector(20 + 140 + 40 * columns, 20);
 	local bottomLeft = bottomRight:GetXFlipped(true);
 
 	for i, pointType in ipairs(registry.pointGroups[form.selectedGroup].pointTypes) do
 		addButton(document, activity, pointType.name, bottomLeft - Vector(0, 30 + i * height), width, height, pointTypeOnClick, i, nil, "selectedPointType");
 	end
-
 end
 
---Only the point groups that the location's kind and missions require are shown. The points of others are kept as they are.
+local function groupOnClick(element, form, activity)
+	form.selectedGroup = element.Metadata.data;
+	form.selectedPointType = nil;
+	showGroup(form, activity, 1);
+end
+
+--Only the point groups that the location's kind allows, and that it and its missions require, are shown. The points of others are kept as they are.
 local function gatherShownGroups(form, activity)
 	local registry = activity.registry;
 	form.requiredBy = {};
@@ -138,7 +164,13 @@ local function gatherShownGroups(form, activity)
 			end
 		end
 
-		if #names > 0 then
+		local allowed = false;
+
+		for _, allowedGroup in ipairs(form.location and registry.locationKinds[form.location.kind].allows or {}) do
+			allowed = allowed or allowedGroup == groupName;
+		end
+
+		if #names > 0 or allowed then
 			form.requiredBy[groupName] = names;
 			table.insert(form.shownGroups, groupName);
 		end
@@ -490,6 +522,7 @@ function SceneEditorForm:Load(document, activity)
 	self.textPadding = 8;
 	self.pointTypeWidth = 150;
 	self.grabRadius = 6;
+	self.setsPerColumn = 16;
 	self.flowSpeed = 0.03;
 	self.flowSpacing = 16;
 	self.flowChevronSize = 4;
@@ -528,8 +561,10 @@ function SceneEditorForm:Load(document, activity)
 	for _, groupName in ipairs(registry.pointGroupIds) do
 		self.points[groupName] = {};
 
-		for set = 1, registry.pointGroups[groupName].maxSets do
-			self.points[groupName][set] = {};
+		local sets = activity.sceneAreas.setsOf(self.areas, groupName);
+
+		for set = 1, sets[#sets] or 1 do
+			addSet(self, activity, groupName);
 
 			for pointType, requiredData in ipairs(registry.pointGroups[groupName].pointTypes) do
 				local name = activity.sceneAreas.pointAreaName(groupName, set, requiredData.name);
@@ -815,12 +850,12 @@ function SceneEditorForm:DrawFlow(from, to, color)
 	end
 end
 
---Only points that are visited in order have numbers.
-function SceneEditorForm:DrawPoints(activity, requiredData, points, selected, color)
+--Only points whose order matters have numbers, and only those that are gone along have arrows. A set's number is given where it isn't the selected one.
+function SceneEditorForm:DrawPoints(activity, requiredData, points, selected, color, set)
 	local drawing = activity.drawing;
 
 	for i, point in ipairs(points) do
-		local label = requiredData.name .. (requiredData.ordered and " #" .. i or "");
+		local label = requiredData.name .. (requiredData.ordered and " #" .. i or "") .. (set and " (set " .. set .. ")" or "");
 		local position = point;
 
 		if requiredData.type == "Box" then
@@ -835,7 +870,7 @@ function SceneEditorForm:DrawPoints(activity, requiredData, points, selected, co
 			PrimitiveMan:DrawCircleFillPrimitive(point, 2, color);
 		end
 
-		if requiredData.ordered and i > 1 then
+		if requiredData.path and i > 1 then
 			self:DrawFlow(points[i - 1], point, color);
 		end
 
@@ -903,10 +938,18 @@ function SceneEditorForm:Draw(document, activity)
 	elseif self.selectedGroup then
 		for _, groupName in ipairs(self.shownGroups) do
 			if groupName == self.selectedGroup or self.showOthers then
-				for pointType, points in ipairs(self.points[groupName][self.selectedSet] or {}) do
-					local selected = groupName == self.selectedGroup and pointType == self.selectedPointType;
-					local color = selected and colors.yellow or groupName == self.selectedGroup and colors.green or colors.blue;
-					self:DrawPoints(activity, registry.pointGroups[groupName].pointTypes[pointType], points, selected, color);
+				local sets = self.points[groupName];
+
+				for set, pointTypes in ipairs(sets) do
+					local inSelectedSet = groupName == self.selectedGroup and set == self.selectedSet;
+
+					if inSelectedSet or self.showOthers then
+						for pointType, points in ipairs(pointTypes) do
+							local selected = inSelectedSet and pointType == self.selectedPointType;
+							local color = selected and colors.yellow or inSelectedSet and colors.green or colors.blue;
+							self:DrawPoints(activity, registry.pointGroups[groupName].pointTypes[pointType], points, selected, color, not inSelectedSet and #sets > 1 and set);
+						end
+					end
 				end
 			end
 		end
@@ -931,7 +974,7 @@ function SceneEditorForm:Draw(document, activity)
 	end
 
 	if self.selectedGroup then
-		status = status .. "Required by: " .. table.concat(self.requiredBy[self.selectedGroup], ", ") .. "\n";
+		status = status .. (#self.requiredBy[self.selectedGroup] > 0 and "Required by: " .. table.concat(self.requiredBy[self.selectedGroup], ", ") or "Optional here") .. "\n";
 		status = status .. self.selectedGroup .. " - Set " .. self.selectedSet;
 	end
 

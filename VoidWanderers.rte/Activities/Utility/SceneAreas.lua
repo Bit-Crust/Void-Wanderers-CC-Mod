@@ -15,6 +15,38 @@ function SceneAreas.supportPath(moduleName, sceneName)
 	return SceneAreas.supportDirectory(moduleName) .. sceneName .. ".ini";
 end
 
+--The numbers of a group's sets that a scene has, in order.
+function SceneAreas.setsOf(areas, groupName)
+	local sets = {};
+	local found = {};
+
+	for name in pairs(areas) do
+		local set = name:sub(1, #groupName + 1) == groupName .. " " and tonumber(name:match("^(%d+) ", #groupName + 2));
+
+		if set and not found[set] then
+			found[set] = true;
+			table.insert(sets, set);
+		end
+	end
+
+	table.sort(sets);
+	return sets;
+end
+
+--One area of every set's boxes of a type, or nil if there are none. It isn't on the scene, so it can't be saved.
+function SceneAreas.areaOfSets(areas, groupName, pointType)
+	local area = nil;
+
+	for _, set in ipairs(SceneAreas.setsOf(areas, groupName)) do
+		for _, box in ipairs(areas[SceneAreas.pointAreaName(groupName, set, pointType)] or {}) do
+			area = area or Area(SceneAreas.prefix .. groupName .. " " .. pointType);
+			area:AddBox(Box(Vector(box.x, box.y), box.width, box.height));
+		end
+	end
+
+	return area;
+end
+
 function SceneAreas.pointBox(point)
 	return { x = point.X - SceneAreas.pointSize / 2, y = point.Y - SceneAreas.pointSize / 2, width = SceneAreas.pointSize, height = SceneAreas.pointSize };
 end
@@ -180,7 +212,7 @@ function SceneAreas.fromDataFile(activity, config)
 
 	--A box is read only if both its corners are given.
 	for _, groupName in ipairs(registry.pointGroupIds) do
-		for set = 1, registry.pointGroups[groupName].maxSets do
+		for set = 1, activity.legacyCF.setMax do
 			for _, pointType in ipairs(registry.pointGroups[groupName].pointTypes) do
 				local slotsPerEntry = pointType.type == "Box" and 2 or 1;
 

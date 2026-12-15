@@ -323,6 +323,10 @@ function VoidWanderers:OnSave()
 			vessel[key] = value;
 		end
 
+		--These are made anew from the scene's points each time.
+		vessel.ship = nil;
+		vessel.spaceDeck = nil;
+
 		if self.vesselData.engines then
 			vessel.engines = {};
 

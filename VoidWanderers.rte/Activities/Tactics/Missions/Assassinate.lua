@@ -1,15 +1,16 @@
 local mission = {};
 
 -----------------------------------------------------------------------
---	Objective:	Kill the target's commander, an RPG brain on a random Commander point.
---				Fails if it reaches orbit aboard a craft.
+--	Objective:	Kill the target's commanders, an RPG brain for each player on random
+--				Commander points, all weaker than the first. Fails if one reaches orbit
+--				aboard a craft.
 --	Points:		Garrison<n>: Commander, unit points, LZ.
---	Events:		Infantry mines scale with the target's hostility. The commander may carry
+--	Events:		Infantry mines scale with the target's hostility. The first commander may carry
 --				a blueprint of the contractor or the target. Once a wounded enemy is alerted,
 --				0-5 dropships of 2-3 units land at Garrison LZs one per interval; when they are
 --				spent the blueprint is destroyed and, given open sky, a craft comes for the
---				commander. From difficulty 2, after a delay every second enemy hunts the
---				player. On the commander's death enemies die, gib or go berserk.
+--				highest-ranking commander left. From difficulty 2, after a delay every second enemy hunts the
+--				player. On the last commander's death enemies die, gib or go berserk.
 -----------------------------------------------------------------------
 function mission:create(activity)
 	print("ASSASSINATE CREATE");
@@ -55,24 +56,15 @@ function mission:create(activity)
 	activity.missionHandler:DeployInfantryMines(Activity.TEAM_2, math.min(-tonumber(activity.GS["Participant" .. self.missionTarget .. "Reputation"]) / (activity.constants.MaxDifficulty * activity.constants.ReputationPerDifficulty), 1) - 0.5);
 
 	local cmndrpts = activity.missionPoints.getPointsArray(activity.Pts, "Garrison", pointSetIndex, "Commander");
-	local cpos = cmndrpts[math.random(#cmndrpts)];
+	self.commanders = activity.missionHandler:SpawnCommanders(self.missionTarget, cmndrpts, math.floor((diff + math.random()) * 12), Actor.AIMODE_SENTRY);
 
-	local faction = activity.factions.getPlayerFaction(activity, self.missionTarget);
-	local brain = activity.spawning.makeRPGBrain(activity, faction, true, math.floor((diff + math.random()) * 12));
-
-	if brain then
-		brain.Team = Activity.TEAM_2;
-		brain.Pos = cpos;
-		brain.AIMode = Actor.AIMODE_SENTRY;
-		MovableMan:AddActor(brain);
+	if #self.commanders > 0 then
 		self.brainHasIntel = math.random(activity.constants.MaxDifficulty) <= diff;
 
 		if self.brainHasIntel then
 			self.intelIsOurs = math.random(0, 1) == 0;
-			brain:AddInventoryItem(activity.spawning.createBluePrint(activity, self.intelIsOurs and self.missionContractor or self.missionTarget));
+			self.commanders[1]():AddInventoryItem(activity.spawning.createBluePrint(activity, self.intelIsOurs and self.missionContractor or self.missionTarget));
 		end
-
-		self.brain = MOHandle(brain);
 	end
 
 	for actor in MovableMan.AddedActors do
@@ -94,14 +86,30 @@ function mission:update(activity)
 		FrameMan:ClearScreenText(Activity.PLAYER_1);
 		local count = 0;
 
-		--A brain aboard a craft is not among MovableMan's actors.
-		local brain = self.brain and self.brain();
-		brain = brain and not brain:IsDead() and brain or nil;
-		local craft = self.craft and self.craft:actor();
+		activity.missionHandler:RemoveDeadCommanders(self.commanders);
 
-		if brain then
+		local craft = self.craft and self.craft:actor();
+		local brain = self.commanders[1] and self.commanders[1]:actor();
+		local commanderAboard = false;
+
+		for i, handle in ipairs(self.commanders) do
+			local commander = handle:actor();
+
+			if craft and craft:HasObjectInGroup(handle.tag) then
+				commanderAboard = true;
+			elseif commander and (craft and i == 1 or not SceneMan:IsUnseen(commander.Pos.X, commander.Pos.Y, Activity.TEAM_1)) then
+				activity:AddObjectivePoint(
+					"KILL",
+					commander.AboveHUDPos,
+					Activity.TEAM_1,
+					GameActivity.ARROWDOWN
+				);
+			end
+		end
+
+		if #self.commanders > 0 then
 			if craft then
-				if craft:HasObjectInGroup(self.brain.tag) then
+				if commanderAboard then
 					if craft.Status == Actor.STABLE then
 						craft:CloseHatch();
 					end
@@ -112,13 +120,15 @@ function mission:update(activity)
 						Activity.TEAM_1,
 						GameActivity.ARROWDOWN
 					);
-				else
-					activity:AddObjectivePoint(
-						"KILL",
-						brain.AboveHUDPos,
-						Activity.TEAM_1,
-						GameActivity.ARROWDOWN
-					);
+				elseif brain then
+					if self.craftPassenger ~= self.commanders[1].tag then
+						self.craftPassenger = self.commanders[1].tag;
+						brain.AIMode = Actor.AIMODE_GOTO;
+						brain:ClearMovePath();
+						brain:AddAIMOWaypoint(craft);
+						brain:UpdateMovePath();
+					end
+
 					if
 						craft.HatchState == ACraft.CLOSED
 						and SceneMan
@@ -132,16 +142,7 @@ function mission:update(activity)
 						craft:OpenHatch();
 					end
 				end
-			elseif brain.ClassName ~= "ACDropShip" and brain.ClassName ~= "ACRocket" then
-				if not SceneMan:IsUnseen(brain.Pos.X, brain.Pos.Y, Activity.TEAM_1) then
-					activity:AddObjectivePoint(
-						"KILL",
-						brain.AboveHUDPos,
-						Activity.TEAM_1,
-						GameActivity.ARROWDOWN
-					);
-				end
-
+			elseif brain then
 				if
 					self.reinforcementsTriggered
 					and tonumber(activity.GS["Time"]) >= self.reinforcementsLast + self.interval
@@ -193,11 +194,6 @@ function mission:update(activity)
 						craft.AIMode = Actor.AIMODE_STAY;
 						MovableMan:AddActor(craft);
 						self.craft = MOHandle(craft);
-
-						brain.AIMode = Actor.AIMODE_GOTO;
-						brain:ClearMovePath();
-						brain:AddAIMOWaypoint(craft);
-						brain:UpdateMovePath();
 					end
 				end
 			end
@@ -208,7 +204,7 @@ function mission:update(activity)
 			FrameMan:SetScreenText(message, Activity.PLAYER_1, 0, 1000, true);
 		end
 
-		if not brain then
+		if self.evacuated or #self.commanders == 0 then
 			if self.evacuated then
 				self.stage = activity.constants.MissionStages.FAILED;
 			else
@@ -256,7 +252,7 @@ function mission:update(activity)
 			end
 		end
 
-		self.missionStatus = "COMMANDER ALIVE";
+		self.missionStatus = #self.commanders > 1 and "COMMANDERS ALIVE: " .. #self.commanders or "COMMANDER ALIVE";
 
 		if self.reinforcementsTriggered then
 			if tonumber(activity.GS["Time"]) >= self.reinforcementsLast + self.interval then
@@ -351,18 +347,28 @@ function mission:update(activity)
 end
 
 function mission:craftEnteredOrbit(activity, orbitedCraft)
-	if self.brain and orbitedCraft:HasObjectInGroup(self.brain.tag) then
-		self.evacuated = true;
+	for _, commander in ipairs(self.commanders) do
+		if orbitedCraft:HasObjectInGroup(commander.tag) then
+			self.evacuated = true;
+		end
 	end
 end
 
 function mission:save(activity, saved)
-	saved.brain = self.brain and self.brain.tag;
+	saved.commanders = {};
+
+	for i, commander in ipairs(self.commanders) do
+		saved.commanders[i] = commander.tag;
+	end
+
 	saved.craft = self.craft and self.craft.tag;
 end
 
 function mission:hydrate(activity)
-	self.brain = self.brain and MOHandle(self.brain);
+	for i, tag in ipairs(self.commanders) do
+		self.commanders[i] = MOHandle(tag);
+	end
+
 	self.craft = self.craft and MOHandle(self.craft);
 end
 

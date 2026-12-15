@@ -100,6 +100,40 @@ function MissionHandler:DeployGenericMissionEnemies(setnumber, setname, plr, tea
 	end
 end
 
+--One commander for each player, in order of rank; each is at most half the level of the one before, and at level 0 has no powers.
+function MissionHandler:SpawnCommanders(participant, points, level, aiMode)
+	local activity = self.activity;
+	local faction = activity.factions.getPlayerFaction(activity, participant);
+	local commanders = {};
+
+	for _, pos in ipairs(activity.selection.randomSampleOfList(points, activity.PlayerCount)) do
+		local commander = activity.spawning.makeRPGBrain(activity, faction, true, level);
+
+		if commander then
+			commander.Team = Activity.TEAM_2;
+			commander.Pos = pos;
+			commander.AIMode = aiMode;
+			MovableMan:AddActor(commander);
+			table.insert(commanders, MOHandle(commander));
+		end
+
+		level = math.random(0, math.floor(level / 2));
+	end
+
+	return commanders;
+end
+
+--What a craft has just taken aboard can't be reached until its hatch closes, so a handle that finds nothing may still be of a living commander.
+function MissionHandler:RemoveDeadCommanders(commanders)
+	for i = #commanders, 1, -1 do
+		local commander = commanders[i]();
+
+		if commander and commander:IsDead() or commanders[i].dead then
+			table.remove(commanders, i);
+		end
+	end
+end
+
 function MissionHandler:ObtainBaseBoxes(setname, setnumber)
 	local boxes = {};
 	local corners = self.activity.missionPoints.getPointsArray(self.activity.Pts, setname, setnumber, "Base");

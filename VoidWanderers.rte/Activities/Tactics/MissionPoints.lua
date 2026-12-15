@@ -6,7 +6,7 @@ function MissionPoints.readPtsData(activity, sceneData)
 	for groupName, group in pairs(activity.registry.pointGroups) do
 		points[groupName] = {};
 
-		for set = 1, group.maxSets do
+		for _, set in ipairs(activity.sceneAreas.setsOf(sceneData, groupName)) do
 			for _, pointType in ipairs(group.pointTypes) do
 				local name = activity.sceneAreas.pointAreaName(groupName, set, pointType.name);
 				local vectors = pointType.type == "Box" and activity.sceneAreas.corners(sceneData, name) or activity.sceneAreas.centers(sceneData, name);

@@ -66,6 +66,14 @@ function Locations.getLocationSecurity(activity, location)
 	return securityLevel;
 end
 
+--What is adrift has no security of its own. The encounter that leads to it decides how hard it is.
+function Locations.difficultyAt(activity, location)
+	local record = activity.registry.locations[location];
+	local adrift = record and activity.registry.locationKinds[record.kind].adrift;
+
+	return activity.missionBoard.normalizeDifficulty(activity, adrift and tonumber(activity.GS["LocationDifficulty"]) or not adrift and Locations.getLocationSecurity(activity, location) / 10 or 1);
+end
+
 function Locations.setLocationSecurity(activity, location, securityLevel)
 	activity.GS["Security_" .. location] = securityLevel;
 end
@@ -122,10 +130,6 @@ function Locations.format(activity, id, location)
 
 	if location.security and location.security ~= 0 then
 		add("security", tostring(location.security));
-	end
-
-	if location.goldPresent then
-		add("goldPresent", "true");
 	end
 
 	if location.playable == false then

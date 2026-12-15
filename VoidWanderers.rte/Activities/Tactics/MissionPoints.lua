@@ -40,11 +40,11 @@ function MissionPoints.completeSets(points, groupName, requiredPointTypes)
 	return sets;
 end
 
---Lists the point groups a mission requires for which the scene has no complete set, each with its required point types.
-function MissionPoints.unmetRequirements(points, mission)
+--Lists the point groups a mission or a kind of location requires for which the scene has no complete set, each with its required point types.
+function MissionPoints.unmetRequirements(points, record)
 	local unmet = {};
 
-	for groupName, pointTypes in pairs(mission.requires) do
+	for groupName, pointTypes in pairs(record.requires) do
 		if #MissionPoints.completeSets(points, groupName, pointTypes) == 0 then
 			table.insert(unmet, groupName .. (#pointTypes > 0 and " (" .. table.concat(pointTypes, ", ") .. ")" or ""));
 		end

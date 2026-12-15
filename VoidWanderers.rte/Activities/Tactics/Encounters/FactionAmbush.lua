@@ -85,8 +85,7 @@ function encounter:create(activity)
 
 	self.enemiesToSpawn = activity.constants.AssaultDifficultyUnitCount[difficulty];
 	self.nextSpawnTime = self.assaultStartTime;
-	self.assaultSpawn = SceneMan.Scene:GetArea("Vessel Assault Spawn");
-	self.nextSpawnPos = self.assaultSpawn and self.assaultSpawn:GetRandomPoint() or activity.EnemySpawn[math.random(#activity.EnemySpawn)];
+	self.nextSpawnPos = activity.spawning.findFreePoint(activity.vesselData["ship"], activity.constants.BoardingClearance);
 	self.ambushWarningPeriod = 6 - math.floor(difficulty * 0.5 + 0.5);
 
 	local factionAttacking = activity.factions.getPlayerFaction(activity, self.ambushAssailant);
@@ -171,7 +170,7 @@ function encounter:update(activity)
 		sfx.Pos = self.nextSpawnPos;
 		MovableMan:AddParticle(sfx);
 
-		self.nextSpawnPos = self.assaultSpawn:GetRandomPoint();
+		self.nextSpawnPos = activity.spawning.findFreePoint(activity.vesselData["ship"], activity.constants.BoardingClearance);
 	end
 	
 	if not (unitsPresent or unitsRemaining) then
@@ -181,7 +180,7 @@ function encounter:update(activity)
 			self.counterAttackNotified = true;
 			activity.GS["Location"] = self.counterattackLocation;
 			activity.GS["LocationInhabitants"] = self.ambushAssailant;
-			activity.locations.setLocationSecurity(activity, activity.GS["Location"], self.difficulty * 10);
+			activity.GS["LocationDifficulty"] = self.difficulty;
 		end
 
 		local timeLeft = (self.counterattackExpiration - tonumber(activity.GS["Time"]));
@@ -204,6 +203,7 @@ function encounter:update(activity)
 			self.encounterConcluded = true;
 			activity.GS["Location"] = nil;
 			activity.GS["LocationInhabitants"] = nil;
+			activity.GS["LocationDifficulty"] = nil;
 
 			activity.vesselData["flightDisabled"] = false;
 			activity.vesselData["flightAimless"] = false;

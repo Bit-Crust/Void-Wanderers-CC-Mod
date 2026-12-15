@@ -87,6 +87,9 @@ Constants.ShipDevInstallCoeff = 0.1;
 -- From the smallest to the largest, one to each difficulty of an ambush.
 Constants.VesselClasses = { "scout", "corvette", "frigate", "destroyer", "cruiser", "battleship" };
 
+-- The radius that must be free around where a boarder appears.
+Constants.BoardingClearance = 25;
+
 Constants.LocationDifficultyTexts = {};
 Constants.LocationDifficultyTexts[1] = "minimum";
 Constants.LocationDifficultyTexts[2] = "low";

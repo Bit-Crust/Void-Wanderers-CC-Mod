@@ -27,6 +27,7 @@ function encounter:create(activity)
 	activity.vesselHandler:SendTransmission(message, options);
 	activity.vesselHandler:GiveFocusToBridge();
 	activity.GS["Location"] = self.location;
+	activity.GS["LocationDifficulty"] = math.random(activity.constants.MaxDifficulty);
 end
 
 function encounter:update(activity)

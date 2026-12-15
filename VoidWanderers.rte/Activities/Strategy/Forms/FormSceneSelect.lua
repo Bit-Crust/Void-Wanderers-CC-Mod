@@ -33,6 +33,12 @@ local function describeScene(activity, missionPoints, scene, module)
 	local points = missionPoints.readPtsData(activity, areas);
 	local names = {};
 	local problems = {};
+	local kind = registry.locationKinds[location.kind];
+	local lacking = missionPoints.unmetRequirements(points, kind);
+
+	if #lacking > 0 then
+		table.insert(problems, "\n" .. kind.name .. " needs points for " .. table.concat(lacking, "; "));
+	end
 
 	for _, missionId in ipairs(location.missions) do
 		local mission = registry.missions[missionId];

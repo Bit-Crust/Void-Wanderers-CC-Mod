@@ -25,6 +25,7 @@ LegacyCF.movedPointGroups = {
 	Assassinate = "Garrison",
 	Mine = "Mining",
 	Zombies = "Devices",
+	Exploration = "Vessel",
 };
 
 LegacyCF.renamedPointTypes = {
@@ -75,6 +76,35 @@ LegacyCF.scriptMissions = {
 	["VoidWanderers.rte/Activities/Tactics/Missions/AbandonedVessel_Firefight.lua"] = { id = "Standoff", kind = "Abandoned Vessel" },
 	["VoidWanderers.rte/Activities/Tactics/Missions/Counterattack.lua"] = { id = "Boarding", kind = "Vessel" },
 };
+
+--Point types used to have a maximum, which old scripts may count up to.
+LegacyCF.pointMax = 64;
+
+--A vessel's areas used to belong to no point group.
+LegacyCF.movedSceneAreas = {
+	["Vessel"] = "Vessel 1 Interior",
+	["Vessel Spacedeck"] = "Vessel 1 Space Deck",
+	["Vessel Right Gates"] = "Vessel 1 Right Gates",
+};
+
+function LegacyCF.moveAreas(activity, areas, scene)
+	for old, new in pairs(LegacyCF.movedSceneAreas) do
+		if not areas[new] and scene:HasArea(old) then
+			areas[new] = activity.sceneAreas.boxesOf(scene:GetArea(old));
+		end
+	end
+
+	local moved = { ["Exploration 1 Explore"] = "Vessel 1 Explore" };
+
+	for _, pointType in ipairs(activity.registry.pointGroups.Systems.pointTypes) do
+		moved[pointType.name] = activity.sceneAreas.pointAreaName("Systems", 1, pointType.name);
+	end
+
+	for old, new in pairs(moved) do
+		areas[new] = areas[new] or areas[old];
+		areas[old] = nil;
+	end
+end
 
 --The possible prefixes, before the number, of a point's keys in an old scene data file.
 function LegacyCF.pointKeyStems(groupName, set, pointType)
@@ -388,7 +418,7 @@ function LegacyCF.translate(activity, presets)
 
 		for _, requiredData in ipairs(store.MissionRequiredData[id] or {}) do
 			local name = LegacyCF.renamedPointTypes[requiredData.Name] or requiredData.Name;
-			table.insert(group.pointTypes, { name = name, type = requiredData.Type, max = requiredData.Max });
+			table.insert(group.pointTypes, { name = name, type = requiredData.Type, single = requiredData.Max == 1 });
 			table.insert(required, name);
 		end
 
@@ -476,7 +506,6 @@ function LegacyCF.translate(activity, presets)
 					position = store.LocationPos[id],
 					description = store.LocationDescription[id],
 					security = store.LocationSecurity[id],
-					goldPresent = store.LocationGoldPresent[id],
 					missions = missions,
 					playable = store.LocationPlayable[id],
 					class = class,
@@ -762,7 +791,7 @@ function LegacyCF.project(activity)
 		store.MissionRequiredData[id] = {};
 
 		for i, pointType in ipairs(group.pointTypes) do
-			store.MissionRequiredData[id][i] = { Name = pointType.name, Type = pointType.type, Max = pointType.max };
+			store.MissionRequiredData[id][i] = { Name = pointType.name, Type = pointType.type, Max = pointType.single and 1 or LegacyCF.pointMax };
 		end
 	end
 
@@ -825,8 +854,7 @@ function LegacyCF.project(activity)
 		store.LocationName[id] = location.name;
 		store.LocationPos[id] = location.position;
 		store.LocationDescription[id] = location.description;
-		store.LocationSecurity[id] = location.security;
-		store.LocationGoldPresent[id] = location.goldPresent;
+		store.LocationSecurity[id] = location.security or 0;
 		store.LocationScenes[id] = { id };
 		store.LocationPlanet[id] = location.planet or "";
 		store.LocationScript[id] = #scripts > 0 and scripts or nil;

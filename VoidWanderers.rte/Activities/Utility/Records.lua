@@ -134,12 +134,20 @@ function Records.buildLocationKinds(activity, supplied)
 		kind.name = kind.name or id;
 		kind.adrift = kind.adrift == true;
 		kind.classed = kind.classed == true;
+		kind.requires = kind.requires or {};
+
+		local missing = Records.missingRequirement(activity, kind);
+
+		if missing then
+			print("ERROR: Void Wanderers kind of location " .. id .. " requires unknown points " .. missing .. ", so it was made to require none.");
+			kind.requires = {};
+		end
 	end
 end
 
---A mission's requirements are the point groups it uses, each with the point types a set must have to be picked.
-function Records.missingRequirement(activity, mission)
-	for groupName, pointTypes in pairs(mission.requires) do
+--The requirements of a mission or of a kind of location are the point groups it uses, each with the point types a set must have to be picked.
+function Records.missingRequirement(activity, record)
+	for groupName, pointTypes in pairs(record.requires) do
 		local group = activity.registry.pointGroups[groupName];
 
 		if not group then
@@ -233,19 +241,19 @@ function Records.completeLocation(activity, id, location)
 	location.name = location.name or id:match("[^/]+$");
 	location.position = location.position or Vector();
 	location.description = location.description or "";
-	location.security = location.security or 0;
-	location.goldPresent = location.goldPresent == true;
 	location.missions = missions;
 	location.bombable = location.bombable ~= false;
 
 	local kind = registry.locationKinds[location.kind];
 
-	--What is adrift has no ground to mine, and no gravity to drop bombs by.
+	--What is adrift has no gravity to drop bombs by, and is nowhere that anyone contests.
 	if kind.adrift then
 		location.planet = nil;
 		location.position = Vector();
-		location.goldPresent = false;
 		location.bombable = false;
+		location.security = nil;
+	else
+		location.security = location.security or 0;
 	end
 
 	if kind.classed then

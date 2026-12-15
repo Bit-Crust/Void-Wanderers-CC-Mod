@@ -3,7 +3,7 @@ local mission = {};
 -----------------------------------------------------------------------
 --	Location script of abandoned vessels.
 --	Points:		Deployment<n>: AmbientEnemy for the first zombies, EnemyLZ for the rest.
---				Exploration<n>: Explore.
+--				Vessel<n>: Interior, Explore.
 --	Events:		Zombies spawn over time, hunting the player. One may carry a blackprint.
 -----------------------------------------------------------------------
 function mission:create(activity)
@@ -24,24 +24,7 @@ function mission:create(activity)
 
 	difficulty = self.difficulty;
 
-	for actor in MovableMan.Actors do
-		if actor.ClassName == "ADoor" then
-			actor.Team = Activity.NOTEAM;
-
-			if math.random() < 0.50 then
-				for attachable in actor.Attachables do
-					actor:RemoveAttachable(attachable, false, false);
-				end
-				
-				actor.BodyHitSound = nil;
-				actor.AlarmSound = nil;
-				actor.PainSound = nil;
-				actor.DeathSound = nil;
-				actor.GibSound = nil;
-				actor:GibThis();
-			end
-		end
-	end
+	activity.missionHandler:WreckDoors(0.5);
 
 	self.zombieRespawnInterval = 9 - difficulty;
 	self.zombieRespawnTime = tonumber(activity.GS["Time"]);
@@ -93,7 +76,7 @@ function mission:create(activity)
 			zombie.HUDVisible = false;
 			zombie.AIMode = Actor.AIMODE_GOTO;
 			activity.experienceHandler:SetRank(zombie, math.random(math.min(difficulty, #activity.units.ranks)));
-			local target = activity.interior:GetRandomPoint();
+			local target = activity.vesselData["ship"]:GetRandomPoint();
 			zombie:AddAISceneWaypoint(target);
 
 			if #self.weaponPresetNames ~= 0 then
@@ -140,7 +123,7 @@ function mission:update(activity)
 				zombie.HUDVisible = false;
 				zombie.AIMode = Actor.AIMODE_GOTO;
 				activity.experienceHandler:SetRank(zombie, math.random(math.min(self.difficulty, #activity.units.ranks)));
-				local target = activity.interior:GetRandomPoint();
+				local target = activity.vesselData["ship"]:GetRandomPoint();
 				zombie:AddAISceneWaypoint(target);
 
 				local weaponPresets = self.weaponPresetNames;

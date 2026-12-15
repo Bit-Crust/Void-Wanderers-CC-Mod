@@ -298,10 +298,46 @@ function MissionHandler:GiveMissionPenalties()
 	end
 end
 
+--A new scene's doors are still among the added actors. They are gathered first, since removing one disturbs the list it is in.
+function MissionHandler:WreckDoors(chance)
+	local doors = {};
+
+	for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
+		if actor.ClassName == "ADoor" then
+			table.insert(doors, actor);
+		end
+	end end
+
+	for _, door in ipairs(doors) do
+		door.Team = Activity.NOTEAM;
+
+		if math.random() < chance then
+			local attachables = {};
+
+			for attachable in door.Attachables do
+				table.insert(attachables, attachable);
+			end
+
+			for _, attachable in ipairs(attachables) do
+				door:RemoveAttachable(attachable, false, false);
+			end
+
+			door.BodyHitSound = nil;
+			door.AlarmSound = nil;
+			door.PainSound = nil;
+			door.DeathSound = nil;
+			door.GibSound = nil;
+			-- Ensures no EXP is mistakenly given
+			MovableMan:AddParticle(MovableMan:RemoveActor(door));
+			door:GibThis();
+		end
+	end
+end
+
 function MissionHandler:InitExplorationPoints()
 	local mission = self.activity.mission;
-	local set = mission.pointSets.Exploration;
-	local pts = self.activity.missionPoints.getPointsArray(self.activity.Pts, "Exploration", set, "Explore");
+	local set = mission.pointSets.Vessel;
+	local pts = self.activity.missionPoints.getPointsArray(self.activity.Pts, "Vessel", set, "Explore");
 	mission.explorationPoint = pts[math.random(#pts)];
 
 	mission.explorationRecovered = false;

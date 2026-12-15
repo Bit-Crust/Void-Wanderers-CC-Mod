@@ -4,8 +4,8 @@ local mission = {};
 --	Location script of hostile vessels; the enemy is the location's inhabitants.
 --	Objective:	Kill the vessel's commander, an RPG brain on a random Commander point.
 --	Points:		Garrison<n>: Commander, unit points.
---				Scene key ClonesInput: reinforcement spawn, else no reinforcements.
---	Events:		From the start 3-16 brainhunting units arrive 1-2 at a time at ClonesInput.
+--				Systems<n>: Clones Input for reinforcements, else there are none.
+--	Events:		From the start 3-16 brainhunting units arrive 1-2 at a time at Clones Input.
 --				After 10-30 seconds every enemy but the commander hunts the player. The
 --				commander may carry a blueprint, destroyed once reinforcements are spent.
 --				On its death enemies die, gib or go berserk. Rewards reputation only.
@@ -49,7 +49,7 @@ function mission:create(activity)
 		self.counterAttackDelay = 10;
 	end
 
-	self.cloneSpawn = activity.sceneAreas.centers(activity.sceneData, "Clones Input")[1];
+	self.cloneSpawn = activity.sceneAreas.centers(activity.sceneData, "Systems 1 Clones Input")[1];
 
 	local set = self.pointSets.Garrison;
 

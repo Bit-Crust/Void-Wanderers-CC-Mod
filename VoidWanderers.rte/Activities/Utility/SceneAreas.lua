@@ -45,6 +45,37 @@ function SceneAreas.corners(areas, name)
 	return corners;
 end
 
+function SceneAreas.boxesOf(area)
+	local boxes = {};
+
+	for box in area.Boxes do
+		table.insert(boxes, { x = box.Corner.X, y = box.Corner.Y, width = box.Width, height = box.Height });
+	end
+
+	return boxes;
+end
+
+--The area itself, to ask what is inside it. It is put on the running scene if it isn't the scene's own, since a save keeps an area by its name there.
+function SceneAreas.area(areas, name)
+	if not areas[name] then
+		return nil;
+	end
+
+	local fullName = SceneAreas.prefix .. name;
+
+	if not SceneMan.Scene:HasArea(fullName) then
+		local area = Area(fullName);
+
+		for _, box in ipairs(areas[name]) do
+			area:AddBox(Box(Vector(box.x, box.y), box.width, box.height));
+		end
+
+		SceneMan.Scene:SetArea(area);
+	end
+
+	return SceneMan.Scene:GetArea(fullName);
+end
+
 function SceneAreas.ofScene(scene)
 	local areas = {};
 
@@ -52,13 +83,7 @@ function SceneAreas.ofScene(scene)
 		local name = area.Name:sub(1, #SceneAreas.prefix) == SceneAreas.prefix and area.Name:sub(#SceneAreas.prefix + 1);
 
 		if name then
-			local boxes = {};
-
-			for box in area.Boxes do
-				table.insert(boxes, { x = box.Corner.X, y = box.Corner.Y, width = box.Width, height = box.Height });
-			end
-
-			areas[name] = boxes;
+			areas[name] = SceneAreas.boxesOf(area);
 		end
 	end
 
@@ -143,7 +168,17 @@ function SceneAreas.fromDataFile(activity, config)
 		end
 	end
 
-	--Points are read as they were then: up to their maximum, a box only if both its corners are given.
+	local lastEntries = {};
+
+	for key in pairs(config) do
+		local stem, entry = key:match("^(.-)(%d+)X$");
+
+		if stem then
+			lastEntries[stem] = math.max(lastEntries[stem] or 0, tonumber(entry));
+		end
+	end
+
+	--A box is read only if both its corners are given.
 	for _, groupName in ipairs(registry.pointGroupIds) do
 		for set = 1, registry.pointGroups[groupName].maxSets do
 			for _, pointType in ipairs(registry.pointGroups[groupName].pointTypes) do
@@ -152,7 +187,7 @@ function SceneAreas.fromDataFile(activity, config)
 				for _, stem in ipairs(activity.legacyCF.pointKeyStems(groupName, set, pointType.name)) do
 					local boxes = {};
 
-					for entry = 1, pointType.max, slotsPerEntry do
+					for entry = 1, lastEntries[stem] or 0, slotsPerEntry do
 						local first = point(stem .. entry);
 						local second = slotsPerEntry == 2 and point(stem .. (entry + 1));
 
@@ -269,6 +304,7 @@ function SceneAreas.read(activity, scene, moduleName)
 		areas[name] = areas[name] or boxes;
 	end
 
+	activity.legacyCF.moveAreas(activity, areas, scene);
 	return areas;
 end
 

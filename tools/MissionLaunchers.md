@@ -112,7 +112,7 @@ local m,l,d="Skirmish","Alezer Canyon Bunker",6;local a,f,t=VoidWanderers,{},{};
 Boarding the ship of a faction that ambushed yours. Kill its commander.
 
 ```lua
-local m,l,d="Boarding","Vessel Lynx",6;local a,f,t=VoidWanderers,{},{};for _,i in ipairs(a.registry.factionIds) do if a.registry.factions[i].playable then table.insert(f,math.random(#f+1),i) end end;local g=a:makeFreshGameState(f[1],f);g.Location=l;a.missionBoard.generateRandomMissions(a);for k,v in pairs(g) do local s=k:match("^ClonesStorage(%d.*)") or k:match("^Actor(%d.*)");if s then t["Deployed"..s]=v;g[k]=nil end end;for k,v in pairs(t) do g[k]=v end;a.registry.locations[l].missions={m};g.LocationInhabitants=2;a.spawning.createAIUnitPresets(a,2,a.factions.getTechLevelFromDifficulty(a,f[2],d));g["Security_"..l]=d*10;g.Planet,g.Scene,g.Mode,g.BrainsOnMission=a.registry.locations[l].planet,l,"Mission","False";a.offSceneHolder,a.sceneToLaunch,a.modeToLaunch=nil,l,"Tactics"
+local m,l,d="Boarding","Vessel Lynx",6;local a,f,t=VoidWanderers,{},{};for _,i in ipairs(a.registry.factionIds) do if a.registry.factions[i].playable then table.insert(f,math.random(#f+1),i) end end;local g=a:makeFreshGameState(f[1],f);g.Location=l;a.missionBoard.generateRandomMissions(a);for k,v in pairs(g) do local s=k:match("^ClonesStorage(%d.*)") or k:match("^Actor(%d.*)");if s then t["Deployed"..s]=v;g[k]=nil end end;for k,v in pairs(t) do g[k]=v end;a.registry.locations[l].missions={m};g.LocationInhabitants=2;a.spawning.createAIUnitPresets(a,2,a.factions.getTechLevelFromDifficulty(a,f[2],d));g.LocationDifficulty=d;g.Planet,g.Scene,g.Mode,g.BrainsOnMission=a.registry.locations[l].planet,l,"Mission","False";a.offSceneHolder,a.sceneToLaunch,a.modeToLaunch=nil,l,"Tactics"
 ```
 
 ### Abandoned vessel: Stragglers
@@ -120,7 +120,7 @@ local m,l,d="Boarding","Vessel Lynx",6;local a,f,t=VoidWanderers,{},{};for _,i i
 One faction's units, some of them allied, are aboard the derelict.
 
 ```lua
-local m,l,d="Stragglers","Abandoned Lynx Vessel",6;local a,f,t=VoidWanderers,{},{};for _,i in ipairs(a.registry.factionIds) do if a.registry.factions[i].playable then table.insert(f,math.random(#f+1),i) end end;local g=a:makeFreshGameState(f[1],f);g.Location=l;a.missionBoard.generateRandomMissions(a);for k,v in pairs(g) do local s=k:match("^ClonesStorage(%d.*)") or k:match("^Actor(%d.*)");if s then t["Deployed"..s]=v;g[k]=nil end end;for k,v in pairs(t) do g[k]=v end;a.registry.locations[l].missions={m};g["Security_"..l]=d*10;g.Planet,g.Scene,g.Mode,g.BrainsOnMission=a.registry.locations[l].planet,l,"Mission","False";a.offSceneHolder,a.sceneToLaunch,a.modeToLaunch=nil,l,"Tactics"
+local m,l,d="Stragglers","Abandoned Lynx Vessel",6;local a,f,t=VoidWanderers,{},{};for _,i in ipairs(a.registry.factionIds) do if a.registry.factions[i].playable then table.insert(f,math.random(#f+1),i) end end;local g=a:makeFreshGameState(f[1],f);g.Location=l;a.missionBoard.generateRandomMissions(a);for k,v in pairs(g) do local s=k:match("^ClonesStorage(%d.*)") or k:match("^Actor(%d.*)");if s then t["Deployed"..s]=v;g[k]=nil end end;for k,v in pairs(t) do g[k]=v end;a.registry.locations[l].missions={m};g.LocationDifficulty=d;g.Planet,g.Scene,g.Mode,g.BrainsOnMission=a.registry.locations[l].planet,l,"Mission","False";a.offSceneHolder,a.sceneToLaunch,a.modeToLaunch=nil,l,"Tactics"
 ```
 
 ### Abandoned vessel: Infestation
@@ -128,7 +128,7 @@ local m,l,d="Stragglers","Abandoned Lynx Vessel",6;local a,f,t=VoidWanderers,{},
 Zombies keep spawning aboard the derelict.
 
 ```lua
-local m,l,d="Infestation","Abandoned Lynx Vessel",6;local a,f,t=VoidWanderers,{},{};for _,i in ipairs(a.registry.factionIds) do if a.registry.factions[i].playable then table.insert(f,math.random(#f+1),i) end end;local g=a:makeFreshGameState(f[1],f);g.Location=l;a.missionBoard.generateRandomMissions(a);for k,v in pairs(g) do local s=k:match("^ClonesStorage(%d.*)") or k:match("^Actor(%d.*)");if s then t["Deployed"..s]=v;g[k]=nil end end;for k,v in pairs(t) do g[k]=v end;a.registry.locations[l].missions={m};g["Security_"..l]=d*10;g.Planet,g.Scene,g.Mode,g.BrainsOnMission=a.registry.locations[l].planet,l,"Mission","False";a.offSceneHolder,a.sceneToLaunch,a.modeToLaunch=nil,l,"Tactics"
+local m,l,d="Infestation","Abandoned Lynx Vessel",6;local a,f,t=VoidWanderers,{},{};for _,i in ipairs(a.registry.factionIds) do if a.registry.factions[i].playable then table.insert(f,math.random(#f+1),i) end end;local g=a:makeFreshGameState(f[1],f);g.Location=l;a.missionBoard.generateRandomMissions(a);for k,v in pairs(g) do local s=k:match("^ClonesStorage(%d.*)") or k:match("^Actor(%d.*)");if s then t["Deployed"..s]=v;g[k]=nil end end;for k,v in pairs(t) do g[k]=v end;a.registry.locations[l].missions={m};g.LocationDifficulty=d;g.Planet,g.Scene,g.Mode,g.BrainsOnMission=a.registry.locations[l].planet,l,"Mission","False";a.offSceneHolder,a.sceneToLaunch,a.modeToLaunch=nil,l,"Tactics"
 ```
 
 ### Abandoned vessel: Standoff
@@ -136,5 +136,5 @@ local m,l,d="Infestation","Abandoned Lynx Vessel",6;local a,f,t=VoidWanderers,{}
 Two factions fight each other aboard the derelict. Ignores `d`: the script picks a difficulty from 4 to 6 itself.
 
 ```lua
-local m,l,d="Standoff","Abandoned Lynx Vessel",6;local a,f,t=VoidWanderers,{},{};for _,i in ipairs(a.registry.factionIds) do if a.registry.factions[i].playable then table.insert(f,math.random(#f+1),i) end end;local g=a:makeFreshGameState(f[1],f);g.Location=l;a.missionBoard.generateRandomMissions(a);for k,v in pairs(g) do local s=k:match("^ClonesStorage(%d.*)") or k:match("^Actor(%d.*)");if s then t["Deployed"..s]=v;g[k]=nil end end;for k,v in pairs(t) do g[k]=v end;a.registry.locations[l].missions={m};g["Security_"..l]=d*10;g.Planet,g.Scene,g.Mode,g.BrainsOnMission=a.registry.locations[l].planet,l,"Mission","False";a.offSceneHolder,a.sceneToLaunch,a.modeToLaunch=nil,l,"Tactics"
+local m,l,d="Standoff","Abandoned Lynx Vessel",6;local a,f,t=VoidWanderers,{},{};for _,i in ipairs(a.registry.factionIds) do if a.registry.factions[i].playable then table.insert(f,math.random(#f+1),i) end end;local g=a:makeFreshGameState(f[1],f);g.Location=l;a.missionBoard.generateRandomMissions(a);for k,v in pairs(g) do local s=k:match("^ClonesStorage(%d.*)") or k:match("^Actor(%d.*)");if s then t["Deployed"..s]=v;g[k]=nil end end;for k,v in pairs(t) do g[k]=v end;a.registry.locations[l].missions={m};g.LocationDifficulty=d;g.Planet,g.Scene,g.Mode,g.BrainsOnMission=a.registry.locations[l].planet,l,"Mission","False";a.offSceneHolder,a.sceneToLaunch,a.modeToLaunch=nil,l,"Tactics"
 ```

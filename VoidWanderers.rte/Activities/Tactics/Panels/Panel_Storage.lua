@@ -7,9 +7,9 @@ end
 function StoragePanel:Create()
 	local activity = self.activity;
 
-	self.pos = activity.sceneAreas.centers(activity.sceneData, "Storage Control Panel")[1];
+	self.pos = activity.sceneAreas.centers(activity.sceneData, "Systems 1 Storage Control Panel")[1];
 
-	local corners = activity.sceneAreas.corners(activity.sceneData, "Storage Input");
+	local corners = activity.sceneAreas.corners(activity.sceneData, "Systems 1 Storage Input");
 	self.inputBox = corners[2] and Box(corners[1], corners[2]) or nil;
 
 	if self.pos ~= nil then

@@ -7,7 +7,7 @@ end
 function ShipPanel:Create()
 	local activity = self.activity;
 
-	self.pos = activity.sceneAreas.centers(activity.sceneData, "Ship Control Panel")[1];
+	self.pos = activity.sceneAreas.centers(activity.sceneData, "Systems 1 Ship Control Panel")[1];
 	
 	self.presetName = "Ship Control Panel";
 	if self.pos ~= nil then
@@ -394,7 +394,7 @@ function ShipPanel:Update()
 
 						diff = msndiff;
 					else
-						diff = activity.missionBoard.normalizeDifficulty(activity, activity.locations.getLocationSecurity(activity, activity.GS["Location"]) / 10);
+						diff = activity.locations.difficultyAt(activity, selectedLocation);
 					end
 
 					local playable = not (selected and selected.playable == false);

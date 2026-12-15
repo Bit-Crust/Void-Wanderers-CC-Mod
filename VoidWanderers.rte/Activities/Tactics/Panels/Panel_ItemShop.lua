@@ -7,7 +7,7 @@ end
 function ItemShopPanel:Create()
 	local activity = self.activity;
 
-	self.pos = activity.sceneAreas.centers(activity.sceneData, "Item Shop Control Panel")[1];
+	self.pos = activity.sceneAreas.centers(activity.sceneData, "Systems 1 Item Shop Control Panel")[1];
 
 	if self.pos ~= nil then
 		local panelActor = nil;

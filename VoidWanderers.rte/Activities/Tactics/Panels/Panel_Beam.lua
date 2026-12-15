@@ -7,7 +7,7 @@ end
 function BeamPanel:Create()
 	local activity = self.activity;
 
-	self.pos = activity.sceneAreas.centers(activity.sceneData, "Beam Control Panel")[1];
+	self.pos = activity.sceneAreas.centers(activity.sceneData, "Systems 1 Beam Control Panel")[1];
 
 	if self.pos ~= nil then
 		local panelActor = nil;
@@ -29,7 +29,7 @@ function BeamPanel:Create()
 		self.actor = MOHandle(panelActor);
 	end
 
-	local corners = activity.sceneAreas.corners(activity.sceneData, "Beam Box");
+	local corners = activity.sceneAreas.corners(activity.sceneData, "Systems 1 Beam Box");
 	self.box = corners[2] and Box(corners[1], corners[2]) or nil;
 end
 

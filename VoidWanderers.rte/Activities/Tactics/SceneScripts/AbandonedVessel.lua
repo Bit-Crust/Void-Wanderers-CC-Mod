@@ -6,7 +6,7 @@ function sceneScript:create(activity)
 	self.smokeEmitterCount = 4;
 
 	for i = 1, 10 do
-		local skullPos = activity.interior:GetRandomPoint();
+		local skullPos = activity.vesselData["ship"]:GetRandomPoint();
 		skullPos = SceneMan:MovePointToGround(skullPos, 0, 1) + Vector(0, -6);
 		if skullPos.Y <= SceneMan.SceneHeight * 0.9 then
 			local skull = CreateAttachable("Skeleton Head", "Uzira.rte");
@@ -29,7 +29,7 @@ function sceneScript:create(activity)
 	end;
 
 	for i = 1, 3 do
-		local setupPos = SceneMan:MovePointToGround(activity.interior:GetRandomPoint(), 0, 1);
+		local setupPos = SceneMan:MovePointToGround(activity.vesselData["ship"]:GetRandomPoint(), 0, 1);
 		local scale1, scale2 = 2 + math.random(), 2 + math.random();
 		local mode1, mode2 = 20 * math.random(), 20 * math.random();
 
@@ -69,7 +69,7 @@ function sceneScript:create(activity)
 	end
 
 	for i = 1, 6 do
-		local setupPos = activity.interior:GetRandomPoint();
+		local setupPos = activity.vesselData["ship"]:GetRandomPoint();
 		local toFlip = i % 2 == 0;
 		local toFlipFactor = toFlip and -1 or 1;
 		setupPos = SceneMan:MovePointToGround(setupPos, 0, 1) + Vector(0, -2);
@@ -92,7 +92,7 @@ function sceneScript:create(activity)
 
 	for i = 1, self.smokeEmitterCount do
 		local emitter = CreateAEmitter("White Smoke Burst", activity.ModuleName);
-		local newPos = activity.interior:GetRandomPoint();
+		local newPos = activity.vesselData["ship"]:GetRandomPoint();
 		SceneMan:CastNotMaterialRay(newPos, Vector(0, -1000), rte.airID, newPos, 0, false);
 		emitter.Pos = newPos + Vector(0, 1);
 		emitter.RotAngle = math.rad(270);
@@ -115,7 +115,7 @@ function sceneScript:update(activity)
 			local emitter = self.smokeEmitters[i]();
 
 			if emitter then
-				local newPos = activity.interior:GetRandomPoint();
+				local newPos = activity.vesselData["ship"]:GetRandomPoint();
 				SceneMan:CastNotMaterialRay(newPos, Vector(0, -1000), rte.airID, newPos, 0, false);
 				emitter.Pos = newPos + Vector(0, 1);
 			end
@@ -123,7 +123,7 @@ function sceneScript:update(activity)
 	end
 
 	if tonumber(activity.GS["Time"]) >= self.explosionNext then
-		local pos = activity.interior:GetRandomPoint();
+		local pos = activity.vesselData["ship"]:GetRandomPoint();
 		local ok = true;
 
 		for actor in MovableMan.Actors do

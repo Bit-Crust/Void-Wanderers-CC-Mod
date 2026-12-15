@@ -7,8 +7,8 @@ end
 function CloneShopPanel:Create()
 	local activity = self.activity;
 
-	self.pos = activity.sceneAreas.centers(activity.sceneData, "Clone Shop Control Panel")[1];
-	self.deployPos = activity.sceneAreas.centers(activity.sceneData, "Clone Shop Deploy")[1];
+	self.pos = activity.sceneAreas.centers(activity.sceneData, "Systems 1 Clone Shop Control Panel")[1];
+	self.deployPos = activity.sceneAreas.centers(activity.sceneData, "Systems 1 Clone Shop Deploy")[1];
 
 	if self.pos ~= nil then
 		local panelActor = nil;

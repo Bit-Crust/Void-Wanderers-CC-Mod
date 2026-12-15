@@ -76,14 +76,8 @@ function tactics.start(self, isNewGame)
 	end
 
 	self.sceneData = self.sceneAreas.read(self, SceneMan.Scene, sceneModule);
-	local vesselArea = SceneMan.Scene:GetArea("Vessel");
-	self.interior = SceneMan.Scene:GetArea("Vessel Interior") or vesselArea;
+	local vesselArea = self.sceneAreas.area(self.sceneData, "Vessel 1 Interior");
 
-	if not self.interior then
-		self.interior = Area("Vessel Interior");
-		self.interior:AddBox(Box(0, 0, SceneMan.Scene.Width, SceneMan.Scene.Height));
-	end
-	
 	if vesselArea then
 		if not isNewGame then
 			self.vesselData = self.saveLoadHandler:ReadSavedStringAsTable("vesselData");
@@ -96,8 +90,6 @@ function tactics.start(self, isNewGame)
 			self.vesselData["initialized"] = true;
 			self.vesselData["team"] = self.GS["Mode"] == "Vessel" and 0 or 1;
 			self.vesselData["artificialGravity"] = Vector(0, rte.PxTravelledPerFrame / (1 + SceneMan.Scene.GlobalAcc.Y));
-			self.vesselData["ship"] = vesselArea;
-			self.vesselData["spaceDeck"] = SceneMan.Scene:GetArea("Vessel Spacedeck") or Area("Vessel Spacedeck");
 			self.vesselData["throttle"] = self.vesselData["team"] == 0 and 1 or 0;
 			self.vesselData["lifeSupportEnabled"] = true;
 			self.vesselData["beamEnabled"] = true;
@@ -110,7 +102,7 @@ function tactics.start(self, isNewGame)
 			self.vesselData["dialogDefaultTimer"] = Timer();
 
 			self.vesselData["engines"] = {};
-			for i, position in ipairs(self.sceneAreas.centers(self.sceneData, "Engine")) do
+			for i, position in ipairs(self.sceneAreas.centers(self.sceneData, "Systems 1 Engine")) do
 				local em = CreateAEmitter("Vessel Main Thruster");
 
 				if em then
@@ -126,9 +118,9 @@ function tactics.start(self, isNewGame)
 		end
 	end
 
-	self.vesselData["spaceDeck"] = SceneMan.Scene:GetArea("Vessel Spacedeck") or Area("Vessel Spacedeck");
+	self.vesselData["ship"] = vesselArea;
+	self.vesselData["spaceDeck"] = self.sceneAreas.area(self.sceneData, "Vessel 1 Space Deck") or Area("Void Wanderers Vessel 1 Space Deck");
 
-	self.EnemySpawn = self.sceneAreas.centers(self.sceneData, "Enemy Spawn");
 	
 	-- Display gold like normal since the buy menu is disabled
 	self:SetTeamFunds(self.economy.getPlayerGold(self), Activity.TEAM_1);
@@ -154,8 +146,8 @@ function tactics.start(self, isNewGame)
 
 		self.soundHandler:StartMusic(self.constants.MusicTypes.SHIP_CALM);
 
-		self.BrainPos = self.sceneAreas.centers(self.sceneData, "Brain Spawn");
-		self.AwayTeamPos = self.sceneAreas.centers(self.sceneData, "Away Team Spawn");
+		self.BrainPos = self.sceneAreas.centers(self.sceneData, "Systems 1 Brain Spawn");
+		self.AwayTeamPos = self.sceneAreas.centers(self.sceneData, "Systems 1 Away Team Spawn");
 
 		local dest = 1;
 
@@ -485,7 +477,7 @@ function tactics.start(self, isNewGame)
 			mission.stage = self.constants.MissionStages.ACTIVE;
 			mission.advanceMissions = true;
 			mission.missionStatus = "";
-			mission.difficulty = self.missionBoard.normalizeDifficulty(self, self.locations.getLocationSecurity(self, self.GS["Location"]) / 10);
+			mission.difficulty = self.locations.difficultyAt(self, self.GS["Location"]);
 			mission.reputationReward = 0;
 			mission.goldReward = 0;
 
@@ -515,7 +507,9 @@ function tactics.start(self, isNewGame)
 				self.spawning.createAIUnitPresets(self, mission.missionTarget, targetTech);
 			end
 
-			self.locations.setLocationSecurity(self, self.GS["Location"], self.locations.getLocationSecurity(self, self.GS["Location"]) + self.constants.SecurityIncrementPerDeployment);
+			if self.registry.locations[self.GS["Location"]].security then
+				self.locations.setLocationSecurity(self, self.GS["Location"], self.locations.getLocationSecurity(self, self.GS["Location"]) + self.constants.SecurityIncrementPerDeployment);
+			end
 
 			local location = self.registry.locations[self.GS["Location"]];
 			local sceneScriptPath = location.sceneScript or self.registry.locationKinds[location.kind].sceneScript;

@@ -55,7 +55,7 @@ local function okButtonOnClick(element, form, activity)
 end
 
 local function backButtonOnClick(element, form, activity)
-	activity.formToLoad = "FormStart.lua";
+	activity.formToLoad = "Start.lua";
 end
 
 local function factionButtonOnClick(element, form, activity)

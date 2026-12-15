@@ -12,7 +12,18 @@ import sys
 from pathlib import Path
 
 GROUPS = {b"Deploy": b"Deployment", b"Enemy": b"Garrison", b"Assassinate": b"Garrison", b"Mine": b"Mining", b"Zombies": b"Devices"}
-POINT_TYPES = {b"Vat": b"Device", b"Defender": b"Turret"}
+POINT_TYPES = {
+    b"Vat": b"Device",
+    b"Defender": b"Turret",
+    b"PlayerLZ": b"Player LZ",
+    b"EnemyLZ": b"Enemy LZ",
+    b"PlayerUnit": b"Player Unit",
+    b"AmbientEnemy": b"Ambient Enemy",
+    b"Crates": b"Crate",
+    b"Miners": b"Miner",
+    b"MinerSentries": b"Miner Sentry",
+    b"MinerLZ": b"Miner LZ",
+}
 AREA = re.compile(rb"(Name\s*=\s*Void Wanderers )(\w+) (\d+) ([^\r\n]*?)(?=[ \t]*\r?$)", re.M)
 
 

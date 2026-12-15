@@ -2,22 +2,22 @@ local mission = {};
 
 -----------------------------------------------------------------------
 --	Runs at a site deployed to without a contract.
---	Points:		Deployment<n>: AmbientEnemy, EnemyLZ.
---	Events:		AmbientEnemy points are seeded alternately for teams 3 and 4, each a random
---				participant. Periodically a dropship of either lands at an EnemyLZ while it
+--	Points:		Deployment<n>: Ambient Enemy, Enemy LZ.
+--	Events:		Ambient Enemy points are seeded alternately for teams 3 and 4, each a random
+--				participant. Periodically a dropship of either lands at an Enemy LZ while it
 --				has fewer than 5 active units. From difficulty 2, periodically a dropship of
 --				3 units of the angriest participant as team 2 lands, which may carry prints.
 --				After 90 seconds each team's active units go after the nearest units of
 --				another: 2 after 1, 3 after 4, 4 after 3, falling back to lower teams.
 -----------------------------------------------------------------------
 function mission:create(activity)
-	print("GENERIC CREATE");
+	print("SKIRMISH CREATE");
 
 	self.defaultHostilities = { Activity.TEAM_1, Activity.TEAM_4, Activity.TEAM_3 };
 
 	local pointSetIndex = self.pointSets.Deployment;
-	local ambientEnemyLocations = activity.missionPoints.getPointsArray(activity.Pts, "Deployment", pointSetIndex, "AmbientEnemy");
-	self.enemyLandingZones = activity.missionPoints.getPointsArray(activity.Pts, "Deployment", pointSetIndex, "EnemyLZ");
+	local ambientEnemyLocations = activity.missionPoints.getPointsArray(activity.Pts, "Deployment", pointSetIndex, "Ambient Enemy");
+	self.enemyLandingZones = activity.missionPoints.getPointsArray(activity.Pts, "Deployment", pointSetIndex, "Enemy LZ");
 	local ambientEnemyQuantity = math.ceil(activity.constants.AmbientEnemyRate * #ambientEnemyLocations);
 	local ambientEnemyPositions = activity.selection.randomSampleOfList(ambientEnemyLocations, ambientEnemyQuantity);
 

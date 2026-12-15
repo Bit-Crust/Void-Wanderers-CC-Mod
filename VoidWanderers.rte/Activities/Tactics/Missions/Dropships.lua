@@ -3,10 +3,10 @@ local mission = {};
 -----------------------------------------------------------------------
 --	Objective:	Once the target's 2-6 dropships are spent, kill its every digger-carrying
 --				unit and craft. Fails if the target's funds reach 5000-7500.
---	Points:		Mining<m>: Miners, MinerSentries, MinerLZ.
+--	Points:		Mining<m>: Miner, Miner Sentry, Miner LZ.
 --				Garrison<n>: Sniper, where m and n are drawn independently.
 --	Events:		While fewer than 3 diggers remain, a dropship of 1-2 units bought from the
---				target's funds lands at a MinerLZ once per interval.
+--				target's funds lands at a Miner LZ once per interval.
 -----------------------------------------------------------------------
 function mission:create(activity)
 	print("DROPSHIPS CREATE");
@@ -66,15 +66,15 @@ function mission:create(activity)
 	local minerSet = self.pointSets.Mining;
 	local garrisonSet = self.pointSets.Garrison;
 
-	self.minerLandingZones = activity.missionPoints.getPointsArray(activity.Pts, "Mining", minerSet, "MinerLZ");
+	self.minerLandingZones = activity.missionPoints.getPointsArray(activity.Pts, "Mining", minerSet, "Miner LZ");
 
 	local count = nil;
 
-	local miners = activity.missionPoints.getPointsArray(activity.Pts, "Mining", minerSet, "Miners");
+	local miners = activity.missionPoints.getPointsArray(activity.Pts, "Mining", minerSet, "Miner");
 	count = math.max(1, math.ceil(#miners * self.spawnRate * 2));
 	miners = activity.selection.randomSampleOfList(miners, count);
 
-	local security = activity.missionPoints.getPointsArray(activity.Pts, "Mining", minerSet, "MinerSentries");
+	local security = activity.missionPoints.getPointsArray(activity.Pts, "Mining", minerSet, "Miner Sentry");
 	count = math.max(1, math.ceil(#security * self.spawnRate));
 	security = activity.selection.randomSampleOfList(security, count);
 

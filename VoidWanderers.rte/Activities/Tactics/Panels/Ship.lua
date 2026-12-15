@@ -205,7 +205,7 @@ function ShipPanel:Update()
 								end
 							end end
 
-							activity.formToLoad = "FormSave.lua";
+							activity.formToLoad = "Save.lua";
 							activity.sceneToLaunch = "Void Wanderers";
 							activity.modeToLaunch = "Strategy";
 							activity.onboardToSerialize = actors;

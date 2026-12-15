@@ -8,7 +8,7 @@ local function sceneButtonOnClick(element, form, activity)
 	end
 
 	activity.sceneToLaunch = scene;
-	activity.formToLoad = "FormSceneEditor.lua";
+	activity.formToLoad = "SceneEditor.lua";
 end
 
 local function sceneButtonOnHover(element, form, activity)

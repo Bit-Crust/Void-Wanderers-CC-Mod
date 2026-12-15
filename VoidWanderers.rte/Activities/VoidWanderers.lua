@@ -59,7 +59,7 @@ function VoidWanderers:StartActivity(isNewGame)
 	-- Otherwise, the engine has already restored the saved scene and its MOs, so only the tactics script resumes
 	if isNewGame then
 		print("VoidWanderers:StartActivity: Detected new game");
-		self.formToLoad = self:LoadNumber("IsEditor") == 1 and "FormSceneSelect.lua" or "FormStart.lua";
+		self.formToLoad = self:LoadNumber("IsEditor") == 1 and "SceneSelect.lua" or "Start.lua";
 		self.sceneToLaunch = "Void Wanderers";
 		self.modeToLaunch = "Strategy";
 	else

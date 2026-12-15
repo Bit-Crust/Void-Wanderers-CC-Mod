@@ -2,10 +2,10 @@ local mission = {};
 
 -----------------------------------------------------------------------
 --	Objective:	Destroy 3-8 data relays.
---	Points:		Deployment<n>: AmbientEnemy for the target's units, EnemyLZ.
+--	Points:		Deployment<n>: Ambient Enemy for the target's units, Enemy LZ.
 --				Devices<n>: Device for the relays, doubling up if there are too few.
 --	Events:		A damaged relay sends enemies within 450 hunting the player and, from
---				difficulty 4, starts 1-3 dropships of 3 units to EnemyLZs. With one relay
+--				difficulty 4, starts 1-3 dropships of 3 units to Enemy LZs. With one relay
 --				left every enemy hunts.
 -----------------------------------------------------------------------
 function mission:create(activity)
@@ -52,9 +52,9 @@ function mission:create(activity)
 	end
 
 	local enmset = self.pointSets.Deployment;
-	local enm = activity.missionPoints.getPointsArray(activity.Pts, "Deployment", enmset, "AmbientEnemy");
+	local enm = activity.missionPoints.getPointsArray(activity.Pts, "Deployment", enmset, "Ambient Enemy");
 	local enmpos = activity.selection.randomSampleOfList(enm, math.floor(self.spawnRate * #enm));
-	self.enemyLandingZones = activity.missionPoints.getPointsArray(activity.Pts, "Deployment", enmset, "EnemyLZ");
+	self.enemyLandingZones = activity.missionPoints.getPointsArray(activity.Pts, "Deployment", enmset, "Enemy LZ");
 
 	for i = 1, #enmpos do
 		local pre = math.random(activity.constants.PresetTypes.ENGINEER);

@@ -2,23 +2,23 @@ local mission = {};
 
 -----------------------------------------------------------------------
 --	Location script of abandoned vessels.
---	Points:		Deployment<n>: AmbientEnemy.
+--	Points:		Deployment<n>: Ambient Enemy.
 --				Vessel<n>: Explore.
---	Events:		AmbientEnemy points are seeded with one random faction's units split among
+--	Events:		Ambient Enemy points are seeded with one random faction's units split among
 --				all four teams, the team 1 share allied.
 -----------------------------------------------------------------------
 function mission:create(activity)
-	print("ABANDONED VESSEL FACTION CREATE");
+	print("STRAGGLERS CREATE");
 
 	self.advanceMissions = false;
 
 	local set = self.pointSets.Deployment;
 
-	local enm = activity.missionPoints.getPointsArray(activity.Pts, "Deployment", set, "AmbientEnemy");
+	local enm = activity.missionPoints.getPointsArray(activity.Pts, "Deployment", set, "Ambient Enemy");
 	local amount = math.ceil(activity.constants.AmbientEnemyRate * #enm);
 	local enmpos = activity.selection.randomSampleOfList(enm, amount);
 
-	self.landingZones = activity.missionPoints.getPointsArray(activity.Pts, "Deployment", set, "EnemyLZ");
+	self.landingZones = activity.missionPoints.getPointsArray(activity.Pts, "Deployment", set, "Enemy LZ");
 
 	self.selectedFaction = activity.factions.getPlayerFaction(activity, math.random(tonumber(activity.GS["ActiveCPUs"])));
 	

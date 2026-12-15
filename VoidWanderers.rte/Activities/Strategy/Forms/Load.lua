@@ -25,7 +25,7 @@ local function saveOnClick(element, form, activity)
 end
 
 local function backButtonOnClick(element, form, activity)
-	activity.formToLoad = "FormStart.lua";
+	activity.formToLoad = "Start.lua";
 end
 
 function LoadForm:Load(document, activity)

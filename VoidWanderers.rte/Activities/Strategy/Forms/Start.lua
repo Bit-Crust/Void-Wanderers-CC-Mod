@@ -1,11 +1,11 @@
 local StartForm = {};
 
 local function newGameButtonOnClick(element, form, activity)
-	activity.formToLoad = "FormNewGame.lua";
+	activity.formToLoad = "NewGame.lua";
 end
 
 local function loadGameButtonOnClick(element, form, activity)
-	activity.formToLoad = "FormLoad.lua";
+	activity.formToLoad = "Load.lua";
 end
 
 function StartForm:Load(document, activity)

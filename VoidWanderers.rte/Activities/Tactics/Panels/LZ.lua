@@ -8,7 +8,7 @@ function LZPanel:Create()
 	local activity = self.activity;
 	local brainsAbsent = activity.GS["BrainsOnMission"] == "False";
 
-	local lzs = activity.missionPoints.getPointsArray(activity.Pts, "Deployment", activity.MissionDeploySet, "PlayerLZ");
+	local lzs = activity.missionPoints.getPointsArray(activity.Pts, "Deployment", activity.MissionDeploySet, "Player LZ");
 	self.positions = activity.selection.randomSampleOfList(lzs, Activity.MAXPLAYERCOUNT);
 
 	self.actors = {};

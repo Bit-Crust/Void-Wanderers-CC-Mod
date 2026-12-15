@@ -4,7 +4,7 @@ local mission = {};
 --	Objective:	Get the contractor's commander, a brain on a random Commander point,
 --				into orbit aboard a craft. Fails if it dies.
 --	Points:		Garrison<n>: Commander, unit points for the contractor's allied garrison, LZ.
---				Deployment<n>: PlayerLZ, the commander's first destination.
+--				Deployment<n>: Player LZ, the commander's first destination.
 --	Events:		Given open sky, a contractor craft comes for the commander. The player's
 --				commander reaching it hands it over and quickens the enemy. Dropships of
 --				the target's units land at Garrison LZs without end, hunting the commander.
@@ -93,7 +93,7 @@ function mission:create(activity)
 
 		brain.AIMode = Actor.AIMODE_GOTO;
 		local lzs = activity.selection.randomSampleOfList(
-			activity.missionPoints.getPointsArray(activity.Pts, "Deployment", activity.MissionDeploySet, "PlayerLZ"),
+			activity.missionPoints.getPointsArray(activity.Pts, "Deployment", activity.MissionDeploySet, "Player LZ"),
 			Activity.MAXPLAYERCOUNT
 		);
 		brain:AddAISceneWaypoint(lzs[math.random(#lzs)]);

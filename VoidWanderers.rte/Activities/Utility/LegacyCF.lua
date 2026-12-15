@@ -31,12 +31,25 @@ LegacyCF.movedPointGroups = {
 LegacyCF.renamedPointTypes = {
 	Vat = "Device",
 	Defender = "Turret",
+	PlayerLZ = "Player LZ",
+	EnemyLZ = "Enemy LZ",
+	PlayerUnit = "Player Unit",
+	AmbientEnemy = "Ambient Enemy",
+	Crates = "Crate",
+	Miners = "Miner",
+	MinerSentries = "Miner Sentry",
+	MinerLZ = "Miner LZ",
 };
 
 LegacyCF.movedScriptPaths = {
 	["VoidWanderers.rte/Activities/Tactics/Ambience/Smokes.lua"] = "VoidWanderers.rte/Activities/Tactics/SceneScripts/AbandonedVessel.lua",
 	["VoidWanderers.rte/Activities/Tactics/Ambience/Space.lua"] = false,
 	["VoidWanderers.rte/Activities/Tactics/Ambience/Generic.lua"] = false,
+	["VoidWanderers.rte/Activities/Tactics/Missions/Generic.lua"] = "VoidWanderers.rte/Activities/Tactics/Missions/Skirmish.lua",
+	["VoidWanderers.rte/Activities/Tactics/Missions/AbandonedVessel_Faction.lua"] = "VoidWanderers.rte/Activities/Tactics/Missions/Stragglers.lua",
+	["VoidWanderers.rte/Activities/Tactics/Missions/AbandonedVessel_Zombies.lua"] = "VoidWanderers.rte/Activities/Tactics/Missions/Infestation.lua",
+	["VoidWanderers.rte/Activities/Tactics/Missions/AbandonedVessel_Firefight.lua"] = "VoidWanderers.rte/Activities/Tactics/Missions/Standoff.lua",
+	["VoidWanderers.rte/Activities/Tactics/Missions/Counterattack.lua"] = "VoidWanderers.rte/Activities/Tactics/Missions/Boarding.lua",
 	["MirandaZoneReavers.rte/Support/Encounters/Reavers.lua"] = "MirandaZoneReavers.rte/Support/VoidWanderers/Encounters/Reavers.lua",
 };
 
@@ -68,13 +81,13 @@ LegacyCF.kindAttributes = {
 };
 
 --Locations used to name the scripts run there without a contract, which are now missions. A location without any ran the generic one.
-LegacyCF.genericScript = "VoidWanderers.rte/Activities/Tactics/Missions/Generic.lua";
+LegacyCF.genericScript = "VoidWanderers.rte/Activities/Tactics/Missions/Skirmish.lua";
 LegacyCF.scriptMissions = {
 	[LegacyCF.genericScript] = { id = "Skirmish", kind = "Site" },
-	["VoidWanderers.rte/Activities/Tactics/Missions/AbandonedVessel_Faction.lua"] = { id = "Stragglers", kind = "Abandoned Vessel" },
-	["VoidWanderers.rte/Activities/Tactics/Missions/AbandonedVessel_Zombies.lua"] = { id = "Infestation", kind = "Abandoned Vessel" },
-	["VoidWanderers.rte/Activities/Tactics/Missions/AbandonedVessel_Firefight.lua"] = { id = "Standoff", kind = "Abandoned Vessel" },
-	["VoidWanderers.rte/Activities/Tactics/Missions/Counterattack.lua"] = { id = "Boarding", kind = "Vessel" },
+	["VoidWanderers.rte/Activities/Tactics/Missions/Stragglers.lua"] = { id = "Stragglers", kind = "Abandoned Vessel" },
+	["VoidWanderers.rte/Activities/Tactics/Missions/Infestation.lua"] = { id = "Infestation", kind = "Abandoned Vessel" },
+	["VoidWanderers.rte/Activities/Tactics/Missions/Standoff.lua"] = { id = "Standoff", kind = "Abandoned Vessel" },
+	["VoidWanderers.rte/Activities/Tactics/Missions/Boarding.lua"] = { id = "Boarding", kind = "Vessel" },
 };
 
 --Point types and point groups used to have a maximum, of points and of sets, which old scripts may count up to.
@@ -432,7 +445,7 @@ function LegacyCF.translate(activity, presets)
 		if i > (store.GenericMissionCount or 0) then
 			data.missions[id] = {
 				name = store.MissionName[id],
-				script = store.MissionScript[id],
+				script = LegacyCF.movedScriptPaths[store.MissionScript[id]] or store.MissionScript[id],
 				minReputation = store.MissionMinReputation[id],
 				briefing = store.MissionBriefingText[id],
 				goldRewardPerDifficulty = store.MissionGoldRewardPerDifficulty[id],
@@ -479,6 +492,7 @@ function LegacyCF.translate(activity, presets)
 		end
 
 		for _, script in ipairs(store.LocationPlayable[id] ~= false and (store.LocationScript[id] or { LegacyCF.genericScript }) or {}) do
+			script = LegacyCF.movedScriptPaths[script] or script;
 			local mission = LegacyCF.scriptMissions[script];
 
 			if not mission or mission.kind ~= kind then
@@ -488,7 +502,7 @@ function LegacyCF.translate(activity, presets)
 					locationKind = kind,
 					script = script,
 					contract = false,
-					requires = { Deployment = { "PlayerLZ", "PlayerUnit" } },
+					requires = { Deployment = { "Player LZ", "Player Unit" } },
 				};
 			end
 

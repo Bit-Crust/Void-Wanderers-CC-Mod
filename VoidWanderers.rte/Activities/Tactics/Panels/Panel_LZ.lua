@@ -146,7 +146,7 @@ function LZPanel:Update()
 				if self.selectedModes[selectedpanel] == self.modes.BOMB then
 					if
 						bombs.inBombMode
-						or activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], activity.constants.LocationAttributeTypes.NOBOMBS)
+						or activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], "NOBOMBS")
 					then
 						self.selectedModes[selectedpanel] = self.selectedModes[selectedpanel]
 							- 1;
@@ -161,7 +161,7 @@ function LZPanel:Update()
 				if self.selectedModes[selectedpanel] == self.modes.BOMB then
 					if
 						bombs.inBombMode
-						or activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], activity.constants.LocationAttributeTypes.NOBOMBS)
+						or activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], "NOBOMBS")
 					then
 						self.selectedModes[selectedpanel] = self.selectedModes[selectedpanel]
 							+ 1;

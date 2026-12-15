@@ -300,7 +300,7 @@ end
 
 function MissionHandler:InitExplorationPoints()
 	local mission = self.activity.mission;
-	local set = self.activity.missionPoints.getRandomMissionPointsSet(self.activity.Pts, "Exploration");
+	local set = mission.pointSets.Exploration;
 	local pts = self.activity.missionPoints.getPointsArray(self.activity.Pts, "Exploration", set, "Explore");
 	mission.explorationPoint = pts[math.random(#pts)];
 

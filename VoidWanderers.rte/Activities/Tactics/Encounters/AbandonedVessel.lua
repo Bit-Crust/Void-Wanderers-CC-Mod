@@ -1,13 +1,7 @@
 local encounter = {};
 
 function encounter.isEligible(activity)
-	for _, id in ipairs(activity.registry.locationIds) do
-		if activity.locations.isLocationHasAttribute(activity, id, activity.constants.LocationAttributeTypes.ABANDONEDVESSEL) then
-			return true;
-		end
-	end
-
-	return false;
+	return #activity.locations.adrift(activity, "Abandoned Vessel") > 0;
 end
 
 -----------------------------------------------------------------------
@@ -18,14 +12,7 @@ end
 function encounter:create(activity)
 	print("ABANDONED VESSEL CREATE");
 
-	local locations = {};
-
-	for _, id in ipairs(activity.registry.locationIds) do
-		if activity.locations.isLocationHasAttribute(activity, id, activity.constants.LocationAttributeTypes.ABANDONEDVESSEL) then
-			locations[#locations + 1] = id;
-		end
-	end
-
+	local locations = activity.locations.adrift(activity, "Abandoned Vessel");
 	self.location = locations[math.random(#locations)];
 
 	activity.vesselData["flightDisabled"] = true;

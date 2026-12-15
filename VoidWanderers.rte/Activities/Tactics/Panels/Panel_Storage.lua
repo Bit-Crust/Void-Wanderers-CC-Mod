@@ -195,8 +195,8 @@ function StoragePanel:Update()
 				lowBarCenterText = "L/R - Change filter, U/D - Select, FIRE - Dispense";
 
 				local discarding = mode == self.modes.SELL;
-				local blackMarket = activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], activity.constants.LocationAttributeTypes.BLACKMARKET);
-				local tradeStar = activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], activity.constants.LocationAttributeTypes.TRADESTAR);
+				local blackMarket = activity.locations.isOfKind(activity, activity.GS["Location"], "Black Market");
+				local tradeStar = activity.locations.isOfKind(activity, activity.GS["Location"], "Trade Star");
 				local selling = tradeStar or blackMarket;
 				if discarding then
 					menuPalette = activity.drawing.menuDeniedIdle;

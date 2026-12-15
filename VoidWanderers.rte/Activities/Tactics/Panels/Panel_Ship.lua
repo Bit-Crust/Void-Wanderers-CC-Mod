@@ -256,7 +256,9 @@ function ShipPanel:Update()
 					local locations = {};
 
 					for _, id in ipairs(activity.registry.locationIds) do
-						if activity.registry.locations[id].planet == activity.GS["Planet"] then
+						local location = activity.registry.locations[id];
+
+						if location.planet == activity.GS["Planet"] and (location.playable == false or activity.locations.canDeploy(activity, id)) then
 							table.insert(locations, id);
 						end
 					end
@@ -288,9 +290,11 @@ function ShipPanel:Update()
 						end
 					end
 
+					--A location open only for a contract leaves the list with it.
+					self.selectedLocation = math.max(math.min(self.selectedLocation, #locations), 1);
 					local selectedLocation = locations[self.selectedLocation];
 
-					if activity.firePressState[player] == activity.pressStates.FRESH then
+					if selectedLocation and activity.firePressState[player] == activity.pressStates.FRESH then
 						if not activity.encounter then
 							if activity.GS["Location"] == nil then
 								if activity.GS["ShipX"] == nil or activity.GS["ShipY"] == nil then
@@ -326,18 +330,9 @@ function ShipPanel:Update()
 					
 					lowBarCenterText = "U/D - Select location, L/R - Mode, FIRE - Fly";
 
-					local msn = false;
-
-					for m = 1, activity.constants.MaxMissions do
-						if activity.GS["Location"] == activity.GS["Mission" .. m .. "Location"] then
-							msn = true;
-							break;
-						end
-					end
-
 					local shippreset = "ControlPanel_Ship_CurrentLocation";
 
-					if msn then
+					if activity.missionBoard.contractAt(activity, activity.GS["Location"]) then
 						shippreset = "ControlPanel_Ship_CurrentMissionLocation";
 					end
 
@@ -359,21 +354,17 @@ function ShipPanel:Update()
 
 					local shippos = Vector(sx, sy);
 
-					local msn = false;
+					local msn = activity.missionBoard.contractAt(activity, selectedLocation);
 					local msntype;
 					local msndiff;
 					local msntgt;
 					local msncon;
 
-					for m = 1, activity.constants.MaxMissions do
-						if selectedLocation == activity.GS["Mission" .. m .. "Location"] then
-							msn = true;
-							msntype = activity.GS["Mission" .. m .. "Type"];
-							msndiff = activity.missionBoard.getFullMissionDifficulty(activity, activity.GS["Mission" .. m .. "Location"], m);
-							msntgt = tonumber(activity.GS["Mission" .. m .. "TargetPlayer"]);
-							msncon = tonumber(activity.GS["Mission" .. m .. "SourcePlayer"]);
-							break;
-						end
+					if msn then
+						msntype = activity.GS["Mission" .. msn .. "Type"];
+						msndiff = activity.missionBoard.getFullMissionDifficulty(activity, selectedLocation, msn);
+						msntgt = tonumber(activity.GS["Mission" .. msn .. "TargetPlayer"]);
+						msncon = tonumber(activity.GS["Mission" .. msn .. "SourcePlayer"]);
 					end
 
 					local selected = activity.registry.locations[selectedLocation];
@@ -412,11 +403,11 @@ function ShipPanel:Update()
 						local text = "SECURITY: " .. string.upper(activity.constants.LocationDifficultyTexts[diff]);
 						activity.drawing.drawString(text, pos + Vector(70, topOfPage), 136, 11, nil, nil, 1, nil, nil);
 					else
-						if activity.locations.isLocationHasAttribute(activity, selectedLocation, activity.constants.LocationAttributeTypes.TRADESTAR) then
+						if activity.locations.isOfKind(activity, selectedLocation, "Trade Star") then
 							activity.drawing.drawString("TRADE STAR", pos + Vector(70, -71), 136, 11, nil, nil, 1, nil, nil);
-						elseif activity.locations.isLocationHasAttribute(activity, selectedLocation, activity.constants.LocationAttributeTypes.BLACKMARKET) then
+						elseif activity.locations.isOfKind(activity, selectedLocation, "Black Market") then
 							activity.drawing.drawString("BLACK MARKET", pos + Vector(70, -71), 136, 11, nil, nil, 1, nil, nil);
-						elseif activity.locations.isLocationHasAttribute(activity, selectedLocation, activity.constants.LocationAttributeTypes.SHIPYARD) then
+						elseif activity.locations.isOfKind(activity, selectedLocation, "Shipyard") then
 							activity.drawing.drawString("SHIPYARD", pos + Vector(70, -71), 136, 11, nil, nil, 1, nil, nil);
 						end
 					end
@@ -1235,7 +1226,7 @@ function ShipPanel:Update()
 						self.selectedItem = 1;
 						self.lastSelectedItem = 0;
 
-						if activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], activity.constants.LocationAttributeTypes.SHIPYARD) then
+						if activity.locations.isOfKind(activity, activity.GS["Location"], "Shipyard") then
 							if self.mode == 8 then
 								self.mode = self.modes.SHIPYARD;
 							end

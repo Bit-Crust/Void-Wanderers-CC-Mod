@@ -14,7 +14,7 @@ function mission:create(activity)
 
 	self.advanceMissions = false;
 
-	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Firefight");
+	local set = self.pointSets.Firefight;
 	
 	self.difficulty = activity.missionBoard.normalizeDifficulty(activity, math.random(1, 3) + 3);
 

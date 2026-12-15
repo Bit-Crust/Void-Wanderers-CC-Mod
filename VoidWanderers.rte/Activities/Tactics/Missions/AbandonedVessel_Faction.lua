@@ -12,7 +12,7 @@ function mission:create(activity)
 
 	self.advanceMissions = false;
 
-	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Deployment");
+	local set = self.pointSets.Deployment;
 
 	local enm = activity.missionPoints.getPointsArray(activity.Pts, "Deployment", set, "AmbientEnemy");
 	local amount = math.ceil(activity.constants.AmbientEnemyRate * #enm);

@@ -122,6 +122,20 @@ function Records.buildPointGroups(activity, supplied)
 	end
 end
 
+--What a location can be. Each mission is for one kind of location, and each attribute is for the kinds that list it.
+function Records.buildLocationKinds(activity, supplied)
+	local gathered = Records.gather(supplied, "locationKinds");
+	activity.registry.locationKindIds = gathered.ids;
+	activity.registry.locationKinds = gathered.byId;
+
+	for _, id in ipairs(gathered.ids) do
+		local kind = gathered.byId[id];
+		kind.id = id;
+		kind.name = kind.name or id;
+		kind.attributes = kind.attributes or {};
+	end
+end
+
 --A mission's requirements are the point groups it uses, each with the point types a set must have to be picked.
 function Records.missingRequirement(activity, mission)
 	for groupName, pointTypes in pairs(mission.requires) do
@@ -154,6 +168,8 @@ function Records.buildMissions(activity, supplied)
 		local mission = gathered.byId[id];
 		mission.id = id;
 		mission.name = mission.name or id;
+		mission.locationKind = mission.locationKind or activity.constants.DefaultLocationKind;
+		mission.contract = mission.contract ~= false;
 		mission.minReputation = mission.minReputation or 0;
 		mission.briefing = mission.briefing or "";
 		mission.goldRewardPerDifficulty = mission.goldRewardPerDifficulty or 0;
@@ -164,6 +180,8 @@ function Records.buildMissions(activity, supplied)
 
 		if not mission.script or not LuaMan:FileExists(mission.script) then
 			print("ERROR: Void Wanderers mission " .. id .. " has no script " .. tostring(mission.script) .. ", so it was skipped.");
+		elseif not activity.registry.locationKinds[mission.locationKind] then
+			print("ERROR: Void Wanderers mission " .. id .. " is for an unknown kind of location " .. tostring(mission.locationKind) .. ", so it was skipped.");
 		elseif missing then
 			print("ERROR: Void Wanderers mission " .. id .. " requires unknown points " .. missing .. ", so it was skipped.");
 		else
@@ -187,16 +205,40 @@ function Records.buildPlanets(activity, supplied)
 	end
 end
 
---A location's attributes are given by name, and are kept as LocationAttributeTypes.
 function Records.completeLocation(activity, id, location)
-	local attributeTypes = activity.constants.LocationAttributeTypes;
+	local registry = activity.registry;
+	location.kind = location.kind or activity.constants.DefaultLocationKind;
+
+	if not registry.locationKinds[location.kind] then
+		print("ERROR: Void Wanderers location " .. id .. " is of an unknown kind " .. tostring(location.kind) .. ", so it was made a " .. activity.constants.DefaultLocationKind .. ".");
+		location.kind = activity.constants.DefaultLocationKind;
+	end
+
 	local attributes = {};
 
 	for _, attribute in ipairs(location.attributes or {}) do
-		if attributeTypes[attribute] then
-			table.insert(attributes, attributeTypes[attribute]);
+		local known = false;
+
+		for _, kindAttribute in ipairs(registry.locationKinds[location.kind].attributes) do
+			known = known or kindAttribute.id == attribute;
+		end
+
+		if known then
+			table.insert(attributes, attribute);
 		else
-			print("ERROR: Void Wanderers location " .. id .. " has an unknown attribute " .. tostring(attribute) .. ".");
+			print("ERROR: Void Wanderers location " .. id .. " has an attribute " .. tostring(attribute) .. " that a " .. location.kind .. " can't have.");
+		end
+	end
+
+	local missions = {};
+
+	for _, missionId in ipairs(location.missions or {}) do
+		local mission = registry.missions[missionId];
+
+		if mission and mission.locationKind ~= location.kind then
+			print("ERROR: Void Wanderers location " .. id .. " has a mission " .. missionId .. " that isn't for a " .. location.kind .. ".");
+		else
+			table.insert(missions, missionId);
 		end
 	end
 
@@ -206,7 +248,7 @@ function Records.completeLocation(activity, id, location)
 	location.description = location.description or "";
 	location.security = location.security or 0;
 	location.goldPresent = location.goldPresent == true;
-	location.missions = location.missions or {};
+	location.missions = missions;
 	location.attributes = attributes;
 
 	if location.playable ~= false and not activity.registry.sceneModules[id] then

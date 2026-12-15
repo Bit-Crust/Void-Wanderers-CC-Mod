@@ -161,6 +161,7 @@ function Registry.load(activity)
 		records.buildPirateBands(activity, supplied, presets);
 		records.buildEncounters(activity, supplied);
 		records.buildPointGroups(activity, supplied);
+		records.buildLocationKinds(activity, supplied);
 		records.buildMissions(activity, supplied);
 		records.buildPlanets(activity, supplied);
 		records.buildLocations(activity, supplied, sceneLocations);

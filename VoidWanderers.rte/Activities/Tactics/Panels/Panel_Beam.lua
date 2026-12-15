@@ -104,7 +104,7 @@ function BeamPanel:Update()
 				else
 					local location = activity.registry.locations[locationID];
 					if location ~= nil then
-						if location.playable ~= false then
+						if activity.locations.canDeploy(activity, locationID) then
 							if count <= limit or anybraindetached then
 								if count > 0 then
 									beamText = "Deploy away team on\n" .. location.name;

@@ -51,7 +51,7 @@ function mission:create(activity)
 
 	self.cloneSpawn = activity.sceneAreas.centers(activity.sceneData, "Clones Input")[1];
 
-	local set = activity.missionPoints.getRandomMissionPointsSet(activity.Pts, "Garrison", { "Commander" });
+	local set = self.pointSets.Garrison;
 
 	activity.missionHandler:DeployGenericMissionEnemies(
 		set,

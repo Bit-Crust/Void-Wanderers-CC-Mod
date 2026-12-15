@@ -201,8 +201,8 @@ function ClonesPanel:Update()
 			local isBrowsingInventory = mode == self.modes.INVENTORY;
 			local isBrowsingStorage = mode == self.modes.STORAGE;
 
-			local isBlackMarket = activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], activity.constants.LocationAttributeTypes.BLACKMARKET);
-			local isTradeStar = activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], activity.constants.LocationAttributeTypes.TRADESTAR);
+			local isBlackMarket = activity.locations.isOfKind(activity, activity.GS["Location"], "Black Market");
+			local isTradeStar = activity.locations.isOfKind(activity, activity.GS["Location"], "Trade Star");
 			local isSelling = isTradeStar or isBlackMarket;
 
 			if isDiscarding then

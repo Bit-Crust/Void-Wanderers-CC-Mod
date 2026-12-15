@@ -24,7 +24,7 @@ return {
 ```
 
 - **Numbered entries** are files to run, in order, like `IncludeFile`. A file that returns a table supplies data as the index does.
-- **Named entries** are data: `factions`; the listings `rosters`, `bombs`, `blackMarket`, `quantum` and `artifacts`; and `planets`, `locations`, `vessels`, `pointGroups`, `missions`, `encounters`, `pirateBands` and `music`.
+- **Named entries** are data: `factions`; the listings `rosters`, `bombs`, `blackMarket`, `quantum` and `artifacts`; and `planets`, `locationKinds`, `locations`, `vessels`, `pointGroups`, `missions`, `encounters`, `pirateBands` and `music`.
 - **Void Wanderers' own support** for a module is `VoidWanderers.rte/Support/<Module>/Index.lua`, without the `.rte`. It is read only when the module has no index of its own, and only when the module is loaded. It ranks as supplied by `VoidWanderers.rte`.
 - **Void Wanderers' own content** is listed by `VoidWanderers.rte/Support/VoidWanderers/Index.lua`. Both rules name that same file.
 
@@ -173,16 +173,17 @@ AddScene = Scene
 
 | Group | Its points | Required by |
 |---|---|---|
-| `Deployment` | where the player's units, landing zones and crates go, and where ambient enemies appear and land | every mission, for `PlayerLZ` and `PlayerUnit`; Destroy also needs `AmbientEnemy` |
-| `Garrison` | the units defending the place, their `Commander`, the `Base` boxes they defend, and where their enemies or reinforcements land | Assault, Assassinate, Defend, Dropships, Evacuate |
+| `Deployment` | where the player's units, landing zones and crates go, and where ambient enemies appear and land | every mission, for `PlayerLZ` and `PlayerUnit`; Destroy, Skirmish, Stragglers and Infestation also need `AmbientEnemy`, and Skirmish and Infestation `EnemyLZ` |
+| `Garrison` | the units defending the place, their `Commander`, the `Base` boxes they defend, and where their enemies or reinforcements land | Assault, Assassinate, Defend, Dropships, Evacuate, Boarding |
 | `Mining` | miners, their sentries and their landing zones | Mine, Dropships |
 | `Devices` | where the objects to be destroyed are placed | Zombies, Destroy |
 | `Squad` | a commander and its troopers | Squad |
-| `Firefight`, `Exploration` | two fighting teams and their waypoints, and a holorecord | abandoned vessels |
+| `Firefight` | two fighting teams and their waypoints | Standoff |
+| `Exploration` | where a holorecord may be found | Stragglers, Infestation, Standoff |
 
 A scene can have several sets of a group, each a complete alternative layout. A mission picks one at random from the sets that have every point type it requires.
 
-Void Wanderers' scene editor places these points on any scene. It saves them to `VoidWanderers.rte/Support/<Module>/Scenes/<Scene>.ini`, ready to paste into the scene's definition. A scene's own areas come first, then those of that file.
+Void Wanderers' scene editor places these points on any scene. It shows only the groups that the location's chosen missions require, and keeps any other points the scene has. It saves them to `VoidWanderers.rte/Support/<Module>/Scenes/<Scene>.ini`, ready to paste into the scene's definition. A scene's own areas come first, then those of that file.
 
 The points of an `ordered` point type, such as `Waypoint 1`, are visited in order. The editor draws arrows from each to the next, and flashes a warning on those that come after a missing one.
 
@@ -190,17 +191,18 @@ Scene files made before 12/2026 name points by mission, such as `Enemy 1 Rifle`.
 
 ## Places
 
-`planets` are keyed by id. A location is on a planet, and a ship flies between the locations of the planet it orbits.
+`planets` are keyed by id. A ship flies between the locations of the planet it orbits. A location on no planet is found only by an encounter.
 
 **A location is a scene.** Its id is the scene's preset name, or `Module.rte/Scene` if an earlier module has a scene of that name. Void Wanderers' scene editor makes any scene a location. It saves it to `VoidWanderers.rte/Support/<Module>/Scenes/<Scene>.lua`, beside the scene's points:
 
 ```lua
 return {
+	kind = "Site",
 	planet = "Miranda",
 	position = Vector(10, -15),
 	security = 35,
 	goldPresent = true,
-	missions = { "Assault", "Assassinate", "Dropships", "Mine" },
+	missions = { "Assault", "Assassinate", "Dropships", "Mine", "Skirmish" },
 };
 ```
 
@@ -212,11 +214,12 @@ planets = {
 },
 locations = {
 	["Grasslands Garrison"] = {
+		kind = "Site",
 		planet = "Miranda",
 		position = Vector(10, -15),
 		security = 35,
 		goldPresent = true,
-		missions = { "Assault", "Assassinate", "Dropships", "Mine" },
+		missions = { "Assault", "Assassinate", "Dropships", "Mine", "Skirmish" },
 	},
 },
 ```
@@ -227,17 +230,57 @@ locations = {
 | `position` | its place on the planet's map | `Vector()` |
 | `glow` | a planet's map image | none |
 | `scale` | a factor on the distances shown in a planet's orbit, for small bodies such as stations | `1` |
-| `planet` | the planet a location is on | none |
+| `kind` | what a location is, one of `locationKinds` | `"Site"` |
+| `planet` | the planet a location is on | none: it is adrift |
 | `description` | a location's description | none |
 | `security` | a location's starting security | `0` |
 | `goldPresent` | whether a location has gold to mine | `false` |
-| `missions` | the missions offered there; the scene should have the points each one requires | none |
+| `missions` | the missions that can happen there, all of them for its kind; the scene should have the points each one requires | none |
 | `playable` | whether a team can be deployed there | `true` |
-| `attributes` | keys of `LocationAttributeTypes`, such as `"BLACKMARKET"` or `"ABANDONEDVESSEL"` | none |
-| `scripts` | mission scripts, one of which is run when no mission is taken there | the generic mission |
-| `sceneScript` | a script run alongside any mission there | none |
+| `attributes` | ids of its kind's attributes, such as `"NOBOMBS"` | none |
+| `sceneScript` | a script run alongside any mission there | its kind's |
 
 A planet several modules need can be declared by each of them. The first declaration gives each field.
+
+### When a team can deploy
+
+A location's planet and missions decide this together. Some missions are contracts, offered on the ship's mission board. The others happen without one.
+
+| | Has a mission without a contract | Has only contracts |
+|---|---|---|
+| **On a planet** | open at any time | listed and open only while a contract is offered there |
+| **On no planet** | found only by an encounter | out of reach |
+
+At a site, the mission without a contract is `Skirmish`. Leave it out of `missions` to make a location that is only for contracts. When a location has several missions without a contract, one is picked at random.
+
+### Kinds of location
+
+`locationKinds` is keyed by id. Every mission is for one kind of location, so the kind decides which missions a location can have, and they decide which points its scene needs.
+
+| Kind | What it is | Its missions |
+|---|---|---|
+| `Site` | anywhere on the ground or in a station that a team fights over | every contract, and `Skirmish` |
+| `Abandoned Vessel` | a wreck, which the abandoned vessel encounter leads to when it is on no planet | `Stragglers`, `Infestation`, `Standoff` |
+| `Vessel` | a faction's ship, boarded after it ambushes the player's, when it is on no planet | `Boarding` |
+| `Trade Star`, `Black Market`, `Shipyard` | stations, which have no scene | none |
+
+```lua
+locationKinds = {
+	["Abandoned Vessel"] = {
+		attributes = { { id = "NOBOMBS", name = "Can't be bombed" } },
+		sceneScript = "VoidWanderers.rte/Activities/Tactics/SceneScripts/AbandonedVessel.lua",
+	},
+},
+```
+
+| Field | Meaning | Default |
+|---|---|---|
+| `name` | its display name | the id |
+| `attributes` | the attributes its locations can have, each an `id` and the `name` the scene editor shows | none |
+| `sceneScript` | a script run alongside any mission at its locations | none |
+
+- **A vessel's attributes** `SCOUT`, `CORVETTE`, `FRIGATE`, `DESTROYER`, `CRUISER` and `BATTLESHIP` are the ambushes it is used for.
+- **A wreck's inside** is its scene's area `Vessel Interior`, or else `Vessel`, or else the whole scene. Skeletons, smoke and explosions appear there.
 
 ## Vessels
 
@@ -283,6 +326,8 @@ missions = {
 |---|---|---|
 | `name` | its display name | the id |
 | `script` | the mission's script; required | none |
+| `locationKind` | the kind of location it is for | `"Site"` |
+| `contract` | whether it is offered on the mission board; if `false`, it happens when a team deploys without a contract | `true` |
 | `minReputation` | the reputation a contractor needs to offer it | `0` |
 | `briefing` | its briefing | none |
 | `goldRewardPerDifficulty`, `reputationRewardPerDifficulty` | its rewards | `0` |

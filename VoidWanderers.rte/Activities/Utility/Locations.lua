@@ -10,6 +10,61 @@ function Locations.isLocationHasAttribute(activity, location, attribute)
 	return false;
 end
 
+function Locations.isOfKind(activity, location, kind)
+	return activity.registry.locations[location] ~= nil and activity.registry.locations[location].kind == kind;
+end
+
+--The missions of a location's record, one of which is run when a team deploys there without a contract.
+function Locations.uncontractedMissions(activity, record)
+	local missions = {};
+
+	for _, id in ipairs(record.missions) do
+		if activity.registry.missions[id] and not activity.registry.missions[id].contract then
+			table.insert(missions, id);
+		end
+	end
+
+	return missions;
+end
+
+function Locations.canDeploy(activity, location)
+	local record = activity.registry.locations[location];
+
+	return record ~= nil
+		and record.playable ~= false
+		and (activity.missionBoard.contractAt(activity, location) ~= nil or #Locations.uncontractedMissions(activity, record) > 0);
+end
+
+--How a team comes to be at a location, which follows from its planet and its missions.
+function Locations.describeAccess(activity, record)
+	if not record then
+		return "This scene is not a location";
+	end
+
+	local uncontracted = #Locations.uncontractedMissions(activity, record) > 0;
+
+	if #record.missions == 0 then
+		return "No team can deploy here: no missions are chosen";
+	elseif record.planet then
+		return uncontracted and "Open at any time" or "Open only while a contract is offered here";
+	else
+		return uncontracted and "Found only by an encounter" or "Out of reach: contracts are offered only on planets";
+	end
+end
+
+--Locations that are on no planet, which only an encounter leads to.
+function Locations.adrift(activity, kind)
+	local locations = {};
+
+	for _, id in ipairs(activity.registry.locationIds) do
+		if Locations.isOfKind(activity, id, kind) and not activity.registry.locations[id].planet and Locations.canDeploy(activity, id) then
+			table.insert(locations, id);
+		end
+	end
+
+	return locations;
+end
+
 function Locations.getLocationSecurity(activity, location)
 	local securityLevel = 0;
 
@@ -54,26 +109,21 @@ end
 --Fields at their defaults are left out.
 function Locations.format(activity, id, location)
 	local lines = { "return {" };
-	local attributes = {};
 
 	local function add(field, value)
 		table.insert(lines, "\t" .. field .. " = " .. value .. ",");
-	end
-
-	for _, attribute in ipairs(location.attributes or {}) do
-		for name, value in pairs(activity.constants.LocationAttributeTypes) do
-			if value == attribute then
-				table.insert(attributes, name);
-			end
-		end
 	end
 
 	if location.name and location.name ~= "" and location.name ~= id:match("[^/]+$") then
 		add("name", Locations.quote(location.name));
 	end
 
-	add("planet", Locations.quote(location.planet or ""));
-	add("position", "Vector(" .. location.position.X .. ", " .. location.position.Y .. ")");
+	add("kind", Locations.quote(location.kind));
+
+	if location.planet then
+		add("planet", Locations.quote(location.planet));
+		add("position", "Vector(" .. location.position.X .. ", " .. location.position.Y .. ")");
+	end
 
 	if location.description and location.description ~= "" then
 		add("description", Locations.quote(location.description));
@@ -91,20 +141,10 @@ function Locations.format(activity, id, location)
 		add("playable", "false");
 	end
 
-	add("missions", Locations.quoteList(location.missions or {}));
+	add("missions", Locations.quoteList(location.missions));
 
-	if #attributes > 0 then
-		add("attributes", Locations.quoteList(attributes));
-	end
-
-	if location.scripts then
-		table.insert(lines, "\tscripts = {");
-
-		for _, script in ipairs(location.scripts) do
-			table.insert(lines, "\t\t" .. Locations.quote(script) .. ",");
-		end
-
-		table.insert(lines, "\t},");
+	if #location.attributes > 0 then
+		add("attributes", Locations.quoteList(location.attributes));
 	end
 
 	if location.sceneScript then

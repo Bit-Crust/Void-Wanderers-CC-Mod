@@ -53,7 +53,7 @@ function encounter:create(activity)
 
 	local locations = {};
 
-	for _, id in ipairs(activity.registry.locationIds) do
+	for _, id in ipairs(activity.locations.adrift(activity, "Vessel")) do
 		if activity.locations.isLocationHasAttribute(activity, id, activity.constants.AssaultDifficultyVesselClass[difficulty]) then
 			locations[#locations + 1] = id;
 		end

@@ -134,6 +134,34 @@ local function groupOnClick(element, form, activity)
 	form.lastPointTypeElement = #document.ui;
 end
 
+--Only the point groups that the location's missions require are shown. The points of others are kept as they are.
+local function gatherShownGroups(form, activity)
+	local registry = activity.registry;
+	form.requiredBy = {};
+	form.shownGroups = {};
+
+	for _, groupName in ipairs(registry.pointGroupIds) do
+		local names = {};
+
+		for _, missionId in ipairs(form.location and form.location.missions or {}) do
+			if registry.missions[missionId] and registry.missions[missionId].requires[groupName] then
+				table.insert(names, registry.missions[missionId].name);
+			end
+		end
+
+		if #names > 0 then
+			form.requiredBy[groupName] = names;
+			table.insert(form.shownGroups, groupName);
+		end
+	end
+
+	if not form.requiredBy[form.selectedGroup] then
+		form.selectedGroup = nil;
+		form.selectedPointType = nil;
+		form.selectedPoint = nil;
+	end
+end
+
 local function showPointsPage(form, activity)
 	local document = activity.document;
 	clearElementsAfter(document, form.lastCommonElement);
@@ -142,7 +170,7 @@ local function showPointsPage(form, activity)
 	local height = 20;
 	local bottomLeft = Vector(-document.resolution.X / 2 + 20 + width / 2, document.resolution.Y / 2 - 40);
 
-	for i, groupName in ipairs(activity.registry.pointGroupIds) do
+	for i, groupName in ipairs(form.shownGroups) do
 		addButton(document, activity, groupName, bottomLeft - Vector(0, 20 + i * height), width, height, groupOnClick, groupName);
 	end
 
@@ -178,12 +206,14 @@ local showLocationPage;
 
 local function changeLocation(form, activity)
 	form.locationDirty = true;
+	gatherShownGroups(form, activity);
 	showLocationPage(form, activity);
 end
 
 local function declareOnClick(element, form, activity)
 	if not form.location then
 		form.location = {
+			kind = activity.constants.DefaultLocationKind,
 			planet = activity.registry.planets["CC-11Y"] and "CC-11Y" or activity.registry.planetIds[1],
 			name = SceneMan.Scene.PresetName,
 			position = Vector(),
@@ -191,6 +221,7 @@ local function declareOnClick(element, form, activity)
 			security = 0,
 			goldPresent = false,
 			missions = {},
+			attributes = {},
 		};
 	elseif not form.location.inIndex then
 		form.location = nil;
@@ -208,15 +239,35 @@ end
 
 local function planetOnClick(element, form, activity)
 	local planetIds = activity.registry.planetIds;
-	local next = 1;
+	local current = 0;
 
 	for i, id in ipairs(planetIds) do
 		if id == form.location.planet then
-			next = i % #planetIds + 1;
+			current = i;
 		end
 	end
 
-	form.location.planet = planetIds[next];
+	--Past the last planet is none.
+	form.location.planet = planetIds[current + 1];
+	changeLocation(form, activity);
+end
+
+--What was chosen for a kind is kept while other kinds are looked at.
+local function kindOnClick(element, form, activity)
+	local location = form.location;
+	local current = 0;
+
+	for i, id in ipairs(form.sceneKinds) do
+		if id == location.kind then
+			current = i;
+		end
+	end
+
+	form.choicesByKind[location.kind] = { missions = location.missions, attributes = location.attributes };
+	location.kind = form.sceneKinds[current % #form.sceneKinds + 1];
+	local choices = form.choicesByKind[location.kind] or { missions = {}, attributes = {} };
+	location.missions = choices.missions;
+	location.attributes = choices.attributes;
 	changeLocation(form, activity);
 end
 
@@ -230,25 +281,32 @@ local function goldOnClick(element, form, activity)
 	changeLocation(form, activity);
 end
 
-local function missionOnClick(element, form, activity)
-	local missions = form.location.missions;
-	local offered = false;
+local function toggle(list, value)
+	local present = false;
 
-	for i = #missions, 1, -1 do
-		if missions[i] == element.Metadata.data then
-			table.remove(missions, i);
-			offered = true;
+	for i = #list, 1, -1 do
+		if list[i] == value then
+			table.remove(list, i);
+			present = true;
 		end
 	end
 
-	if not offered then
-		table.insert(missions, element.Metadata.data);
+	if not present then
+		table.insert(list, value);
 	end
+end
 
+local function missionOnClick(element, form, activity)
+	toggle(form.location.missions, element.Metadata.data);
 	changeLocation(form, activity);
 end
 
-local function missionOnHover(element, form, activity)
+local function attributeOnClick(element, form, activity)
+	toggle(form.location.attributes, element.Metadata.data);
+	changeLocation(form, activity);
+end
+
+local function hintOnHover(element, form, activity)
 	form.hint = element.Metadata.hint;
 end
 
@@ -283,14 +341,27 @@ showLocationPage = function(form, activity)
 	addButton(document, activity, "+", Vector(left + 90, bottom - 180), 20, height, securityOnClick, 5);
 	local planet = registry.planets[location.planet];
 	addButton(document, activity, "Planet: " .. (planet and planet.name or "none"), Vector(left, bottom - 200), width, height, planetOnClick);
-	addButton(document, activity, "Name: " .. typed("name"), Vector(left, bottom - 220), width, height, typeOnClick, "name", form.typing == "name" and drawing.menuSelectPalette);
+	document.ui[#document.ui].OnHover = hintOnHover;
+	document.ui[#document.ui].Metadata.hint = location.planet and "Ships in orbit of this planet can fly here." or "On no planet. No ship can fly here: only an encounter leads to it.";
+	addButton(document, activity, "Kind: " .. registry.locationKinds[location.kind].name, Vector(left, bottom - 220), width, height, kindOnClick);
+	document.ui[#document.ui].OnHover = hintOnHover;
+	document.ui[#document.ui].Metadata.hint = "The kind of location decides the missions it can have.";
+	addButton(document, activity, "Name: " .. typed("name"), Vector(left, bottom - 240), width, height, typeOnClick, "name", form.typing == "name" and drawing.menuSelectPalette);
 
 	gatherAreas(form, activity);
 	local points = form.missionPoints.readPtsData(activity, form.areas);
 	width = 240;
 	local right = document.resolution.X / 2 - 20 - width / 2;
 
-	for i, id in ipairs(registry.missionIds) do
+	local missionIds = {};
+
+	for _, id in ipairs(registry.missionIds) do
+		if registry.missions[id].locationKind == location.kind then
+			table.insert(missionIds, id);
+		end
+	end
+
+	for i, id in ipairs(missionIds) do
 		local mission = registry.missions[id];
 		local unmet = form.missionPoints.unmetRequirements(points, mission);
 		local offered = false;
@@ -306,10 +377,22 @@ showLocationPage = function(form, activity)
 		end
 
 		local palettes = offered and (#unmet > 0 and drawing.menuWarningPalette or drawing.menuSelectPalette) or nil;
-		addButton(document, activity, (offered and (#unmet > 0 and "\197 " or "\194 ") or "") .. mission.name .. (#unmet > 0 and " needs " .. table.concat(groups, ", ") or ""), Vector(right, bottom - (#registry.missionIds - i) * height), width, height, missionOnClick, id, palettes);
+		addButton(document, activity, (offered and (#unmet > 0 and "\197 " or "\194 ") or "") .. mission.name .. (mission.contract and "" or " (no contract)") .. (#unmet > 0 and " needs " .. table.concat(groups, ", ") or ""), Vector(right, bottom - (#missionIds - i) * height), width, height, missionOnClick, id, palettes);
 		local element = document.ui[#document.ui];
-		element.OnHover = missionOnHover;
-		element.Metadata.hint = mission.name .. (offered and " is offered here" or " is not offered here") .. (#unmet > 0 and ". The scene still needs points for " .. table.concat(unmet, "; ") .. "." or ". The scene has all the points it needs.");
+		element.OnHover = hintOnHover;
+		element.Metadata.hint = (mission.contract and "Contract: " or "Without a contract: ") .. mission.briefing .. "\n" .. mission.name .. (offered and " can happen here" or " can't happen here") .. (#unmet > 0 and ". The scene still needs points for " .. table.concat(unmet, "; ") .. "." or ". The scene has all the points it needs.");
+	end
+
+	local attributes = registry.locationKinds[location.kind].attributes;
+
+	for i, attribute in ipairs(attributes) do
+		local present = false;
+
+		for _, id in ipairs(location.attributes) do
+			present = present or id == attribute.id;
+		end
+
+		addButton(document, activity, (present and "\194 " or "") .. attribute.name, Vector(right, bottom - (#missionIds + 1 + #attributes - i) * height), width, height, attributeOnClick, attribute.id, present and drawing.menuSelectPalette);
 	end
 end
 
@@ -433,6 +516,7 @@ function SceneEditorForm:Load(document, activity)
 
 		copy.position = location.position * 1;
 		copy.missions = { unpack(location.missions) };
+		copy.attributes = { unpack(location.attributes) };
 		return copy;
 	end;
 
@@ -458,14 +542,15 @@ function SceneEditorForm:Load(document, activity)
 		end
 	end
 
-	self.requiredBy = {};
+	--A scene can be of any kind that some mission is for. The others are stations, which have no scene.
+	self.sceneKinds = {};
+	self.choicesByKind = {};
 
-	for _, groupName in ipairs(registry.pointGroupIds) do
-		self.requiredBy[groupName] = {};
-
+	for _, kind in ipairs(registry.locationKindIds) do
 		for _, mission in ipairs(registry.missionIds) do
-			if registry.missions[mission].requires[groupName] then
-				table.insert(self.requiredBy[groupName], registry.missions[mission].name);
+			if registry.missions[mission].locationKind == kind then
+				table.insert(self.sceneKinds, kind);
+				break;
 			end
 		end
 	end
@@ -487,14 +572,22 @@ function SceneEditorForm:Load(document, activity)
 	-- toggle buttons
 	addButton(document, activity, "Show other groups", Vector(-width, bottomRight.Y), width, height, showOthersOnClick, nil, activity.drawing.menuSelectPalette);
 	addButton(document, activity, "Snap to grid " .. self.gridSize .. "px", Vector(0, bottomRight.Y), width, height, snapToGridOnClick, nil, activity.drawing.menuSelectPalette);
-	addButton(document, activity, "LOCATION", Vector(width, bottomRight.Y), width, height, pageOnClick);
+	addButton(document, activity, self.location and "LOCATION" or "POINTS", Vector(width, bottomRight.Y), width, height, pageOnClick);
 	addButton(document, activity, "BACK", bottomRight, width, height, backButtonOnClick);
 
 	self.lastCommonElement = #document.ui;
-	self.page = "points";
-	showPointsPage(self, activity);
+	gatherShownGroups(self, activity);
 
-	setMenuShown(self, document, false);
+	--A scene has points to place only once it has missions, so one that isn't a location starts with becoming one.
+	if self.location then
+		self.page = "points";
+		showPointsPage(self, activity);
+	else
+		self.page = "location";
+		showLocationPage(self, activity);
+	end
+
+	setMenuShown(self, document, not self.location);
 	document.scroll = document.bound:GetWithinBox(document.scroll);
 
 	return document.ui;
@@ -515,7 +608,7 @@ end
 
 function SceneEditorForm:UpdateMapDrag(document)
 	--The press start index is 0 for as long as a press that began on no element is held.
-	if not self.menuShown or self.page ~= "location" or not self.location or document.pressStartIndex ~= 0 then
+	if not self.menuShown or self.page ~= "location" or not self.location or not self.location.planet or document.pressStartIndex ~= 0 then
 		self.draggingMap = nil;
 		return;
 	end
@@ -705,7 +798,7 @@ function SceneEditorForm:Draw(document, activity)
 	end
 
 	if self.menuShown and self.page == "location" then
-		if self.location then
+		if self.location and self.location.planet then
 			self:DrawMap(document, activity);
 		end
 	elseif self.selectedGroup then
@@ -750,7 +843,7 @@ function SceneEditorForm:Draw(document, activity)
 		end
 
 		if self.showOthers then
-			for _, groupName in ipairs(registry.pointGroupIds) do
+			for _, groupName in ipairs(self.shownGroups) do
 				if groupName ~= self.selectedGroup then
 					for pointType, points in pairs(self.points[groupName][self.selectedSet] or {}) do
 						local name = registry.pointGroups[groupName].pointTypes[pointType].name;
@@ -778,18 +871,19 @@ function SceneEditorForm:Draw(document, activity)
 	end
 
 	if self.page == "location" and self.menuShown then
-		status = status .. (self.hint or self.typing and "Type, then press Enter to finish" or self.location and "" or "This scene is not a location");
+		status = status .. (self.hint or self.typing and "Type, then press Enter to finish" or activity.locations.describeAccess(activity, self.location));
 		self.hint = nil;
 		FrameMan:SetScreenText(status, activity:ScreenOfPlayer(activity.menuNavigatingPlayer), 0, 1000, false);
 		return;
 	end
 
 	if self.selectedGroup then
-		if #self.requiredBy[self.selectedGroup] > 0 then
-			status = status .. "Required by: " .. table.concat(self.requiredBy[self.selectedGroup], ", ") .. "\n";
-		end
-
+		status = status .. "Required by: " .. table.concat(self.requiredBy[self.selectedGroup], ", ") .. "\n";
 		status = status .. self.selectedGroup .. " - Set " .. self.selectedSet;
+	end
+
+	if #self.shownGroups == 0 then
+		status = status .. "No missions are chosen for this scene, so it needs no points";
 	end
 
 	if self.selectedPointType then

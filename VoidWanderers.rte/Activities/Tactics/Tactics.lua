@@ -77,6 +77,12 @@ function tactics.start(self, isNewGame)
 
 	self.sceneData = self.sceneAreas.read(self, SceneMan.Scene, sceneModule);
 	local vesselArea = SceneMan.Scene:GetArea("Vessel");
+	self.interior = SceneMan.Scene:GetArea("Vessel Interior") or vesselArea;
+
+	if not self.interior then
+		self.interior = Area("Vessel Interior");
+		self.interior:AddBox(Box(0, 0, SceneMan.Scene.Width, SceneMan.Scene.Height));
+	end
 	
 	if vesselArea then
 		if not isNewGame then
@@ -337,7 +343,9 @@ function tactics.start(self, isNewGame)
 		self.panels.beam:Create();
 		self.panels.turrets:Create();
 
-		if isNewGame and self.locations.isLocationHasAttribute(self, self.GS["Location"], self.constants.LocationAttributeTypes.TEMPLOCATION) then
+		local location = self.registry.locations[self.GS["Location"]];
+
+		if isNewGame and location and not location.planet then
 			self.GS["Location"] = nil;
 		end
 	end
@@ -481,49 +489,36 @@ function tactics.start(self, isNewGame)
 			mission.reputationReward = 0;
 			mission.goldReward = 0;
 
-			for index = 1, self.constants.MaxMissions do
-				if self.GS["Location"] == self.GS["Mission" .. index .. "Location"] then
-					local missionType = self.GS["Mission" .. index .. "Type"];
+			local contract = self.missionBoard.contractAt(self, self.GS["Location"]);
+			local uncontracted = self.locations.uncontractedMissions(self, self.registry.locations[self.GS["Location"]]);
+			local missionRecord = self.registry.missions[contract and self.GS["Mission" .. contract .. "Type"] or uncontracted[math.random(#uncontracted)]];
+			mission.scriptPath = missionRecord.script;
+			mission.pointSets = {};
 
-					mission.difficulty = self.missionBoard.getFullMissionDifficulty(self, self.GS["Location"], index);
-					local missionRecord = self.registry.missions[missionType];
-					mission.scriptPath = missionRecord.script;
-					mission.pointSets = {};
+			for group, pointTypes in pairs(missionRecord.requires) do
+				mission.pointSets[group] = self.missionPoints.getRandomMissionPointsSet(self.Pts, group, pointTypes);
+			end
 
-					for group, pointTypes in pairs(missionRecord.requires) do
-						mission.pointSets[group] = self.missionPoints.getRandomMissionPointsSet(self.Pts, group, pointTypes);
-					end
+			if contract then
+				mission.difficulty = self.missionBoard.getFullMissionDifficulty(self, self.GS["Location"], contract);
+				mission.goldReward = self.missionBoard.calculateReward(self, missionRecord.goldRewardPerDifficulty, mission.difficulty);
+				mission.reputationReward = self.missionBoard.calculateReward(self, missionRecord.reputationRewardPerDifficulty, mission.difficulty);
 
-					mission.goldReward = self.missionBoard.calculateReward(self, missionRecord.goldRewardPerDifficulty, mission.difficulty);
-					mission.reputationReward = self.missionBoard.calculateReward(self, missionRecord.reputationRewardPerDifficulty, mission.difficulty);
+				mission.missionContractor = tonumber(self.GS["Mission" .. contract .. "SourcePlayer"]);
+				local contractorFaction = self.factions.getPlayerFaction(self, mission.missionContractor);
+				local contractorTech = self.factions.getTechLevelFromDifficulty(self, contractorFaction, mission.difficulty);
+				self.spawning.createAIUnitPresets(self, mission.missionContractor, contractorTech);
 
-					mission.missionContractor = tonumber(self.GS["Mission" .. index .. "SourcePlayer"]);
-					local contractorFaction = self.factions.getPlayerFaction(self, mission.missionContractor);
-					local contractorTech = self.factions.getTechLevelFromDifficulty(self, contractorFaction, mission.difficulty);
-					self.spawning.createAIUnitPresets(self, mission.missionContractor, contractorTech);
-
-					mission.missionTarget = tonumber(self.GS["Mission" .. index .. "TargetPlayer"]);
-					local targetFaction = self.factions.getPlayerFaction(self, mission.missionTarget);
-					local targetTech = self.factions.getTechLevelFromDifficulty(self, targetFaction, mission.difficulty);
-					self.spawning.createAIUnitPresets(self, mission.missionTarget, targetTech);
-
-					break;
-				end
+				mission.missionTarget = tonumber(self.GS["Mission" .. contract .. "TargetPlayer"]);
+				local targetFaction = self.factions.getPlayerFaction(self, mission.missionTarget);
+				local targetTech = self.factions.getTechLevelFromDifficulty(self, targetFaction, mission.difficulty);
+				self.spawning.createAIUnitPresets(self, mission.missionTarget, targetTech);
 			end
 
 			self.locations.setLocationSecurity(self, self.GS["Location"], self.locations.getLocationSecurity(self, self.GS["Location"]) + self.constants.SecurityIncrementPerDeployment);
 
-			if mission.scriptPath == nil then
-				local defaultScripts = self.registry.locations[self.GS["Location"]].scripts;
-
-				if defaultScripts then
-					mission.scriptPath = defaultScripts[math.random(#defaultScripts)];
-				else
-					mission.scriptPath = "VoidWanderers.rte/Activities/Tactics/Missions/Generic.lua";
-				end
-			end
-
-			local sceneScriptPath = self.registry.locations[self.GS["Location"]].sceneScript;
+			local location = self.registry.locations[self.GS["Location"]];
+			local sceneScriptPath = location.sceneScript or self.registry.locationKinds[location.kind].sceneScript;
 
 			self.mission = setmetatable(mission, { __index = dofile(mission.scriptPath) });
 			self.mission:create(self);
@@ -1299,8 +1294,8 @@ function tactics.update(self)
 			end
 		end
 
-		local isTradeStar = self.locations.isLocationHasAttribute(self, self.GS["Location"], self.constants.LocationAttributeTypes.TRADESTAR);
-		local isBlackMarket = self.locations.isLocationHasAttribute(self, self.GS["Location"], self.constants.LocationAttributeTypes.BLACKMARKET);
+		local isTradeStar = self.locations.isOfKind(self, self.GS["Location"], "Trade Star");
+		local isBlackMarket = self.locations.isOfKind(self, self.GS["Location"], "Black Market");
 		local isShopLocation = isTradeStar or isBlackMarket;
 
 		if isShopLocation then

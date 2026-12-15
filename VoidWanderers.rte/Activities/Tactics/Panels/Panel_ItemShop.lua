@@ -63,8 +63,8 @@ function ItemShopPanel:Create()
 	self.mode = self.modes.EVERYTHING;
 	self.selectedItem = 1;
 
-	self.tradeStar = activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], activity.constants.LocationAttributeTypes.TRADESTAR);
-	self.blackMarket = activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], activity.constants.LocationAttributeTypes.BLACKMARKET);
+	self.tradeStar = activity.locations.isOfKind(activity, activity.GS["Location"], "Trade Star");
+	self.blackMarket = activity.locations.isOfKind(activity, activity.GS["Location"], "Black Market");
 
 	if self.tradeStar then
 		self.items, self.filters = activity.storage.getItemShopArray(activity, true);

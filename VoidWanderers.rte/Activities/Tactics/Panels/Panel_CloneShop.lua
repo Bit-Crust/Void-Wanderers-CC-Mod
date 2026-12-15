@@ -46,8 +46,8 @@ function CloneShopPanel:Create()
 	self.mode = self.modes.EVERYTHING;
 	self.selectedClone = 1;
 
-	self.tradeStar = activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], activity.constants.LocationAttributeTypes.TRADESTAR);
-	self.blackMarket = activity.locations.isLocationHasAttribute(activity, activity.GS["Location"], activity.constants.LocationAttributeTypes.BLACKMARKET);
+	self.tradeStar = activity.locations.isOfKind(activity, activity.GS["Location"], "Trade Star");
+	self.blackMarket = activity.locations.isOfKind(activity, activity.GS["Location"], "Black Market");
 
 	if self.tradeStar then
 		self.items, self.filters = activity.storage.getCloneShopArray(activity, true);

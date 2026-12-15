@@ -243,31 +243,8 @@ Constants.MusicTypes = { SHIP_CALM = 0, SHIP_INTENSE = 1, MISSION_CALM = 2, MISS
 
 Constants.StartLocation = "TradeStar Pier #792";
 
-Constants.LocationAttributeTypes = {
-	BLACKMARKET = 0,
-	TRADESTAR = 1,
-	SHIPYARD = 2,
-	VESSEL = 3,
-	NOTMISSIONASSIGNABLE = 4,
-	ALWAYSUNSEEN = 5,
-	TEMPLOCATION = 6,
-	ABANDONEDVESSEL = 7,
-	SCOUT = 8,
-	CORVETTE = 9,
-	FRIGATE = 10,
-	DESTROYER = 11,
-	CRUISER = 12,
-	BATTLESHIP = 13,
-	NOBOMBS = 14,
-};
+Constants.DefaultLocationKind = "Site";
 
-Constants.AssaultDifficultyVesselClass = {
-	Constants.LocationAttributeTypes.SCOUT;
-	Constants.LocationAttributeTypes.CORVETTE;
-	Constants.LocationAttributeTypes.FRIGATE;
-	Constants.LocationAttributeTypes.DESTROYER;
-	Constants.LocationAttributeTypes.CRUISER;
-	Constants.LocationAttributeTypes.BATTLESHIP;
-};
+Constants.AssaultDifficultyVesselClass = { "SCOUT", "CORVETTE", "FRIGATE", "DESTROYER", "CRUISER", "BATTLESHIP" };
 
 return Constants;

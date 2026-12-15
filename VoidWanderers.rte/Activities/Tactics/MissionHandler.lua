@@ -100,18 +100,18 @@ function MissionHandler:DeployGenericMissionEnemies(setnumber, setname, plr, tea
 	end
 end
 
---One commander for each player, in order of rank; each is at most half the level of the one before, and at level 0 has no powers.
+--One commander for each player, in order of rank, on the points in their order and again from the first if they run out. Each is at most half the level of the one before, and at level 0 has no powers.
 function MissionHandler:SpawnCommanders(participant, points, level, aiMode)
 	local activity = self.activity;
 	local faction = activity.factions.getPlayerFaction(activity, participant);
 	local commanders = {};
 
-	for _, pos in ipairs(activity.selection.randomSampleOfList(points, activity.PlayerCount)) do
+	for i = 1, #points > 0 and activity.PlayerCount or 0 do
 		local commander = activity.spawning.makeRPGBrain(activity, faction, true, level);
 
 		if commander then
 			commander.Team = Activity.TEAM_2;
-			commander.Pos = pos;
+			commander.Pos = points[(i - 1) % #points + 1];
 			commander.AIMode = aiMode;
 			MovableMan:AddActor(commander);
 			table.insert(commanders, MOHandle(commander));

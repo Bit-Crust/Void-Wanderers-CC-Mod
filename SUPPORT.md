@@ -186,7 +186,7 @@ A scene can have any number of sets of a group, one for each distinct base, vess
 
 Void Wanderers' scene editor places these points on any scene. It shows only the groups that the location's kind and chosen missions require, and keeps any other points the scene has. It saves them to `VoidWanderers.rte/Support/<Module>/Scenes/<Scene>.ini`, ready to paste into the scene's definition. A scene's own areas come first, then those of that file.
 
-The order of an `ordered` point type's points matters, and only they are numbered in the editor. The first `Commander` is the head of command, though missions still pick among them at random, one for each player's worth of enemy commanders and repeating if there are too few. If the points are also a `path`, such as `Waypoint 1`, they are gone along in that order, and the editor draws arrows from each to the next.
+The order of an `ordered` point type's points matters, and only they are numbered in the editor. The first `Commander` is the head of command, and stands at the first point. There is an enemy commander for each player, on the points in order and again from the first if they run out. If the points are also a `path`, such as `Waypoint 1`, they are gone along in that order, and the editor draws arrows from each to the next.
 
 Scene files made before 12/2026 name points by mission, such as `Enemy 1 Rifle`. `tools/convert_scene_points.py` renames them.
 

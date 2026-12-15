@@ -37,7 +37,7 @@ return {
 		},
 		["Squad"] = {
 			pointTypes = {
-				{ name = "Commander", type = "Vector", single = true },
+				{ name = "Commander", type = "Vector", ordered = true },
 				{ name = "Trooper", type = "Vector" },
 			},
 		},

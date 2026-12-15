@@ -1,8 +1,8 @@
 local mission = {};
 
 -----------------------------------------------------------------------
---	Objective:	Kill the target's commanders, an RPG brain for each player on random
---				Commander points, all weaker than the first. Fails if one reaches orbit
+--	Objective:	Kill the target's commanders, an RPG brain for each player on the
+--				Commander points in order, all weaker than the first. Fails if one reaches orbit
 --				aboard a craft.
 --	Points:		Garrison<n>: Commander, unit points, LZ.
 --	Events:		Infantry mines scale with the target's hostility. The first commander may carry

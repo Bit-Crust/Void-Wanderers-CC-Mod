@@ -2,8 +2,8 @@ local mission = {};
 
 -----------------------------------------------------------------------
 --	Location script of hostile vessels; the enemy is the location's inhabitants.
---	Objective:	Kill the vessel's commanders, an RPG brain for each player on random
---				Commander points, all weaker than the first.
+--	Objective:	Kill the vessel's commanders, an RPG brain for each player on the
+--				Commander points in order, all weaker than the first.
 --	Points:		Garrison<n>: Commander, unit points.
 --				Systems<n>: Clones Input for reinforcements, else there are none.
 --	Events:		From the start 3-16 brainhunting units arrive 1-2 at a time at Clones Input.

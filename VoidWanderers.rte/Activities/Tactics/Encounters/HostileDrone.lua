@@ -50,6 +50,8 @@ function encounter:update(activity)
 		end
 	
 		if variant == 2 then
+			activity.vesselData["flightDisabled"] = true;
+
 			if math.random(2) == 1 then
 				local message = "Shit, its readying its weapons! Move deeper inside the ship! INCOMING!";
 				activity.vesselHandler:SendTransmission(message, {});
@@ -160,7 +162,6 @@ function encounter:update(activity)
 
 		self.encounterConcluded = true;
 		activity.vesselData["flightDisabled"] = false;
-		activity.vesselData["flightAimless"] = false;
 		activity.vesselData["lifeSupportEnabled"] = true;
 		activity.vesselData["dialog"] = nil;
 		activity.vesselData["beamEnabled"] = true;

@@ -28,7 +28,6 @@ function encounter:create(activity)
 	self.assaultStartTime = tonumber(activity.GS["Time"]) + self.assaultDelay;
 	
 	activity.vesselData["flightDisabled"] = false;
-	activity.vesselData["flightAimless"] = true;
 	activity.vesselData["lifeSupportEnabled"] = true;
 	activity.vesselData["beamEnabled"] = false;
 	activity.vesselData["itemStorageEnabled"] = true;
@@ -181,6 +180,7 @@ function encounter:update(activity)
 			activity.GS["Location"] = self.counterattackLocation;
 			activity.GS["LocationInhabitants"] = self.ambushAssailant;
 			activity.GS["LocationDifficulty"] = self.difficulty;
+			activity.vesselHandler:SendTransmission("", {"Let em leave!"});
 		end
 
 		local timeLeft = (self.counterattackExpiration - tonumber(activity.GS["Time"]));
@@ -189,7 +189,7 @@ function encounter:update(activity)
 		message = "Enemy will charge its FTL drive in T-" .. timeLeft .. ", we can counterattack!"
 			.. "\n\n" .. "Deploy your away team to the enemy ship!";
 
-		activity.vesselHandler:SendTransmission(message, {"Let em leave!"});
+		activity.vesselData["dialog"].message = message;
 		FrameMan:SetScreenText(message, 0, 0, 1000, true);
 		activity.vesselData["beamEnabled"] = true;
 
@@ -206,7 +206,6 @@ function encounter:update(activity)
 			activity.GS["LocationDifficulty"] = nil;
 
 			activity.vesselData["flightDisabled"] = false;
-			activity.vesselData["flightAimless"] = false;
 			activity.vesselData["lifeSupportEnabled"] = true;
 			activity.vesselData["beamEnabled"] = true;
 			activity.vesselData["itemStorageEnabled"] = true;

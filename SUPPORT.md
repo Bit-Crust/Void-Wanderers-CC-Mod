@@ -362,7 +362,7 @@ pointGroups = {
 
 ## Encounters
 
-`encounters` is keyed by id, and names each encounter's script. While the ship flies, an encounter may happen when its script's `isEligible` gives `true`, or always when the script has none.
+`encounters` is keyed by id, and names each encounter's script. While the ship flies, an encounter may happen when its script's `isEligible` gives `true`, or always when the script has none. The ship gets no closer to its destination until the encounter sets `self.encounterConcluded`.
 
 ```lua
 encounters = {

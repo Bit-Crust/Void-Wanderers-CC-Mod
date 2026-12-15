@@ -99,7 +99,6 @@ function encounter:create(activity)
 	self.gates = gates;
 
 	activity.vesselData["flightDisabled"] = true;
-	activity.vesselData["flightAimless"] = true;
 
 	local options = { "Fight the bastards!", "Stay low", "RUN!!!" };
 	activity.vesselHandler:SendTransmission(message, options);
@@ -185,7 +184,6 @@ function encounter:update(activity)
 
 				self.encounterConcluded = true;
 				activity.vesselData["flightDisabled"] = false;
-				activity.vesselData["flightAimless"] = false;
 				activity.vesselData["dialog"] = nil;
 				activity.vesselData["beamEnabled"] = true;
 				activity.panels.turrets:RemoveDeployedTurrets();
@@ -236,7 +234,6 @@ function encounter:update(activity)
 
 					self.encounterConcluded = true;
 					activity.vesselData["flightDisabled"] = false;
-					activity.vesselData["flightAimless"] = false;
 					activity.vesselData["dialog"] = nil;
 					activity.vesselData["beamEnabled"] = true;
 					activity.panels.turrets:RemoveDeployedTurrets();
@@ -472,7 +469,6 @@ function encounter:update(activity)
 			-- Finish encounter
 			self.encounterConcluded = true;
 			activity.vesselData["flightDisabled"] = false;
-			activity.vesselData["flightAimless"] = false;
 			activity.vesselData["dialog"] = nil;
 			activity.vesselData["beamEnabled"] = true;
 			activity.panels.turrets:RemoveDeployedTurrets();

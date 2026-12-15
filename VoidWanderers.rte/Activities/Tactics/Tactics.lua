@@ -91,7 +91,6 @@ function tactics.start(self, isNewGame)
 			self.vesselData["cloneStorageEnabled"] = true;
 			self.vesselData["bridgeEnabled"] = true;
 			self.vesselData["flightDisabled"] = false;
-			self.vesselData["flightAimless"] = false;
 
 			self.vesselData["dialogDefaultTimer"] = Timer();
 
@@ -1258,7 +1257,7 @@ function tactics.update(self)
 		local engineBoost = 0;
 		local isUserVessel = self.vesselData["team"] == 0;
 
-		if isUserVessel and self.GS["Destination"] ~= nil and not self.vesselData["flightDisabled"] then
+		if isUserVessel and self.GS["Destination"] ~= nil and not self.encounter and not self.vesselData["flightDisabled"] then
 			local dx = tonumber(self.GS["DestX"]);
 			local dy = tonumber(self.GS["DestY"]);
 
@@ -1278,38 +1277,40 @@ function tactics.update(self)
 				self.GS["ShipX"] = locpos.X;
 				self.GS["ShipY"] = locpos.Y;
 			else
-				engineBurst = true;
-				engineBoost = flightSpeed;
+				if self.constants.RandomEncountersEnabled then
+					local potentialEncounters = {};
 
-				if not self.vesselData["flightAimless"] then
-					if not self.encounter and self.constants.RandomEncountersEnabled then
-						local potentialEncounters = {};
+					for _, name in ipairs(self.registry.encounterIds) do
+						local isEligible = self.registry.encounters[name].isEligible;
 
-						for _, name in ipairs(self.registry.encounterIds) do
-							local isEligible = self.registry.encounters[name].isEligible;
-
-							if not isEligible or isEligible(self) == true then
-								table.insert(potentialEncounters, name);
-							end
-						end
-
-						if next(potentialEncounters) and math.random() < self.constants.RandomEncounterProbability then
-							local name = potentialEncounters[math.random(#potentialEncounters)];
-							local encounter = {};
-							encounter.encounterName = name;
-							encounter.encounterStartTime = tonumber(self.GS["Time"]);
-							encounter.scriptPath = self.registry.encounters[name].script;
-							encounter.encounterConcluded = false;
-
-							self.encounter = setmetatable(encounter, { __index = dofile(encounter.scriptPath) });
-							self.encounter:create(self);
+						if not isEligible or isEligible(self) == true then
+							table.insert(potentialEncounters, name);
 						end
 					end
 
+					if next(potentialEncounters) and math.random() < self.constants.RandomEncounterProbability then
+						local name = potentialEncounters[math.random(#potentialEncounters)];
+						local encounter = {};
+						encounter.encounterName = name;
+						encounter.encounterStartTime = tonumber(self.GS["Time"]);
+						encounter.scriptPath = self.registry.encounters[name].script;
+						encounter.encounterConcluded = false;
+
+						self.encounter = setmetatable(encounter, { __index = dofile(encounter.scriptPath) });
+						self.encounter:create(self);
+					end
+				end
+
+				if not self.encounter then
 					self.GS["ShipX"] = sx + (dx - sx) / i * (flightSpeed / self.constants.KmPerPixel);
 					self.GS["ShipY"] = sy + (dy - sy) / i * (flightSpeed / self.constants.KmPerPixel);
 				end
 			end
+		end
+
+		if isUserVessel and self.GS["Destination"] ~= nil and not self.vesselData["flightDisabled"] then
+			engineBurst = true;
+			engineBoost = flightSpeed;
 		end
 
 		for i, handle in ipairs(self.vesselData["engines"]) do

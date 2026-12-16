@@ -1,7 +1,8 @@
 local NewGameForm = {};
 
-function NewGameForm:spawnDisplayActor(activity, faction, pos)
-	local actor = activity.spawning.spawnRandomInfantry(activity, Activity.NOTEAM, pos, faction, Actor.AIMODE_SENTRY);
+--Display actors stand in their element, wherever it is scrolled to.
+function NewGameForm:spawnDisplayActor(activity, faction, element, offset)
+	local actor = activity.spawning.spawnRandomInfantry(activity, Activity.NOTEAM, activity.document.center, faction, Actor.AIMODE_SENTRY);
 
 	if actor then
 		local function recursiveDisableScripts(mosRotating)
@@ -24,7 +25,7 @@ function NewGameForm:spawnDisplayActor(activity, faction, pos)
 		actor.GetsHitByMOs = false;
 		actor.PlayerControllable = false;
 		actor:ClearForces();
-		table.insert(self.displayActorIDs, actor.UniqueID);
+		table.insert(self.displayActors, { id = actor.UniqueID, element = element, offset = offset });
 
 		if actor.Height > self.factionTileHeight then
 			actor.Scale = self.factionTileHeight / actor.Height;
@@ -84,7 +85,7 @@ local function factionButtonOnClick(element, form, activity)
 
 	if not removing then
 		local slot = form.participantSlots[relevantIndex];
-		slot.Metadata.actor = form:spawnDisplayActor(activity, faction, slot.Pos);
+		slot.Metadata.actor = form:spawnDisplayActor(activity, faction, slot, form.participantActorOffset);
 
 		form.selectedParticipants[relevantIndex] = factionIndex;
 		form.factionButtons[factionIndex].Palettes = activity.drawing.menuDeniedPalette;
@@ -138,7 +139,7 @@ function NewGameForm:Load(document, activity)
 	self.addSoundContainer = CreateSoundContainer("Confirm", "Base.rte");
 	self.removeSoundContainer = CreateSoundContainer("Error", "Base.rte");
 
-	self.displayActorIDs = {};
+	self.displayActors = {};
 	self.playableFactions = {};
 	self.factionsStatic = {};
 
@@ -159,197 +160,79 @@ function NewGameForm:Load(document, activity)
 	
 	self.factionButtons = {};
 	self.participantSlots = {};
-	self.participantLabels = {};
-	
+
+	self.factionTileHeight = 70;
 	local factionTileWidth = 60;
-	local factionTileHeight = 70;
-	self.factionTileHeight = factionTileHeight;
-	local participantsTileHeight = 83;
-	local columns = math.floor(FrameMan.PlayerScreenWidth / (factionTileWidth + 1));
-	local rows = math.ceil(self.playableFactionCount / columns);
-	local columnsInLastRow = self.playableFactionCount % columns;
-	local xTile = 0;
-	local yTile = 0;
-	local maxDescriptionLines = 0;
+	local participantLabelHeight = 14;
+	local participantSlotHeight = self.factionTileHeight + participantLabelHeight;
+	self.participantActorOffset = Vector(0, participantLabelHeight / 2);
 
-	for i = 1, self.playableFactionCount do
-		local faction = self.playableFactions[i];
-		local columnsThisRow = columns;
-
-		if i > self.playableFactionCount - columnsInLastRow then
-			columnsThisRow = columnsInLastRow;
-		end
-
-		local factionSlotOffset = document.center + Vector(
-			xTile * (factionTileWidth) + (factionTileWidth / 2) - columnsThisRow * (factionTileWidth / 2), 
-			-40 - (factionTileHeight / 2) - yTile * (factionTileHeight)
-		);
-
-		local participantSlotOffset = document.center + Vector(
-			xTile * (factionTileWidth) + (factionTileWidth / 2) - columnsThisRow * (factionTileWidth / 2), 
-			40 + (participantsTileHeight / 2) + yTile * (participantsTileHeight)
-		);
-
-		local textContent = activity.registry.factions[faction].description;
-		maxDescriptionLines = math.max(maxDescriptionLines, activity.drawing.getStringPixelWidth(textContent) / 400);
-
-		self:spawnDisplayActor(activity, faction, factionSlotOffset);
+	for i, faction in ipairs(self.playableFactions) do
+		local record = activity.registry.factions[faction];
 
 		local factionButton = {
 			Type = activity.drawing.elementTypes.BUTTON,
-			Pos = factionSlotOffset,
 			Text = "",
-			Width = factionTileWidth,
-			Height = factionTileHeight,
 			Backdrop = false,
 			Palettes = activity.drawing.menuNormalPalette,
+			Hint = string.upper(record.name) .. "\n" .. record.description,
 			OnClick = factionButtonOnClick,
 			Metadata = {
 				index = i,
 				factionId = faction,
-				factionName = activity.registry.factions[faction].name,
-				description = activity.drawing.splitStringToFitWidth(textContent, 400, false),
 			},
 		};
 
 		table.insert(self.factionButtons, factionButton);
-		table.insert(ui, factionButton);
+		self:spawnDisplayActor(activity, faction, factionButton, Vector());
 
-		local participantSlot = {
+		table.insert(self.participantSlots, {
 			Type = activity.drawing.elementTypes.LABEL,
-			Pos = participantSlotOffset + Vector(0, 7),
-			Text = "",
-			Width = factionTileWidth,
-			Height = factionTileHeight,
-			Backdrop = false,
 			Metadata = {
 				actor = nil,
 			},
-		};
+		});
+	end
 
-		table.insert(self.participantSlots, participantSlot);
-		table.insert(ui, participantSlot);
+	local factionsEnd = activity.mode.addGrid(activity, ui, self.factionButtons, 0, factionTileWidth, factionTileWidth, self.factionTileHeight);
+	activity.mode.addGrid(activity, ui, self.participantSlots, factionsEnd + 10, factionTileWidth, factionTileWidth, participantSlotHeight);
 
-		local participantLabel = {
+	for i, slot in ipairs(self.participantSlots) do
+		table.insert(ui, {
 			Type = activity.drawing.elementTypes.LABEL,
-			Pos = participantSlotOffset + Vector(0, -34),
+			RelPos = slot.RelPos - Vector(0, self.factionTileHeight / 2),
 			Text = i == 1 and "PLAYER" or ("FACTION " .. i),
 			Centered = true,
 			Width = factionTileWidth,
-			Height = 14,
+			Height = participantLabelHeight,
 			Backdrop = true,
 			Palettes = i == 1 and activity.drawing.menuSelectPalette or activity.drawing.menuNormalPalette,
 			State = i == 1 and activity.drawing.elementStates.IDLE or activity.drawing.elementStates.MOUSE_OVER,
-		};
-		
-		table.insert(self.participantLabels, participantLabel);
-		table.insert(ui, participantLabel);
-
-		xTile = xTile + 1;
-
-		if (xTile >= columns) then
-			xTile = 0;
-			yTile = yTile + 1;
-		end
+		});
 	end
 
-	local maxDescriptionHeight = math.ceil(maxDescriptionLines) * 11;
-	local vertOffset = Vector(0, 0);
+	self.phaseLabel = {
+		Type = activity.drawing.elementTypes.LABEL,
+		Text = "SELECT PLAYER FACTION",
+		Centered = true,
+	};
 
-	local okButton = {
+	self.okButton = {
 		Type = activity.drawing.elementTypes.BUTTON,
-		Pos = document.center + vertOffset,
 		Text = "OK",
-		Width = 140,
-		Height = 40,
 		Visible = false,
 		OnClick = okButtonOnClick,
 	};
 
-	table.insert(ui, okButton);
-	self.okButton = okButton;
-
-	vertOffset.Y = -(40 + rows * factionTileHeight + 22);
-
-	local phaseLabel = {
-		Type = activity.drawing.elementTypes.LABEL,
-		Preset = nil,
-		Pos = document.center + vertOffset,
-		Text = "SELECT STARTING FACTION",
-		Centered = true,
-		Width = 800,
-		Height = 11,
-	};
-	
-	table.insert(ui, phaseLabel);
-	self.phaseLabel = phaseLabel;
-
-	vertOffset.Y = vertOffset.Y - (maxDescriptionHeight / 2 + 22);
-
-	local factionDescriptionLabel = {
-		Type = activity.drawing.elementTypes.LABEL,
-		Preset = nil,
-		Pos = document.center + vertOffset,
-		Text = "",
-		Centered = true,
-		Width = 400,
-		Height = 100,
-	};
-
-	table.insert(ui, factionDescriptionLabel);
-	self.factionDescriptionLabel = factionDescriptionLabel;
-
-	vertOffset.Y = vertOffset.Y - (maxDescriptionHeight / 2 + 22);
-
-	local factionNameLabel = {
-		Type = activity.drawing.elementTypes.LABEL,
-		Preset = nil,
-		Pos = document.center + vertOffset,
-		Text = "",
-		Centered = true,
-		Width = 400,
-		Height = 100,
-	};
-
-	table.insert(ui, factionNameLabel);
-	self.factionNameLabel = factionNameLabel;
-
-	vertOffset.Y = vertOffset.Y - 22;
-
-	local headerLabel = {
-		Type = activity.drawing.elementTypes.LABEL,
-		Preset = nil,
-		Pos = document.center + vertOffset,
-		Text = "START NEW GAME",
-		Centered = true,
-		Width = 800,
-		Height = 11,
-	};
-
-	table.insert(ui, headerLabel);
-	self.headerLabel = headerLabel;
-
-	vertOffset.X = document.resolution.X / 2 - 70 - 20;
-
-	local backButton = {
-		Type = activity.drawing.elementTypes.BUTTON,
-		Pos = document.center + vertOffset,
-		Text = "Back",
-		Width = 140,
-		Height = 40,
-		Visible = true,
-		OnClick = backButtonOnClick,
-	};
-
-	table.insert(ui, backButton);
-	self.backButton = backButton;
-
-	vertOffset.Y = vertOffset.Y - 40 + document.resolution.Y / 2;
-
-	document.scrollingScreen = { X = false, Y = true };
-	document.bound.Corner = document.center + Vector(0, vertOffset.Y);
-	document.bound.Height = 40 + rows * participantsTileHeight + 20 - document.resolution.Y / 2 - vertOffset.Y;
-	document.bound.Width = 0;
+	activity.mode.addBar(activity, ui, {
+		{
+			Type = activity.drawing.elementTypes.BUTTON,
+			Text = "Back",
+			OnClick = backButtonOnClick,
+		},
+		self.phaseLabel,
+		self.okButton,
+	});
 
 	return ui;
 end
@@ -357,37 +240,27 @@ end
 function NewGameForm:Click()
 end
 
-function NewGameForm:Update(document, activity)
-	local hoverIndex = document.hoverOverIndex;
-
-	self.factionDescriptionLabel.Text = "";
-	self.factionNameLabel.Text = "";
-
-	if hoverIndex ~= 0 then
-		local button = document.ui[hoverIndex];
-
-		if not button or button.Type ~= activity.drawing.elementTypes.BUTTON then
-			return;
-		end
-
-		local meta = button.Metadata;
-
-		if not meta or not meta.description or not meta.factionName then
-			return;
-		end
-
-		self.factionDescriptionLabel.Text = meta.description;
-		self.factionNameLabel.Text = string.upper(meta.factionName);
-	end
+function NewGameForm:Update()
 end
 
-function NewGameForm:Draw()
+function NewGameForm:Draw(document)
+	local sceneHeight = SceneMan.Scene.Height;
+
+	for _, display in ipairs(self.displayActors) do
+		local actor = MovableMan:FindObjectByUniqueID(display.id);
+
+		--The engine deletes whatever is 1000 pixels out of the scene, so what is scrolled that far waits nearer, still out of sight.
+		if actor then
+			local position = display.element.Pos + display.offset;
+			actor.Pos = Vector(position.X, math.max(-500, math.min(position.Y, sceneHeight + 500)));
+		end
+	end
 end
 
 function NewGameForm:Close()
 	--A new game's scene has purged these by now, and a kept reference would accept whatever object took their memory.
-	for _, id in ipairs(self.displayActorIDs) do
-		local actor = MovableMan:FindObjectByUniqueID(id);
+	for _, display in ipairs(self.displayActors) do
+		local actor = MovableMan:FindObjectByUniqueID(display.id);
 
 		if actor then
 			actor.ToDelete = true;

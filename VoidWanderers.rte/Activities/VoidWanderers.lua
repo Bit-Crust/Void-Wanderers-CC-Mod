@@ -234,12 +234,7 @@ function VoidWanderers:UpdateActivity()
 	end
 
 	if self.formToLoad then
-		if self.form then
-			self.form:Close(self.document, self);
-		end
-
-		self.form = dofile(self.formPath .. self.formToLoad);
-		self.document.ui = self.form:Load(self.document, self);
+		self.mode.openForm(self, self.formToLoad);
 		self.formToLoad = nil;
 	end
 

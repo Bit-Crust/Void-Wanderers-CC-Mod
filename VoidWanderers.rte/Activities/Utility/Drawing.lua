@@ -120,6 +120,11 @@ function Drawing.splitStringToFitWidth(str, width, smallFont)
 		end
 
 		if (isWhiteSpace or (isWidthExceeded and lastWhiteIndex)) and (isWidthExceeded or isNewLine) or isLastChar then
+			if isLastChar and isWidthExceeded and lastWhiteIndex then
+				string = string .. str:sub(lastLine, lastWhiteIndex) .. "\n";
+				lastLine = lastWhiteIndex + 1;
+			end
+
 			local endLine = isLastChar and i or (lastWhiteIndex and lastWhiteIndex or i);
 			string = string .. str:sub(lastLine, endLine) .. (not (isLastChar or isNewLine) and "\n" or "");
 			lastLine = lastWhiteIndex and (lastWhiteIndex + 1) or (i + 1);
@@ -400,7 +405,7 @@ function Drawing.drawLabel(el, player)
 	end
 
 	if el.Text then
-		Drawing.drawString(el.Text, el.Pos - Vector(0, 1), w, h, el.SmallFont, nil, el.Centered and 1 or 0, el.Centered and 1 or 0, nil, player);
+		Drawing.drawString(Drawing.splitStringToFitWidth(el.Text, w, el.SmallFont), el.Pos - Vector(0, 1), w, h, el.SmallFont, nil, el.Centered and 1 or 0, el.Centered and 1 or 0, nil, player);
 	end
 end
 
@@ -434,7 +439,7 @@ function Drawing.drawButton(el, player)
 	end
 
 	if el.Text then
-		Drawing.drawString(el.Text, el.Pos - Vector(0, 1), el.Width - 6, el.Height - 6, nil, nil, 1, 1, nil, player);
+		Drawing.drawString(Drawing.splitStringToFitWidth(el.Text, el.Width - 6), el.Pos - Vector(0, 1), el.Width - 6, el.Height - 6, nil, nil, 1, 1, nil, player);
 	end
 end
 

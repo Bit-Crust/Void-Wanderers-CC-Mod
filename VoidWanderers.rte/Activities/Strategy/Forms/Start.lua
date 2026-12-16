@@ -10,29 +10,20 @@ end
 
 function StartForm:Load(document, activity)
 	local ui = {};
-	
-	table.insert(ui, {
-		Type = activity.drawing.elementTypes.BUTTON,
-		Pos = document.center + Vector(0, -20),
-		Text = "New game",
-		Width = 140,
-		Height = 40,
-		OnClick = newGameButtonOnClick,
-	});
 
-	table.insert(ui, {
-		Type = activity.drawing.elementTypes.BUTTON,
-		Pos = document.center + Vector(0, 20),
-		Text = "Load game",
-		Width = 140,
-		Height = 40,
-		OnClick = loadGameButtonOnClick,
-	});
-	
-	document.scrollingScreen = { X = false, Y = false };
-	document.bound.Corner = document.center * 1;
-	document.bound.Height = 0;
-	document.bound.Width = 0;
+	activity.mode.addGrid(activity, ui, {
+		{
+			Type = activity.drawing.elementTypes.BUTTON,
+			Text = "New game",
+			OnClick = newGameButtonOnClick,
+		},
+		{
+			Type = activity.drawing.elementTypes.BUTTON,
+			Text = "Load game",
+			OnClick = loadGameButtonOnClick,
+		},
+	}, 0, 140, 140, 40, 1);
+
 	MusicMan:PlayDynamicSong("Main Menu Music DynamicSong", "Default", false, true, true);
 
 	return ui;

@@ -28,16 +28,17 @@ function strategy.start(self, isNewGame)
 	local document = {};
 	self.document = document;
 
-	document.center = Vector(SceneMan.Scene.Width / 4, SceneMan.Scene.Height / 2);
+	document.center = Vector(SceneMan.Scene.Width / 2, SceneMan.Scene.Height / 2);
 	document.resolution = Vector(FrameMan.PlayerScreenWidth, FrameMan.PlayerScreenHeight);
 
 	document.mouse = Vector();
 	document.scroll = document.center * 1;
 	document.cursor = document.mouse + document.scroll; 
 
-	document.scrollingScreen = { X = false, Y = false };
 	document.screen = Box(-document.resolution.X / 2, -document.resolution.Y / 2, document.resolution.X / 2, document.resolution.Y / 2);
-	document.bound = Box(document.center.X, document.center.Y, document.center.X, document.center.Y);
+	document.barHeight = 40;
+	document.barButtonWidth = 140;
+	document.hintPadding = 10;
 
 	for player = Activity.PLAYER_NONE + 1, Activity.MAXPLAYERCOUNT - 1 do
 		self:SetPlayerBrain(nil, player);
@@ -49,6 +50,149 @@ function strategy.start(self, isNewGame)
 	document.hoverOverIndex = nil;
 	document.pressHoldIndex = nil;
 	document.pressStartIndex = nil;
+end
+
+function strategy.openForm(self, name)
+	local document = self.document;
+
+	if self.form then
+		self.form:Close(document, self);
+	end
+
+	document.scroll = document.center * 1;
+	document.bound = Box(document.center.X, document.center.Y, document.center.X, document.center.Y);
+	document.contentScroll = 0;
+	document.headerHeight = 0;
+	document.footerHeight = 0;
+	document.risesFromFooter = false;
+
+	self.form = dofile(self.formPath .. name);
+	document.ui = self.form:Load(document, self);
+end
+
+--Elements pinned to the screen, sharing its width.
+function strategy.addBar(self, ui, elements, isFooter)
+	local document = self.document;
+	local cellWidth = math.floor(document.resolution.X / #elements);
+	local y = (document.resolution.Y - document.barHeight) / 2;
+
+	for i, element in ipairs(elements) do
+		local isButton = element.Type == self.drawing.elementTypes.BUTTON;
+		element.Pinned = true;
+		element.RelPos = Vector((i - (#elements + 1) / 2) * cellWidth, isFooter and y or -y);
+		element.Width = isButton and math.min(cellWidth, document.barButtonWidth) or cellWidth;
+		element.Height = isButton and document.barHeight - 10 or document.barHeight;
+		table.insert(ui, element);
+	end
+
+	document[isFooter and "footerHeight" or "headerHeight"] = document.barHeight;
+end
+
+--Elements in as many columns as the screen has room for, from the given height down. Returns the height at which they end.
+function strategy.addGrid(self, ui, elements, top, minWidth, maxWidth, height, maxColumns)
+	local available = self.document.resolution.X;
+	local columns = math.max(1, math.min(math.floor(available / minWidth), maxColumns or math.huge));
+	local width = math.min(math.floor(available / columns), maxWidth);
+
+	for i, element in ipairs(elements) do
+		local row = math.floor((i - 1) / columns);
+		local column = (i - 1) % columns;
+		local columnsThisRow = math.min(columns, #elements - row * columns);
+		element.RelPos = Vector((column - (columnsThisRow - 1) / 2) * width, top + (row + 0.5) * height);
+		element.Width = width;
+		element.Height = height;
+		table.insert(ui, element);
+	end
+
+	return top + math.ceil(#elements / columns) * height;
+end
+
+--The camera can't leave the scene, which may be smaller than a menu is, so it is the elements that move, under a still camera.
+--Those not pinned go between the header and the footer: down from the header, or centered if there is room, or else up from the footer.
+function strategy.placeElements(document)
+	local top = document.headerHeight - document.resolution.Y / 2;
+	local bottom = document.resolution.Y / 2 - document.footerHeight;
+	local direction = document.risesFromFooter and -1 or 1;
+	local height = 0;
+
+	for _, element in ipairs(document.ui) do
+		if not element.Pinned and element.Visible ~= false then
+			height = math.max(height, element.RelPos.Y * direction + element.Height / 2);
+		end
+	end
+
+	local overflow = math.max(height - (bottom - top), 0);
+	document.contentScroll = math.max(0, math.min(document.contentScroll * direction, overflow)) * direction;
+	document.overflows = overflow > 0;
+	document.contentTop = top;
+	document.contentBottom = bottom;
+
+	local origin = top;
+
+	if document.risesFromFooter then
+		origin = bottom;
+	elseif overflow == 0 then
+		origin = (top + bottom - height) / 2;
+	end
+
+	local offset = Vector(0, math.floor(origin - document.contentScroll));
+
+	for _, element in ipairs(document.ui) do
+		local position = element.Pinned and element.RelPos or element.RelPos + offset;
+		element.Pos = document.scroll + position;
+		element.OnScreen = element.Pinned or position.Y + element.Height / 2 > top and position.Y - element.Height / 2 < bottom;
+	end
+end
+
+function strategy.drawElements(self, arePinned)
+	for _, element in ipairs(self.document.ui) do
+		if element.OnScreen and element.Visible ~= false and (element.Pinned or false) == arePinned then
+			if element.OnDraw then
+				element.OnDraw(element, self.form, self);
+			elseif element.Type == self.drawing.elementTypes.BUTTON then
+				self.drawing.drawButton(element);
+			elseif element.Type == self.drawing.elementTypes.LABEL then
+				self.drawing.drawLabel(element);
+			end
+		end
+	end
+end
+
+--Primitives can't be clipped, so elements that scroll are covered where they leave the screen's content.
+function strategy.drawBars(self)
+	local document = self.document;
+	local half = document.resolution / 2;
+	local color = self.drawing.menuNormalIdle[1];
+
+	if document.headerHeight > 0 then
+		PrimitiveMan:DrawBoxFillPrimitive(document.scroll - half, document.scroll + Vector(half.X, document.contentTop - 1), color);
+	end
+
+	if document.footerHeight > 0 then
+		PrimitiveMan:DrawBoxFillPrimitive(document.scroll + Vector(-half.X, document.contentBottom), document.scroll + half, color);
+	end
+end
+
+--A hint takes the top or the bottom of the screen, whichever the cursor is not in.
+function strategy.drawHint(self, hint)
+	local document = self.document;
+	local drawing = self.drawing;
+	local size = document.resolution * 1;
+	local text = drawing.splitStringToFitWidth(hint, size.X - document.hintPadding * 2);
+	local _, breaks = text:gsub("\n", "");
+	size.Y = (breaks + 1) * 11 + document.hintPadding * 2;
+	local corner = document.scroll - document.resolution / 2;
+
+	if document.mouse.Y > 0 then
+		for screen = 0, Activity.MAXPLAYERCOUNT - 1 do
+			FrameMan:ClearScreenText(screen);
+		end
+	else
+		corner.Y = corner.Y + document.resolution.Y - size.Y;
+	end
+
+	PrimitiveMan:DrawBoxFillPrimitive(corner, corner + size, drawing.menuNormalIdle[1]);
+	drawing.drawString(text, corner + Vector(size.X / 2, document.hintPadding - 4), nil, nil, nil, nil, 1);
 end
 
 function strategy.update(self)
@@ -75,18 +219,10 @@ function strategy.update(self)
 		end
 	end
 
-	local prevMouse = document.mouse * 1;
-
 	if self.menuNavigationScheme == self.menuNavigationSchemes.MOUSE then
 		document.mouse = document.mouse + UInputMan:GetMouseMovement(navigator);
 
-		if document.scrollingScreen.Y and not UInputMan.FlagLShiftState then
-			local scrollOffset = Vector(0, -UInputMan:MouseWheelMoved() * 10);
-			document.scroll = document.scroll + scrollOffset;
-		elseif document.scrollingScreen.X and UInputMan.FlagLShiftState then
-			local scrollOffset = Vector(-UInputMan:MouseWheelMoved() * 10, 0);
-			document.scroll = document.scroll + scrollOffset;
-		end
+		document.contentScroll = document.contentScroll - UInputMan:MouseWheelMoved() * 10;
 	elseif self.menuNavigationScheme == self.menuNavigationSchemes.KEYBOARD then
 		if cont:IsState(Controller.MOVE_LEFT) then
 			document.mouse = document.mouse + Vector(-5, 0);
@@ -110,14 +246,16 @@ function strategy.update(self)
 	local screenPull = document.mouse - document.screen:GetWithinBox(document.mouse);
 	document.mouse = document.mouse - screenPull;
 	document.scroll = document.bound:GetWithinBox(document.scroll + screenPull);
+	document.contentScroll = document.contentScroll + screenPull.Y;
 	document.cursor = document.mouse + document.scroll;
 
 	local hoverOverIndex = 0;
-	
+	local isOverContent = document.contentTop and document.mouse.Y >= document.contentTop and document.mouse.Y < document.contentBottom;
+
 	for i = 1, #document.ui do
 		local element = document.ui[i];
 
-		if element.Type == self.drawing.elementTypes.BUTTON and element.Visible ~= false then
+		if element.Type == self.drawing.elementTypes.BUTTON and element.OnScreen and element.Visible ~= false and (element.Pinned or isOverContent) then
 			local mouseOffset = document.cursor - element.Pos;
 			local withinX = math.abs(mouseOffset.X) < element.Width / 2;
 			local withinY = math.abs(mouseOffset.Y) < element.Height / 2;
@@ -190,12 +328,6 @@ function strategy.update(self)
 			if element.Type == self.drawing.elementTypes.BUTTON then
 				element.State = self.drawing.elementStates.MOUSE_OVER;
 			end
-
-			local elementOnHover = element.OnHover;
-		
-			if elementOnHover ~= nil then
-				elementOnHover(element, self.form, self);
-			end
 		end
 	end
 
@@ -227,19 +359,22 @@ function strategy.update(self)
 	document.pressHoldIndex = pressHoldIndex;
 	document.pressStartIndex = pressStartIndex;
 
-	for i = 1, #document.ui do
-		local element = document.ui[i];
-		
-		if element.Type == self.drawing.elementTypes.BUTTON then
-			self.drawing.drawButton(element);
-		elseif element.Type == self.drawing.elementTypes.LABEL then
-			self.drawing.drawLabel(element);
-		end
-	end
-	
 	self.form:Update(document, self);
-
+	strategy.placeElements(document);
 	self.form:Draw(document, self);
+	strategy.drawElements(self, false);
+
+	if document.overflows then
+		strategy.drawBars(self);
+	end
+
+	strategy.drawElements(self, true);
+
+	local hovered = document.ui[hoverOverIndex];
+
+	if hovered and hovered.Hint then
+		strategy.drawHint(self, hovered.Hint);
+	end
 
 	PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, document.cursor + Vector(5, 5), "Base.rte/GUIs/Skins/Cursor.png", 0);
 end

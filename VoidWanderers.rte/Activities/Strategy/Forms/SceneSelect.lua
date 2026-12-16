@@ -11,10 +11,6 @@ local function sceneButtonOnClick(element, form, activity)
 	activity.formToLoad = "SceneEditor.lua";
 end
 
-local function sceneButtonOnHover(element, form, activity)
-	form.hint = element.Metadata.hint;
-end
-
 --Whether a scene is a location, and whether it has the points its missions need.
 local function describeScene(activity, missionPoints, scene, module)
 	local registry = activity.registry;
@@ -57,26 +53,13 @@ local function describeScene(activity, missionPoints, scene, module)
 	};
 end
 
-local function placeElements(form, document)
-	local top = document.center.Y - document.resolution.Y / 2;
-	local bottom = top + document.resolution.Y;
-
-	for i, element in ipairs(form.elements) do
-		element.Pos = form.basePositions[i] - Vector(0, form.scroll);
-		element.Visible = element.Pos.Y + element.Height / 2 > top and element.Pos.Y - element.Height / 2 < bottom;
-	end
-end
-
 function SceneSelectForm:Load(document, activity)
 	local ui = {};
 	local drawing = activity.drawing;
 	local missionPoints = dofile("VoidWanderers.rte/Activities/Tactics/MissionPoints.lua");
 
-	local buttonWidth = 140;
-	local buttonHeight = 20;
 	local headingHeight = 30;
-	local columns = math.floor(document.resolution.X / buttonWidth);
-	local y = document.center.Y - document.resolution.Y / 2 + buttonHeight;
+	local y = 0;
 
 	local sections = {};
 	local sectionsByModule = {};
@@ -128,58 +111,33 @@ function SceneSelectForm:Load(document, activity)
 
 		table.insert(ui, {
 			Type = drawing.elementTypes.LABEL,
-			Pos = Vector(document.center.X, y - (buttonHeight - headingHeight) / 2),
-			Centered = 1,
+			RelPos = Vector(0, y + headingHeight / 2),
+			Centered = true,
 			Text = section.module,
-			Width = columns * buttonWidth,
+			Width = document.resolution.X,
 			Height = headingHeight,
 		});
 
-		y = y + headingHeight;
+		local buttons = {};
 
-		for i, scene in ipairs(section.scenes) do
-			local column = (i - 1) % columns + 1;
-			local row = math.floor((i - 1) / columns);
+		for _, scene in ipairs(section.scenes) do
 			local loaded = section.loaded[scene];
 			local description = loaded or { glyph = "\217", palettes = drawing.menuDeniedPalette, hint = scene .. "\nThis scene's module isn't loaded" };
 
-			table.insert(ui, {
+			table.insert(buttons, {
 				Type = drawing.elementTypes.BUTTON,
-				Pos = Vector(document.center.X + (column - (columns + 1) / 2) * buttonWidth, y + row * buttonHeight),
 				Text = description.glyph .. " " .. scene,
-				Width = buttonWidth,
-				Height = buttonHeight,
 				Palettes = description.palettes,
-				OnHover = sceneButtonOnHover,
+				Hint = description.hint,
 				OnClick = sceneButtonOnClick,
 				Metadata = {
 					scene = loaded and section.module .. "/" .. scene,
-					hint = description.hint,
 				},
 			});
 		end
 
-		y = y + math.ceil(#section.scenes / columns) * buttonHeight;
+		y = activity.mode.addGrid(activity, ui, buttons, y + headingHeight, 140, 160, 20);
 	end
-
-	--The camera can't leave the scene, which is shorter than the list can be, so the elements move under a still camera instead.
-	--Strategy's scroll is still let to move each frame and is taken back in Update, so wheel and edge pull both carry over.
-	document.scrollingScreen = { X = false, Y = true };
-	document.bound.Corner = document.center - Vector(0, document.resolution.Y);
-	document.bound.Width = 0;
-	document.bound.Height = document.resolution.Y * 2;
-	document.scroll = document.center * 1;
-
-	self.elements = ui;
-	self.basePositions = {};
-
-	for i, element in ipairs(ui) do
-		self.basePositions[i] = element.Pos;
-	end
-
-	self.scroll = 0;
-	self.maxScroll = math.max(y - document.center.Y - document.resolution.Y / 2, 0);
-	placeElements(self, document);
 
 	return ui;
 end
@@ -187,28 +145,10 @@ end
 function SceneSelectForm:Click()
 end
 
-function SceneSelectForm:Update(document, activity)
-	self.scroll = math.max(0, math.min(self.scroll + document.scroll.Y - document.center.Y, self.maxScroll));
-	document.scroll = document.center * 1;
-	document.cursor = document.mouse + document.scroll;
-	placeElements(self, document);
+function SceneSelectForm:Update()
 end
 
-function SceneSelectForm:Draw(document, activity)
-	if self.hint then
-		local _, breaks = self.hint:gsub("\n", "");
-		local width = document.resolution.X;
-		local height = 20 + (breaks + 1) * 11;
-		local corner = document.center + Vector(-width / 2, document.resolution.Y / 2 - height);
-
-		if document.mouse.Y > 0 then
-			corner.Y = document.center.Y - document.resolution.Y / 2;
-		end
-
-		PrimitiveMan:DrawBoxFillPrimitive(corner, corner + Vector(width, height), activity.drawing.menuNormalIdle[1]);
-		activity.drawing.drawString(self.hint, corner + Vector(width / 2, 6), width - 40, height, nil, nil, 1);
-		self.hint = nil;
-	end
+function SceneSelectForm:Draw()
 end
 
 function SceneSelectForm:Close()

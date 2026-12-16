@@ -969,7 +969,7 @@ function SceneEditorForm:Draw(document, activity)
 	if self.page == "location" and self.menuShown then
 		status = status .. (self.hint or self.typing and "Type, then press Enter to finish" or activity.locations.describeAccess(activity, self.location));
 		self.hint = nil;
-		FrameMan:SetScreenText(status, activity:ScreenOfPlayer(activity.menuNavigatingPlayer), 0, 1000, false);
+		activity.drawing.showScreenText(status, false);
 		return;
 	end
 
@@ -997,7 +997,7 @@ function SceneEditorForm:Draw(document, activity)
 		end
 	end
 
-	FrameMan:SetScreenText(status, activity:ScreenOfPlayer(activity.menuNavigatingPlayer), 0, 1000, false);
+	activity.drawing.showScreenText(status, false);
 end
 
 function SceneEditorForm:Close()

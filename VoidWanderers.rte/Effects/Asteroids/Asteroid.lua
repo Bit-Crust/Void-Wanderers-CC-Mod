@@ -11,8 +11,9 @@ function Update(self)
 		local scrollTargets = {};
 
 		for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-			if ActivityMan:GetActivity():PlayerHuman(player) then
-				local screen = ActivityMan:GetActivity():ScreenOfPlayer(player);
+			local screen = ActivityMan:GetActivity():ScreenOfPlayer(player);
+
+			if screen >= 0 then
 				CameraMan:SetScrollTarget(CameraMan:GetScrollTarget(screen) - self.TravelImpulse * self.screenShakeRatio, 0.5, screen);
 			end
 		end

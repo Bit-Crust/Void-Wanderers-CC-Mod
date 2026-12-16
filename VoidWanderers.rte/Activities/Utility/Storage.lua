@@ -1204,14 +1204,20 @@ function Storage.getTurretsArray(activity)
 	local arr = {};
 
 	for i = 1, activity.constants.MaxTurrets do
-		if activity.GS["TurretsStorage" .. i .. "Preset"] ~= nil then
-			arr[i] = {};
-			arr[i].Preset = activity.GS["TurretsStorage" .. i .. "Preset"];
-			arr[i].Class = activity.GS["TurretsStorage" .. i .. "Class"];
-			arr[i].Module = activity.GS["TurretsStorage" .. i .. "Module"];
-			arr[i].Count = tonumber(activity.GS["TurretsStorage" .. i .. "Count"]);
-		else
+		local preset = activity.GS["TurretsStorage" .. i .. "Preset"];
+
+		if preset == nil then
 			break;
+		end
+
+		--The release saves its turret panel's choice to remove a turret as if it were a stored turret.
+		if preset ~= "Remove turret" then
+			table.insert(arr, {
+				Preset = preset,
+				Class = activity.GS["TurretsStorage" .. i .. "Class"],
+				Module = activity.GS["TurretsStorage" .. i .. "Module"],
+				Count = tonumber(activity.GS["TurretsStorage" .. i .. "Count"]),
+			});
 		end
 	end
 
@@ -1247,14 +1253,10 @@ function Storage.setTurretsArray(activity, arr)
 	end
 
 	for i = 1, #arr do
-		if activity.GS["TurretsStorage" .. i .. "Preset"] == "Remove turret" then
-			break;
-		else
-			activity.GS["TurretsStorage" .. i .. "Preset"] = arr[i].Preset;
-			activity.GS["TurretsStorage" .. i .. "Class"] = arr[i].Class;
-			activity.GS["TurretsStorage" .. i .. "Module"] = arr[i].Module;
-			activity.GS["TurretsStorage" .. i .. "Count"] = arr[i].Count;
-		end
+		activity.GS["TurretsStorage" .. i .. "Preset"] = arr[i].Preset;
+		activity.GS["TurretsStorage" .. i .. "Class"] = arr[i].Class;
+		activity.GS["TurretsStorage" .. i .. "Module"] = arr[i].Module;
+		activity.GS["TurretsStorage" .. i .. "Count"] = arr[i].Count;
 	end
 end
 

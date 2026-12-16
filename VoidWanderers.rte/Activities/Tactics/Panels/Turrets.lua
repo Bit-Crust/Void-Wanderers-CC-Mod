@@ -108,28 +108,21 @@ function TurretsPanel:Update()
 
 					if self.editMode[turr] then
 						if not self.initialized[turr] then
-							if #activity.Turrets > 0 then
-								self.selectedTurret = 1;
-							else
-								self.selectedTurret = 0;
-							end
-
-							self.storageSelectedItem = 1;
-
+							self.selectedTurret = 1;
 							self.initialized[turr] = true;
 						end
 
-						if activity.GS["DeployedTurret" .. turr .. "Preset"] ~= nil then
-							if activity.Turrets[#activity.Turrets]["Preset"] ~= "Remove turret" then
-								local n = #activity.Turrets + 1;
+						local choices = {};
 
-								activity.Turrets[n] = {};
-								activity.Turrets[n]["Preset"] = "Remove turret";
-								activity.Turrets[n]["Class"] = "";
-								activity.Turrets[n]["Module"] = "";
-								activity.Turrets[n]["Count"] = 0;
-							end
+						for _, turret in ipairs(activity.Turrets) do
+							table.insert(choices, turret);
 						end
+
+						if not empty then
+							table.insert(choices, { Preset = "Remove turret", isRemoval = true });
+						end
+
+						self.selectedTurret = math.min(math.max(self.selectedTurret, 1), #choices);
 
 						local up = false;
 						local down = false;
@@ -157,81 +150,48 @@ function TurretsPanel:Update()
 						end
 
 						if up then
-							if #activity.Turrets > 0 then
+							if #choices > 0 then
 								self.selectedTurret = self.selectedTurret - 1;
 
 								if self.selectedTurret < 1 then
-									self.selectedTurret = #activity.Turrets;
+									self.selectedTurret = #choices;
 								end
 							end
 						end
 
 						if down then
-							if #activity.Turrets > 0 then
+							if #choices > 0 then
 								self.selectedTurret = self.selectedTurret + 1;
 
-								if self.selectedTurret > #activity.Turrets then
+								if self.selectedTurret > #choices then
 									self.selectedTurret = 1;
 								end
 							end
 						end
 
-						if activity.firePressState[player] == activity.pressStates.FRESH then
-							if self.selectedTurret > 0 then
-								if activity.Turrets[self.selectedTurret]["Preset"] == "Remove turret" then
-									if
-										activity.GS["DeployedTurret" .. turr .. "Preset"] ~= nil
-										and activity.GS["DeployedTurret" .. turr .. "Class"] ~= nil
-									then
-										if
-											activity.storage.sumCountsInArray(activity.Turrets)
-											< tonumber(activity.GS["PlayerVesselTurretStorage"])
-										then
-											if activity.Turrets[#activity.Turrets]["Preset"] == "Remove turret" then
-												activity.Turrets[#activity.Turrets] = nil;
-											end
+						local choice = choices[self.selectedTurret];
 
-											self.selectedTurret = #activity.Turrets;
+						if choice and activity.firePressState[player] == activity.pressStates.FRESH then
+							local hasRoom = activity.storage.sumCountsInArray(activity.Turrets) < tonumber(activity.GS["PlayerVesselTurretStorage"]);
 
-											activity.storage.putTurretToStorageArray(
-												activity.Turrets,
-												activity.GS["DeployedTurret" .. turr .. "Preset"],
-												activity.GS["DeployedTurret" .. turr .. "Class"],
-												activity.GS["DeployedTurret" .. turr .. "Module"]
-											);
-
-											activity.GS["DeployedTurret" .. turr .. "Preset"] = nil;
-											activity.GS["DeployedTurret" .. turr .. "Class"] = nil;
-											activity.GS["DeployedTurret" .. turr .. "Module"] = nil;
-											activity.storage.setTurretsArray(activity, activity.Turrets);
-										end
-									end
-								else
-									if activity.Turrets[self.selectedTurret]["Count"] > 0 then
-										if
-											activity.GS["DeployedTurret" .. turr .. "Preset"] ~= nil
-											and activity.GS["DeployedTurret" .. turr .. "Class"] ~= nil
-										then
-											activity.storage.putTurretToStorageArray(
-												activity.Turrets,
-												activity.GS["DeployedTurret" .. turr .. "Preset"],
-												activity.GS["DeployedTurret" .. turr .. "Class"],
-												activity.GS["DeployedTurret" .. turr .. "Module"]
-											);
-										end
-
-										activity.GS["DeployedTurret" .. turr .. "Preset"] =
-											activity.Turrets[self.selectedTurret]["Preset"];
-										activity.GS["DeployedTurret" .. turr .. "Class"] =
-											activity.Turrets[self.selectedTurret]["Class"];
-										activity.GS["DeployedTurret" .. turr .. "Module"] =
-											activity.Turrets[self.selectedTurret]["Module"];
-										activity.Turrets[self.selectedTurret]["Count"] = activity.Turrets[self.selectedTurret]["Count"]
-											- 1;
-
-										activity.storage.setTurretsArray(activity, activity.Turrets);
-									end
+							if choice.isRemoval and hasRoom or not choice.isRemoval and choice.Count > 0 then
+								if not empty then
+									activity.storage.putTurretToStorageArray(
+										activity.Turrets,
+										activity.GS["DeployedTurret" .. turr .. "Preset"],
+										activity.GS["DeployedTurret" .. turr .. "Class"],
+										activity.GS["DeployedTurret" .. turr .. "Module"]
+									);
 								end
+
+								if not choice.isRemoval then
+									choice.Count = choice.Count - 1;
+								end
+
+								activity.GS["DeployedTurret" .. turr .. "Preset"] = not choice.isRemoval and choice.Preset or nil;
+								activity.GS["DeployedTurret" .. turr .. "Class"] = choice.Class;
+								activity.GS["DeployedTurret" .. turr .. "Module"] = choice.Module;
+								activity.storage.setTurretsArray(activity, activity.Turrets);
 							end
 						end
 
@@ -261,27 +221,27 @@ function TurretsPanel:Update()
 						end
 
 						for i = self.cloneListStart, self.cloneListStart + self.linesPerPage - 1 do
-							if i <= #activity.Turrets and i > 0 then
+							if i <= #choices and i > 0 then
 								local loc = i - self.cloneListStart;
 
 								if i == self.selectedTurret then
 									activity.drawing.drawString(
-										"> " .. activity.Turrets[i]["Preset"],
+										"> " .. choices[i]["Preset"],
 										pos + Vector(-60, -8) + Vector(0, loc * 12),
 										120,
 										10
 									);
 								else
 									activity.drawing.drawString(
-										activity.Turrets[i]["Preset"],
+										choices[i]["Preset"],
 										pos + Vector(-60, -8) + Vector(0, loc * 12),
 										120,
 										10
 									);
 								end
-								if activity.Turrets[i]["Preset"] ~= "Remove turret" then
+								if not choices[i].isRemoval then
 									activity.drawing.drawString(
-										tostring(activity.Turrets[i]["Count"]),
+										tostring(choices[i]["Count"]),
 										pos + Vector(56, -8) + Vector(0, loc * 12),
 										120,
 										10
@@ -360,7 +320,7 @@ function TurretsPanel:Update()
 								panelActor.Pos.Y + ay * 8
 							);
 
-							if activity.vesselData["ship"]:IsInside(newpos) then
+							if activity.vessel.interior:IsInside(newpos) then
 								panelActor.Pos = newpos;
 								self.positions[turr] = newpos;
 								activity.GS["Actors - Turret" .. turr .. "X"] = math.floor(newpos.X);

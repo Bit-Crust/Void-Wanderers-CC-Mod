@@ -27,12 +27,7 @@ function encounter:create(activity)
 	self.assaultDelay = 15;
 	self.assaultStartTime = tonumber(activity.GS["Time"]) + self.assaultDelay;
 	
-	activity.vesselData["flightDisabled"] = false;
-	activity.vesselData["lifeSupportEnabled"] = true;
-	activity.vesselData["beamEnabled"] = false;
-	activity.vesselData["itemStorageEnabled"] = true;
-	activity.vesselData["cloneStorageEnabled"] = true;
-	activity.vesselData["bridgeEnabled"] = true;
+	activity.vessel.beamEnabled = false;
 
 	local angry = {};
 	local anger = {};
@@ -78,13 +73,13 @@ function encounter:create(activity)
 	local message = activity.factions.getPlayerFaction(activity, self.ambushAssailant) .. " "
 		.. activity.constants.VesselClasses[difficulty] .. " approaching."
 		.. "\n" .. "BATTLE STATIONS!";
-	activity.vesselHandler:SendTransmission(message, {});
-	activity.vesselHandler:GiveFocusToBridge();
+	activity.panels.ship:Transmit(self, message, {});
+	activity.panels.ship:CallToBridge();
 	activity.soundHandler:StartMusic(activity.constants.MusicTypes.SHIP_INTENSE);
 
 	self.enemiesToSpawn = activity.constants.AssaultDifficultyUnitCount[difficulty];
 	self.nextSpawnTime = self.assaultStartTime;
-	self.nextSpawnPos = activity.spawning.findFreePoint(activity.vesselData["ship"], activity.constants.BoardingClearance);
+	self.nextSpawnPos = activity.spawning.findFreePoint(activity.vessel.interior, activity.constants.BoardingClearance);
 	self.ambushWarningPeriod = 6 - math.floor(difficulty * 0.5 + 0.5);
 
 	local factionAttacking = activity.factions.getPlayerFaction(activity, self.ambushAssailant);
@@ -93,8 +88,6 @@ function encounter:create(activity)
 end
 
 function encounter:update(activity)
-	FrameMan:ClearScreenText(0);
-	
 	local difficulty = self.difficulty;
 	local timeLeft = self.assaultStartTime - tonumber(activity.GS["Time"]);
 
@@ -106,21 +99,20 @@ function encounter:update(activity)
 		local message = activity.factions.getPlayerFaction(activity, self.ambushAssailant) .. " "
 			.. activity.constants.VesselClasses[self.difficulty] .. " approaching in T-" .. timeLeft .. "."
 			.. "\n" .. "BATTLE STATIONS!";
-		activity.vesselHandler:SendTransmission(message, {});
-		FrameMan:SetScreenText(message, 0, 0, 1000, true);
+		activity.panels.ship:Transmit(self, message, {});
+		activity.drawing.showScreenText(message);
 	end
 
 	if timeLeft <= 0 and not self.assaultLaunched then
 		self.assaultLaunched = true;
 		activity.panels.turrets:Destroy();
 		activity.panels.turrets:DeployTurrets();
-		activity.vesselData["lifeSupportEnabled"] = false;
-		activity.vesselData["itemStorageEnabled"] = false;
-		activity.vesselData["cloneStorageEnabled"] = true;
+		activity.vessel.lifeSupportEnabled = false;
+		activity.vessel.itemStorageEnabled = false;
 	end
 
-	if tonumber(activity.GS["Time"]) % 10 == 0 and self.enemiesToSpawn > 0 then
-		FrameMan:SetScreenText("Remaining assault bots: " .. self.enemiesToSpawn, 0, 0, 1000, true);
+	if timeLeft <= 0 and tonumber(activity.GS["Time"]) % 10 == 0 and self.enemiesToSpawn > 0 then
+		activity.drawing.showScreenText("Remaining assault bots: " .. self.enemiesToSpawn);
 	end
 
 	local unitsPresent = activity.units.countActors(Activity.TEAM_2) > 0;
@@ -169,7 +161,7 @@ function encounter:update(activity)
 		sfx.Pos = self.nextSpawnPos;
 		MovableMan:AddParticle(sfx);
 
-		self.nextSpawnPos = activity.spawning.findFreePoint(activity.vesselData["ship"], activity.constants.BoardingClearance);
+		self.nextSpawnPos = activity.spawning.findFreePoint(activity.vessel.interior, activity.constants.BoardingClearance);
 	end
 	
 	if not (unitsPresent or unitsRemaining) then
@@ -180,7 +172,7 @@ function encounter:update(activity)
 			activity.GS["Location"] = self.counterattackLocation;
 			activity.GS["LocationInhabitants"] = self.ambushAssailant;
 			activity.GS["LocationDifficulty"] = self.difficulty;
-			activity.vesselHandler:SendTransmission("", {"Let em leave!"});
+			activity.panels.ship:Transmit(self, "", {"Let em leave!"});
 		end
 
 		local timeLeft = (self.counterattackExpiration - tonumber(activity.GS["Time"]));
@@ -189,11 +181,11 @@ function encounter:update(activity)
 		message = "Enemy will charge its FTL drive in T-" .. timeLeft .. ", we can counterattack!"
 			.. "\n\n" .. "Deploy your away team to the enemy ship!";
 
-		activity.vesselData["dialog"].message = message;
-		FrameMan:SetScreenText(message, 0, 0, 1000, true);
-		activity.vesselData["beamEnabled"] = true;
+		self.transmission.message = message;
+		activity.drawing.showScreenText(message);
+		activity.vessel.beamEnabled = true;
 
-		local variant = activity.vesselData["dialogOptionChosen"];
+		local variant = self.transmission.chosen;
 
 		if tonumber(activity.GS["Time"]) > self.counterattackExpiration or variant == 1 then
 			activity.reportData = {};
@@ -205,12 +197,6 @@ function encounter:update(activity)
 			activity.GS["LocationInhabitants"] = nil;
 			activity.GS["LocationDifficulty"] = nil;
 
-			activity.vesselData["flightDisabled"] = false;
-			activity.vesselData["lifeSupportEnabled"] = true;
-			activity.vesselData["beamEnabled"] = true;
-			activity.vesselData["itemStorageEnabled"] = true;
-			activity.vesselData["cloneStorageEnabled"] = true;
-			activity.vesselData["bridgeEnabled"] = true;
 			activity.panels.turrets:RemoveDeployedTurrets();
 			activity.panels.turrets:Create();
 		end

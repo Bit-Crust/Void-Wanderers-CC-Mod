@@ -14,9 +14,13 @@ function SoundHandler:MakeAlertSound(volume)
 		local pos = Vector(SceneMan.SceneWidth * 0.5, SceneMan.SceneHeight * 0.5);
 
 		if activity.GS["Mode"] == "Vessel" then
-			local brain = activity:GetPlayerBrain(Activity.PLAYER_1) or activity:GetControlledActor(Activity.PLAYER_1);
-			if brain then
-				pos = brain.Pos;
+			for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
+				local listener = activity:GetPlayerBrain(player) or activity:GetControlledActor(player);
+
+				if listener then
+					pos = listener.Pos;
+					break;
+				end
 			end
 		end
 

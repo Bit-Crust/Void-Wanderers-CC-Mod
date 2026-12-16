@@ -14,12 +14,8 @@ end
 function encounter:create(activity)
 	print("PIRATE ENCOUNTER CREATE");
 
-	activity.vesselData["flightDisabled"] = true;
-	activity.vesselData["lifeSupportEnabled"] = true;
-	activity.vesselData["beamEnabled"] = false;
-	activity.vesselData["itemStorageEnabled"] = true;
-	activity.vesselData["cloneStorageEnabled"] = true;
-	activity.vesselData["bridgeEnabled"] = true;
+	activity.vessel.flightDisabled = true;
+	activity.vessel.beamEnabled = false;
 
 	local bandEncountered = activity.registry.pirateBands[math.random(#activity.registry.pirateBands)];
 	local feeKey = "RandomEncounter_" .. self.encounterName .. "_" .. bandEncountered.organization .. "_" .. "Fee";
@@ -35,14 +31,6 @@ function encounter:create(activity)
 		activity.economy.changePlayerGold(activity, gold);
 		
 		self.encounterConcluded = true;
-		activity.vesselData["dialog"] = nil;
-
-		activity.vesselData["flightDisabled"] = false;
-		activity.vesselData["lifeSupportEnabled"] = true;
-		activity.vesselData["beamEnabled"] = true;
-		activity.vesselData["itemStorageEnabled"] = true;
-		activity.vesselData["cloneStorageEnabled"] = true;
-		activity.vesselData["bridgeEnabled"] = true;
 		activity.panels.turrets:RemoveDeployedTurrets();
 		activity.panels.turrets:Create();
 	else
@@ -62,8 +50,8 @@ function encounter:create(activity)
 				.. "oz of gold to pass. Comply at once and no one will get hurt.";
 		end
 
-		activity.vesselHandler:SendTransmission(message, {"I'm at your mercy, take whatever you want.", "Kid, don't threaten me. There are worse things than death and I can do all of them."});
-		activity.vesselHandler:GiveFocusToBridge();
+		activity.panels.ship:Transmit(self, message, {"I'm at your mercy, take whatever you want.", "Kid, don't threaten me. There are worse things than death and I can do all of them."});
+		activity.panels.ship:CallToBridge();
 		activity.soundHandler:StartMusic(activity.constants.MusicTypes.SHIP_INTENSE);
 
 		activity.GS[feeKey] = fee + bandEncountered.fee;
@@ -74,14 +62,12 @@ function encounter:create(activity)
 end
 
 function encounter:update(activity)
-	FrameMan:ClearScreenText(0);
-	
 	local concludeEncounter = false;
 	local conclusionMessage = "";
 	local bandEncountered = self.bandEncountered;
 
 	if not self.attackLaunched then
-		local variant = activity.vesselData["dialogOptionChosen"];
+		local variant = self.transmission.chosen;
 		local launchAttack = false;
 
 		if variant == 1 then
@@ -97,8 +83,8 @@ function encounter:update(activity)
 					message = bandEncountered.messages.broke or "In that case, we take your ship. " .. bandEncountered.captain .. " out.";
 				end
 
-				activity.vesselHandler:SendTransmission(message, {});
-				activity.vesselHandler:GiveFocusToBridge();
+				activity.panels.ship:Transmit(self, message, {});
+				activity.panels.ship:CallToBridge();
 				launchAttack = true;
 			else
 				gold = activity.economy.getPlayerGold(activity) - self.askingFee;
@@ -117,8 +103,8 @@ function encounter:update(activity)
 
 		if variant == 2 then
 			local message = bandEncountered.messages.hostile or "Prepare to be punished! " .. bandEncountered.captain .. " out.";
-			activity.vesselHandler:SendTransmission(message, {});
-			activity.vesselHandler:GiveFocusToBridge();
+			activity.panels.ship:Transmit(self, message, {});
+			activity.panels.ship:CallToBridge();
 			launchAttack = true;
 		end
 
@@ -126,15 +112,15 @@ function encounter:update(activity)
 			activity.GS[self.feeKey] = -1;
 			self.attackLaunched = true;
 			self.attackNextSpawnTime = tonumber(activity.GS["Time"]) + bandEncountered.interval;
-			self.attackNextSpawnPos = activity.spawning.findFreePoint(activity.vesselData["ship"], activity.constants.BoardingClearance);
+			self.attackNextSpawnPos = activity.spawning.findFreePoint(activity.vessel.interior, activity.constants.BoardingClearance);
 
 			activity.panels.turrets:Destroy();
 			activity.panels.turrets:DeployTurrets();
 
-			activity.vesselData["lifeSupportEnabled"] = false;
-			activity.vesselData["beamEnabled"] = false;
-			activity.vesselData["itemStorageEnabled"] = false;
-			activity.vesselData["cloneStorageEnabled"] = false;
+			activity.vessel.lifeSupportEnabled = false;
+			activity.vessel.beamEnabled = false;
+			activity.vessel.itemStorageEnabled = false;
+			activity.vessel.cloneStorageEnabled = false;
 		end
 	else
 		local enemyCount = 0;
@@ -260,12 +246,12 @@ function encounter:update(activity)
 			sfx.Pos = self.attackNextSpawnPos;
 			MovableMan:AddParticle(sfx);
 
-			self.attackNextSpawnPos = activity.spawning.findFreePoint(activity.vesselData["ship"], activity.constants.BoardingClearance);
+			self.attackNextSpawnPos = activity.spawning.findFreePoint(activity.vessel.interior, activity.constants.BoardingClearance);
 			self.attackNextSpawnTime = tonumber(activity.GS["Time"]) + bandEncountered.interval + math.random(0, 2);
 		end
 
 		if tonumber(activity.GS["Time"]) % 10 == 0 and self.unitsWithheld > 0 then
-			FrameMan:SetScreenText("Remaining intruders: " .. self.unitsWithheld, 0, 0, 1500, true);
+			activity.drawing.showScreenText("Remaining intruders: " .. self.unitsWithheld);
 		end
 
 		if self.unitsWithheld > 0 and tonumber(activity.GS["Time"]) > self.attackNextSpawnTime - self.attackWarningPeriod then
@@ -286,14 +272,6 @@ function encounter:update(activity)
 		activity.missionBoard.saveMissionReport(activity, activity.reportData);
 
 		self.encounterConcluded = true;
-		activity.vesselData["dialog"] = nil;
-
-		activity.vesselData["flightDisabled"] = false;
-		activity.vesselData["lifeSupportEnabled"] = true;
-		activity.vesselData["beamEnabled"] = true;
-		activity.vesselData["itemStorageEnabled"] = true;
-		activity.vesselData["cloneStorageEnabled"] = true;
-		activity.vesselData["bridgeEnabled"] = true;
 		activity.panels.turrets:RemoveDeployedTurrets();
 		activity.panels.turrets:Create();
 	end

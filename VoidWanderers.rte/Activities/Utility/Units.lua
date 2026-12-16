@@ -471,6 +471,22 @@ function Units.countActors(team)
 	return count;
 end
 
+function Units.isPlayerAlive(activity, player)
+	return activity:PlayerActive(player) and activity:PlayerHuman(player) and not activity.GS["Brain" .. player .. "Dead"];
+end
+
+function Units.countLivingPlayers(activity)
+	local count = 0;
+
+	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
+		if Units.isPlayerAlive(activity, player) then
+			count = count + 1;
+		end
+	end
+
+	return count;
+end
+
 function Units.setAlly(actor, yes)
 	if yes then
 		actor:SetNumberValue("VW_Ally", 1);
@@ -514,16 +530,7 @@ function Units.setPlayerBrainSkills(activity, actor, player)
 	actor:SetNumberValue("VW_ScannerSkill", tonumber(gameState[prefix .. "Scanner"]));
 	actor:SetNumberValue("VW_SplitterSkill", tonumber(gameState[prefix .. "Splitter"]));
 	actor:SetNumberValue("VW_QuantumSkill", tonumber(gameState[prefix .. "QuantumCapacity"]));
-end
-
-Units.brainStateValues = { "Identity", "VW_QuantumStorage", "VW_ScannerEnabled", "VW_ShieldEnabled" };
-
-function Units.copyBrainState(source, destination)
-	for _, name in ipairs(Units.brainStateValues) do
-		if source:NumberValueExists(name) then
-			destination:SetNumberValue(name, source:GetNumberValue(name));
-		end
-	end
+	actor:SendMessage("VW_SkillsChanged");
 end
 
 function Units.restoreBrainStateBackup(activity, actor, player)

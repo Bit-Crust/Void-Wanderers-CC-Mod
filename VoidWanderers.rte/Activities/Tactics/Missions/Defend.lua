@@ -176,11 +176,7 @@ function mission:update(activity)
 		end
 
 		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
-			for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-				local screen = activity:ScreenOfPlayer(player);
-				FrameMan:ClearScreenText(screen);
-				FrameMan:SetScreenText(self.missionStatus, screen, 0, 1000, true);
-			end
+			activity.drawing.showScreenText(self.missionStatus);
 		end
 	elseif self.stage == activity.constants.MissionStages.COMPLETED then
 		self.missionStatus = "MISSION COMPLETED";
@@ -190,11 +186,7 @@ function mission:update(activity)
 		end
 
 		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
-			for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-				local screen = activity:ScreenOfPlayer(player);
-				FrameMan:ClearScreenText(screen);
-				FrameMan:SetScreenText(self.missionStatus, screen, 0, 1000, true);
-			end
+			activity.drawing.showScreenText(self.missionStatus);
 		end
 	end
 end

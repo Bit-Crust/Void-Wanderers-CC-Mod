@@ -117,10 +117,7 @@ function mission:update(activity)
 	activity.missionHandler:ProcessExplorationPoints();
 
 	if tonumber(activity.GS["Time"]) < self.showObjectiveTime then
-		for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-			FrameMan:ClearScreenText(player);
-			FrameMan:SetScreenText("TRY TO SAVE AS MANY ALLIED UNITS AS POSSIBLE!", player, 0, 1000, true);
-		end
+		activity.drawing.showScreenText("TRY TO SAVE AS MANY ALLIED UNITS AS POSSIBLE!");
 	end
 end
 

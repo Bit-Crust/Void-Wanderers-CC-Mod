@@ -99,10 +99,10 @@ function encounter:create(activity)
 	self.vessel = vessel;
 	self.gates = gates;
 
-	activity.vesselData["flightDisabled"] = true;
+	activity.vessel.flightDisabled = true;
 
 	local options = { "Fight the bastards!", "Stay low", "RUN!!!" };
-	activity.vesselHandler:SendTransmission(message, options);
+	activity.panels.ship:Transmit(self, message, options);
 end
 -----------------------------------------------------------------------
 --
@@ -116,30 +116,30 @@ function encounter:update(activity)
 		end
 	end
 
-	local variant = activity.vesselData["dialogOptionChosen"];
+	local variant = self.transmission.chosen;
 	if variant == 1 then
-		activity.vesselHandler:SendTransmission("BATTLE STATIONS!!!", {});
+		activity.panels.ship:Transmit(self, "BATTLE STATIONS!!!", {});
 		self.fightSelected = true;
 		self.runLaunched = true;
 		self.runStarted = tonumber(activity.GS["Time"]);
 		self.chaseTimer = Timer();
 		
-		activity.vesselData["flightDisabled"] = false;
+		activity.vessel.flightDisabled = false;
 	end
 
 	if variant == 2 then
-		activity.vesselHandler:SendTransmission("They are scanning us...", {});
+		activity.panels.ship:Transmit(self, "They are scanning us...", {});
 		self.scanLaunched = true;
 	end
 
 	if variant == 3 then
-		activity.vesselHandler:SendTransmission("Let's pray we're faster...", {});
+		activity.panels.ship:Transmit(self, "Let's pray we're faster...", {});
 		self.boostTriggered = false;
 		self.runLaunched = true;
 		self.runStarted = tonumber(activity.GS["Time"]);
 		self.chaseTimer = Timer();
 		
-		activity.vesselData["flightDisabled"] = false;
+		activity.vessel.flightDisabled = false;
 	end
 
 	if self.scanLaunched == true then
@@ -151,25 +151,20 @@ function encounter:update(activity)
 			99
 		);
 
-		FrameMan:SetScreenText(
+		activity.drawing.showScreenText(
 			"Scan progress "
 				.. math.floor(self.scanProgress / self.scanTimeMax * 100)
 				.. "%\nProbability of being detected: "
 				.. prob
-				.. "%",
-			0,
-			0,
-			1500,
-			true
+				.. "%"
 		);
 
 		self.scanProgress = self.scanProgress + TimerMan.DeltaTimeSecs;
 
 		if math.random() < 1 - (1 - prob / 100) ^ (TimerMan.DeltaTimeSecs / self.scanTime) then
-			activity.vesselHandler:SendTransmission("BATTLE STATIONS!!!", {});
+			activity.panels.ship:Transmit(self, "BATTLE STATIONS!!!", {});
 			self.Text = "BATTLE STATIONS!!!";
 			self.Variants = {};
-			activity.vesselData["dialogOptionChosen"] = 0;
 			self.runLaunched = true;
 			self.scanLaunched = false;
 			self.runStarted = tonumber(activity.GS["Time"]);
@@ -182,15 +177,12 @@ function encounter:update(activity)
 			activity.missionBoard.saveMissionReport(activity, activity.reportData);
 
 			self.encounterConcluded = true;
-			activity.vesselData["flightDisabled"] = false;
-			activity.vesselData["dialog"] = nil;
-			activity.vesselData["beamEnabled"] = true;
 			activity.panels.turrets:RemoveDeployedTurrets();
 		end
 	end
 
 	if self.runLaunched == true then
-		FrameMan:SetScreenText("\nDistance: " .. math.floor(self.distance) .. "km", 0, 0, 1500, true);
+		activity.drawing.showScreenText("\nDistance: " .. math.floor(self.distance) .. "km");
 
 		if self.chaseTimer:IsPastSimMS(350) then
 			if self.fightSelected then
@@ -231,9 +223,6 @@ function encounter:update(activity)
 					activity.missionBoard.saveMissionReport(activity, activity.reportData);
 
 					self.encounterConcluded = true;
-					activity.vesselData["flightDisabled"] = false;
-					activity.vesselData["dialog"] = nil;
-					activity.vesselData["beamEnabled"] = true;
 					activity.panels.turrets:RemoveDeployedTurrets();
 				end
 			end
@@ -256,7 +245,7 @@ function encounter:update(activity)
 
 	if self.attackLaunched then
 		if tonumber(activity.GS["Time"]) % 10 == 0 and vessel.onboard > 0 then
-			FrameMan:SetScreenText("Remaining Reavers: " .. vessel.onboard, 0, 0, 1500, true);
+			activity.drawing.showScreenText("Remaining Reavers: " .. vessel.onboard);
 		end
 		local centerGates = self.gates:GetCenterPoint();
 		if tonumber(activity.GS["Time"]) >= self.NextAttackTime then
@@ -416,7 +405,7 @@ function encounter:update(activity)
 				local boundsDist = self.gateDistance * 0.8 - 150;
 				if
 					(
-						activity.vesselData["ship"]:IsInside(rocket.Pos)
+						activity.vessel.interior:IsInside(rocket.Pos)
 						or not (rocket.Pos.X > SceneMan.SceneWidth - boundsDist or rocket.Pos.X < boundsDist)
 					) and not empty
 				then
@@ -466,9 +455,6 @@ function encounter:update(activity)
 
 			-- Finish encounter
 			self.encounterConcluded = true;
-			activity.vesselData["flightDisabled"] = false;
-			activity.vesselData["dialog"] = nil;
-			activity.vesselData["beamEnabled"] = true;
 			activity.panels.turrets:RemoveDeployedTurrets();
 			activity.missionBoard.saveMissionReport(activity, activity.reportData);
 			-- Rebuild destroyed consoles
@@ -480,7 +466,7 @@ function encounter:update(activity)
 			for actor in MovableMan.Actors do
 				local boundsDist = self.gateDistance - actor.IndividualRadius;
 				--Reavers in danger of flying out of bounds
-				if actor.Team == Activity.TEAM_2 and IsAHuman(actor) and not activity.vesselData["ship"]:IsInside(actor.Pos) then --(actor.Pos.X > SceneMan.SceneWidth - boundsDist or actor.Pos.X < boundsDist) then
+				if actor.Team == Activity.TEAM_2 and IsAHuman(actor) and not activity.vessel.interior:IsInside(actor.Pos) then --(actor.Pos.X > SceneMan.SceneWidth - boundsDist or actor.Pos.X < boundsDist) then
 					local active = actor.Status < Actor.INACTIVE;
 					if active then
 						actor.Status = Actor.UNSTABLE;
@@ -520,9 +506,15 @@ function encounter:update(activity)
 							actor.AngularVel = actor.AngularVel * 0.5;
 							actor.HFlipped = true;
 							actor.AIMode = Actor.AIMODE_GOTO;
-							actor:AddAIMOWaypoint(
-								activity:GetPlayerBrain(Activity.PLAYER_1) or activity:GetPlayerBrain(Activity.PLAYER_2)
-							);
+
+							for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
+								local brain = activity:GetPlayerBrain(player);
+
+								if brain then
+									actor:AddAIMOWaypoint(brain);
+									break;
+								end
+							end
 						end
 					else
 						actor.AngularVel = actor.AngularVel

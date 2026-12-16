@@ -120,7 +120,7 @@ function SaveSlots.describe(activity, saved, name, reason, planet, time, gold)
 		.. "\n" .. (activity.registry.planets[planet] and activity.registry.planets[planet].name or planet or "N/A")
 		.. "\n" .. activity.formatting.convertTimeToString(tonumber(time) or 0)
 		.. "\n" .. "\198 " .. (gold or "NaN") .. " oz";
-	saved.palettes = saved.isDangerous and activity.drawing.menuDeniedPalette or saved.isLegacy and activity.drawing.menuSelectPalette or nil;
+	saved.palettes = (saved.isDangerous or saved.isOthers) and activity.drawing.menuDeniedPalette or saved.isLegacy and activity.drawing.menuSelectPalette or nil;
 
 	return saved;
 end
@@ -168,7 +168,22 @@ function SaveSlots.readLegacy(activity, slot)
 		return nil;
 	end
 
+	local players, areAllKnown = activity.saveSalvage.findPlayers(gameState);
 	gameState = activity.saveSalvage.salvage(activity, gameState);
+
+	local isPlayersOwn = true;
+	local playerNumbers = {};
+
+	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
+		local isPlaying = activity:PlayerActive(player) and activity:PlayerHuman(player);
+
+		if players[player + 1] then
+			table.insert(playerNumbers, player + 1);
+			isPlayersOwn = isPlayersOwn and isPlaying;
+		elseif areAllKnown then
+			isPlayersOwn = isPlayersOwn and not isPlaying;
+		end
+	end
 
 	local isBroken = not gameState["PlayerGold"];
 	local reason = "";
@@ -192,8 +207,12 @@ function SaveSlots.readLegacy(activity, slot)
 
 	reason = reason == "" and "LEGACY" or reason .. ", LEGACY";
 
+	if not isPlayersOwn then
+		reason = "LEGACY, FOR PLAYER" .. (#playerNumbers > 1 and "S " or " ") .. table.concat(playerNumbers, ", ");
+	end
+
 	local name = isBroken and ("Broken slot #" .. slot) or activity.registry.factions[gameState["PlayerFaction"]].name;
-	local saved = { gameState = gameState, isLegacy = true, isDangerous = isBroken };
+	local saved = { gameState = gameState, isLegacy = true, isDangerous = isBroken, isOthers = not isPlayersOwn };
 
 	return SaveSlots.describe(activity, saved, name, reason, gameState["Planet"], gameState.Time, gameState["PlayerGold"]);
 end

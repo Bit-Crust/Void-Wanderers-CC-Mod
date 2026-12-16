@@ -15,7 +15,7 @@ function encounter:create(activity)
 	local locations = activity.locations.deployableOfKind(activity, "Abandoned Vessel");
 	self.location = locations[math.random(#locations)];
 
-	activity.vesselData["flightDisabled"] = true;
+	activity.vessel.flightDisabled = true;
 
 	local message = "A dead vessel floats in an asteroid field. It might have been abandoned for years, although that does not mean that it is empty.\n\nYou may deploy at will.";
 	local options = {
@@ -23,14 +23,14 @@ function encounter:create(activity)
 		"Leave it alone... we're going elsewhere.",
 	};
 
-	activity.vesselHandler:SendTransmission(message, options);
-	activity.vesselHandler:GiveFocusToBridge();
+	activity.panels.ship:Transmit(self, message, options);
+	activity.panels.ship:CallToBridge();
 	activity.GS["Location"] = self.location;
 	activity.GS["LocationDifficulty"] = math.random(activity.constants.MaxDifficulty);
 end
 
 function encounter:update(activity)
-	local variant = activity.vesselData["dialogOptionChosen"];
+	local variant = self.transmission.chosen;
 
 	if variant == 1 then
 		local devices = {
@@ -52,7 +52,11 @@ function encounter:update(activity)
 			local r = math.random(5);
 
 			for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-				FrameMan:FlashScreen(activity:ScreenOfPlayer(player), 13, 1000);
+				local screen = activity:ScreenOfPlayer(player);
+
+				if screen >= 0 then
+					FrameMan:FlashScreen(screen, 13, 1000);
+				end
 			end
 
 			-- Kept on the activity because a destroyed SoundContainer leaves its playing channels pointing at freed memory.
@@ -164,8 +168,6 @@ function encounter:update(activity)
 		self.encounterConcluded = true;
 		activity.GS["Location"] = nil;
 		activity.GS["LocationDifficulty"] = nil;
-		activity.vesselData["flightDisabled"] = false;
-		activity.vesselData["dialog"] = nil;
 		activity.panels.turrets:RemoveDeployedTurrets();
 	end
 
@@ -177,8 +179,6 @@ function encounter:update(activity)
 		self.encounterConcluded = true;
 		activity.GS["Location"] = nil;
 		activity.GS["LocationDifficulty"] = nil;
-		activity.vesselData["flightDisabled"] = false;
-		activity.vesselData["dialog"] = nil;
 		activity.panels.turrets:RemoveDeployedTurrets();
 	end
 end

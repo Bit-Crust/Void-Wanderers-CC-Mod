@@ -226,11 +226,13 @@ function MissionHandler:GiveMissionRewards(disablepenalties)
 		levelUp = activity.experienceHandler:AwardBrainExperience(exppts);
 
 		for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-			if activity.playerBrains[player + 1] then
+			local brain = MovableMan:FindObjectByUniqueID(activity.playerBrainIDs[player + 1] or -1);
+
+			if brain then
 				local effect = activity.spawning.createTextEffect("+" .. exppts .. " exp" .. (levelUp and "\nLEVEL UP!" or ""));
 
 				if effect then
-					effect.Pos = activity.playerBrains[player + 1].AboveHUDPos + Vector(math.random(-5, 5), -math.random(5));
+					effect.Pos = ToActor(brain).AboveHUDPos + Vector(math.random(-5, 5), -math.random(5));
 					MovableMan:AddParticle(effect);
 				end
 			end

@@ -7,7 +7,7 @@ end
 function ShipPanel:Create()
 	local activity = self.activity;
 
-	self.pos = activity.sceneAreas.centers(activity.sceneData, "Systems 1 Ship Control Panel")[1];
+	self.pos = activity.vessel:systemCenters(activity, "Ship Control Panel")[1];
 	
 	self.presetName = "Ship Control Panel";
 	if self.pos ~= nil then
@@ -75,6 +75,37 @@ function ShipPanel:Destroy()
 	self.actor = nil;
 end
 
+--What an encounter has to say, and what may be answered. It is the encounter's own, so it is saved and ends with it.
+function ShipPanel:Transmit(encounter, message, options)
+	encounter.transmission = { message = message, options = options, selected = 1, chosen = 0, timer = Timer() };
+end
+
+function ShipPanel:CallToBridge()
+	local activity = self.activity;
+	local bridgeEmpty = true;
+	local playerCandidate = Activity.PLAYER_NONE;
+
+	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
+		local actor = activity:GetControlledActor(player);
+
+		if actor and MovableMan:IsActor(actor) then
+			if actor.PresetName == "Ship Control Panel" then
+				bridgeEmpty = false;
+			elseif playerCandidate == Activity.PLAYER_NONE then
+				playerCandidate = player;
+			end
+		end
+	end
+
+	local panelActor = self.actor and self.actor:actor();
+
+	if playerCandidate ~= Activity.PLAYER_NONE and bridgeEmpty and panelActor then
+		activity:SwitchToActor(panelActor, playerCandidate, Activity.TEAM_1);
+	end
+
+	self.mode = self.modes.REPORT;
+end
+
 function ShipPanel:SetRandomOrbitLocation()
 	local activity = self.activity;
 	local planetPanelWidth = 60;
@@ -130,7 +161,6 @@ function ShipPanel:Update()
 				if
 					self.mode == self.modes.REPORT
 					or self.mode == self.modes.REPUTATION
-					or (self.mode == self.modes.BRAIN and activity.GS["Brain" .. player .. "Detached"] == "True")
 				then
 					activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 70, pos.X + 141, pos.Y + 71, activity.drawing.menuNormalIdle);
 				else
@@ -157,7 +187,9 @@ function ShipPanel:Update()
 				local topOfPage = -68;
 
 				if self.mode == self.modes.REPORT then
-					if not activity.vesselData.dialog then
+					local transmission = activity.encounter and activity.encounter.transmission;
+
+					if not transmission then
 						highBarCenterText = "REPORT";
 						lowBarCenterText = "Press DOWN to save game";
 
@@ -200,7 +232,7 @@ function ShipPanel:Update()
 							local actors = {};
 
 							for _, set in ipairs{ MovableMan.Actors, MovableMan.Particles } do for actor in set do
-								if actor.PresetName ~= "Brain Case" and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
+								if actor.ClassName == "AHuman" or actor.ClassName == "ACrab" then
 									table.insert(actors, ToActor(actor));
 								end
 							end end
@@ -212,38 +244,38 @@ function ShipPanel:Update()
 						end
 					else
 						local lineOffset = topOfPage;
-						local message = activity.drawing.splitStringToFitWidth(activity.vesselData.dialog.message, 276, false);
+						local message = activity.drawing.splitStringToFitWidth(transmission.message, 276, false);
 						local offset = activity.drawing.drawString(message, pos + Vector(0, lineOffset), 276, 135, nil, nil, 1);
 
-						if #activity.vesselData.dialog.options > 0 and activity.vesselData.dialogDefaultTimer:IsPastSimMS(1000) then
+						if #transmission.options > 0 and transmission.timer:IsPastSimMS(1000) then
 							if up then
-								activity.vesselData.dialogOptionSelected = activity.vesselData.dialogOptionSelected - 1;
+								transmission.selected = transmission.selected - 1;
 
-								if activity.vesselData.dialogOptionSelected < 1 then
-									activity.vesselData.dialogOptionSelected = #activity.vesselData.dialog.options;
+								if transmission.selected < 1 then
+									transmission.selected = #transmission.options;
 								end
 							end
 
 							if down then
-								activity.vesselData.dialogOptionSelected = activity.vesselData.dialogOptionSelected + 1;
+								transmission.selected = transmission.selected + 1;
 
-								if activity.vesselData.dialogOptionSelected > #activity.vesselData.dialog.options then
-									activity.vesselData.dialogOptionSelected = 1;
+								if transmission.selected > #transmission.options then
+									transmission.selected = 1;
 								end
 							end
 
-							if activity.vesselData.dialogDefaultTimer:IsPastSimMS(self.dialogDefaultTime) then
-								activity.vesselData.dialogOptionChosen = #activity.vesselData.dialog.options;
+							if transmission.timer:IsPastSimMS(self.dialogDefaultTime) then
+								transmission.chosen = #transmission.options;
 							end
 
 							if activity.firePressState[player] == activity.pressStates.FRESH then
-								activity.vesselData.dialogOptionChosen = activity.vesselData.dialogOptionSelected;
+								transmission.chosen = transmission.selected;
 							end
 						end
 
-						for i = 1, #activity.vesselData.dialog.options do
-							local prefix = activity.vesselData.dialogOptionSelected == i and "> " or "";
-							message = prefix .. activity.vesselData.dialog.options[i];
+						for i = 1, #transmission.options do
+							local prefix = transmission.selected == i and "> " or "";
+							message = prefix .. transmission.options[i];
 							offset = offset + activity.drawing.drawString(message, pos + Vector(-137, -55) + offset, 276, 135);
 							offset.Y = offset.Y + 5;
 						end
@@ -736,155 +768,146 @@ function ShipPanel:Update()
 					lowBarCenterText = "U/D - Next/Prev Page, L/R - Mode";
 				end
 				if self.mode == self.modes.BRAIN then
-					if activity.GS["Brain" .. player .. "Detached"] == "True" then
-						if tonumber(activity.GS["Time"]) % 2 == 0 then
-							local text;
-							text = "PLAYER " .. player + 1 .. " BRAIN DETACHED, ROBOT IN USE!"
-							.. "\n" .. activity.GS["Brain" .. player .. "SkillPoints"] .. " POINTS AVAILABLE";
-							activity.drawing.drawString(text, pos + Vector(0, 0), 270, 40, nil, nil, 1, 1);
-						end
-						lowBarCenterText = "L/R - Mode";
-					else
-						local skills = {};
-						local selectedSkill = self.selectedSkillUpgrade;
+					local skills = {};
+					local selectedSkill = self.selectedSkillUpgrade;
 
-						do
-							local skill;
+					do
+						local skill;
 
-							skill = {};
-							skill.Name = "Toughness";
-							skill.Variable = "Brain" .. player .. "Toughness";
-							skill.Description = "How much punishment your brain robot can take.";
-							skill.Price = (tonumber(activity.GS[skill.Variable]) + 1) * 2;
-							table.insert(skills, skill);
+						skill = {};
+						skill.Name = "Toughness";
+						skill.Variable = "Brain" .. player .. "Toughness";
+						skill.Description = "How much punishment your brain robot can take.";
+						skill.Price = (tonumber(activity.GS[skill.Variable]) + 1) * 2;
+						table.insert(skills, skill);
 
-							skill = {};
-							skill.Name = "Force field";
-							skill.Variable = "Brain" .. player .. "Field";
-							skill.Description = "Regeneration speed of force field.";
-							skill.Price = tonumber(activity.GS[skill.Variable]) + 1;
-							table.insert(skills, skill);
+						skill = {};
+						skill.Name = "Force field";
+						skill.Variable = "Brain" .. player .. "Field";
+						skill.Description = "Regeneration speed of force field.";
+						skill.Price = tonumber(activity.GS[skill.Variable]) + 1;
+						table.insert(skills, skill);
 
-							skill = {};
-							skill.Name = "Telekinesis";
-							skill.Variable = "Brain" .. player .. "Telekinesis";
-							skill.Description = "Telekinesis abilities and their power.";
-							skill.Price = tonumber(activity.GS[skill.Variable]) + 1;
-							table.insert(skills, skill);
+						skill = {};
+						skill.Name = "Telekinesis";
+						skill.Variable = "Brain" .. player .. "Telekinesis";
+						skill.Description = "Telekinesis abilities and their power.";
+						skill.Price = tonumber(activity.GS[skill.Variable]) + 1;
+						table.insert(skills, skill);
 
-							skill = {};
-							skill.Name = "Scanning";
-							skill.Variable = "Brain" .. player .. "Scanner";
-							skill.Description = "Built-in scanner range.";
-							skill.Price = tonumber(activity.GS[skill.Variable]) + 1;
-							table.insert(skills, skill);
+						skill = {};
+						skill.Name = "Scanning";
+						skill.Variable = "Brain" .. player .. "Scanner";
+						skill.Description = "Built-in scanner range.";
+						skill.Price = tonumber(activity.GS[skill.Variable]) + 1;
+						table.insert(skills, skill);
 
-							skill = {};
-							skill.Name = "Healing";
-							skill.Variable = "Brain" .. player .. "Heal";
-							skill.Description = "The strength of automatic healing of nearby allies.";
-							skill.Price = tonumber(activity.GS[skill.Variable]) + 1;
-							table.insert(skills, skill);
+						skill = {};
+						skill.Name = "Healing";
+						skill.Variable = "Brain" .. player .. "Heal";
+						skill.Description = "The strength of automatic healing of nearby allies.";
+						skill.Price = tonumber(activity.GS[skill.Variable]) + 1;
+						table.insert(skills, skill);
 
-							skill = {};
-							skill.Name = "Self-Healing";
-							skill.Variable = "Brain" .. player .. "SelfHeal";
-							skill.Description = "How many times brain-robot can fully heal itself.";
-							skill.Price = tonumber(activity.GS[skill.Variable]) + 1;
-							table.insert(skills, skill);
+						skill = {};
+						skill.Name = "Self-Healing";
+						skill.Variable = "Brain" .. player .. "SelfHeal";
+						skill.Description = "How many times brain-robot can fully heal itself.";
+						skill.Price = tonumber(activity.GS[skill.Variable]) + 1;
+						table.insert(skills, skill);
 
-							skill = {};
-							skill.Name = "Engineering";
-							skill.Variable = "Brain" .. player .. "Fix";
-							skill.Description = "How many times brain-robot can fix a weapon. Every level adds 3 charges.";
-							skill.Price = tonumber(activity.GS[skill.Variable]) + 1;
-							table.insert(skills, skill);
+						skill = {};
+						skill.Name = "Engineering";
+						skill.Variable = "Brain" .. player .. "Fix";
+						skill.Description = "How many times brain-robot can fix a weapon. Every level adds 3 charges.";
+						skill.Price = tonumber(activity.GS[skill.Variable]) + 1;
+						table.insert(skills, skill);
 
-							skill = {};
-							skill.Name = "Quantum Splitter";
-							skill.Variable = "Brain" .. player .. "Splitter";
-							skill.Description = "Effectiveness of built-in quantum splitter matter processing.";
-							skill.Price = tonumber(activity.GS[skill.Variable]) + 1;
-							table.insert(skills, skill);
-						end
-
-						if tonumber(activity.GS["Brain" .. player .. "Splitter"]) > 0 then
-							local skill = {};
-							skill.Name = "Quantum Storage";
-							skill.Variable = "Brain" .. player .. "QuantumCapacity";
-							skill.Description = "Capacity of built-in quantum storage.";
-							skill.Price = tonumber(activity.GS[skill.Variable]) + 1;
-							table.insert(skills, skill);
-						end
-
-						if up then
-							selectedSkill = selectedSkill - 1;
-
-							if selectedSkill < 1 then
-								selectedSkill = #skills;
-							end
-						end
-
-						if down then
-							selectedSkill = selectedSkill + 1;
-
-							if selectedSkill > #skills then
-								selectedSkill = 1;
-							end
-						end
-
-						local current = tonumber(activity.GS[skills[selectedSkill].Variable]);
-						local maximum = 5;
-						local price = skills[selectedSkill].Price;
-						local sklpts = tonumber(activity.GS["Brain" .. player .. "SkillPoints"]);
-
-						if activity.firePressState[player] == activity.pressStates.FRESH then
-							if current < maximum and price <= sklpts then
-								activity.GS[skills[selectedSkill].Variable] = current + 1;
-								activity.GS["Brain" .. player .. "SkillPoints"] = sklpts - price;
-							end
-						end
-
-						local lineOffset = topOfPage;
-						activity.drawing.drawString("LEVEL: " .. activity.GS["Brain" .. player .. "Level"], pos + Vector(-138, lineOffset), 270, 11);
-						activity.drawing.drawString(activity.GS["Brain" .. player .. "Exp"] .. " / 250 EXP", pos + Vector(-3, lineOffset), 270, 11, nil, nil, 2);
-						lineOffset = lineOffset + 16;
-
-						if price <= sklpts or tonumber(activity.GS["Time"]) % 2 == 0 then
-							activity.drawing.drawString("POINTS: " .. sklpts, pos + Vector(-70, lineOffset), 270, 11, nil, nil, 1);
-						end
-						lineOffset = lineOffset + 17;
-
-						for i = 1, #skills do
-							if i == selectedSkill then
-								activity.drawing.drawString("> " .. skills[i].Name, pos + Vector(-138, lineOffset), 130, 11);
-							else
-								activity.drawing.drawString(skills[i].Name, pos + Vector(-138, lineOffset), 130, 11);
-							end
-							lineOffset = lineOffset + 11;
-						end
-						
-						local lineOffset = topOfPage;
-						activity.drawing.drawString("Current level: ", pos + Vector(3, lineOffset), 270, 11);
-						activity.drawing.drawString(current .. " / " .. maximum, pos + Vector(138, lineOffset), 270, 11, nil, nil, 2);
-						lineOffset = lineOffset + 16;
-
-						if current < maximum then
-							activity.drawing.drawString("Skill price: " .. skills[selectedSkill].Price .. " pts", pos + Vector(70, lineOffset), 135, 11, nil, nil, 1);
-						else
-							activity.drawing.drawString("Skill already maxxed", pos + Vector(70, lineOffset), 135, 11, nil, nil, 1);
-						end
-						lineOffset = lineOffset + 17;
-						
-						local text = skills[selectedSkill].Description;
-						text = activity.drawing.splitStringToFitWidth(text, 115, false);
-						activity.drawing.drawString(text, pos + Vector(70, lineOffset), 115, 110, nil, nil, 1);
-						lineOffset = lineOffset + 11;
-
-						self.selectedSkillUpgrade = selectedSkill;
-
-						lowBarCenterText = "U/D - Select, L/R - Mode, FIRE - Upgrade";
+						skill = {};
+						skill.Name = "Quantum Splitter";
+						skill.Variable = "Brain" .. player .. "Splitter";
+						skill.Description = "Effectiveness of built-in quantum splitter matter processing.";
+						skill.Price = tonumber(activity.GS[skill.Variable]) + 1;
+						table.insert(skills, skill);
 					end
+
+					if tonumber(activity.GS["Brain" .. player .. "Splitter"]) > 0 then
+						local skill = {};
+						skill.Name = "Quantum Storage";
+						skill.Variable = "Brain" .. player .. "QuantumCapacity";
+						skill.Description = "Capacity of built-in quantum storage.";
+						skill.Price = tonumber(activity.GS[skill.Variable]) + 1;
+						table.insert(skills, skill);
+					end
+
+					if up then
+						selectedSkill = selectedSkill - 1;
+
+						if selectedSkill < 1 then
+							selectedSkill = #skills;
+						end
+					end
+
+					if down then
+						selectedSkill = selectedSkill + 1;
+
+						if selectedSkill > #skills then
+							selectedSkill = 1;
+						end
+					end
+
+					local current = tonumber(activity.GS[skills[selectedSkill].Variable]);
+					local maximum = 5;
+					local price = skills[selectedSkill].Price;
+					local sklpts = tonumber(activity.GS["Brain" .. player .. "SkillPoints"]);
+
+					if activity.firePressState[player] == activity.pressStates.FRESH then
+						if current < maximum and price <= sklpts then
+							activity.GS[skills[selectedSkill].Variable] = current + 1;
+							activity.GS["Brain" .. player .. "SkillPoints"] = sklpts - price;
+							activity.units.setPlayerBrainSkills(activity, ToActor(MovableMan:FindObjectByUniqueID(activity.playerBrainIDs[player + 1])), player);
+						end
+					end
+
+					local lineOffset = topOfPage;
+					activity.drawing.drawString("LEVEL: " .. activity.GS["Brain" .. player .. "Level"], pos + Vector(-138, lineOffset), 270, 11);
+					activity.drawing.drawString(activity.GS["Brain" .. player .. "Exp"] .. " / 250 EXP", pos + Vector(-3, lineOffset), 270, 11, nil, nil, 2);
+					lineOffset = lineOffset + 16;
+
+					if price <= sklpts or tonumber(activity.GS["Time"]) % 2 == 0 then
+						activity.drawing.drawString("POINTS: " .. sklpts, pos + Vector(-70, lineOffset), 270, 11, nil, nil, 1);
+					end
+					lineOffset = lineOffset + 17;
+
+					for i = 1, #skills do
+						if i == selectedSkill then
+							activity.drawing.drawString("> " .. skills[i].Name, pos + Vector(-138, lineOffset), 130, 11);
+						else
+							activity.drawing.drawString(skills[i].Name, pos + Vector(-138, lineOffset), 130, 11);
+						end
+						lineOffset = lineOffset + 11;
+					end
+					
+					local lineOffset = topOfPage;
+					activity.drawing.drawString("Current level: ", pos + Vector(3, lineOffset), 270, 11);
+					activity.drawing.drawString(current .. " / " .. maximum, pos + Vector(138, lineOffset), 270, 11, nil, nil, 2);
+					lineOffset = lineOffset + 16;
+
+					if current < maximum then
+						activity.drawing.drawString("Skill price: " .. skills[selectedSkill].Price .. " pts", pos + Vector(70, lineOffset), 135, 11, nil, nil, 1);
+					else
+						activity.drawing.drawString("Skill already maxxed", pos + Vector(70, lineOffset), 135, 11, nil, nil, 1);
+					end
+					lineOffset = lineOffset + 17;
+					
+					local text = skills[selectedSkill].Description;
+					text = activity.drawing.splitStringToFitWidth(text, 115, false);
+					activity.drawing.drawString(text, pos + Vector(70, lineOffset), 115, 110, nil, nil, 1);
+					lineOffset = lineOffset + 11;
+
+					self.selectedSkillUpgrade = selectedSkill;
+
+					lowBarCenterText = "U/D - Select, L/R - Mode, FIRE - Upgrade";
 
 					highBarRightText = "P" .. player + 1;
 					highBarLeftText = "BRAIN SKILLS";
@@ -1156,7 +1179,7 @@ function ShipPanel:Update()
 							local actors = {};
 
 							for _, set in ipairs{ MovableMan.Actors, MovableMan.Particles } do for actor in set do
-								if actor.PresetName ~= "Brain Case" and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
+								if actor.ClassName == "AHuman" or actor.ClassName == "ACrab" then
 									table.insert(actors, ToActor(actor));
 								end
 							end end

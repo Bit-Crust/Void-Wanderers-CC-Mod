@@ -5,7 +5,6 @@ function strategy.start(self, isNewGame)
 
 	self.AllowsUserSaving = false;
 
-	self.screens = { SCREEN_NONE = -1, SCREEN_ONE = 0, SCREEN_TWO = 1, SCREEN_THREE = 2, SCREEN_FOUR = 3, MAXSCREENCOUNT = 4 };
 	self.menuNavigationSchemes = { KEYBOARD = 0, MOUSE = 1, GAMEPAD = 2 };
 
 	self.menuNavigationScheme = self.menuNavigationSchemes.KEYBOARD;
@@ -46,13 +45,6 @@ function strategy.start(self, isNewGame)
 		FrameMan:ClearScreenText(player);
 	end
 
-	document.camOffset = {
-		[0] = document.center,
-		[1] = document.center + Vector(document.center.X * 2, -document.center.Y / 2),
-		[2] = document.center + Vector(document.center.X * 2, 0),
-		[3] = document.center + Vector(document.center.X * 2, document.center.Y / 2),
-	};
-
 	document.mouseFirePressed = false;
 	document.hoverOverIndex = nil;
 	document.pressHoldIndex = nil;
@@ -77,14 +69,9 @@ function strategy.update(self)
 		local screen = self:ScreenOfPlayer(player);
 		FrameMan:ClearScreenText(screen);
 
-		if screen ~= self.screens.SCREEN_NONE then
-			if screen == self.screens.SCREEN_ONE then
-				CameraMan:SetOffset(document.scroll - document.resolution / 2, screen);
-				CameraMan:SetScrollTarget(document.scroll, 1, screen);
-			else
-				CameraMan:SetOffset(document.camOffset[screen] - document.resolution / 2, screen);
-				CameraMan:SetScrollTarget(document.camOffset[screen], 1, screen);
-			end
+		if screen >= 0 then
+			CameraMan:SetOffset(document.scroll - document.resolution / 2, screen);
+			CameraMan:SetScrollTarget(document.scroll, 1, screen);
 		end
 	end
 

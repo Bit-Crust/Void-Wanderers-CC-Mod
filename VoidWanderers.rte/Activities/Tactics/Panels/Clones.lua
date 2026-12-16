@@ -7,9 +7,9 @@ end
 function ClonesPanel:Create()
 	local activity = self.activity;
 
-	self.pos = activity.sceneAreas.centers(activity.sceneData, "Systems 1 Clones Control Panel")[1];
-	self.deployPos = activity.sceneAreas.centers(activity.sceneData, "Systems 1 Clones Deploy")[1];
-	self.inputPos = activity.sceneAreas.centers(activity.sceneData, "Systems 1 Clones Input")[1];
+	self.pos = activity.vessel:systemCenters(activity, "Clones Control Panel")[1];
+	self.deployPos = activity.vessel:systemCenters(activity, "Clones Deploy")[1];
+	self.inputPos = activity.vessel:systemCenters(activity, "Clones Input")[1];
 
 	if self.pos ~= nil then
 		local panelActor = nil;

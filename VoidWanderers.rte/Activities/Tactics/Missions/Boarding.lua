@@ -50,7 +50,7 @@ function mission:create(activity)
 		self.counterAttackDelay = 10;
 	end
 
-	self.cloneSpawn = activity.sceneAreas.centers(activity.sceneData, "Systems 1 Clones Input")[1];
+	self.cloneSpawn = activity.vessel:systemCenters(activity, "Clones Input")[1];
 
 	local set = self.pointSets.Garrison;
 
@@ -211,10 +211,7 @@ function mission:update(activity)
 		end
 
 		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
-			for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-				FrameMan:ClearScreenText(player);
-				FrameMan:SetScreenText(self.missionStatus, player, 0, 1000, true);
-			end
+			activity.drawing.showScreenText(self.missionStatus);
 		end
 
 		for actor in MovableMan.Actors do

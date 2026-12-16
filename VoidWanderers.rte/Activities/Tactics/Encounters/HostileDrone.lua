@@ -30,20 +30,20 @@ function encounter:create(activity)
 
 	local message = "We have detected a pre-historic assault drone is floating nearby. We don't know if it is dead or not.";
 	local options = {"Initiate evasive maneuvers!", "Cut the engines and drift past.", "Full speed ahead, straight through!"};
-	activity.vesselHandler:SendTransmission(message, options);
-	activity.vesselHandler:GiveFocusToBridge();
+	activity.panels.ship:Transmit(self, message, options);
+	activity.panels.ship:CallToBridge();
 end
 
 function encounter:update(activity)
 	local concludeEncounter = false;
 	local conclusionMessage = "";
 
-	local variant = activity.vesselData["dialogOptionChosen"];
+	local variant = self.transmission.chosen;
 
 	if variant == 1 then
 		if self.droneAlive then
 			local message = "It's awake and taking aim! We're rolling the ship to throw it off, but it'll take us twice as long to get clear. Hang on to something!";
-			activity.vesselHandler:SendTransmission(message, {});
+			activity.panels.ship:Transmit(self, message, {});
 
 			self.droneAlerted = true;
 			self.droneNextShot = tonumber(activity.GS["Time"]) + 18;
@@ -57,8 +57,8 @@ function encounter:update(activity)
 	end
 
 	if variant == 2 then
-		activity.vesselHandler:SendTransmission("Engines cut, lights out. If that thing is alive, it's scanning us...", {});
-		activity.vesselData["flightDisabled"] = true;
+		activity.panels.ship:Transmit(self, "Engines cut, lights out. If that thing is alive, it's scanning us...", {});
+		activity.vessel.flightDisabled = true;
 
 		self.scanLaunched = true;
 	end
@@ -66,7 +66,7 @@ function encounter:update(activity)
 	if variant == 3 then
 		if self.droneAlive then
 			local message = "It's awake! The drone is charging its weapons, move units deeper inside the ship!";
-			activity.vesselHandler:SendTransmission(message, {});
+			activity.panels.ship:Transmit(self, message, {});
 
 			self.droneAlerted = true;
 			self.droneNextShot = tonumber(activity.GS["Time"]) + 18;
@@ -82,13 +82,13 @@ function encounter:update(activity)
 	if self.scanLaunched then
 		local prob = math.min(math.floor(self.playerGoldScalar + activity.units.countActors(Activity.TEAM_1) * math.max(self.playerGoldScalar, 5)), 99);
 
-		FrameMan:SetScreenText("Scan progress " .. math.floor(self.scanProgress / self.scanTimeMax * 100) .. "%\nProbability of being detected: " .. prob .. "%", 0, 0, 1500, true);
+		activity.drawing.showScreenText("Scan progress " .. math.floor(self.scanProgress / self.scanTimeMax * 100) .. "%\nProbability of being detected: " .. prob .. "%");
 
 		self.scanProgress = self.scanProgress + TimerMan.DeltaTimeSecs;
 
 		if self.droneAlive and math.random() < 1 - (1 - prob / 100) ^ (TimerMan.DeltaTimeSecs / self.scanTime) then
 			local message = "Shit, it found us and its readying its weapons! We're a sitting duck! Move deeper inside the ship! INCOMING!";
-			activity.vesselHandler:SendTransmission(message, {});
+			activity.panels.ship:Transmit(self, message, {});
 
 			self.scanLaunched = false;
 			self.droneAlerted = true;
@@ -113,7 +113,7 @@ function encounter:update(activity)
 			local r = math.random(#actorTable);
 			t = actorTable[r].Pos;
 		else
-			t = activity.vesselData["ship"]:GetRandomPoint();
+			t = activity.vessel.interior:GetRandomPoint();
 		end
 		
 		self.droneTargetPos = Vector(t.X, t.Y);
@@ -177,7 +177,7 @@ function encounter:update(activity)
 
 		if self.escapeRate > 0 and not concludeEncounter then
 			self.distance = self.distance + tonumber(activity.GS["PlayerVesselSpeed"]) * self.escapeRate * TimerMan.DeltaTimeSecs;
-			FrameMan:SetScreenText("\nDistance: " .. math.floor(self.distance) .. "km\nDrone's range: " .. self.droneRange .. "km", 0, 0, 1500, true);
+			activity.drawing.showScreenText("\nDistance: " .. math.floor(self.distance) .. "km\nDrone's range: " .. self.droneRange .. "km");
 
 			if self.distance > self.droneRange then
 				concludeEncounter = true;
@@ -192,10 +192,6 @@ function encounter:update(activity)
 		activity.missionBoard.saveMissionReport(activity, activity.reportData);
 
 		self.encounterConcluded = true;
-		activity.vesselData["flightDisabled"] = false;
-		activity.vesselData["lifeSupportEnabled"] = true;
-		activity.vesselData["dialog"] = nil;
-		activity.vesselData["beamEnabled"] = true;
 		activity.panels.turrets:RemoveDeployedTurrets();
 	end
 end

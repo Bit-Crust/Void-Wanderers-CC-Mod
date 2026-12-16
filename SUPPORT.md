@@ -3,7 +3,7 @@
 A module supports Void Wanderers in three ways, and needs none of them:
 
 - **Nothing at all.** A module marked `IsFaction` is a faction already. Its roster is what it sells, priced and typed from its presets, with Base's tools added.
-- **INI on its own objects.** Groups and custom values list its presets in Void Wanderers' shops. Areas on its scenes give their mission points.
+- **INI on its own objects.** Groups and custom values list its presets in Void Wanderers' shops. Areas on its scenes can give their mission points.
 - **One index file.** It declares factions, any number of them, and data for any module's presets. It also declares places, vessels, missions, encounters, pirate bands and music.
 
 All of this does nothing when Void Wanderers is absent. Void Wanderers reads it each time it starts, and never writes anything onto a preset or a scene.
@@ -156,11 +156,9 @@ artifacts = { ["MyMod.rte/My Relic"] = true },
 
 ## Scenes
 
-A scene's mission points are areas on the scene itself. Each is named `Void Wanderers`, then the point group, its set and the point type: `Void Wanderers Garrison 2 Commander`. A point is the center of its box, and the boxes are in the order of the points. A scene can have any number of points of a type, unless it is `single`. A point type made of boxes, such as `Base`, uses the boxes themselves.
+A scene's mission points are areas, kept in a file of their own: `VoidWanderers.rte/Support/<Module>/Scenes/<Scene>.ini`. Void Wanderers' scene editor reads and writes that file, and all of Void Wanderers' own support is kept this way. Each area is named `Void Wanderers`, then the point group, its set and the point type: `Void Wanderers Garrison 2 Commander`. A point is the center of its box, and the boxes are in the order of the points. A scene can have any number of points of a type, unless it is `single`. A point type made of boxes, such as `Base`, uses the boxes themselves.
 
 ```ini
-AddScene = Scene
-	PresetName = My Scene
 	AddArea = Area
 		AddBox = Box
 			Corner = Vector
@@ -184,7 +182,9 @@ AddScene = Scene
 
 A scene can have any number of sets of a group, one for each distinct base, vessel or other such place, or for another layout of the same one. A mission picks one at random from the sets that have every point type it requires.
 
-Void Wanderers' scene editor places these points on any scene. It shows only the groups that the location's kind and chosen missions require, and keeps any other points the scene has. It saves them to `VoidWanderers.rte/Support/<Module>/Scenes/<Scene>.ini`, ready to paste into the scene's definition. A scene's own areas come first, then those of that file.
+Void Wanderers' scene editor places these points on any scene. It shows only the groups that the location's kind and chosen missions require, and keeps any other points the scene has. A saved file is used the next time the scene is read.
+
+A module that ships its own points can instead have the same areas in its scene's definition, where the file's contents can be pasted whole. A scene's own areas come before those of the same name in its file, so each later change from the editor has to be pasted again.
 
 The order of an `ordered` point type's points matters, and only they are numbered in the editor. The first `Commander` is the head of command, and stands at the first point. There is an enemy commander for each player, on the points in order and again from the first if they run out. If the points are also a `path`, such as `Waypoint 1`, they are gone along in that order, and the editor draws arrows from each to the next.
 

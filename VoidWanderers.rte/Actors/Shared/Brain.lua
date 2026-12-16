@@ -1,55 +1,5 @@
-do
-	local tempvar = nil;
-
-	function readFromActivity(self, path) 
-		tempvar = nil;
-		ActivityMan:GetActivity():SendMessage("read_from_activity", {self, path});
-		return tempvar;
-	end
-
-	function callInActivity(self, path, arguments) 
-		tempvar = nil;
-		ActivityMan:GetActivity():SendMessage("call_in_activity", {self, path, arguments});
-		return unpack(tempvar);
-	end
-
-	function OnMessage(self, message, context)
-		if message == "return_from_activity" then
-			tempvar = context;
-		elseif message == "VW_LeavingScene" then
-			LeaveScene(self);
-		end
-	end
-end
-
-function Create(self)
-	self.units = dofile("VoidWanderers.rte/Activities/Utility/Units.lua");
-	self.drawing = dofile("VoidWanderers.rte/Activities/Utility/Drawing.lua");
-	self.spawning = dofile("VoidWanderers.rte/Activities/Utility/Spawning.lua");
-	self.constants = dofile("VoidWanderers.rte/Activities/Utility/Constants.lua");
-
+local function applySkills(self)
 	local reference = _G["To" .. self.ClassName](PresetMan:GetPreset(self.ClassName, self.PresetName, self.ModuleName));
-	
-	self.PieMenu:AddPieSlice(CreatePieSlice("PDA Menu", "VoidWanderers.rte"), nil);
-	
-	self.distPerPower = 100;
-	self.telekeneticCoolDown = 3000;
-	self.healRange = 100;
-
-	self.holdTimer = Timer();
-	self.holdTimer:Reset();
-	self.energyTickTimer = Timer();
-	self.energyTickTimer:Reset();
-	self.telekineticCoolDownTimer = Timer();
-	self.telekineticCoolDownTimer:Reset();
-	self.regenTimer = Timer();
-	self.regenTimer:Reset();
-	self.blinkTimer = Timer();
-	self.blinkTimer:Reset();
-	self.healSkillTimer = Timer();
-	self.healSkillTimer:Reset();
-	
-	self.brainNumber = self:GetNumberValue("VW_BrainOfPlayer") - 1;
 
 	self.level = self:GetNumberValue("VW_BrainLevel");
 	self.toughnessLevel = self:GetNumberValue("VW_ToughSkill");
@@ -148,9 +98,12 @@ function Create(self)
 		self.Jetpack.JetTimeLeft = reference.Jetpack.JetTimeLeft * softnessFactor;
 		self.Jetpack.JetReplenishRate = reference.Jetpack.JetReplenishRate * softnessFactor;
 
+		local emissionFactor = softnessFactor / (self.jetpackSoftness or 1);
+		self.jetpackSoftness = softnessFactor;
+
 		for em in self.Jetpack.Emissions do
-			em.ParticlesPerMinute = em.ParticlesPerMinute * softnessFactor;
-			em.BurstSize = em.BurstSize * softnessFactor;
+			em.ParticlesPerMinute = em.ParticlesPerMinute * emissionFactor;
+			em.BurstSize = em.BurstSize * emissionFactor;
 		end
 	end
 
@@ -804,6 +757,62 @@ function Create(self)
 	self.returnMenu.NextMenu = self.telekenesisMenu;
 	self.returnMenu.PrevMenu = self.skillMenu;
 
+end
+
+do
+	local tempvar = nil;
+
+	function readFromActivity(self, path) 
+		tempvar = nil;
+		ActivityMan:GetActivity():SendMessage("read_from_activity", {self, path});
+		return tempvar;
+	end
+
+	function callInActivity(self, path, arguments) 
+		tempvar = nil;
+		ActivityMan:GetActivity():SendMessage("call_in_activity", {self, path, arguments});
+		return unpack(tempvar);
+	end
+
+	function OnMessage(self, message, context)
+		if message == "return_from_activity" then
+			tempvar = context;
+		elseif message == "VW_LeavingScene" then
+			LeaveScene(self);
+		elseif message == "VW_SkillsChanged" then
+			applySkills(self);
+		end
+	end
+end
+
+function Create(self)
+	self.units = dofile("VoidWanderers.rte/Activities/Utility/Units.lua");
+	self.drawing = dofile("VoidWanderers.rte/Activities/Utility/Drawing.lua");
+	self.spawning = dofile("VoidWanderers.rte/Activities/Utility/Spawning.lua");
+	self.constants = dofile("VoidWanderers.rte/Activities/Utility/Constants.lua");
+
+	self.PieMenu:AddPieSlice(CreatePieSlice("PDA Menu", "VoidWanderers.rte"), nil);
+	
+	self.distPerPower = 100;
+	self.telekeneticCoolDown = 3000;
+	self.healRange = 100;
+
+	self.holdTimer = Timer();
+	self.holdTimer:Reset();
+	self.energyTickTimer = Timer();
+	self.energyTickTimer:Reset();
+	self.telekineticCoolDownTimer = Timer();
+	self.telekineticCoolDownTimer:Reset();
+	self.regenTimer = Timer();
+	self.regenTimer:Reset();
+	self.blinkTimer = Timer();
+	self.blinkTimer:Reset();
+	self.healSkillTimer = Timer();
+	self.healSkillTimer:Reset();
+	
+	self.brainNumber = self:GetNumberValue("VW_BrainOfPlayer") - 1;
+
+	applySkills(self);
 end
 
 function Update(self)

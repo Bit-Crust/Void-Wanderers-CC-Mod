@@ -57,7 +57,6 @@ function vessel:update(activity)
 end
 
 function vessel:updatePanels(activity)
-	activity.panels.brain:Update();
 	activity.panels.ship:Update();
 	activity.panels.turrets:Update();
 

@@ -1,5 +1,19 @@
 local tactics = {};
 
+local function recordBrainDeaths(self)
+	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
+		if self.units.isPlayerAlive(self, player) then
+			local brain = MovableMan:FindObjectByUniqueID(self.playerBrainIDs[player + 1] or -1);
+
+			if not brain or ToActor(brain):IsDead() then
+				self.GS["Brain" .. player .. "Dead"] = "True";
+				self.playerBrainIDs[player + 1] = nil;
+				self:SetPlayerBrain(nil, player);
+			end
+		end
+	end
+end
+
 function tactics.start(self, isNewGame)
 	print("VoidWanderers:Tactics:start");
 
@@ -17,7 +31,7 @@ function tactics.start(self, isNewGame)
 
 	self.panels = {};
 
-	for key, name in pairs({ ship = "Ship", storage = "Storage", clones = "Clones", beam = "Beam", turrets = "Turrets", itemShop = "ItemShop", cloneShop = "CloneShop", lz = "LZ", bombs = "Bombs", brain = "Brain" }) do
+	for key, name in pairs({ ship = "Ship", storage = "Storage", clones = "Clones", beam = "Beam", turrets = "Turrets", itemShop = "ItemShop", cloneShop = "CloneShop", lz = "LZ", bombs = "Bombs" }) do
 		self.panels[key] = dofile("VoidWanderers.rte/Activities/Tactics/Panels/" .. name .. ".lua");
 		self.panels[key]:Initialize(self);
 	end
@@ -29,12 +43,9 @@ function tactics.start(self, isNewGame)
 	self.sceneScript = nil;
 	self.encounter = nil;
 
-	self.playersWithBrains = {};
 	self.HoldTimer = {};
 
 	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-		self.playersWithBrains[player + 1] = false;
-		
 		self.HoldTimer[player + 1] = Timer();
 		self.HoldTimer[player + 1]:Reset();
 	end
@@ -108,7 +119,6 @@ function tactics.start(self, isNewGame)
 
 		self.soundHandler:StartMusic(self.constants.MusicTypes.SHIP_CALM);
 
-		self.BrainPos = self.vessel:systemCenters(self, "Brain Spawn");
 		self.AwayTeamPos = self.vessel:systemCenters(self, "Away Team Spawn");
 
 		local dest = 1;
@@ -611,17 +621,49 @@ function tactics.start(self, isNewGame)
 		end
 	end
 
-	self.playerBrains = {};
+	self.playerBrainIDs = {};
 
 	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-		if self:PlayerActive(player) and self:PlayerHuman(player) then
-			for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
-				if actor:GetNumberValue("VW_BrainOfPlayer") - 1 == player and actor.PresetName ~= "Brain Case" then
-					self:SetPlayerBrain(actor, player);
-					self.playersWithBrains[player + 1] = true;
-					self.playerBrains[player + 1] = actor;
+		if self.GS["Brain" .. player .. "Dead"] then
+			--A loaded game forgets who had a brain, and the engine gives actors to whoever never did.
+			self:SetPlayerBrain(nil, player);
+			self:SetPlayerHadBrain(player, true);
+		elseif self.units.isPlayerAlive(self, player) then
+			if self.GS["Brain" .. player .. "Unmade"] then
+				self.GS["Brain" .. player .. "Unmade"] = nil;
 
-					if isNewGame then
+				local brain = self.spawning.makeBrain(self, self.GS["PlayerFaction"], false);
+				brain.Pos = self.vessel:systemCenters(self, "Brain Spawn")[player + 1] + Vector(0, 20);
+				brain.Team = Activity.TEAM_1;
+				brain.AIMode = Actor.AIMODE_SENTRY;
+				brain:SetNumberValue("VW_BrainOfPlayer", player + 1);
+
+				for i = 1, self.constants.MaxSavedItemsPerActor do
+					local prefix = "Brain" .. player .. "Item" .. i;
+
+					if self.GS[prefix .. "Preset"] then
+						local item = self.spawning.makeItem(self.GS[prefix .. "Class"], self.GS[prefix .. "Preset"], self.GS[prefix .. "Module"]);
+
+						if item then
+							brain:AddInventoryItem(item);
+						end
+
+						self.GS[prefix .. "Class"] = nil;
+						self.GS[prefix .. "Preset"] = nil;
+						self.GS[prefix .. "Module"] = nil;
+					end
+				end
+
+				MovableMan:AddActor(brain);
+			end
+
+			for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors, MovableMan.Particles, MovableMan.AddedParticles } do for object in set do
+				if IsActor(object) and object:GetNumberValue("VW_BrainOfPlayer") - 1 == player then
+					local actor = ToActor(object);
+					self:SetPlayerBrain(actor, player);
+					self.playerBrainIDs[player + 1] = actor.UniqueID;
+
+					if isNewGame and not actor:IsDead() then
 						self:SwitchToActor(actor, player, Activity.TEAM_1);
 					end
 
@@ -632,10 +674,6 @@ function tactics.start(self, isNewGame)
 				end
 			end end
 		end
-	end
-
-	if self.GS["Mode"] == "Vessel" then
-		self.panels.brain:Create();
 	end
 
 	if not isNewGame then
@@ -1085,14 +1123,9 @@ function tactics.update(self)
 	tracy.ZoneBeginN("Connection Glitches");
 	if self.GS["Mode"] ~= "Vessel" then
 		local count = 0;
-		local brainCount = 0;
 
 		for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
 			if actor.Team == Activity.TEAM_1 and not self.units.isAlly(actor) then
-				if actor:GetNumberValue("VW_BrainOfPlayer") ~= 0 then
-					brainCount = brainCount + 1;
-				end
-
 				if self.units.isCommonUnit(actor) then
 					count = count + 1;
 
@@ -1129,18 +1162,18 @@ function tactics.update(self)
 				end
 			end
 		end end
-
-		if self.ActivityState ~= Activity.OVER then
-			if self.GS["BrainsOnMission"] == "True" then
-				if brainCount < self.PlayerCount then
-					self.WinnerTeam = Activity.TEAM_2;
-					ActivityMan:EndActivity();
-					self.soundHandler:StartMusic(self.constants.MusicTypes.DEFEAT);
-				end
-			end
-		end
 	end
 	tracy.ZoneEnd();
+
+	if self.GS["Mode"] == "Vessel" or self.GS["BrainsOnMission"] == "True" then
+		recordBrainDeaths(self);
+
+		if self.ActivityState ~= Activity.OVER and self.units.countLivingPlayers(self) == 0 then
+			self.WinnerTeam = Activity.TEAM_2;
+			ActivityMan:EndActivity();
+			self.soundHandler:StartMusic(self.constants.MusicTypes.DEFEAT);
+		end
+	end
 
 	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT do
 		if self:GetPlayerBrain(player) then

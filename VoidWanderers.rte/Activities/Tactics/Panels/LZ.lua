@@ -20,15 +20,13 @@ function LZPanel:Create()
 	self.selectedModes = {};
 	self.selectedItem = 1;
 
-	local tick = 0;
-
 	for actor in MovableMan.AddedActors do
 		if actor.PresetName == "LZ Control Panel" then
 			if brainsAbsent then
-				self.actors[tick + 1] = MOHandle(actor);
-				self.positions[tick + 1] = actor.Pos;
-				activity:SetPlayerBrain(actor, tick);
-				tick = tick + 1;
+				local panelNumber = actor:GetNumberValue("VW_PanelNumber");
+				self.actors[panelNumber] = MOHandle(actor);
+				self.positions[panelNumber] = actor.Pos;
+				activity:SetPlayerBrain(actor, panelNumber - 1);
 			else
 				self.actors[1] = MOHandle(actor);
 				self.positions[1] = actor.Pos;
@@ -39,7 +37,7 @@ function LZPanel:Create()
 
 	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 		if not self.actors[player + 1] then
-			if (brainsAbsent and activity:PlayerActive(player) and activity:PlayerHuman(player)) or (not brainsAbsent and player == Activity.PLAYER_1) then
+			if (brainsAbsent and activity.units.isPlayerAlive(activity, player)) or (not brainsAbsent and player == Activity.PLAYER_1) then
 				local panelActor = CreateActor("LZ Control Panel");
 
 				if panelActor ~= nil then

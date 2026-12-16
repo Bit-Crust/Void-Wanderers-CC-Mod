@@ -88,24 +88,16 @@ function BeamPanel:Update()
 
 				local locationID = activity.GS["Location"];
 
-				local anybraindetached = false;
-
-				for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-					if activity.GS["Brain" .. player .. "Detached"] == "True" then
-						anybraindetached = true;
-					end
-				end
-
 				local limit = tonumber(activity.GS["PlayerVesselCommunication"]);
 
-				if brainCount > 0 and brainCount < activity.PlayerCount then
+				if brainCount > 0 and brainCount < activity.units.countLivingPlayers(activity) then
 					beamText = "All brains must be on the landing deck";
 					canbeam = false;
 				else
 					local location = activity.registry.locations[locationID];
 					if location ~= nil then
 						if activity.locations.canDeploy(activity, locationID) then
-							if count <= limit or anybraindetached then
+							if count <= limit or brainCount > 0 then
 								if count > 0 then
 									beamText = "Deploy away team on\n" .. location.name;
 									canbeam = true;
@@ -156,7 +148,6 @@ function BeamPanel:Update()
 						for actor in set do
 							if
 								actor.GetsHitByMOs
-								and actor.PresetName ~= "Brain Case"
 								and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab")
 								and actor.Team == Activity.TEAM_1
 							then
@@ -172,7 +163,7 @@ function BeamPanel:Update()
 					activity.deploymentToSerialize = deployed;
 					activity.onboardToSerialize = onboard;
 
-					activity.GS["BrainsOnMission"] = brainCount == activity.PlayerCount and "True" or "False";
+					activity.GS["BrainsOnMission"] = brainCount == activity.units.countLivingPlayers(activity) and "True" or "False";
 					activity.GS["Mode"] = "Mission";
 					activity.GS["Scene"] = locationID;
 					for _, panel in pairs(activity.panels) do
@@ -187,7 +178,7 @@ function BeamPanel:Update()
 				activity.drawing.drawMenuBox(player, pos.X - 70, pos.Y - 24, pos.X + 70, pos.Y + 24, canbeam and activity.drawing.menuNormalIdle or activity.drawing.menuDeniedIdle);
 
 				local text = "DEPLOY";
-				if not anybraindetached then
+				if brainCount == 0 then
 					text = "DEPLOY [ " .. tostring(count) .. "/" .. activity.GS["PlayerVesselCommunication"] .. " ]";
 				end
 				activity.drawing.drawString(text, pos + Vector(0, -20), 130, 36, nil, nil, 1, nil, nil, player);

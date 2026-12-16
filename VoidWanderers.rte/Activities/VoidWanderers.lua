@@ -748,6 +748,12 @@ function VoidWanderers:makeFreshGameState(playerFaction, cpus)
 		end
 	end
 
+	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
+		if self:PlayerActive(player) and self:PlayerHuman(player) then
+			gameState["Brain" .. player .. "Unmade"] = "True";
+		end
+	end
+
 	self.economy.unlockRandomQuantumItems(self, 1);
 
 	local locpos = self.registry.locations[gameState["Location"]].position;

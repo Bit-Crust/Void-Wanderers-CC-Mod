@@ -11,6 +11,24 @@ function SaveSalvage.isReleaseSave(gameState)
 	return gameState["Player0Gold"] ~= nil;
 end
 
+--A release did not record who was playing, but gave experience to all of them at once, and everything of a brain that nobody played
+--stayed 0. Before any experience was given, whoever had left their brain docked is not known of.
+function SaveSalvage.findPlayers(old)
+	local players = {};
+	local areAllKnown = false;
+
+	for key, value in pairs(old) do
+		local player, field = key:match("^Brain(%d)(.+)$");
+
+		if player and value ~= "0" then
+			players[tonumber(player) + 1] = true;
+			areAllKnown = areAllKnown or field == "Exp" or field == "Level";
+		end
+	end
+
+	return players, areAllKnown;
+end
+
 function SaveSalvage.salvage(activity, old)
 	if not SaveSalvage.isReleaseSave(old) then
 		return old;
@@ -96,6 +114,29 @@ function SaveSalvage.salvage(activity, old)
 		if player then
 			fields["Player"] = player;
 			detachedPlayers[player] = nil;
+		end
+	end
+
+	--A brain could be docked, as a jar that was never saved, and what it carried was kept aside until it was given a body again.
+	local hasBody = {};
+
+	for _, unit in pairs(units) do
+		hasBody[tonumber(unit.fields["Player"]) or 0] = true;
+	end
+
+	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
+		local prefix = "Brain" .. player;
+		gameState[prefix .. "Detached"] = nil;
+		gameState[prefix .. "ScannerEnabled"] = gameState[prefix .. "ScannerEnabled"] == "true" and "True" or nil;
+
+		if hasBody[player + 1] then
+			for i = 1, activity.constants.MaxSavedItemsPerActor do
+				gameState[prefix .. "Item" .. i .. "Class"] = nil;
+				gameState[prefix .. "Item" .. i .. "Preset"] = nil;
+				gameState[prefix .. "Item" .. i .. "Module"] = nil;
+			end
+		else
+			gameState[prefix .. "Unmade"] = "True";
 		end
 	end
 

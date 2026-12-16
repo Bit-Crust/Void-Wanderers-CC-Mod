@@ -1,9 +1,10 @@
 local tactics = {};
 
+--Only a brain that was in this scene can have died in it; one left aboard is not looked for on the ground.
 local function recordBrainDeaths(self)
 	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-		if self.units.isPlayerAlive(self, player) then
-			local brain = MovableMan:FindObjectByUniqueID(self.playerBrainIDs[player + 1] or -1);
+		if self.units.isPlayerAlive(self, player) and self.playerBrainIDs[player + 1] then
+			local brain = MovableMan:FindObjectByUniqueID(self.playerBrainIDs[player + 1]);
 
 			if not brain or ToActor(brain):IsDead() then
 				self.GS["Brain" .. player .. "Dead"] = "True";
@@ -28,10 +29,12 @@ function tactics.start(self, isNewGame)
 	self.experienceHandler:Initialize(self);
 	self.soundHandler = dofile("VoidWanderers.rte/Activities/Tactics/SoundHandler.lua");
 	self.soundHandler:Initialize(self);
+	self.freeCam = dofile("VoidWanderers.rte/Activities/Tactics/FreeCam.lua");
+	self.freeCam:Initialize(self);
 
 	self.panels = {};
 
-	for key, name in pairs({ ship = "Ship", storage = "Storage", clones = "Clones", beam = "Beam", turrets = "Turrets", itemShop = "ItemShop", cloneShop = "CloneShop", lz = "LZ", bombs = "Bombs" }) do
+	for key, name in pairs({ ship = "Ship", storage = "Storage", clones = "Clones", beam = "Beam", turrets = "Turrets", itemShop = "ItemShop", cloneShop = "CloneShop" }) do
 		self.panels[key] = dofile("VoidWanderers.rte/Activities/Tactics/Panels/" .. name .. ".lua");
 		self.panels[key]:Initialize(self);
 	end
@@ -340,7 +343,10 @@ function tactics.start(self, isNewGame)
 
 		self.MissionDeploySet = self.mission and self.mission.deploySet or self.missionPoints.getRandomMissionPointsSet(self.Pts, "Deployment", missionRecord and missionRecord.requires.Deployment);
 
-		self.panels.lz:Create();
+		self.landingZone = dofile("VoidWanderers.rte/Activities/Tactics/LandingZone.lua");
+		self.landingZone:Initialize(self);
+		self.bombing = dofile("VoidWanderers.rte/Activities/Tactics/Bombing.lua");
+		self.bombing:Initialize(self);
 
 		local dest = 1;
 		local dsts = self.missionPoints.getPointsArray(self.Pts, "Deployment", self.MissionDeploySet, "Player Unit");
@@ -629,7 +635,7 @@ function tactics.start(self, isNewGame)
 			self:SetPlayerBrain(nil, player);
 			self:SetPlayerHadBrain(player, true);
 		elseif self.units.isPlayerAlive(self, player) then
-			if self.GS["Brain" .. player .. "Unmade"] then
+			if self.vessel and self.GS["Brain" .. player .. "Unmade"] then
 				self.GS["Brain" .. player .. "Unmade"] = nil;
 
 				local brain = self.spawning.makeBrain(self, self.GS["PlayerFaction"], false);
@@ -656,6 +662,10 @@ function tactics.start(self, isNewGame)
 
 				MovableMan:AddActor(brain);
 			end
+
+			--The engine denies units to whoever had a brain and has none, so one whose brain is not in this scene never had any.
+			self:SetPlayerBrain(nil, player);
+			self:SetPlayerHadBrain(player, false);
 
 			for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors, MovableMan.Particles, MovableMan.AddedParticles } do for object in set do
 				if IsActor(object) and object:GetNumberValue("VW_BrainOfPlayer") - 1 == player then
@@ -708,6 +718,10 @@ function tactics.start(self, isNewGame)
 				CameraMan:SetOffset(Vector(controlled.Pos.X - FrameMan.PlayerScreenWidth / 2, controlled.Pos.Y - FrameMan.PlayerScreenHeight / 2), screen);
 			end
 		end
+	end
+
+	if self.mission then
+		self.freeCam:AssignUnits();
 	end
 
 	self.loadoutIcons = {
@@ -1018,33 +1032,36 @@ function tactics.update(self)
 						end
 					else
 						for player = Activity.PLAYER_NONE + 1, Activity.MAXPLAYERCOUNT - 1 do
-							if actorPlayer == player then
-								local camOff = CameraMan:GetOffset(player);
-								local postfix = prestige > 0 and ("+" .. prestige) or "";
-								local pos;
+							local screen = self:ScreenOfPlayer(player);
 
-								pos = camOff + Vector(27, 24);
-								PrimitiveMan:DrawTextPrimitive(player, pos, name, false, 0);
+							if screen >= 0 then
+								if actorPlayer == player then
+									local camOff = CameraMan:GetOffset(screen);
+									local postfix = prestige > 0 and ("+" .. prestige) or "";
+									local pos;
 
-								if rankToDisplay then
-									pos = camOff + Vector(27, 12) + Vector(56, 0);
-									PrimitiveMan:DrawTextPrimitive(player, pos, postfix, false, 0);
+									pos = camOff + Vector(27, 24);
+									PrimitiveMan:DrawTextPrimitive(screen, pos, name, false, 0);
 
-									local capped = self.units.ranks[rank + 1] == nil;
-									local player = player;
-									local topLeft = camOff + Vector(27, 16);
-									local bottomRight = camOff + Vector(28, 17) + Vector(50, 6);
-									local progress = capped and 1 or (actor:GetNumberValue("VW_XP") - (self.units.ranks[rank] or 0)) / (self.units.ranks[rank + 1] - (self.units.ranks[rank] or 0));
-									local palette = { 118, 71, 80 };
+									if rankToDisplay then
+										pos = camOff + Vector(27, 12) + Vector(56, 0);
+										PrimitiveMan:DrawTextPrimitive(screen, pos, postfix, false, 0);
 
-									self.drawing.drawRankIcon(player, camOff + Vector(19, 20), rank, prestige);
-									self.drawing.drawProgressBar(player, topLeft.X, topLeft.Y, bottomRight.X, bottomRight.Y, progress, palette);
-								end
-							else
-								PrimitiveMan:DrawTextPrimitive(player, (actor.AboveHUDPos + velOffset + Vector(1, offsetY - 7)).Floored, name, false, 1);
+										local capped = self.units.ranks[rank + 1] == nil;
+										local topLeft = camOff + Vector(27, 16);
+										local bottomRight = camOff + Vector(28, 17) + Vector(50, 6);
+										local progress = capped and 1 or (actor:GetNumberValue("VW_XP") - (self.units.ranks[rank] or 0)) / (self.units.ranks[rank + 1] - (self.units.ranks[rank] or 0));
+										local palette = { 118, 71, 80 };
 
-								if rankToDisplay then
-									self.drawing.drawRankIcon(player, aboveHeadPos, rank, prestige);
+										self.drawing.drawRankIcon(screen, camOff + Vector(19, 20), rank, prestige);
+										self.drawing.drawProgressBar(screen, topLeft.X, topLeft.Y, bottomRight.X, bottomRight.Y, progress, palette);
+									end
+								else
+									PrimitiveMan:DrawTextPrimitive(screen, (actor.AboveHUDPos + velOffset + Vector(1, offsetY - 7)).Floored, name, false, 1);
+
+									if rankToDisplay then
+										self.drawing.drawRankIcon(screen, aboveHeadPos, rank, prestige);
+									end
 								end
 							end
 						end
@@ -1111,7 +1128,8 @@ function tactics.update(self)
 	tracy.ZoneEnd();
 
 	if self.mission then
-		self.panels.lz:Update();
+		self.bombing:Update();
+		self.freeCam:Update();
 
 		tracy.ZoneBeginN("Mission");
 		if self.mission then
@@ -1326,6 +1344,7 @@ function tactics.update(self)
 		end
 
 		local nameString = #self.nameString ~= 0 and self.nameString[#self.nameString] or "";
+		FrameMan:ClearScreenText(screen);
 		FrameMan:SetScreenText("> NAME YOUR UNIT <\n" .. nameString, screen, 0, 1, true);
 	else
 		self.nameString = {};
@@ -1405,58 +1424,9 @@ function tactics.craftEnteredOrbit(self, orbitedCraft)
 	if orbitedCraft.Team == Activity.TEAM_1 then
 		--The engine pays the craft's team for whatever reaches orbit, but the campaign keeps its own gold.
 		self:SetTeamFunds(self.economy.getPlayerGold(self), Activity.TEAM_1);
-		FrameMan:ClearScreenText(0);
-	end
-end
 
-function tactics.onMessage(self, message, context)
-	if message == "request_immediate_return" then
-		if self.GS["Mode"] == "Mission" then
-			local safeUnits = {};
-			local unsafeUnits = {};
-			local enemyPos = {};
-			local brainUnsafe = 0;
-			local isSafe = false;
-
-			for actor in MovableMan.Actors do
-				if (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") and actor.Team ~= Activity.NOTEAM then
-					if actor.Team ~= Activity.TEAM_1 then
-						enemyPos[#enemyPos + 1] = actor.Pos;
-					elseif not self.units.isAlly(actor) and actor.PresetName ~= "LZ Control Panel" then
-						if self.panels.lz:IsInProximity(actor.Pos) then
-							safeUnits[#safeUnits + 1] = actor;
-						else
-							unsafeUnits[#unsafeUnits + 1] = actor;
-
-							if self.units.isAnyBrain(actor) then
-								brainUnsafe = brainUnsafe + 1;
-							end
-						end
-					end
-				end
-			end
-
-			for actor in MovableMan:GetMOsInBox(self.panels.lz.box, Activity.NOTEAM, true) do
-				if
-					(actor.ClassName == "AHuman" or actor.ClassName == "ACrab")
-					and actor.Team == Activity.TEAM_1
-					and ToActor(actor):IsDead()
-					and not self.units.isAlly(ToActor(actor))
-					and self.panels.lz:IsInProximity(actor.Pos)
-				then
-					safeUnits[#safeUnits + 1] = ToActor(actor);
-				end
-			end
-
-			local friends = #safeUnits + #unsafeUnits;
-
-			if #enemyPos == 0 or friends / 4 > #enemyPos then
-				isSafe = true;
-			end
-
-			if brainUnsafe <= 0 or isSafe then
-				self.deserializeDeployedTeam = true;
-			end
+		for screen = 0, Activity.MAXPLAYERCOUNT - 1 do
+			FrameMan:ClearScreenText(screen);
 		end
 	end
 end

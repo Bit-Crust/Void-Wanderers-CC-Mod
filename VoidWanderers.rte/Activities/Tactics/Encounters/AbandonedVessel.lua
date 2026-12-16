@@ -52,7 +52,11 @@ function encounter:update(activity)
 			local r = math.random(5);
 
 			for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-				FrameMan:FlashScreen(activity:ScreenOfPlayer(player), 13, 1000);
+				local screen = activity:ScreenOfPlayer(player);
+
+				if screen >= 0 then
+					FrameMan:FlashScreen(screen, 13, 1000);
+				end
 			end
 
 			-- Kept on the activity because a destroyed SoundContainer leaves its playing channels pointing at freed memory.

@@ -111,8 +111,7 @@ function vessel:updateLifeSupport(activity)
 	if isPlayers and overCrowd > 0 then
 		local text = "LIFE SUPPORT OVERLOADED\nSTORE OR DUMP " .. overCrowd .. (overCrowd == 1 and " BODY" or " BODIES");
 
-		FrameMan:ClearScreenText(0);
-		FrameMan:SetScreenText(text, 0, 0, 1000, true);
+		activity.drawing.showScreenText(text);
 
 		activity.soundHandler:MakeAlertSound(0.25);
 	end

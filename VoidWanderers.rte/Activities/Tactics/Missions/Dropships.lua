@@ -130,13 +130,10 @@ function mission:update(activity)
 			end
 
 			if tonumber(activity.GS["Time"]) < self.lastFailWarning then
-				for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-					FrameMan:ClearScreenText(player);
-					local text = "STOP ENEMY MINING OPERATION\n"
-							.. self.targetGold - math.ceil(enemyFunds)
-							.. "oz OF GOLD LEFT TO MINE";
-					FrameMan:SetScreenText(text, player, 0, 1000, true);
-				end
+				local text = "STOP ENEMY MINING OPERATION\n"
+						.. self.targetGold - math.ceil(enemyFunds)
+						.. "oz OF GOLD LEFT TO MINE";
+				activity.drawing.showScreenText(text);
 			end
 
 			if enemyFunds >= self.targetGold then
@@ -236,10 +233,7 @@ function mission:update(activity)
 		end
 
 		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
-			for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-				FrameMan:ClearScreenText(player);
-				FrameMan:SetScreenText(self.missionStatus, player, 0, 1000, true);
-			end
+			activity.drawing.showScreenText(self.missionStatus);
 		end
 	elseif self.stage == activity.constants.MissionStages.FAILED then
 		self.missionStatus = "MISSION FAILED";
@@ -250,10 +244,7 @@ function mission:update(activity)
 		end
 
 		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
-			for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-				FrameMan:ClearScreenText(player);
-				FrameMan:SetScreenText(self.missionStatus, player, 0, 1000, true);
-			end
+			activity.drawing.showScreenText(self.missionStatus);
 		end
 	end
 end

@@ -88,8 +88,6 @@ function encounter:create(activity)
 end
 
 function encounter:update(activity)
-	FrameMan:ClearScreenText(0);
-	
 	local difficulty = self.difficulty;
 	local timeLeft = self.assaultStartTime - tonumber(activity.GS["Time"]);
 
@@ -102,7 +100,7 @@ function encounter:update(activity)
 			.. activity.constants.VesselClasses[self.difficulty] .. " approaching in T-" .. timeLeft .. "."
 			.. "\n" .. "BATTLE STATIONS!";
 		activity.panels.ship:Transmit(self, message, {});
-		FrameMan:SetScreenText(message, 0, 0, 1000, true);
+		activity.drawing.showScreenText(message);
 	end
 
 	if timeLeft <= 0 and not self.assaultLaunched then
@@ -113,8 +111,8 @@ function encounter:update(activity)
 		activity.vessel.itemStorageEnabled = false;
 	end
 
-	if tonumber(activity.GS["Time"]) % 10 == 0 and self.enemiesToSpawn > 0 then
-		FrameMan:SetScreenText("Remaining assault bots: " .. self.enemiesToSpawn, 0, 0, 1000, true);
+	if timeLeft <= 0 and tonumber(activity.GS["Time"]) % 10 == 0 and self.enemiesToSpawn > 0 then
+		activity.drawing.showScreenText("Remaining assault bots: " .. self.enemiesToSpawn);
 	end
 
 	local unitsPresent = activity.units.countActors(Activity.TEAM_2) > 0;
@@ -184,7 +182,7 @@ function encounter:update(activity)
 			.. "\n\n" .. "Deploy your away team to the enemy ship!";
 
 		self.transmission.message = message;
-		FrameMan:SetScreenText(message, 0, 0, 1000, true);
+		activity.drawing.showScreenText(message);
 		activity.vessel.beamEnabled = true;
 
 		local variant = self.transmission.chosen;

@@ -62,8 +62,6 @@ function encounter:create(activity)
 end
 
 function encounter:update(activity)
-	FrameMan:ClearScreenText(0);
-	
 	local concludeEncounter = false;
 	local conclusionMessage = "";
 	local bandEncountered = self.bandEncountered;
@@ -253,7 +251,7 @@ function encounter:update(activity)
 		end
 
 		if tonumber(activity.GS["Time"]) % 10 == 0 and self.unitsWithheld > 0 then
-			FrameMan:SetScreenText("Remaining intruders: " .. self.unitsWithheld, 0, 0, 1500, true);
+			activity.drawing.showScreenText("Remaining intruders: " .. self.unitsWithheld);
 		end
 
 		if self.unitsWithheld > 0 and tonumber(activity.GS["Time"]) > self.attackNextSpawnTime - self.attackWarningPeriod then

@@ -83,7 +83,6 @@ end
 
 function mission:update(activity)
 	if self.stage == activity.constants.MissionStages.ACTIVE then
-		FrameMan:ClearScreenText(Activity.PLAYER_1);
 		local count = 0;
 
 		activity.missionHandler:RemoveDeadCommanders(self.commanders);
@@ -201,7 +200,7 @@ function mission:update(activity)
 
 		if self.brainHasIntel and tonumber(activity.GS["Time"]) < self.missionStartTime + 5 then
 			local message = "The enemy has some of " .. (self.intelIsOurs and "our" or "their") .. " classified information, see if you can't retrieve it.";
-			FrameMan:SetScreenText(message, Activity.PLAYER_1, 0, 1000, true);
+			activity.drawing.showScreenText(message);
 		end
 
 		if self.evacuated or #self.commanders == 0 then
@@ -313,10 +312,7 @@ function mission:update(activity)
 		end
 
 		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
-			for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-				FrameMan:ClearScreenText(player);
-				FrameMan:SetScreenText(self.missionStatus, player, 0, 1000, true);
-			end
+			activity.drawing.showScreenText(self.missionStatus);
 		end
 	elseif self.stage == activity.constants.MissionStages.COMPLETED then
 		self.missionStatus = "MISSION COMPLETED";
@@ -327,10 +323,7 @@ function mission:update(activity)
 		end
 
 		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
-			for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-				FrameMan:ClearScreenText(player);
-				FrameMan:SetScreenText(self.missionStatus, player, 0, 1000, true);
-			end
+			activity.drawing.showScreenText(self.missionStatus);
 		end
 
 		if tonumber(activity.GS["Time"]) < self.missionEndTime + 25 then

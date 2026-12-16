@@ -82,7 +82,7 @@ function encounter:update(activity)
 	if self.scanLaunched then
 		local prob = math.min(math.floor(self.playerGoldScalar + activity.units.countActors(Activity.TEAM_1) * math.max(self.playerGoldScalar, 5)), 99);
 
-		FrameMan:SetScreenText("Scan progress " .. math.floor(self.scanProgress / self.scanTimeMax * 100) .. "%\nProbability of being detected: " .. prob .. "%", 0, 0, 1500, true);
+		activity.drawing.showScreenText("Scan progress " .. math.floor(self.scanProgress / self.scanTimeMax * 100) .. "%\nProbability of being detected: " .. prob .. "%");
 
 		self.scanProgress = self.scanProgress + TimerMan.DeltaTimeSecs;
 
@@ -177,7 +177,7 @@ function encounter:update(activity)
 
 		if self.escapeRate > 0 and not concludeEncounter then
 			self.distance = self.distance + tonumber(activity.GS["PlayerVesselSpeed"]) * self.escapeRate * TimerMan.DeltaTimeSecs;
-			FrameMan:SetScreenText("\nDistance: " .. math.floor(self.distance) .. "km\nDrone's range: " .. self.droneRange .. "km", 0, 0, 1500, true);
+			activity.drawing.showScreenText("\nDistance: " .. math.floor(self.distance) .. "km\nDrone's range: " .. self.droneRange .. "km");
 
 			if self.distance > self.droneRange then
 				concludeEncounter = true;

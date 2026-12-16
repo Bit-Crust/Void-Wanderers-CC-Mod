@@ -151,16 +151,12 @@ function encounter:update(activity)
 			99
 		);
 
-		FrameMan:SetScreenText(
+		activity.drawing.showScreenText(
 			"Scan progress "
 				.. math.floor(self.scanProgress / self.scanTimeMax * 100)
 				.. "%\nProbability of being detected: "
 				.. prob
-				.. "%",
-			0,
-			0,
-			1500,
-			true
+				.. "%"
 		);
 
 		self.scanProgress = self.scanProgress + TimerMan.DeltaTimeSecs;
@@ -186,7 +182,7 @@ function encounter:update(activity)
 	end
 
 	if self.runLaunched == true then
-		FrameMan:SetScreenText("\nDistance: " .. math.floor(self.distance) .. "km", 0, 0, 1500, true);
+		activity.drawing.showScreenText("\nDistance: " .. math.floor(self.distance) .. "km");
 
 		if self.chaseTimer:IsPastSimMS(350) then
 			if self.fightSelected then
@@ -249,7 +245,7 @@ function encounter:update(activity)
 
 	if self.attackLaunched then
 		if tonumber(activity.GS["Time"]) % 10 == 0 and vessel.onboard > 0 then
-			FrameMan:SetScreenText("Remaining Reavers: " .. vessel.onboard, 0, 0, 1500, true);
+			activity.drawing.showScreenText("Remaining Reavers: " .. vessel.onboard);
 		end
 		local centerGates = self.gates:GetCenterPoint();
 		if tonumber(activity.GS["Time"]) >= self.NextAttackTime then
@@ -510,9 +506,15 @@ function encounter:update(activity)
 							actor.AngularVel = actor.AngularVel * 0.5;
 							actor.HFlipped = true;
 							actor.AIMode = Actor.AIMODE_GOTO;
-							actor:AddAIMOWaypoint(
-								activity:GetPlayerBrain(Activity.PLAYER_1) or activity:GetPlayerBrain(Activity.PLAYER_2)
-							);
+
+							for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
+								local brain = activity:GetPlayerBrain(player);
+
+								if brain then
+									actor:AddAIMOWaypoint(brain);
+									break;
+								end
+							end
 						end
 					else
 						actor.AngularVel = actor.AngularVel

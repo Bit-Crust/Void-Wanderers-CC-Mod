@@ -704,29 +704,6 @@ local function applySkills(self)
 		end
 	end
 	
-	do
-		self.returnMenu = {
-			TopLeft = "Orbital Request",
-			TopCenter = "",
-			TopRight = 0 .. "\243 " .. 0 .. "\210",
-			BottomCenter = "L/R - Mode, Scroll - Item, Fire - Select",
-			Update = function(self, owner)
-			end
-		};
-
-		local skill = {
-			Left = "Request return beam",
-			Center = "",
-			Right = "0\210",
-			Function = function(self)
-				ActivityMan:GetActivity():SendMessage("request_immediate_return", {});
-			end
-		};
-
-		table.insert(self.returnMenu, skill);
-		self.requestReturnItem = skill;
-	end
-
 	local item = {
 		Left = "",
 		Center = "[ BACK ]",
@@ -748,14 +725,11 @@ local function applySkills(self)
 	table.insert(self.skillMenu, skill);
 	self.quantumMenuItem = skill;
 
-	self.skillMenu.NextMenu = self.returnMenu;
+	self.skillMenu.NextMenu = self.telekenesisMenu;
 	self.skillMenu.PrevMenu = self.telekenesisMenu;
 
 	self.telekenesisMenu.NextMenu = self.skillMenu;
-	self.telekenesisMenu.PrevMenu = self.returnMenu;
-	
-	self.returnMenu.NextMenu = self.telekenesisMenu;
-	self.returnMenu.PrevMenu = self.skillMenu;
+	self.telekenesisMenu.PrevMenu = self.skillMenu;
 
 end
 
@@ -1096,9 +1070,9 @@ function Update(self)
 
 		local listStart = self.selectedMenuItem - (self.selectedMenuItem - 1) % 6;
 
-		self.drawing.drawMenuBox(self.brainNumber, pos.X - 70, pos.Y - 39, pos.X + 70, pos.Y + 39);
-		self.drawing.drawMenuBox(self.brainNumber, pos.X - 70, pos.Y - 53, pos.X + 70, pos.Y - 40);
-		self.drawing.drawMenuBox(self.brainNumber, pos.X - 70, pos.Y + 40, pos.X + 70, pos.Y + 53);
+		self.drawing.drawMenuBox(screen, pos.X - 70, pos.Y - 39, pos.X + 70, pos.Y + 39);
+		self.drawing.drawMenuBox(screen, pos.X - 70, pos.Y - 53, pos.X + 70, pos.Y - 40);
+		self.drawing.drawMenuBox(screen, pos.X - 70, pos.Y + 40, pos.X + 70, pos.Y + 53);
 		local lineOffset = -36;
 
 		local menu = self.activeMenu;
@@ -1118,14 +1092,14 @@ function Update(self)
 		local selectedItem = menu[self.selectedMenuItem];
 
 		local text = menu.TopLeft or "";
-		self.drawing.drawString(text, pos + Vector(-67, -46), 135, 11, false, 11, 0, 1);
+		self.drawing.drawString(text, pos + Vector(-67, -46), 135, 11, false, 11, 0, 1, 0, screen);
 		local text = menu.TopCenter or "";
-		self.drawing.drawString(text, pos + Vector(0, -46), 135, 11, false, 11, 1, 1);
+		self.drawing.drawString(text, pos + Vector(0, -46), 135, 11, false, 11, 1, 1, 0, screen);
 		local text = menu.TopRight or "";
-		self.drawing.drawString(text, pos + Vector(68, -46), 135, 11, false, 11, 2, 1);
+		self.drawing.drawString(text, pos + Vector(68, -46), 135, 11, false, 11, 2, 1, 0, screen);
 
 		local text = menu.BottomCenter or "";
-		self.drawing.drawString(text, pos + Vector(0, 46), 135, 11, true, 11, 1, 1);
+		self.drawing.drawString(text, pos + Vector(0, 46), 135, 11, true, 11, 1, 1, 0, screen);
 
 		for i = listStart, listStart + 6 - 1 do
 			local menuItem = menu[i];
@@ -1133,11 +1107,11 @@ function Update(self)
 			if menuItem then
 				local prefix = i == self.selectedMenuItem and "> " or "";
 				local text = (prefix .. menuItem.Left) or "";
-				self.drawing.drawString(text, pos + Vector(-67, lineOffset), 135, 11, false, 11, 0);
+				self.drawing.drawString(text, pos + Vector(-67, lineOffset), 135, 11, false, 11, 0, 0, 0, screen);
 				local text = menuItem.Center or "";
-				self.drawing.drawString(text, pos + Vector(0, lineOffset), 135, 11, false, 11, 1);
+				self.drawing.drawString(text, pos + Vector(0, lineOffset), 135, 11, false, 11, 1, 0, 0, screen);
 				local text = menuItem.Right or "";
-				self.drawing.drawString(text, pos + Vector(68, lineOffset), 135, 11, false, 11, 2);
+				self.drawing.drawString(text, pos + Vector(68, lineOffset), 135, 11, false, 11, 2, 0, 0, screen);
 				lineOffset = lineOffset + 11;
 			end
 		end
@@ -1343,22 +1317,22 @@ function Update(self)
 	end
 
 	if self:IsPlayerControlled() then
-		local player = self.brainNumber;
-		local camOff = CameraMan:GetOffset(ActivityMan:GetActivity():ScreenOfPlayer(player));
+		local screen = ActivityMan:GetActivity():ScreenOfPlayer(self.brainNumber);
+		local camOff = CameraMan:GetOffset(screen);
 		local pos, text;
 
 		pos = camOff + Vector(16, 11);
 		text = "\242";
-		self.drawing.drawString(text, pos, 135, 11, false, 11, 0, 0, 0, player);
+		self.drawing.drawString(text, pos, 135, 11, false, 11, 0, 0, 0, screen);
 		pos = camOff + Vector(27, 11);
 		text = "Matter: " .. self.quantumStorage .. "/" .. self.quantumCapacity .. " q";
-		self.drawing.drawString(text, pos, 135, 11, false, 11, 0, 0, 0, player);
+		self.drawing.drawString(text, pos, 135, 11, false, 11, 0, 0, 0, screen);
 		pos = camOff + Vector(16, 22);
 		text = "\208";
-		self.drawing.drawString(text, pos, 135, 11, false, 11, 0, 0, 0, player);
+		self.drawing.drawString(text, pos, 135, 11, false, 11, 0, 0, 0, screen);
 		pos = camOff + Vector(27, 22);
 		text = "Psychic: " .. math.floor(self.energy / self.maxEnergy * 100) .. "%";
-		self.drawing.drawString(text, pos, 135, 11, false, 11, 0, 0, 0, player);
+		self.drawing.drawString(text, pos, 135, 11, false, 11, 0, 0, 0, screen);
 	end
 end
 

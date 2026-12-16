@@ -159,10 +159,7 @@ function mission:update(activity)
 		end
 
 		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
-			for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-				FrameMan:ClearScreenText(player);
-				FrameMan:SetScreenText(self.missionStatus, player, 0, 1000, true);
-			end
+			activity.drawing.showScreenText(self.missionStatus);
 		end
 	end
 end

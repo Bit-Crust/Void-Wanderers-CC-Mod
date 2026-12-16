@@ -184,16 +184,7 @@ function mission:update(activity)
 		if tonumber(activity.GS["Time"]) < self.dropshipWarningStart + 10 then
 			if self.allyReinforcementsCount > 0 then
 				local s = self.allyReinforcementsCount > 1 and "S" or "";
-				for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-					FrameMan:ClearScreenText(player);
-					FrameMan:SetScreenText(
-						"ONLY " .. self.allyReinforcementsCount .. " ALLY DROP SHIP" .. s .. " LEFT!",
-						player,
-						0,
-						1000,
-						true
-					);
-				end
+				activity.drawing.showScreenText("ONLY " .. self.allyReinforcementsCount .. " ALLY DROP SHIP" .. s .. " LEFT!");
 			end
 		end
 
@@ -250,10 +241,7 @@ function mission:update(activity)
 			self.endMusicPlayed = true;
 		end
 		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
-			for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-				FrameMan:ClearScreenText(player);
-				FrameMan:SetScreenText(self.missionStatus, player, 0, 1000, true);
-			end
+			activity.drawing.showScreenText(self.missionStatus);
 		end
 	elseif self.stage == activity.constants.MissionStages.FAILED then
 		self.missionStatus = "MISSION FAILED";
@@ -263,10 +251,7 @@ function mission:update(activity)
 		end
 
 		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
-			for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-				FrameMan:ClearScreenText(player);
-				FrameMan:SetScreenText(self.missionStatus, player, 0, 1000, true);
-			end
+			activity.drawing.showScreenText(self.missionStatus);
 		end
 	end
 

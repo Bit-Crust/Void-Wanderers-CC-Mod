@@ -291,6 +291,16 @@ for i = 0, 5 do
 	Drawing.rankEmbossedPath[i] = "VoidWanderers.rte/GUIs/PieSlices/Prestige/RankHigh00" .. i .. ".png";
 end
 
+--For what everyone is to know, drawn over whatever text the screens have. A primitive for no player is drawn on every screen, but
+--text for no screen is ignored.
+--TODO: For the next release, screen text set or cleared for no screen should be so for every one.
+function Drawing.showScreenText(text, centered)
+	for screen = 0, Activity.MAXPLAYERCOUNT - 1 do
+		FrameMan:ClearScreenText(screen);
+		FrameMan:SetScreenText(text, screen, 0, 1000, centered ~= false);
+	end
+end
+
 function Drawing.drawMenuBox(player, x1, y1, x2, y2, palette)
 	player = player or Activity.PLAYER_NONE;
 	palette = palette or Drawing.menuNormalIdle;

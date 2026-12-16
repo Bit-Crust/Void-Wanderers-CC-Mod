@@ -1,3 +1,335 @@
+local function surveyTargets(self)
+	local targets = { foes = {} };
+	local allyDistance = self.healRange;
+	local foeRange = self.distPerPower * self.telekinesisLevel;
+	local foeDistance = foeRange;
+	local armedFoeDistance = foeRange;
+	local itemDistance = foeRange;
+
+	for actor in MovableMan.Actors do
+		if (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") and not self.units.isBrain(actor) then
+			local distance = SceneMan:ShortestDistance(self.Pos, actor.Pos, true).Magnitude;
+
+			if actor.Team == self.Team then
+				if distance <= allyDistance then
+					targets.ally = actor;
+					allyDistance = distance;
+				end
+			elseif distance <= foeRange then
+				table.insert(targets.foes, actor);
+
+				if distance <= foeDistance then
+					targets.foe = actor;
+					foeDistance = distance;
+				end
+
+				if distance <= armedFoeDistance and IsAHuman(actor) and ToAHuman(actor).EquippedItem then
+					targets.armedFoe = actor;
+					armedFoeDistance = distance;
+				end
+			end
+		end
+	end
+
+	for item in MovableMan.Items do
+		local distance = SceneMan:ShortestDistance(self.Pos, item.Pos, true).Magnitude;
+
+		if distance <= itemDistance then
+			targets.item = item;
+			itemDistance = distance;
+		end
+	end
+
+	return targets;
+end
+
+local function addGlow(position)
+	local pix = CreateMOPixel("Huge Glow");
+	pix.Pos = position;
+	MovableMan:AddParticle(pix);
+end
+
+local function setQuantumStorage(self, amount)
+	self.quantumStorage = math.min(amount, self.quantumCapacity);
+	self:SetNumberValue("VW_QuantumStorage", self.quantumStorage);
+end
+
+local function startHealing(self, target, price)
+	if self.healTargetID == nil and self.quantumStorage >= price then
+		self.healTargetID = target.UniqueID;
+		self.healSkillTimer:Reset();
+		self.healingSwarm = SwarmCreate(self, target);
+		setQuantumStorage(self, self.quantumStorage - price);
+	end
+end
+
+local function getSynthesisItems(self)
+	self.synthesisItems = self.synthesisItems or callInActivity(self, {"economy", "getAvailableQuantumItems"}, {});
+	return self.synthesisItems;
+end
+
+local function getSynthesisPageCount(self)
+	return math.max(1, math.ceil(#getSynthesisItems(self) / self.synthesisItemsPerPage));
+end
+
+local function getSynthesisPageItem(self, slot)
+	return getSynthesisItems(self)[(self.synthesisPage - 1) * self.synthesisItemsPerPage + slot];
+end
+
+local function getLastSynthesis(self)
+	for _, item in ipairs(getSynthesisItems(self)) do
+		if item.module .. "/" .. item.preset == self:GetStringValue("VW_LastSynthesis") then
+			return item;
+		end
+	end
+end
+
+local function synthesize(self, entry)
+	local item = self.spawning.makeItem(entry.class, entry.preset, entry.module);
+
+	if item then
+		self:AddInventoryItem(item);
+		self:GetController():SetState(Controller.WEAPON_CHANGE_PREV, true);
+		self:SetStringValue("VW_LastSynthesis", entry.module .. "/" .. entry.preset);
+		setQuantumStorage(self, self.quantumStorage - entry.price);
+	end
+end
+
+local function getNanolyzedMatter(self)
+	return math.floor(self.EquippedItem.Mass * self.quantumEfficacy);
+end
+
+local function makeTelekineticPower(name, level, cost, targetType, use)
+	return {
+		describe = function(self, targets)
+			if self.telekinesisLevel < level then
+				return name .. " (level " .. level .. ")", false;
+			end
+
+			local target = targets[targetType];
+			local ready = self.energy >= cost and self.telekineticCoolDownTimer:IsPastSimMS(self.telekeneticCoolDown);
+
+			return name .. (target and " " .. target.PresetName or "") .. ", " .. cost .. "%", target ~= nil and ready;
+		end,
+		use = function(self, targets)
+			use(self, targets);
+			self.telekineticCoolDownTimer:Reset();
+			self.energy = self.energy - cost;
+		end
+	};
+end
+
+local function makeSynthesisPower(slot)
+	return {
+		describe = function(self)
+			local item = getSynthesisPageItem(self, slot);
+
+			if not item then
+				return "Empty", false;
+			end
+
+			return item.preset .. ", " .. item.price .. " q", self.quantumStorage >= item.price;
+		end,
+		use = function(self)
+			synthesize(self, getSynthesisPageItem(self, slot));
+		end
+	};
+end
+
+local function makePagingPower(name, step)
+	return {
+		describe = function(self)
+			local pageCount = getSynthesisPageCount(self);
+			return name .. " (" .. self.synthesisPage .. "/" .. pageCount .. ")", pageCount > 1;
+		end,
+		use = function(self)
+			self.synthesisPage = (self.synthesisPage - 1 + step) % getSynthesisPageCount(self) + 1;
+		end
+	};
+end
+
+--Keyed by the preset names of the slices of the PDA menu.
+local function makePowers()
+	return {
+		["Shield"] = {
+			describe = function(self)
+				if self.shieldLevel < 1 then
+					return "Shield (level 1)", false;
+				end
+
+				return "Shield " .. (self.shieldEnabled and "ON" or "OFF"), true;
+			end,
+			use = function(self)
+				self.shieldEnabled = not self.shieldEnabled;
+				self:SetNumberValue("VW_ShieldEnabled", self.shieldEnabled and 1 or 0);
+			end
+		},
+		["Scanner"] = {
+			describe = function(self)
+				if self.scannerLevel < 1 then
+					return "Scanner (level 1)", false;
+				end
+
+				return "Scanner " .. (self.scannerEnabled and "ON" or "OFF"), true;
+			end,
+			use = function(self)
+				self.scannerEnabled = not self.scannerEnabled;
+				self:SetNumberValue("VW_ScannerEnabled", self.scannerEnabled and 1 or 0);
+			end
+		},
+
+		["Distort"] = makeTelekineticPower("Distort", 1, 35, "foe", function(self, targets)
+			self.aimDistortSwarm = SwarmCreate(self, targets.foe);
+			self.aimDistortTargetID = targets.foe.UniqueID;
+		end),
+		["Push"] = makeTelekineticPower("Push", 2, 25, "foe", function(self, targets)
+			for _, foe in ipairs(targets.foes) do
+				local pow = 600 * self.telekinesisLevel;
+				local angle = SceneMan:ShortestDistance(self.Pos, foe.Pos, true).AbsRadAngle;
+				foe:AddImpulseForce(Vector(math.cos(-angle) * pow, math.sin(-angle) * pow), Vector(0, 0));
+				foe.Status = Actor.UNSTABLE;
+				addGlow(foe.Pos);
+			end
+
+			addGlow(self.focalPart.Pos);
+		end),
+		["Teleport"] = makeTelekineticPower("Teleport", 3, 20, "item", function(self, targets)
+			addGlow(self.focalPart.Pos);
+			addGlow(targets.item.Pos);
+			self:AddInventoryItem(MovableMan:RemoveItem(targets.item));
+		end),
+		["Disarm"] = makeTelekineticPower("Disarm", 4, 45, "armedFoe", function(self, targets)
+			local weapon = ToAHuman(targets.armedFoe).EquippedItem;
+
+			if weapon.ClassName == "TDExplosive" then
+				weapon:GibThis();
+			else
+				local angle = SceneMan:ShortestDistance(self.Pos, weapon.Pos, true).AbsRadAngle;
+				local pulledWeapon = weapon:Clone();
+				pulledWeapon.Pos = weapon.Pos;
+
+				pulledWeapon.Vel = Vector(
+					-math.cos(-angle) * (2 * self.telekinesisLevel),
+					-math.sin(-angle) * (2 * self.telekinesisLevel)
+				);
+
+				MovableMan:AddItem(pulledWeapon);
+				weapon.ToDelete = true;
+			end
+
+			addGlow(weapon.Pos);
+			addGlow(self.Pos);
+		end),
+		["Kill"] = makeTelekineticPower("Kill", 5, 65, "foe", function(self, targets)
+			local foe = targets.foe;
+
+			for i = 1, self.telekinesisLevel / 4 do
+				local pix = CreateMOPixel("Hit particle");
+				pix.Pos = foe.Pos + Vector(-2 + math.random(4), -2 + math.random(4));
+				pix.Vel = Vector(-2 + math.random(4), -2 + math.random(4));
+				MovableMan:AddParticle(pix);
+			end
+
+			addGlow(foe.Pos);
+			addGlow(self.Pos);
+
+			self.damageThreatID = foe.UniqueID;
+			foe:AddAbsImpulseForce(Vector(0, -6), Vector(0, 0));
+		end),
+
+		["Heal Unit"] = {
+			describe = function(self, targets)
+				if self.healLevel < 1 then
+					return "Heal unit (level 1)", false;
+				end
+
+				local ready = targets.ally ~= nil and self.healTargetID == nil and self.quantumStorage >= self.healPrice;
+
+				return "Heal " .. (targets.ally and targets.ally.PresetName or "unit") .. ", " .. self.healPrice .. " q", ready;
+			end,
+			use = function(self, targets)
+				startHealing(self, targets.ally, self.healPrice);
+			end
+		},
+		["Heal Self"] = {
+			describe = function(self)
+				if self.selfHealLevel < 1 then
+					return "Heal self (level 1)", false;
+				end
+
+				return "Heal self, " .. self.selfHealPrice .. " q", self.healTargetID == nil and self.quantumStorage >= self.selfHealPrice;
+			end,
+			use = function(self)
+				startHealing(self, self, self.selfHealPrice);
+			end
+		},
+		["Repair"] = {
+			describe = function(self)
+				if self.repairLevel < 1 then
+					return "Repair item (level 1)", false;
+				end
+
+				local item = self.EquippedItem;
+
+				local damaged = item ~= nil and item:GetWoundCount() > 0;
+
+				return "Repair " .. (item and item.PresetName or "item") .. ", " .. self.repairPrice .. " q", damaged and self.quantumStorage >= self.repairPrice;
+			end,
+			use = function(self)
+				self.EquippedItem:RemoveWounds(self.EquippedItem:GetWoundCount());
+				setQuantumStorage(self, self.quantumStorage - self.repairPrice);
+			end
+		},
+
+		["Synthesize Last"] = {
+			describe = function(self)
+				local item = getLastSynthesis(self);
+
+				if not item then
+					return "Nothing made yet", false;
+				end
+
+				return "Make " .. item.preset .. ", " .. item.price .. " q", self.quantumStorage >= item.price;
+			end,
+			use = function(self)
+				synthesize(self, getLastSynthesis(self));
+			end
+		},
+		["Nanolyze"] = {
+			describe = function(self)
+				if not self.EquippedItem then
+					return "Nanolyze item", false;
+				end
+
+				return "Nanolyze " .. self.EquippedItem.PresetName .. ", +" .. getNanolyzedMatter(self) .. " q", self.quantumStorage < self.quantumCapacity;
+			end,
+			use = function(self)
+				setQuantumStorage(self, self.quantumStorage + getNanolyzedMatter(self));
+				self.EquippedItem.ToDelete = true;
+				self:GetController():SetState(Controller.WEAPON_CHANGE_NEXT, true);
+			end
+		},
+
+		["Previous Page"] = makePagingPower("Previous", -1),
+		["Synthesize 1"] = makeSynthesisPower(1),
+		["Synthesize 2"] = makeSynthesisPower(2),
+		["Synthesize 3"] = makeSynthesisPower(3),
+		["Next Page"] = makePagingPower("Next", 1)
+	};
+end
+
+local function refreshSlices(self, pieMenu, targets)
+	for slice in pieMenu.PieSlices do
+		local power = self.powers[slice.PresetName];
+
+		if power then
+			slice.Description, slice.Enabled = power.describe(self, targets);
+		elseif slice.SubPieMenu then
+			refreshSlices(self, slice.SubPieMenu, targets);
+		end
+	end
+end
+
 local function applySkills(self)
 	local reference = _G["To" .. self.ClassName](PresetMan:GetPreset(self.ClassName, self.PresetName, self.ModuleName));
 
@@ -24,21 +356,14 @@ local function applySkills(self)
 	self.quantumEfficacy = (1 + self.splitterLevel) * self.constants.QuantumSplitterEffectiveness;
 	self.quantumStorage = math.max(0, self:GetNumberValue("VW_QuantumStorage"));
 
-	self.distortEnabled = self.telekinesisLevel > 0;
-	self.distortCost = 35;
-	self.pushEnabled = self.telekinesisLevel > 1;
-	self.pushCost = 25;
-	self.weaponTeleportEnabled = self.telekinesisLevel > 2;
-	self.weaponTeleportCost = 20;
-	self.weaponStealEnabled = self.telekinesisLevel > 3;
-	self.weaponStealCost = 45;
-	self.damageEnabled = self.telekinesisLevel > 4;
-	self.damageCost = 65;
+	self.repairPrice = 10 - self.repairLevel;
+	self.healPrice = 20 - 2 * self.healLevel;
+	self.selfHealPrice = 30 - 2 * self.selfHealLevel;
 
-	self.scannerEnabled = false;
+	self.scannerEnabled = self:GetNumberValue("VW_ScannerEnabled") ~= 0;
 	self.scannerRange = 200 + self.scannerLevel * 160;
 
-	self.shieldEnabled = self.shieldLevel > 0;
+	self.shieldEnabled = self:GetNumberValue("VW_ShieldEnabled") ~= 0;
 	self.shieldRadius = 75;
 	self.shieldRadiusPerPower = 25;
 	self.shieldIneffectiveRadius = 25;
@@ -106,631 +431,6 @@ local function applySkills(self)
 			em.BurstSize = em.BurstSize * emissionFactor;
 		end
 	end
-
-	self.affectedActors = {};
-	self.telekineticTargets = {};
-
-	self.activeMenu = nil;
-	self.selectedMenuItem = 1;
-
-	self.skillDetectionTypes = {
-		NONE = -1,
-		SELF = 0,
-		NEAREST = 1,
-		ALL_ELIGIBLE = 2,
-		HELD_DEVICE = 3,
-		NEAREST_ITEM = 4,
-		DETECTION_TYPE_COUNT = 5
-	};
-	
-	do
-		self.skillMenu = {
-			TopLeft = "Brain Skills",
-			TopCenter = "",
-			TopRight = self.quantumStorage .. " / " .. self.quantumCapacity .. "\242",
-			BottomCenter = "L/R - Mode, Scroll - Item, Fire - Select",
-			Update = function(self, owner)
-				self.TopRight = owner.quantumStorage .. " / " .. owner.quantumCapacity .. "\242";
-
-				if owner.EquippedItem ~= nil then
-					local mass = owner.EquippedItem.Mass;
-					local convert = owner.quantumEfficacy;
-					local matter = math.floor(mass * convert);
-					owner.nanolyzeSkillItem.Right = "+" .. tostring(matter) .. "\242";
-				else
-					owner.nanolyzeSkillItem.Right = "";
-				end
-
-				local selectedItem = self[owner.selectedMenuItem];
-
-				if selectedItem and selectedItem.Detection ~= owner.skillDetectionTypes.NONE then
-					local detectionRange = selectedItem.DetectRange;
-					local affectedActors = {};
-
-					if selectedItem.Detection == owner.skillDetectionTypes.SELF then
-						affectedActors[1] = owner;
-					elseif selectedItem.Detection == owner.skillDetectionTypes.NEAREST then
-						local affectedActor = nil;
-				
-						for actor in MovableMan.Actors do
-							local dist = SceneMan:ShortestDistance(owner.Pos, actor.Pos, true).Magnitude;
-							local withinRange = detectionRange >= dist;
-							local onTeam = actor.Team == owner.Team;
-							local typicalActor = actor.ClassName == "AHuman" or actor.ClassName == "ACrab";
-
-							if onTeam and typicalActor and not owner.units.isBrain(actor) and withinRange then
-								affectedActor = actor;
-								detectionRange = dist;
-							end
-						end
-
-						affectedActors[1] = affectedActor;
-					elseif selectedItem.Detection == owner.skillDetectionTypes.ALL_ELIGIBLE then
-						for actor in MovableMan.Actors do
-							local withinRange = detectionRange >= SceneMan:ShortestDistance(owner.Pos, actor.Pos, true).Magnitude;
-							local onTeam = actor.Team == owner.Team;
-							local typicalActor = actor.ClassName == "AHuman" or actor.ClassName == "ACrab";
-
-							if withinRange and onTeam and typicalActor then
-								table.insert(affectedActors, actor);
-							end
-						end
-					elseif selectedItem.Detection == owner.skillDetectionTypes.HELD_DEVICE then
-						affectedActors[1] = owner.EquippedItem or owner.EquippedBGItem;
-					end
-
-					owner.affectedActors = affectedActors;
-
-					if #affectedActors > 0 and owner.blinkTimer:IsPastSimMS(500) then
-						owner.blinkTimer:Reset();
-
-						for _, actor in ipairs(affectedActors) do
-							actor:FlashWhite(25);
-						end
-					end
-				end
-			end
-		};
-
-		if self.scannerLevel > 0 then
-			local scannerEnabled = self:GetNumberValue("VW_ScannerEnabled") ~= 0;
-			
-			local scannerOnPress = function(self, parent, owner)
-				owner.scannerEnabled = not owner.scannerEnabled;
-				owner:SetNumberValue("VW_ScannerEnabled", owner.scannerEnabled and 1 or 0);
-
-				owner.scannerSkillItem.Right = owner.scannerEnabled and "[ ON ]" or "[ OFF ]";
-			end;
-
-			local skill = {
-				Left = "Scanner",
-				Center = "",
-				Right = scannerEnabled and "[ ON ]" or "[ OFF ]",
-				SubMenu = nil,
-				DetectRange = nil,
-				Detection = self.skillDetectionTypes.NONE,
-				Function = scannerOnPress
-			};
-
-			table.insert(self.skillMenu, skill);
-			self.scannerSkillItem = skill;
-			self.scannerEnabled = scannerEnabled;
-		end
-
-		if self.repairLevel > 0 then
-			local price = 10 - self.repairLevel;
-		
-			local repairOnPress = function(self, parent, owner)
-				if owner.repairLevel > 0 and owner.quantumStorage >= price then
-					local gun = owner.EquippedItem;
-					if gun ~= nil then
-						gun:RemoveWounds(gun:GetWoundCount());
-						owner.quantumStorage = owner.quantumStorage - price;
-
-						owner:SetNumberValue("VW_QuantumStorage", owner.quantumStorage);
-					end
-				end
-			end;
-		
-			local skill = {
-				Left = "Repair weapon",
-				Center = "",
-				Right = "-" .. tostring(price) .. "\242",
-				SubMenu = nil,
-				DetectRange = nil,
-				Detection = self.skillDetectionTypes.HELD_DEVICE,
-				Function = repairOnPress
-			};
-
-			table.insert(self.skillMenu, skill);
-			self.repairSkillItem = skill;
-		end
-		
-		local healOnPress = function(self, parent, owner)
-			local target = owner.affectedActors[1];
-
-			if owner.quantumStorage >= self.Price and owner.healTargetID == nil and MovableMan:IsActor(target) then
-				owner.healTargetID = target.UniqueID;
-				owner.healSkillTimer:Reset();
-				owner.healingSwarm = SwarmCreate(owner, target);
-				owner.quantumStorage = owner.quantumStorage - self.Price;
-
-				owner:SetNumberValue("VW_QuantumStorage", owner.quantumStorage);
-			end
-		end;
-
-		if self.healLevel > 0 then
-			local price = 20 - 2 * self.healLevel;
-
-			local skill = {
-				Left = "Heal unit",
-				Center = "",
-				Right = "-" .. tostring(price) .. "\242",
-				SubMenu = nil,
-				DetectRange = self.healRange,
-				Detection = self.skillDetectionTypes.NEAREST,
-				Function = healOnPress,
-				Price = price
-			};
-
-			table.insert(self.skillMenu, skill);
-			self.healSkillItem = skill;
-		end
-
-		if self.selfHealLevel > 0 then
-			local price = 30 - 2 * self.selfHealLevel;
-
-			local skill = {
-				Left = "Heal self",
-				Center = "",
-				Right = "-" .. tostring(price) .. "\242",
-				SubMenu = nil,
-				DetectRange = 0.1,
-				Detection = self.skillDetectionTypes.SELF,
-				Function = healOnPress,
-				Price = price
-			};
-
-			table.insert(self.skillMenu, skill);
-			self.selfHealSkillItem = skill;
-		end
-	
-		do
-			local splitOnPress = function(self, parent, owner)
-				if owner.EquippedItem ~= nil then
-					if owner.quantumStorage < owner.quantumCapacity then
-						local mass = owner.EquippedItem.Mass;
-						local convert = owner.quantumEfficacy;
-						local matter = math.floor(mass * convert);
-						owner.quantumStorage = owner.quantumStorage + matter;
-
-						if owner.quantumStorage > owner.quantumCapacity then
-							owner.quantumStorage = owner.quantumCapacity;
-						end
-			
-						owner:SetNumberValue("VW_QuantumStorage", owner.quantumStorage);
-						
-						owner.EquippedItem.ToDelete = true;
-						owner:GetController():SetState(Controller.WEAPON_CHANGE_NEXT, true);
-					end
-				end
-			end;
-
-			local skill = {
-				Left = "Nanolyze item",
-				Center = "",
-				Right = "",
-				SubMenu = nil,
-				DetectRange = nil,
-				Detection = self.skillDetectionTypes.HELD_DEVICE,
-				Function = splitOnPress
-			};
-
-			table.insert(self.skillMenu, skill);
-			self.nanolyzeSkillItem = skill;
-		end
-	end
-
-	do
-		local synthesizeOnPress = function(self, parent, owner)
-			if owner.quantumStorage >= self.Price then
-				local item = owner.spawning.makeItem(self.Class, self.Preset, self.Module);
-
-				if item then
-					owner:AddInventoryItem(item);
-					owner:GetController():SetState(Controller.WEAPON_CHANGE_PREV, true);
-
-					owner.quantumStorage = owner.quantumStorage - self.Price;
-
-					owner:SetNumberValue("VW_QuantumStorage", owner.quantumStorage);
-				end
-			end
-		end;
-		
-		self.quantumMenu = {
-			TopLeft = "Item Synthesis",
-			TopCenter = "",
-			TopRight = self.quantumStorage .. " / " .. self.quantumCapacity .. " \242",
-			BottomCenter = "Scroll - Item, Fire - Select",
-			NextMenu = nil,
-			PrevMenu = nil,
-			Enter = function(self, owner)
-				for i = 2, #self do
-					self[i] = nil;
-				end
-
-				for _, entry in ipairs(callInActivity(owner, {"economy", "getAvailableQuantumItems"}, {})) do
-					table.insert(self, {
-						Left = entry.preset,
-						Center = "",
-						Right = "-" .. entry.price .. "\242",
-						SubMenu = nil,
-						Function = synthesizeOnPress,
-
-						Class = entry.class,
-						Preset = entry.preset,
-						Module = entry.module,
-						Price = entry.price
-					});
-				end
-			end,
-			Update = function(self, owner)
-				self.TopRight = owner.quantumStorage .. " / " .. owner.quantumCapacity .. " \242";
-			end
-		};
-	end
-
-	do
-		self.telekenesisMenu = {
-			TopLeft = "Telekenesis",
-			TopCenter = "",
-			TopRight = math.floor(self.energy / self.maxEnergy * 100) .. "%",
-			BottomCenter = "L/R - Mode, Scroll - Item, Fire - Select",
-			Update = function(self, owner)
-				self.TopRight = math.floor(owner.energy / owner.maxEnergy * 100) .. "%";
-
-				local selectedItem = self[owner.selectedMenuItem];
-
-				if selectedItem and selectedItem.Detection ~= owner.skillDetectionTypes.NONE then
-					local detectionRange = selectedItem.DetectRange;
-					local telekineticTargets = {};
-
-					if selectedItem.Detection == owner.skillDetectionTypes.SELF then
-						telekineticTargets[1] = owner;
-					elseif selectedItem.Detection == owner.skillDetectionTypes.NEAREST then
-						local affectedActor = nil;
-				
-						for actor in MovableMan.Actors do
-							local dist = SceneMan:ShortestDistance(owner.Pos, actor.Pos, true).Magnitude;
-							local withinRange = detectionRange >= dist;
-							local onTeam = actor.Team ~= owner.Team;
-							local typicalActor = actor.ClassName == "AHuman" or actor.ClassName == "ACrab";
-
-							if onTeam and typicalActor and not owner.units.isBrain(actor) and withinRange then
-								affectedActor = actor;
-								detectionRange = dist;
-							end
-						end
-
-						telekineticTargets[1] = affectedActor;
-					elseif selectedItem.Detection == owner.skillDetectionTypes.NEAREST_ITEM then
-						local affectedItem = nil;
-				
-						for item in MovableMan.Items do
-							local dist = SceneMan:ShortestDistance(owner.Pos, item.Pos, true).Magnitude;
-							local withinRange = detectionRange >= dist;
-
-							if withinRange then
-								affectedItem = item;
-								detectionRange = dist;
-							end
-						end
-
-						telekineticTargets[1] = affectedItem;
-					elseif selectedItem.Detection == owner.skillDetectionTypes.ALL_ELIGIBLE then
-						for actor in MovableMan.Actors do
-							local withinRange = detectionRange >= SceneMan:ShortestDistance(owner.Pos, actor.Pos, true).Magnitude;
-							local onTeam = actor.Team ~= owner.Team;
-							local typicalActor = actor.ClassName == "AHuman" or actor.ClassName == "ACrab";
-
-							if withinRange and onTeam and not owner.units.isBrain(actor) and typicalActor then
-								table.insert(telekineticTargets, actor);
-							end
-						end
-					elseif selectedItem.Detection == owner.skillDetectionTypes.HELD_DEVICE then
-						telekineticTargets[1] = owner.EquippedItem or owner.EquippedBGItem;
-					end
-
-					owner.telekineticTargets = telekineticTargets;
-
-					if #telekineticTargets > 0 then
-						if owner.blinkTimer:IsPastSimMS(500) then
-							owner.blinkTimer:Reset();
-
-							for _, target in ipairs(telekineticTargets) do
-								if IsMOSRotating(target) then
-									ToMOSRotating(target):FlashWhite(25);
-								end
-							end
-						end
-					end
-				end
-			end
-		};
-
-		if self.shieldLevel > 0 then
-			local shieldEnabled = self:GetNumberValue("VW_ShieldEnabled") ~= 0;
-
-			local shieldOnPress = function(self, parent, owner)
-				owner.shieldEnabled = not owner.shieldEnabled;
-				owner:SetNumberValue("VW_ShieldEnabled", owner.shieldEnabled and 1 or 0);
-
-				owner.shieldSkillItem.Right = owner.shieldEnabled and "[ ON ]" or "[ OFF ]";
-			end;
-
-			local skill = {
-				Left = "Shield",
-				Center = "",
-				Right = shieldEnabled and "[ ON ]" or "[ OFF ]",
-				SubMenu = nil,
-				DetectRange = self.distPerPower * self.telekinesisLevel,
-				Detection = self.skillDetectionTypes.NONE,
-				Function = shieldOnPress
-			};
-
-			table.insert(self.telekenesisMenu, skill);
-			self.shieldSkillItem = skill;
-			self.shieldEnabled = shieldEnabled;
-		end
-
-		if self.distortEnabled then
-			local distortionOnPress = function(self, parent, owner)
-				local threat = owner.telekineticTargets[1];
-
-				if 
-					owner.energy >= owner.distortCost
-					and owner.distortEnabled
-					and owner.telekineticCoolDownTimer:IsPastSimMS(owner.telekeneticCoolDown)
-					and MovableMan:IsActor(threat)
-				then
-					owner.aimDistortSwarm = SwarmCreate(owner, threat);
-					owner.aimDistortTargetID = threat.UniqueID;
-
-					owner.telekineticCoolDownTimer:Reset();
-					owner.energy = owner.energy - owner.distortCost;
-				end
-			end;
-			
-			local skill = {
-				Left = "Distortion",
-				Center = "",
-				Right = self.distortCost .. "%",
-				SubMenu = nil,
-				DetectRange = self.distPerPower * self.telekinesisLevel,
-				Detection = self.skillDetectionTypes.NEAREST,
-				Function = distortionOnPress
-			};
-
-			table.insert(self.telekenesisMenu, skill);
-			self.telekineticDistortItem = skill;
-		end
-
-		if self.pushEnabled then
-			local telekineticPushOnPress = function(self, parent, owner)
-				if
-					owner.energy >= owner.pushCost
-					and owner.pushEnabled
-					and owner.telekineticCoolDownTimer:IsPastSimMS(owner.telekeneticCoolDown)
-					and #owner.telekineticTargets > 0
-				then
-					for _, threat in ipairs(owner.telekineticTargets) do
-						if MovableMan:IsActor(threat) then
-							local pow = 600 * owner.telekinesisLevel;
-							local angle = SceneMan:ShortestDistance(owner.Pos, threat.Pos, true).AbsRadAngle;
-							threat:AddImpulseForce(Vector(math.cos(-angle) * pow, math.sin(-angle) * pow), Vector(0, 0));
-							threat.Status = Actor.UNSTABLE;
-			
-							local pix = CreateMOPixel("Huge Glow");
-							pix.Pos = threat.Pos;
-							MovableMan:AddParticle(pix);
-						end
-					end
-			
-					local pix = CreateMOPixel("Huge Glow");
-					pix.Pos = owner.focalPart.Pos;
-					MovableMan:AddParticle(pix);
-
-					owner.telekineticCoolDownTimer:Reset();
-					owner.energy = owner.energy - owner.pushCost;
-				end
-			end;
-
-			local skill = {
-				Left = "Push foe",
-				Center = "",
-				Right = self.pushCost .. "%",
-				SubMenu = nil,
-				DetectRange = self.distPerPower * self.telekinesisLevel,
-				Detection = self.skillDetectionTypes.ALL_ELIGIBLE,
-				Function = telekineticPushOnPress
-			};
-
-			table.insert(self.telekenesisMenu, skill);
-			self.telekineticPushItem = skill;
-		end
-
-		if self.weaponTeleportEnabled then
-			local weaponTeleportOnPress = function(self, parent, owner)
-				local threat = owner.telekineticTargets[1];
-
-				if
-					owner.energy >= owner.weaponTeleportCost
-					and owner.weaponTeleportEnabled
-					and owner.telekineticCoolDownTimer:IsPastSimMS(owner.telekeneticCoolDown)
-					and MovableMan:IsDevice(threat)
-				then
-					local pix = CreateMOPixel("Huge Glow");
-					pix.Pos = owner.focalPart.Pos;
-					MovableMan:AddParticle(pix);
-			
-					local pix = CreateMOPixel("Huge Glow");
-					pix.Pos = threat.Pos;
-					MovableMan:AddParticle(pix);
-
-					owner:AddInventoryItem(MovableMan:RemoveItem(threat));
-
-					owner.energy = owner.energy - owner.weaponTeleportCost;
-					owner.telekineticCoolDownTimer:Reset();
-				end
-			end;
-
-			local skill = {
-				Left = "Teleport item",
-				Center = "",
-				Right = self.weaponTeleportCost .. "%",
-				SubMenu = nil,
-				DetectRange = self.distPerPower * self.telekinesisLevel,
-				Detection = self.skillDetectionTypes.NEAREST_ITEM,
-				Function = weaponTeleportOnPress
-			};
-
-			table.insert(self.telekenesisMenu, skill);
-			self.telekineticTeleportItem = skill;
-		end
-
-		if self.weaponStealEnabled then
-			local weaponStealOnPress = function(self, parent, owner)
-				local threat = owner.telekineticTargets[1];
-
-				if
-					owner.energy >= owner.weaponStealCost
-					and owner.weaponStealEnabled
-					and owner.telekineticCoolDownTimer:IsPastSimMS(owner.telekeneticCoolDown)
-					and MovableMan:IsActor(threat)
-					and IsAHuman(threat)
-				then
-					local weap = ToAHuman(threat).EquippedItem;
-
-					if weap then
-						if weap.ClassName == "TDExplosive" then
-							weap:GibThis();
-						else
-							local angle = SceneMan:ShortestDistance(owner.Pos, weap.Pos, true).AbsRadAngle;
-							local newweap = weap:Clone();
-							newweap.Pos = weap.Pos;
-
-							newweap.Vel = Vector(
-								-math.cos(-angle) * (2 * owner.telekinesisLevel),
-								-math.sin(-angle) * (2 * owner.telekinesisLevel)
-							);
-
-							MovableMan:AddItem(newweap);
-							weap.ToDelete = true;
-						end
-
-						local pix = CreateMOPixel("Huge Glow");
-						pix.Pos = weap.Pos;
-						MovableMan:AddParticle(pix);
-			
-						local pix = CreateMOPixel("Huge Glow");
-						pix.Pos = owner.Pos;
-						MovableMan:AddParticle(pix);
-
-						owner.telekineticCoolDownTimer:Reset();
-						owner.energy = owner.energy - owner.weaponStealCost;
-					end
-				end
-			end;
-
-			local skill = {
-				Left = "Pull weapon",
-				Center = "",
-				Right = self.weaponStealCost .. "%",
-				SubMenu = nil,
-				DetectRange = self.distPerPower * self.telekinesisLevel,
-				Detection = self.skillDetectionTypes.NEAREST,
-				Function = weaponStealOnPress
-			};
-
-			table.insert(self.telekenesisMenu, skill);
-			self.telekineticStealItem = skill;
-		end
-
-		if self.damageEnabled then
-			local damageFoeOnPress = function(self, parent, owner)
-				local threat = owner.telekineticTargets[1];
-
-				if
-					owner.energy >= owner.damageCost
-					and owner.damageEnabled
-					and owner.telekineticCoolDownTimer:IsPastSimMS(owner.telekeneticCoolDown)
-					and MovableMan:IsActor(threat)
-				then
-					for i = 1, owner.telekinesisLevel / 4 do
-						local pix = CreateMOPixel("Hit particle");
-						pix.Pos = threat.Pos + Vector(-2 + math.random(4), -2 + math.random(4));
-						pix.Vel = Vector(-2 + math.random(4), -2 + math.random(4));
-						MovableMan:AddParticle(pix);
-					end
-			
-					local pix = CreateMOPixel("Huge Glow");
-					pix.Pos = threat.Pos;
-					MovableMan:AddParticle(pix);
-			
-					local pix = CreateMOPixel("Huge Glow");
-					pix.Pos = owner.Pos;
-					MovableMan:AddParticle(pix);
-
-					owner.damageThreatID = threat.UniqueID;
-					threat:AddAbsImpulseForce(Vector(0, -6), Vector(0, 0));
-
-					owner.telekineticCoolDownTimer:Reset();
-					owner.energy = owner.energy - owner.damageCost;
-				end
-			end;
-
-			local skill = {
-				Left = "Kill",
-				Center = "",
-				Right = self.damageCost .. "%",
-				SubMenu = nil,
-				DetectRange = self.distPerPower * self.telekinesisLevel,
-				Detection = self.skillDetectionTypes.NEAREST,
-				Function = damageFoeOnPress
-			};
-
-			table.insert(self.telekenesisMenu, skill);
-			self.telekineticDamageItem = skill;
-		end
-	end
-	
-	local item = {
-		Left = "",
-		Center = "[ BACK ]",
-		Right = "",
-		SubMenu = self.skillMenu,
-		Function = nil
-	};
-
-	table.insert(self.quantumMenu, item);
-	self.skillMenuItem = item;
-
-	local skill = {
-		Left = "",
-		Center = "[ Synthesis ]",
-		Right = "",
-		SubMenu = self.quantumMenu,
-	};
-
-	table.insert(self.skillMenu, skill);
-	self.quantumMenuItem = skill;
-
-	self.skillMenu.NextMenu = self.telekenesisMenu;
-	self.skillMenu.PrevMenu = self.telekenesisMenu;
-
-	self.telekenesisMenu.NextMenu = self.skillMenu;
-	self.telekenesisMenu.PrevMenu = self.skillMenu;
-
 end
 
 do
@@ -766,7 +466,10 @@ function Create(self)
 	self.constants = dofile("VoidWanderers.rte/Activities/Utility/Constants.lua");
 
 	self.PieMenu:AddPieSlice(CreatePieSlice("PDA Menu", "VoidWanderers.rte"), nil);
-	
+	self.powers = makePowers();
+	self.synthesisPage = 1;
+	self.synthesisItemsPerPage = 3;
+
 	self.distPerPower = 100;
 	self.telekeneticCoolDown = 3000;
 	self.healRange = 100;
@@ -779,14 +482,16 @@ function Create(self)
 	self.telekineticCoolDownTimer:Reset();
 	self.regenTimer = Timer();
 	self.regenTimer:Reset();
-	self.blinkTimer = Timer();
-	self.blinkTimer:Reset();
 	self.healSkillTimer = Timer();
 	self.healSkillTimer:Reset();
 	
 	self.brainNumber = self:GetNumberValue("VW_BrainOfPlayer") - 1;
 
 	applySkills(self);
+end
+
+function WhilePieMenuOpen(self, pieMenu)
+	refreshSlices(self, pieMenu:GetFirstPieSliceByPresetName("PDA Menu").SubPieMenu, surveyTargets(self));
 end
 
 function Update(self)
@@ -953,180 +658,20 @@ function Update(self)
 		MovableMan:AddParticle(pix);
 	end
 
-	if self:IsPlayerControlled() then
-		if self:NumberValueExists("VW_TogglePDA") then
-			if self.PDAEnabled then
-				self.PDAEnabled = false;
-			else
-				if self.Vel:MagnitudeIsLessThan(15) then
-					self.PDAEnabled = true;
-				end
+	if self:StringValueExists("VW_SelectedPower") then
+		local power = self.powers[self:GetStringValue("VW_SelectedPower")];
+		local targets = surveyTargets(self);
+		local _, usable = power.describe(self, targets);
 
-				self.selectedMenuItem = 1;
-				self.activeMenu = self.skillMenu;
-				self.enteredMenu = nil;
-			end
-
-			self:RemoveNumberValue("VW_TogglePDA");
+		if usable then
+			power.use(self, targets);
 		end
-	else
-		self.PDAEnabled = false;
+
+		self:RemoveStringValue("VW_SelectedPower");
 	end
 
-	if self.PDAEnabled then
-		local screen = ActivityMan:GetActivity():ScreenOfPlayer(self.brainNumber);
-		local pos = CameraMan:GetOffset(screen) + Vector(FrameMan.PlayerScreenWidth, FrameMan.PlayerScreenHeight);
-		pos = pos - Vector(20, 20) - Vector(70, 53);
-
-		local controller = self:GetController();
-		local up = false;
-		local down = false;
-		local left = false;
-		local right = false;
-		local select = false;
-
-		if not (controller:IsState(Controller.PIE_MENU_ACTIVE) or controller:IsState(Controller.PIE_MENU_OPENED)) then
-			if controller:IsGamepadControlled() or controller:IsKeyboardOnlyControlled() then
-				if controller:IsState(Controller.PRESS_UP) or controller:IsState(Controller.HOLD_UP) then
-					up = controller:IsState(Controller.PRESS_UP);
-					controller:SetState(Controller.BODY_JUMPSTART, false);
-					controller:SetState(Controller.BODY_JUMP, false);
-					controller:SetState(Controller.MOVE_UP, false);
-					controller.AnalogMove = Vector(controller.AnalogMove.X,0);
-				end
-
-				if controller:IsState(Controller.PRESS_DOWN) or controller:IsState(Controller.HOLD_DOWN) then
-					down = controller:IsState(Controller.PRESS_DOWN);
-					controller:SetState(Controller.BODY_CROUCH, false);
-					controller:SetState(Controller.MOVE_DOWN, false);
-					controller.AnalogMove = Vector(controller.AnalogMove.X,0);
-				end
-
-				if controller:IsState(Controller.PRESS_PRIMARY) or controller:IsState(Controller.WEAPON_FIRE) then
-					select = controller:IsState(Controller.PRESS_PRIMARY);
-					controller:SetState(Controller.PRESS_PRIMARY, false);
-					controller:SetState(Controller.WEAPON_FIRE, false);
-				end
-			else
-				if controller:IsState(Controller.SCROLL_UP) then
-					up = true;
-					controller:SetState(Controller.SCROLL_UP, false);
-					controller:SetState(Controller.WEAPON_CHANGE_PREV, false);
-				end
-
-				if controller:IsState(Controller.SCROLL_DOWN) then
-					down = true;
-					controller:SetState(Controller.SCROLL_DOWN, false);
-					controller:SetState(Controller.WEAPON_CHANGE_NEXT, false);
-				end
-
-				if controller:IsState(Controller.WEAPON_CHANGE_PREV) then
-					left = true;
-					controller:SetState(Controller.WEAPON_CHANGE_PREV, false);
-				end
-
-				if controller:IsState(Controller.WEAPON_CHANGE_NEXT) then
-					right = true;
-					controller:SetState(Controller.WEAPON_CHANGE_NEXT, false);
-				end
-
-				if controller:IsState(Controller.PRESS_PRIMARY) or controller:IsState(Controller.WEAPON_FIRE) then
-					select = controller:IsState(Controller.PRESS_PRIMARY);
-					controller:SetState(Controller.PRESS_PRIMARY, false);
-					controller:SetState(Controller.WEAPON_FIRE, false);
-				end
-			end
-		end
-
-		if left and self.activeMenu.PrevMenu then
-			self.activeMenu = self.activeMenu.PrevMenu;
-		end
-
-		if right and self.activeMenu.NextMenu then
-			self.activeMenu = self.activeMenu.NextMenu;
-		end
-
-		if up then
-			self.selectedMenuItem = self.selectedMenuItem - 1;
-		end
-
-		if down then
-			self.selectedMenuItem = self.selectedMenuItem + 1;
-		end
-
-		if self.selectedMenuItem < 1 then
-			self.selectedMenuItem = #self.activeMenu;
-		end
-
-		if self.selectedMenuItem > #self.activeMenu then
-			self.selectedMenuItem = 1;
-		end
-
-		if select and self.activeMenu[self.selectedMenuItem] and self.activeMenu[self.selectedMenuItem].SubMenu then
-			self.activeMenu = self.activeMenu[self.selectedMenuItem].SubMenu;
-			self.selectedMenuItem = 1;
-			select = false;
-		end
-
-		local listStart = self.selectedMenuItem - (self.selectedMenuItem - 1) % 6;
-
-		self.drawing.drawMenuBox(screen, pos.X - 70, pos.Y - 39, pos.X + 70, pos.Y + 39);
-		self.drawing.drawMenuBox(screen, pos.X - 70, pos.Y - 53, pos.X + 70, pos.Y - 40);
-		self.drawing.drawMenuBox(screen, pos.X - 70, pos.Y + 40, pos.X + 70, pos.Y + 53);
-		local lineOffset = -36;
-
-		local menu = self.activeMenu;
-
-		if menu ~= self.enteredMenu then
-			self.enteredMenu = menu;
-
-			if menu.Enter then
-				menu:Enter(self);
-			end
-		end
-
-		if menu.Update then
-			menu:Update(self);
-		end
-
-		local selectedItem = menu[self.selectedMenuItem];
-
-		local text = menu.TopLeft or "";
-		self.drawing.drawString(text, pos + Vector(-67, -46), 135, 11, false, 11, 0, 1, 0, screen);
-		local text = menu.TopCenter or "";
-		self.drawing.drawString(text, pos + Vector(0, -46), 135, 11, false, 11, 1, 1, 0, screen);
-		local text = menu.TopRight or "";
-		self.drawing.drawString(text, pos + Vector(68, -46), 135, 11, false, 11, 2, 1, 0, screen);
-
-		local text = menu.BottomCenter or "";
-		self.drawing.drawString(text, pos + Vector(0, 46), 135, 11, true, 11, 1, 1, 0, screen);
-
-		for i = listStart, listStart + 6 - 1 do
-			local menuItem = menu[i];
-
-			if menuItem then
-				local prefix = i == self.selectedMenuItem and "> " or "";
-				local text = (prefix .. menuItem.Left) or "";
-				self.drawing.drawString(text, pos + Vector(-67, lineOffset), 135, 11, false, 11, 0, 0, 0, screen);
-				local text = menuItem.Center or "";
-				self.drawing.drawString(text, pos + Vector(0, lineOffset), 135, 11, false, 11, 1, 0, 0, screen);
-				local text = menuItem.Right or "";
-				self.drawing.drawString(text, pos + Vector(68, lineOffset), 135, 11, false, 11, 2, 0, 0, screen);
-				lineOffset = lineOffset + 11;
-			end
-		end
-
-		if select then
-			if not self.firePressed then
-				self.firePressed = true;
-
-				if selectedItem and selectedItem.Function ~= nil then
-					selectedItem:Function(menu, self);
-				end
-			end
-		else
-			self.firePressed = false;
-		end
+	if not self.PieMenu:IsEnabled() then
+		self.synthesisItems = nil;
 	end
 
 	if self.healLevel > 0 then
@@ -1265,12 +810,11 @@ function Update(self)
 	if self.Team ~= Activity.TEAM_1 then
 		local healThreshold = 40;
 		
-		if self.selfHealSkillItem and self.Health < healThreshold then
-			self.affectedActors = { self };
-			self.selfHealSkillItem:Function(self.skillMenu, self);
+		if self.selfHealLevel > 0 and self.Health < healThreshold then
+			startHealing(self, self, self.selfHealPrice);
 		end
 
-		if self.healSkillItem then
+		if self.healLevel > 0 then
 			local neediestTarget = nil;
 			local dist = self.healRange;
 
@@ -1287,8 +831,7 @@ function Update(self)
 			end
 
 			if neediestTarget ~= nil then
-				self.affectedActors = { neediestTarget };
-				self.healSkillItem:Function(self.skillMenu, self);
+				startHealing(self, neediestTarget, self.healPrice);
 			end
 		end
 
@@ -1353,8 +896,6 @@ function LeaveScene(self)
 	self.aimDistortSwarm = nil;
 	self.aimDistortTargetID = nil;
 	self.damageThreatID = nil;
-	self.affectedActors = {};
-	self.telekineticTargets = {};
 	self.healTargetIDs = {};
 end
 

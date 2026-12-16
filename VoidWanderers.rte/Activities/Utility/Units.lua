@@ -552,6 +552,10 @@ function Units.restoreBrainStateBackup(activity, actor, player)
 	if not actor:NumberValueExists("VW_ShieldEnabled") then
 		actor:SetNumberValue("VW_ShieldEnabled", gameState[prefix .. "ShieldEnabled"] ~= "False" and 1 or 0);
 	end
+
+	if not actor:StringValueExists("VW_LastSynthesis") and gameState[prefix .. "LastSynthesis"] then
+		actor:SetStringValue("VW_LastSynthesis", gameState[prefix .. "LastSynthesis"]);
+	end
 end
 
 function Units.writeBrainStateBackup(activity, actor, player)
@@ -565,6 +569,10 @@ function Units.writeBrainStateBackup(activity, actor, player)
 	gameState[prefix .. "QuantumStorage"] = actor:GetNumberValue("VW_QuantumStorage");
 	gameState[prefix .. "ScannerEnabled"] = actor:GetNumberValue("VW_ScannerEnabled") ~= 0 and "True" or "False";
 	gameState[prefix .. "ShieldEnabled"] = actor:GetNumberValue("VW_ShieldEnabled") ~= 0 and "True" or "False";
+
+	if actor:StringValueExists("VW_LastSynthesis") then
+		gameState[prefix .. "LastSynthesis"] = actor:GetStringValue("VW_LastSynthesis");
+	end
 end
 
 function Units.setBrain(actor, yes)

@@ -1,3 +1,3 @@
-function PDACall(pieMenuOwner, pieMenu, pieSlice)
-	pieMenuOwner:SetNumberValue("VW_TogglePDA", 1);
+function SelectPower(pieMenuOwner, pieMenu, pieSlice)
+	pieMenuOwner:SetStringValue("VW_SelectedPower", pieSlice.PresetName);
 end

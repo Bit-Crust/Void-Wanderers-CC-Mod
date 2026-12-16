@@ -1,27 +1,24 @@
 local SceneEditorForm = {};
 
 local function addButton(document, activity, text, relPos, width, height, onClick, data, palettes, selection)
-	local element = {
+	table.insert(document.ui, {
 		Type = activity.drawing.elementTypes.BUTTON,
 		RelPos = relPos,
-		Pos = document.scroll + relPos,
 		Text = text,
 		Width = width,
 		Height = height,
 		Visible = true,
 		OnClick = onClick,
+		Hint = text and activity.drawing.getStringPixelWidth(text) > width - 6 and text or nil,
 		Metadata = { data = data, selection = selection },
 		Palettes = palettes,
-	};
-
-	table.insert(document.ui, element);
+	});
 end
 
 local function addLabel(document, activity, text, relPos, width, height, backdrop)
 	table.insert(document.ui, {
 		Type = activity.drawing.elementTypes.LABEL,
 		RelPos = relPos,
-		Pos = document.scroll + relPos,
 		Text = text,
 		Width = width,
 		Height = height,
@@ -32,8 +29,14 @@ local function addLabel(document, activity, text, relPos, width, height, backdro
 	});
 end
 
+--The space left at either side of the screen by what is so wide, if any.
+local function marginAround(document, width)
+	return math.max(0, math.min(math.floor((document.resolution.X - width) / 2), 20));
+end
+
 local function setMenuShown(form, document, shown)
 	form.menuShown = shown;
+	document.footerHeight = shown and document.barHeight or 0;
 
 	if shown then
 		document.bound.Corner = document.scroll * 1;
@@ -49,7 +52,6 @@ local function setMenuShown(form, document, shown)
 
 	for _, element in ipairs(document.ui) do
 		element.Visible = shown;
-		element.Pos = document.scroll + element.RelPos;
 	end
 end
 
@@ -111,31 +113,26 @@ showGroup = function(form, activity, selectedSet)
 	form.selectedPoint = form.selectedPointType and #selectedPoints(form);
 
 	local width = 40;
-	local height = 20;
-	local dimensions = Vector(width, height);
-	local resolution = document.resolution / 2;
-	local bottomRight = resolution - dimensions / 2 - Vector(20 + 140, 20);
-	local bottomLeft = bottomRight:GetXFlipped(true);
+	local height = form.rowHeight;
+	local left = form.groupsRight;
+	local available = document.resolution.X / 2 - left;
 
 	--A new set is saved once it has points.
 	local rows = #form.points[form.selectedGroup] + 1;
-	local columns = math.ceil(rows / form.setsPerColumn);
+	local columns = math.min(math.ceil(rows / form.setsPerColumn), math.floor((available - form.minPointTypeWidth) / width));
+	local setsPerColumn = math.ceil(rows / columns);
 
 	for i = 1, rows do
-		local position = bottomLeft + Vector(math.floor((i - 1) / form.setsPerColumn) * width, -30 - ((i - 1) % form.setsPerColumn + 1) * height);
+		local position = Vector(left + (math.floor((i - 1) / setsPerColumn) + 0.5) * width, -((i - 1) % setsPerColumn + 0.5) * height);
 		local isNew = i == rows;
 		addButton(document, activity, isNew and "NEW" or "SET " .. i, position, width, height, isNew and newSetOnClick or setOnClick, i, nil, not isNew and "selectedSet" or nil);
 	end
 
-	local width = form.pointTypeWidth;
-	local height = 20;
-	local dimensions = Vector(width, height);
-	local resolution = document.resolution / 2;
-	local bottomRight = resolution - dimensions / 2 - Vector(20 + 140 + 40 * columns, 20);
-	local bottomLeft = bottomRight:GetXFlipped(true);
+	left = left + columns * width;
+	width = math.min(form.pointTypeWidth, document.resolution.X / 2 - left);
 
 	for i, pointType in ipairs(registry.pointGroups[form.selectedGroup].pointTypes) do
-		addButton(document, activity, pointType.name, bottomLeft - Vector(0, 30 + i * height), width, height, pointTypeOnClick, i, nil, "selectedPointType");
+		addButton(document, activity, pointType.name, Vector(left + width / 2, -(i - 0.5) * height), width, height, pointTypeOnClick, i, nil, "selectedPointType");
 	end
 end
 
@@ -187,12 +184,12 @@ local function showPointsPage(form, activity)
 	local document = activity.document;
 	clearElementsAfter(document, form.lastCommonElement);
 
-	local width = 140;
-	local height = 20;
-	local bottomLeft = Vector(-document.resolution.X / 2 + 20 + width / 2, document.resolution.Y / 2 - 40);
+	local width = math.min(140, math.floor(document.resolution.X * 0.4));
+	local left = -document.resolution.X / 2 + marginAround(document, width + 40 + form.pointTypeWidth);
+	form.groupsRight = left + width;
 
 	for i, groupName in ipairs(form.shownGroups) do
-		addButton(document, activity, groupName, bottomLeft - Vector(0, 20 + i * height), width, height, groupOnClick, groupName);
+		addButton(document, activity, groupName, Vector(left + width / 2, -(i - 0.5) * form.rowHeight), width, form.rowHeight, groupOnClick, groupName);
 	end
 
 	form.lastGroupElement = #document.ui;
@@ -331,8 +328,8 @@ local function missionOnClick(element, form, activity)
 	changeLocation(form, activity);
 end
 
-local function hintOnHover(element, form, activity)
-	form.hint = element.Metadata.hint;
+local function mapOnDraw(element, form, activity)
+	form:DrawMap(element, activity);
 end
 
 showLocationPage = function(form, activity)
@@ -342,10 +339,15 @@ showLocationPage = function(form, activity)
 	local location = form.location;
 	clearElementsAfter(document, form.lastCommonElement);
 
-	local width = 200;
-	local height = 20;
-	local left = -document.resolution.X / 2 + 20 + width / 2;
-	local bottom = document.resolution.Y / 2 - 90;
+	--The map goes between the two columns where there is room for it, or else above the right one.
+	local mapSize = (form.mapRadius + form.mapPadding) * 2;
+	local isMapBetween = document.resolution.X >= 440 + mapSize;
+	local margin = marginAround(document, isMapBetween and 440 + mapSize or 440);
+	local available = document.resolution.X - margin * 2;
+	local width = math.min(200, math.floor(available * 200 / 440));
+	local height = form.rowHeight;
+	local left = -document.resolution.X / 2 + margin + width / 2;
+	local bottom = -height / 2;
 
 	local declareText = not location and "MAKE THIS SCENE A LOCATION" or location.inIndex and "LOCATION SET BY INDEX FILE" or "REMOVE THIS LOCATION";
 	addButton(document, activity, declareText, Vector(left, bottom), width, height, declareOnClick, nil, location and drawing.menuDeniedPalette);
@@ -366,8 +368,7 @@ showLocationPage = function(form, activity)
 
 	local function addField(text, onClick, hint, typedField)
 		addButton(document, activity, text, Vector(left, row), width, height, onClick, typedField, typedField and form.typing == typedField and drawing.menuSelectPalette);
-		document.ui[#document.ui].OnHover = hint and hintOnHover;
-		document.ui[#document.ui].Metadata.hint = hint;
+		document.ui[#document.ui].Hint = hint and text .. "\n" .. hint;
 		row = row - height;
 	end
 
@@ -375,9 +376,9 @@ showLocationPage = function(form, activity)
 	if not kind.adrift then
 		addField("Bombing: " .. (location.bombable and "yes" or "no"), bombingOnClick, "Whether a team here can call in its ship's bombs.");
 
-		addButton(document, activity, "-", Vector(left - 90, row), 20, height, securityOnClick, -5);
+		addButton(document, activity, "-", Vector(left - width / 2 + 10, row), 20, height, securityOnClick, -5);
 		addLabel(document, activity, "Security: " .. location.security, Vector(left, row), width - 40, height, true);
-		addButton(document, activity, "+", Vector(left + 90, row), 20, height, securityOnClick, 5);
+		addButton(document, activity, "+", Vector(left + width / 2 - 10, row), 20, height, securityOnClick, 5);
 		row = row - height;
 
 		local planet = registry.planets[location.planet];
@@ -395,8 +396,8 @@ showLocationPage = function(form, activity)
 	document.ui[#document.ui].Palettes = #lacking > 0 and drawing.menuWarningPalette or nil;
 	addField("Name: " .. typed("name"), typeOnClick, nil, "name");
 
-	width = 240;
-	local right = document.resolution.X / 2 - 20 - width / 2;
+	local missionWidth = math.min(240, math.floor(available * 240 / 440));
+	local right = document.resolution.X / 2 - margin - missionWidth / 2;
 
 	local missionIds = {};
 
@@ -422,10 +423,28 @@ showLocationPage = function(form, activity)
 		end
 
 		local palettes = offered and (#unmet > 0 and drawing.menuWarningPalette or drawing.menuSelectPalette) or nil;
-		addButton(document, activity, mission.name .. (mission.contract and "" or " (no contract)") .. (#unmet > 0 and " needs " .. table.concat(groups, ", ") or ""), Vector(right, bottom - (#missionIds - i) * height), width, height, missionOnClick, id, palettes);
+		addButton(document, activity, mission.name .. (mission.contract and "" or " (no contract)") .. (#unmet > 0 and " needs " .. table.concat(groups, ", ") or ""), Vector(right, bottom - (#missionIds - i) * height), missionWidth, height, missionOnClick, id, palettes);
 		local element = document.ui[#document.ui];
-		element.OnHover = hintOnHover;
-		element.Metadata.hint = (mission.contract and "Contract: " or "Without a contract: ") .. mission.briefing .. "\n" .. mission.name .. (offered and " can happen here" or " can't happen here") .. (#unmet > 0 and ". The scene still needs points for " .. table.concat(unmet, "; ") .. "." or ". The scene has all the points it needs.");
+		element.Hint = (mission.contract and "Contract: " or "Without a contract: ") .. mission.briefing .. "\n" .. mission.name .. (offered and " can happen here" or " can't happen here") .. (#unmet > 0 and ". The scene still needs points for " .. table.concat(unmet, "; ") .. "." or ". The scene has all the points it needs.");
+	end
+
+	if location.planet then
+		local captionHeight = 20;
+		local mapHeight = mapSize + captionHeight;
+		local x = isMapBetween and (width - missionWidth) / 2 or right;
+		local y = isMapBetween and -math.max(mapHeight / 2, document.resolution.Y / 2 - document.barHeight) or -#missionIds * height - mapHeight / 2;
+
+		form.map = {
+			Type = drawing.elementTypes.BUTTON,
+			RelPos = Vector(x, y),
+			Width = mapSize,
+			Height = mapHeight,
+			Visible = true,
+			OnDraw = mapOnDraw,
+			Metadata = {},
+		};
+
+		table.insert(document.ui, form.map);
 	end
 end
 
@@ -492,7 +511,8 @@ end
 local function backButtonOnClick(element, form, activity)
 	if (form.pointsDirty or form.locationDirty) and not element.Metadata.confirming then
 		element.Metadata.confirming = true;
-		element.Text = "\217 UNSAVED CHANGES\nCLICK AGAIN TO LEAVE";
+		element.Text = "\217 LEAVE?";
+		element.Hint = "Some changes are unsaved. Click again to leave without them.";
 		element.Palettes = activity.drawing.menuDeniedPalette;
 		return;
 	end
@@ -521,6 +541,8 @@ function SceneEditorForm:Load(document, activity)
 	self.mapPadding = 10;
 	self.textPadding = 8;
 	self.pointTypeWidth = 150;
+	self.minPointTypeWidth = 80;
+	self.rowHeight = 20;
 	self.grabRadius = 6;
 	self.setsPerColumn = 16;
 	self.flowSpeed = 0.03;
@@ -588,24 +610,21 @@ function SceneEditorForm:Load(document, activity)
 	end
 
 	document.ui = {};
-	document.scrollingScreen = { X = false, Y = false };
+	document.risesFromFooter = true;
 	document.mouse = Vector();
 	document.scroll = Vector(SceneMan.Scene.Width / 2, SceneMan.Scene.Height / 2);
 
-	local width = 140;
-	local height = 40;
-	local dimensions = Vector(width, height);
-	local resolution = document.resolution / 2;
-	local bottomRight = resolution - dimensions / 2 - Vector(20, 20);
-	local bottomLeft = bottomRight:GetXFlipped(true);
+	local function barButton(text, onClick, palettes)
+		return { Type = activity.drawing.elementTypes.BUTTON, Text = text, OnClick = onClick, Palettes = palettes, Metadata = {} };
+	end
 
-	addButton(document, activity, "SAVE", bottomLeft, width, height, saveOnClick);
-
-	-- toggle buttons
-	addButton(document, activity, "Show other groups", Vector(-width, bottomRight.Y), width, height, showOthersOnClick, nil, activity.drawing.menuSelectPalette);
-	addButton(document, activity, "Snap to grid " .. self.gridSize .. "px", Vector(0, bottomRight.Y), width, height, snapToGridOnClick, nil, activity.drawing.menuSelectPalette);
-	addButton(document, activity, self.location and "LOCATION" or "POINTS", Vector(width, bottomRight.Y), width, height, pageOnClick);
-	addButton(document, activity, "BACK", bottomRight, width, height, backButtonOnClick);
+	activity.mode.addBar(activity, document.ui, {
+		barButton("SAVE", saveOnClick),
+		barButton("Show others", showOthersOnClick, activity.drawing.menuSelectPalette),
+		barButton("Snap to grid " .. self.gridSize .. "px", snapToGridOnClick, activity.drawing.menuSelectPalette),
+		barButton(self.location and "LOCATION" or "POINTS", pageOnClick),
+		barButton("BACK", backButtonOnClick),
+	}, true);
 
 	self.lastCommonElement = #document.ui;
 	gatherShownGroups(self, activity);
@@ -749,19 +768,20 @@ function SceneEditorForm:RemoveUnderCursor(document, activity)
 	end
 end
 
-function SceneEditorForm:MapCenter(document)
-	return document.scroll + Vector(0, -20);
+function SceneEditorForm:MapCenter(element)
+	return element.Pos - Vector(0, element.Height / 2 - self.mapRadius - self.mapPadding);
 end
 
 function SceneEditorForm:UpdateMapDrag(document)
-	--The press start index is 0 for as long as a press that began on no element is held.
-	if not self.menuShown or self.page ~= "location" or not self.location or not self.location.planet or document.pressStartIndex ~= 0 then
+	local held = document.ui[document.pressStartIndex or 0];
+
+	if not held or held ~= self.map then
 		self.draggingMap = nil;
 		return;
 	end
 
 	local radius = self.mapRadius;
-	local position = document.cursor - self:MapCenter(document);
+	local position = document.cursor - self:MapCenter(held);
 
 	if self.draggingMap == nil then
 		self.draggingMap = math.abs(position.X) <= radius and math.abs(position.Y) <= radius;
@@ -814,7 +834,7 @@ function SceneEditorForm:Update(document, activity)
 
 	self:UpdatePlacing(document, activity);
 
-	if not self.selectedPointType or self.dragging then
+	if not self.selectedPointType or self.dragging or self.menuShown then
 		return;
 	end
 
@@ -883,10 +903,10 @@ function SceneEditorForm:DrawPoints(activity, requiredData, points, selected, co
 	end
 end
 
-function SceneEditorForm:DrawMap(document, activity)
+function SceneEditorForm:DrawMap(element, activity)
 	local registry = activity.registry;
 	local colors = self.markerColors;
-	local center = self:MapCenter(document);
+	local center = self:MapCenter(element);
 	local radius = self.mapRadius;
 	local planet = registry.planets[self.location.planet];
 	local extent = radius + self.mapPadding;
@@ -906,7 +926,7 @@ function SceneEditorForm:DrawMap(document, activity)
 
 	PrimitiveMan:DrawCircleFillPrimitive(center + self.location.position, 2, colors.yellow);
 	PrimitiveMan:DrawCirclePrimitive(center + self.location.position, 5, colors.yellow);
-	activity.drawing.drawString("Click or drag to move: " .. self.location.position.X .. ", " .. self.location.position.Y, center + Vector(0, extent + 3), radius * 4, 20, nil, nil, 1);
+	activity.drawing.drawString("Drag to move: " .. self.location.position.X .. ", " .. self.location.position.Y, center + Vector(0, extent + 3), element.Width, 20, nil, nil, 1);
 end
 
 function SceneEditorForm:Draw(document, activity)
@@ -931,11 +951,7 @@ function SceneEditorForm:Draw(document, activity)
 		end
 	end
 
-	if self.menuShown and self.page == "location" then
-		if self.location and self.location.planet then
-			self:DrawMap(document, activity);
-		end
-	elseif self.selectedGroup then
+	if self.selectedGroup and not (self.menuShown and self.page == "location") then
 		for _, groupName in ipairs(self.shownGroups) do
 			if groupName == self.selectedGroup or self.showOthers then
 				local sets = self.points[groupName];
@@ -967,9 +983,7 @@ function SceneEditorForm:Draw(document, activity)
 	end
 
 	if self.page == "location" and self.menuShown then
-		status = status .. (self.hint or self.typing and "Type, then press Enter to finish" or activity.locations.describeAccess(activity, self.location));
-		self.hint = nil;
-		activity.drawing.showScreenText(status, false);
+		self:ShowStatus(document, activity, status .. (self.typing and "Type, then press Enter to finish" or activity.locations.describeAccess(activity, self.location)));
 		return;
 	end
 
@@ -997,7 +1011,14 @@ function SceneEditorForm:Draw(document, activity)
 		end
 	end
 
+	self:ShowStatus(document, activity, status);
+end
+
+--The engine draws the status, wrapped to the screen and 12 pixels from its top, and the menu keeps clear of it.
+function SceneEditorForm:ShowStatus(document, activity, status)
+	status = status:gsub("\n$", "");
 	activity.drawing.showScreenText(status, false);
+	document.headerHeight = self.menuShown and 16 + FrameMan:CalculateTextHeight(activity.drawing.splitStringToFitWidth(status, document.resolution.X), document.resolution.X, false) or 0;
 end
 
 function SceneEditorForm:Close()

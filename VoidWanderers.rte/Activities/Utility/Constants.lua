@@ -41,6 +41,8 @@ Constants.ExpPerLevel = 250;
 
 Constants.QuantumCapacityPerLevel = 50;
 Constants.QuantumSplitterEffectiveness = 1 / 6;
+Constants.NanohealBasePrice = Constants.QuantumCapacityPerLevel;
+Constants.NanohealPricePerMass = 0.36;
 
 Constants.SecurityIncrementPerMission = 5;
 Constants.SecurityIncrementPerDeployment = 2;

@@ -788,56 +788,56 @@ function ShipPanel:Update()
 						skill = {};
 						skill.Name = "Toughness";
 						skill.Variable = "Brain" .. player .. "Toughness";
-						skill.Description = "How much punishment your brain robot can take.";
+						skill.Description = "Body and limbs withstand 20% more wounds and impacts per level, aim further, and fly a little longer.";
 						skill.Price = (tonumber(activity.GS[skill.Variable]) + 1) * 2;
 						table.insert(skills, skill);
 
 						skill = {};
 						skill.Name = "Force field";
 						skill.Variable = "Brain" .. player .. "Field";
-						skill.Description = "Regeneration speed of force field.";
+						skill.Description = "Turns enemy projectiles aside, toggled from the PDA. Levels widen it, and it holds and recovers better.";
 						skill.Price = tonumber(activity.GS[skill.Variable]) + 1;
 						table.insert(skills, skill);
 
 						skill = {};
 						skill.Name = "Telekinesis";
 						skill.Variable = "Brain" .. player .. "Telekinesis";
-						skill.Description = "Telekinesis abilities and their power.";
+						skill.Description = "A PDA power per level: Distort, Push, Teleport, Disarm, Kill. Levels also add range, strength and recharge.";
 						skill.Price = tonumber(activity.GS[skill.Variable]) + 1;
 						table.insert(skills, skill);
 
 						skill = {};
 						skill.Name = "Scanning";
 						skill.Variable = "Brain" .. player .. "Scanner";
-						skill.Description = "Built-in scanner range.";
+						skill.Description = "Points out units all around, through walls, toggled from the PDA. Levels extend its range.";
 						skill.Price = tonumber(activity.GS[skill.Variable]) + 1;
 						table.insert(skills, skill);
 
 						skill = {};
-						skill.Name = "Healing";
+						skill.Name = "Morale";
 						skill.Variable = "Brain" .. player .. "Heal";
-						skill.Description = "The strength of automatic healing of nearby allies.";
+						skill.Description = "You and, faster, the units around you regenerate for free. Levels add speed and range.";
 						skill.Price = tonumber(activity.GS[skill.Variable]) + 1;
 						table.insert(skills, skill);
 
 						skill = {};
-						skill.Name = "Self-Healing";
+						skill.Name = "Nanomedicine";
 						skill.Variable = "Brain" .. player .. "SelfHeal";
-						skill.Description = "How many times brain-robot can fully heal itself.";
+						skill.Description = "Quickly heals all wounds and health of yourself or a nearby unit, for matter; more for heavy bodies. Levels cut the price.";
 						skill.Price = tonumber(activity.GS[skill.Variable]) + 1;
 						table.insert(skills, skill);
 
 						skill = {};
 						skill.Name = "Engineering";
 						skill.Variable = "Brain" .. player .. "Fix";
-						skill.Description = "How many times brain-robot can fix a weapon. Every level adds 3 charges.";
+						skill.Description = "Repairs the held item for matter by the wound, as far as you can afford. Levels cut the price.";
 						skill.Price = tonumber(activity.GS[skill.Variable]) + 1;
 						table.insert(skills, skill);
 
 						skill = {};
 						skill.Name = "Quantum Splitter";
 						skill.Variable = "Brain" .. player .. "Splitter";
-						skill.Description = "Effectiveness of built-in quantum splitter matter processing.";
+						skill.Description = "Nanolyzes held items into matter, and makes items of it. Matter also feeds medicine and repairs. Levels raise the yield.";
 						skill.Price = tonumber(activity.GS[skill.Variable]) + 1;
 						table.insert(skills, skill);
 					end
@@ -846,7 +846,7 @@ function ShipPanel:Update()
 						local skill = {};
 						skill.Name = "Quantum Storage";
 						skill.Variable = "Brain" .. player .. "QuantumCapacity";
-						skill.Description = "Capacity of built-in quantum storage.";
+						skill.Description = "Holds 50 q more matter per level.";
 						skill.Price = tonumber(activity.GS[skill.Variable]) + 1;
 						table.insert(skills, skill);
 					end

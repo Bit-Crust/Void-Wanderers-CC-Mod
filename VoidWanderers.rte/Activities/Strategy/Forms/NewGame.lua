@@ -88,7 +88,7 @@ local function factionButtonOnClick(element, form, activity)
 		slot.Metadata.actor = form:spawnDisplayActor(activity, faction, slot, form.participantActorOffset);
 
 		form.selectedParticipants[relevantIndex] = factionIndex;
-		form.factionButtons[factionIndex].Palettes = activity.drawing.menuDeniedPalette;
+		form.factionButtons[factionIndex].Palettes = activity.drawing.menuDangerPalette;
 
 		form.addSoundContainer:Play();
 	else
@@ -206,7 +206,7 @@ function NewGameForm:Load(document, activity)
 			Width = factionTileWidth,
 			Height = participantLabelHeight,
 			Backdrop = true,
-			Palettes = i == 1 and activity.drawing.menuSelectPalette or activity.drawing.menuNormalPalette,
+			Palettes = i == 1 and activity.drawing.menuHighlightPalette or activity.drawing.menuNormalPalette,
 			State = i == 1 and activity.drawing.elementStates.IDLE or activity.drawing.elementStates.MOUSE_OVER,
 		});
 	end

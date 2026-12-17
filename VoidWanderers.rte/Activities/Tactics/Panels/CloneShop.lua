@@ -264,7 +264,7 @@ function CloneShopPanel:Update()
 
 			if self.messageText then
 				if tonumber(activity.GS["Time"]) <= self.messageTime + self.messagePeriod then
-					lowBarPalette = activity.drawing.menuDeniedIdle;
+					lowBarPalette = activity.drawing.menuDangerIdle;
 					lowBarCenterText = self.messageText;
 				end
 			end

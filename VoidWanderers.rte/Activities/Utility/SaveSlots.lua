@@ -120,7 +120,7 @@ function SaveSlots.describe(activity, saved, name, reason, planet, time, gold)
 		.. "\n" .. (activity.registry.planets[planet] and activity.registry.planets[planet].name or planet or "N/A")
 		.. "\n" .. activity.formatting.convertTimeToString(tonumber(time) or 0)
 		.. "\n" .. "\198 " .. (gold or "NaN") .. " oz";
-	saved.palettes = (saved.isDangerous or saved.isOthers) and activity.drawing.menuDeniedPalette or saved.isLegacy and activity.drawing.menuSelectPalette or nil;
+	saved.palettes = (saved.isDangerous or saved.isOthers) and activity.drawing.menuDangerPalette or saved.isLegacy and activity.drawing.menuLegacyPalette or nil;
 
 	return saved;
 end

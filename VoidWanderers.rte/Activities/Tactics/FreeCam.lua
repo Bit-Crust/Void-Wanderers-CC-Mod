@@ -189,7 +189,7 @@ function FreeCam:UpdateReturn(player, state, controller, survey)
 		table.insert(lines, activity.mission.missionStatus);
 	end
 
-	return lines, survey.isSafe and activity.drawing.menuNormalIdle or activity.drawing.menuDeniedIdle;
+	return lines, survey.isSafe and activity.drawing.menuNormalIdle or activity.drawing.menuDangerIdle;
 end
 
 function FreeCam:DrawTarget(screen, x, range)
@@ -217,9 +217,9 @@ function FreeCam:UpdateBombs(player, state, controller)
 	local bombing = activity.bombing;
 
 	if not bombing:IsPossible() then
-		return { "NO BOMBING AT THIS LOCATION" }, activity.drawing.menuDeniedIdle;
+		return { "NO BOMBING AT THIS LOCATION" }, activity.drawing.menuDangerIdle;
 	elseif bombing:Capacity() == 0 then
-		return { "THE SHIP HAS NO BOMB BAYS" }, activity.drawing.menuDeniedIdle;
+		return { "THE SHIP HAS NO BOMB BAYS" }, activity.drawing.menuDangerIdle;
 	elseif bombing.strike then
 		return self:Lines(bombing:Status());
 	end

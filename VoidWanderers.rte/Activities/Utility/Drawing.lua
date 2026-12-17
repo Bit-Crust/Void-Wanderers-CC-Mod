@@ -243,40 +243,35 @@ Drawing.emptyBlend = { 000, 000, 000, 000 };
 Drawing.menuBlendMode = DrawBlendMode.Screen;
 Drawing.menuBlendAmount = 0;
 
-Drawing.rankBaseColor = {
+--By veterancy, from green to seasoned. The palette has no violet, so the hues go by way of yellow.
+Drawing.badgeBaseColor = {
+	[0] = {19,66,13},
+	{32,50,6},
+	{72,40,8},
 	{72,40,8},
 	{56,8,8},
-	{24,44,8},
-	{8,8,40},
-	{56,40,56},
-	{8,24,40},
-	{80,20,40},
-	{56,8,8}
+	{49,6,6}
 };
 
-Drawing.rankRaisedColor = {
-	{250,234,121},
-	{230,24,8},
-	{121,178,68},
-	{125,190,246},
-	{218,218,226},
-	{76,238,255},
-	{218,218,226},
-	{234,153,28}
+Drawing.badgeRaisedColor = {
+	[0] = {69,166,49},
+	{175,208,73},
+	{249,243,56},
+	{237,155,25},
+	{237,90,14},
+	{234,21,7}
 };
 
-Drawing.rankEmbossColor = {
+Drawing.badgeEmbossColor = {
+	[0] = {36,130,17},
+	{88,130,30},
 	{198,133,64},
 	{170,24,8},
-	{109,121,20},
-	{52,113,198},
-	{165,170,170},
-	{52,113,198},
-	{170,93,101},
-	{170,24,8}
+	{124,22,7},
+	{124,22,7}
 };
 
-for _, part in pairs{ Drawing.rankBaseColor, Drawing.rankRaisedColor, Drawing.rankEmbossColor } do
+for _, part in pairs{ Drawing.badgeBaseColor, Drawing.badgeRaisedColor, Drawing.badgeEmbossColor } do
 	for _, palette in pairs(part) do
 		for channel = 1, #palette do
 			palette[channel] = (1 - palette[channel] / 255) * 100;
@@ -284,16 +279,16 @@ for _, part in pairs{ Drawing.rankBaseColor, Drawing.rankRaisedColor, Drawing.ra
 	end
 end
 
-Drawing.rankShadePath = {};
-Drawing.rankBasePath = {};
-Drawing.rankRaisedPath = {};
-Drawing.rankEmbossedPath = {};
+Drawing.badgeShadePath = {};
+Drawing.badgeBasePath = {};
+Drawing.badgeRaisedPath = {};
+Drawing.badgeEmbossedPath = {};
 
 for i = 0, 5 do
-	Drawing.rankShadePath[i] = "VoidWanderers.rte/GUIs/PieSlices/Prestige/RankShade00" .. i .. ".png";
-	Drawing.rankBasePath[i] = "VoidWanderers.rte/GUIs/PieSlices/Prestige/RankBase00" .. i .. ".png";
-	Drawing.rankRaisedPath[i] = "VoidWanderers.rte/GUIs/PieSlices/Prestige/RankRaised00" .. i .. ".png";
-	Drawing.rankEmbossedPath[i] = "VoidWanderers.rte/GUIs/PieSlices/Prestige/RankHigh00" .. i .. ".png";
+	Drawing.badgeShadePath[i] = "VoidWanderers.rte/GUIs/PieSlices/Prestige/BadgeShade00" .. i .. ".png";
+	Drawing.badgeBasePath[i] = "VoidWanderers.rte/GUIs/PieSlices/Prestige/BadgeBase00" .. i .. ".png";
+	Drawing.badgeRaisedPath[i] = "VoidWanderers.rte/GUIs/PieSlices/Prestige/BadgeRaised00" .. i .. ".png";
+	Drawing.badgeEmbossedPath[i] = "VoidWanderers.rte/GUIs/PieSlices/Prestige/BadgeHigh00" .. i .. ".png";
 end
 
 --For what everyone is to know, drawn over whatever text the screens have. A primitive for no player is drawn on every screen, but
@@ -361,26 +356,26 @@ function Drawing.drawProgressBar(player, left, top, right, bottom, progress, pal
 	PrimitiveMan:DrawPrimitives(DrawBlendMode.NoBlend, 0, 0, 0, 0, primitives);
 end
 
-function Drawing.drawRankIcon(player, pos, rank, prestige)
+function Drawing.drawBadge(player, pos, veterancy, prestige)
 	player = player or Activity.PLAYER_NONE;
-	if rank then
-		local p = math.min(prestige + 1, 8);
+	if veterancy then
+		local badge = math.min(prestige, #Drawing.badgeShadePath);
 		local primitive, pal;
 
-		primitive = BitmapPrimitive(player, pos, Drawing.rankShadePath[rank], 0, false, false);
+		primitive = BitmapPrimitive(player, pos, Drawing.badgeShadePath[badge], 0, false, false);
 		PrimitiveMan:DrawPrimitives(DrawBlendMode.NoBlend, 000, 000, 000, 0, { primitive });
 
-		pal = Drawing.rankBaseColor;
-		primitive = BitmapPrimitive(player, pos, Drawing.rankBasePath[rank], 0, false, false);
-		PrimitiveMan:DrawPrimitives(DrawBlendMode.Transparency, pal[p][1], pal[p][2], pal[p][3], 0, { primitive });
+		pal = Drawing.badgeBaseColor;
+		primitive = BitmapPrimitive(player, pos, Drawing.badgeBasePath[badge], 0, false, false);
+		PrimitiveMan:DrawPrimitives(DrawBlendMode.Transparency, pal[veterancy][1], pal[veterancy][2], pal[veterancy][3], 0, { primitive });
 		
-		pal = Drawing.rankRaisedColor;
-		primitive = BitmapPrimitive(player, pos, Drawing.rankRaisedPath[rank], 0, false, false);
-		PrimitiveMan:DrawPrimitives(DrawBlendMode.Transparency, pal[p][1], pal[p][2], pal[p][3], 0, { primitive });
+		pal = Drawing.badgeRaisedColor;
+		primitive = BitmapPrimitive(player, pos, Drawing.badgeRaisedPath[badge], 0, false, false);
+		PrimitiveMan:DrawPrimitives(DrawBlendMode.Transparency, pal[veterancy][1], pal[veterancy][2], pal[veterancy][3], 0, { primitive });
 		
-		pal = Drawing.rankEmbossColor;
-		primitive = BitmapPrimitive(player, pos, Drawing.rankEmbossedPath[rank], 0, false, false);
-		PrimitiveMan:DrawPrimitives(DrawBlendMode.Transparency, pal[p][1], pal[p][2], pal[p][3], 0, { primitive });
+		pal = Drawing.badgeEmbossColor;
+		primitive = BitmapPrimitive(player, pos, Drawing.badgeEmbossedPath[badge], 0, false, false);
+		PrimitiveMan:DrawPrimitives(DrawBlendMode.Transparency, pal[veterancy][1], pal[veterancy][2], pal[veterancy][3], 0, { primitive });
 	end
 end
 

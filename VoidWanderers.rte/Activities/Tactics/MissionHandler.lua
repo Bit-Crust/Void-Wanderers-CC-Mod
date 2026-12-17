@@ -57,7 +57,7 @@ function MissionHandler:SpawnViaTable(nm)
 		end
 
 		if nm.Ally then
-			self.activity.units.setAlly(actor, true);
+			self.activity.units.setAlly(actor, true, nm.Employer or nm.Player);
 		end
 
 		actor.HFlipped = math.random() < 0.5;

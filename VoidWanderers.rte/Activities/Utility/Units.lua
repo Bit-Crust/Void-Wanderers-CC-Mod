@@ -1,6 +1,6 @@
 local Units = {};
 
-Units.ranks = { 50, 125, 250, 500, 1000 };
+Units.veterancyThresholds = { 50, 125, 250, 500, 1000 };
 
 Units.limbIDs = {
 	ACrab = { "LeftFGLeg", "LeftBGLeg", "RightFGLeg", "RightBGLeg", "Actors - Turret", "Jetpack" },
@@ -16,16 +16,16 @@ Units.randomNames = {
 		"Moore", "Rambo", "Richards", "Simpson", "Williams", "Wilson" },
 };
 
-function Units.getRankFromXP(xp)
-	local maxRank = #Units.ranks;
+function Units.getVeterancyFromXP(xp)
+	local mostVeterancy = #Units.veterancyThresholds;
 
-	for rank = 1, maxRank do
-		if xp < Units.ranks[rank] then
-			return rank - 1;
+	for veterancy = 1, mostVeterancy do
+		if xp < Units.veterancyThresholds[veterancy] then
+			return veterancy - 1;
 		end
 	end
 
-	return maxRank;
+	return mostVeterancy;
 end
 
 function Units.getLimbData(actor, id)
@@ -284,7 +284,7 @@ function Units.randomizeLimbs(actor, limbs)
 				end
 			end
 
-			if math.random() <= actor:GetNumberValue("VW_XP") / Units.ranks[#Units.ranks] and not actor:StringValueExists("VW_Name") then
+			if math.random() <= actor:GetNumberValue("VW_XP") / Units.veterancyThresholds[#Units.veterancyThresholds] and not actor:StringValueExists("VW_Name") then
 				actor:SetStringValue("VW_Name", Units.generateRandomName());
 			end
 		end
@@ -487,9 +487,16 @@ function Units.countLivingPlayers(activity)
 	return count;
 end
 
-function Units.setAlly(actor, yes)
+--An ally is on the players' side but not of their crew. The employer is the participant who is paid for letting them go, or 0 if
+--nobody is.
+function Units.setAlly(actor, yes, employer)
 	if yes then
 		actor:SetNumberValue("VW_Ally", 1);
+
+		if employer then
+			actor:SetNumberValue("VW_Employer", employer);
+		end
+
 		actor.PlayerControllable = false;
 		actor.CanRevealUnseen = false;
 
@@ -500,6 +507,10 @@ function Units.setAlly(actor, yes)
 		end
 	else
 		actor:RemoveNumberValue("VW_Ally");
+		actor:RemoveNumberValue("VW_Employer");
+		actor:RemoveNumberValue("VW_Officer");
+		actor:RemoveNumberValue("VW_SuperiorID");
+		actor:RemoveNumberValue("VW_Subordinates");
 		actor.PlayerControllable = true;
 		actor.CanRevealUnseen = true;
 		actor:FlashWhite(50);
@@ -601,6 +612,21 @@ end
 
 function Units.isCommander(actor)
 	return (Units.isBrain(actor) or actor:GetNumberValue("VW_Prestige") ~= 0);
+end
+
+--Returns 0 for whoever is no officer, and more the more others would answer to them.
+function Units.officerStanding(actor)
+	if Units.isAnyBrain(actor) or actor:NumberValueExists("VW_Officer") then
+		return math.huge;
+	end
+
+	return actor:GetNumberValue("VW_Prestige");
+end
+
+function Units.nameOf(actor)
+	local name = actor:GetStringValue("VW_Name");
+
+	return name and name ~= "" and name or actor.PresetName;
 end
 
 function Units.isCommonUnit(actor)

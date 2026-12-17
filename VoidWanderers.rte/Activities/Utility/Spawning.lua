@@ -371,7 +371,7 @@ function Spawning.makeActor(activity, class, preset, module, xp, identity, playe
 
 		if xp then
 			actor:SetNumberValue("VW_XP", xp);
-			activity.experienceHandler:SetRank(actor, activity.units.getRankFromXP(xp));
+			activity.experienceHandler:SetVeterancy(actor, activity.units.getVeterancyFromXP(xp));
 		end
 	end
 
@@ -484,20 +484,20 @@ function Spawning.makeUnitWithPreset(activity, participant, preset)
 	if a ~= nil then
 		local f = activity.GS["Participant" .. participant .. "Preset" .. preset .. "Faction"];
 		local reputation = activity.GS["Participant" .. participant .. "Reputation"];
-		local setRank = 0;
+		local veterancy = 0;
 		if reputation then
 			reputation = math.abs(tonumber(reputation));
-			setRank = math.min(#activity.units.ranks, math.random(0, math.floor(#activity.units.ranks * reputation / (#activity.units.ranks * activity.constants.ReputationPerDifficulty))));
+			veterancy = math.min(#activity.units.veterancyThresholds, math.random(0, math.floor(#activity.units.veterancyThresholds * reputation / (#activity.units.veterancyThresholds * activity.constants.ReputationPerDifficulty))));
 		end
 
 		local entry = activity.registry.factions[f].actors[a];
-		actor = Spawning.makeActor(activity, entry.class, entry.preset, entry.module, activity.units.ranks[setRank]);
+		actor = Spawning.makeActor(activity, entry.class, entry.preset, entry.module, activity.units.veterancyThresholds[veterancy]);
 		offset = entry.offset;
 
 		if actor then
 			if actor.ClassName == "AHuman" then
-				if setRank ~= 0 then
-					if actor.ModuleID < 10 and math.random() + 0.5 < setRank / #activity.units.ranks then
+				if veterancy ~= 0 then
+					if actor.ModuleID < 10 and math.random() + 0.5 < veterancy / #activity.units.veterancyThresholds then
 						activity.units.randomizeLimbs(actor);
 					end
 				end

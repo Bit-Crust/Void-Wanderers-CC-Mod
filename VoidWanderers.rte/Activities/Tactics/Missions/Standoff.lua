@@ -72,7 +72,8 @@ function mission:create(activity)
 				brain:SetStringValue("VW_Name", activity.units.generateRandomName());
 
 				if self.allyPlayer[group] then
-					activity.units.setAlly(brain, true);
+					activity.units.setAlly(brain, true, self.groupParticipants[group]);
+					brain:SetNumberValue("VW_Officer", 1);
 				end
 
 				MovableMan:AddActor(brain);
@@ -94,7 +95,7 @@ function mission:create(activity)
 				end
 
 				if self.allyPlayer[group] then
-					activity.units.setAlly(actor, true);
+					activity.units.setAlly(actor, true, self.groupParticipants[group]);
 				end
 				
 				MovableMan:AddActor(actor);

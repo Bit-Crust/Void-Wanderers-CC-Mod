@@ -12,18 +12,34 @@ local function withdrawAll(self)
 	self.offeredTo = {};
 end
 
+--Returns what is offered, its price and who is paid, or nothing while the unit has others to answer for.
+local function offerOf(self)
+	if self:GetNumberValue("VW_Subordinates") > 0 then
+		return nil;
+	end
+
+	local superior = self:NumberValueExists("VW_SuperiorID") and MovableMan:FindObjectByUniqueID(self:GetNumberValue("VW_SuperiorID"));
+
+	if superior and IsActor(superior) then
+		superior = ToActor(superior);
+		return "Conscript for " .. self.price .. " gold, paid to " .. self.units.nameOf(superior), self.price, superior;
+	elseif self:NumberValueExists("VW_Employer") and self:GetNumberValue("VW_Employer") == 0 then
+		return "Ask to join", 0;
+	end
+
+	return "Conscript for " .. self.price .. " gold", self.price;
+end
+
 function Create(self)
 	self.units = dofile("VoidWanderers.rte/Activities/Utility/Units.lua");
 	if not self:NumberValueExists("VW_ConscriptPrice") then
 		self:SetNumberValue("VW_ConscriptPrice", math.ceil(self:GetTotalValue(0, 1, 1) * (1 + math.random())));
 	end
 
-	self.cost = self:GetNumberValue("VW_ConscriptPrice");
-	self.text = "Conscript for " .. self.cost .. " gold";
+	self.price = self:GetNumberValue("VW_ConscriptPrice");
 	self.interactDist = 30;
 
 	self.pieSliceToAdd = CreatePieSlice("Monetary Access");
-	self.pieSliceToAdd.Description = self.text;
 
 	self.offeredTo = {};
 end
@@ -35,7 +51,14 @@ end
 
 function Update(self)
 	local activity = ToGameActivity(ActivityMan:GetActivity());
-	local offering = self.Status < Actor.DYING;
+	local text, cost, superior = offerOf(self);
+	local offering = text and self.Status < Actor.DYING;
+
+	if text ~= self.text then
+		withdrawAll(self);
+		self.text = text;
+		self.pieSliceToAdd.Description = text or "";
+	end
 
 	for id in pairs(self.offeredTo) do
 		local actor = MovableMan:FindObjectByUniqueID(id);
@@ -70,11 +93,15 @@ function Update(self)
 
 			if distance < self.interactDist + actor.IndividualRadius + 3 then
 				if actor:GetNumberValue("VW_AttemptAccess") == self.UniqueID then
-					if actor.GoldCarried >= self.cost then
-						actor.GoldCarried = actor.GoldCarried - self.cost;
+					if actor.GoldCarried >= cost then
+						actor.GoldCarried = actor.GoldCarried - cost;
 					else
-						activity:ChangeTeamFunds(actor.GoldCarried - self.cost, actor.Team);
+						activity:ChangeTeamFunds(actor.GoldCarried - cost, actor.Team);
 						actor.GoldCarried = 0;
+					end
+
+					if superior then
+						superior.GoldCarried = superior.GoldCarried + cost;
 					end
 
 					actor:RemoveNumberValue("VW_AttemptAccess");
@@ -87,7 +114,7 @@ function Update(self)
 				else
 					for slice in actor.PieMenu.PieSlices do
 						if slice.PresetName == self.pieSliceToAdd.PresetName and ToMovableObject(slice.OriginalSource).UniqueID == self.UniqueID then
-							slice.Enabled = actor.GoldCarried >= self.cost or activity:GetTeamFunds(actor.Team) >= self.cost;
+							slice.Enabled = actor.GoldCarried >= cost or activity:GetTeamFunds(actor.Team) >= cost;
 						end
 					end
 				end

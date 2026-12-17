@@ -75,7 +75,7 @@ function mission:create(activity)
 			zombie.Team = Activity.NOTEAM;
 			zombie.HUDVisible = false;
 			zombie.AIMode = Actor.AIMODE_GOTO;
-			activity.experienceHandler:SetRank(zombie, math.random(math.min(difficulty, #activity.units.ranks)));
+			activity.experienceHandler:SetVeterancy(zombie, math.random(math.min(difficulty, #activity.units.veterancyThresholds)));
 			local target = activity.vessel.interior:GetRandomPoint();
 			zombie:AddAISceneWaypoint(target);
 
@@ -122,7 +122,7 @@ function mission:update(activity)
 				zombie.Team = Activity.NOTEAM;
 				zombie.HUDVisible = false;
 				zombie.AIMode = Actor.AIMODE_GOTO;
-				activity.experienceHandler:SetRank(zombie, math.random(math.min(self.difficulty, #activity.units.ranks)));
+				activity.experienceHandler:SetVeterancy(zombie, math.random(math.min(self.difficulty, #activity.units.veterancyThresholds)));
 				local target = activity.vessel.interior:GetRandomPoint();
 				zombie:AddAISceneWaypoint(target);
 

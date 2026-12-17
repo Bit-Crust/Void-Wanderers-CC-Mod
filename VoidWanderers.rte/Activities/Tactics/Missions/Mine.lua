@@ -104,6 +104,10 @@ function mission:create(activity)
 	activity:SetTeamFunds(0, Activity.TEAM_2);
 end
 
+function mission:keepsAtTask(activity, actor)
+	return self.stage == activity.constants.MissionStages.ACTIVE and actor:HasObjectInGroup("Tools - Diggers");
+end
+
 function mission:update(activity)
 	local friends = 0;
 	if self.stage == activity.constants.MissionStages.ACTIVE then
@@ -220,11 +224,11 @@ function mission:update(activity)
 						end
 					end
 					if actor then
-						activity.units.setAlly(actor, true);
+						activity.units.setAlly(actor, true, self.missionContractor);
 						ship:AddInventoryItem(actor);
 					end
 				end
-				activity.units.setAlly(ship, true);
+				activity.units.setAlly(ship, true, self.missionContractor);
 				ship.Team = Activity.TEAM_1;
 				ship.Pos = Vector(self.minerLandingZones[math.random(#self.minerLandingZones)].X, -10);
 				ship:SetGoldValue(0);

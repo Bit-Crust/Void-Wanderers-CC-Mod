@@ -3,8 +3,11 @@ local FreeCam = {};
 function FreeCam:Initialize(activity)
 	self.activity = activity;
 
-	self.pages = { UNITS = 1, RETURN = 2, BOMBS = 3 };
-	self.pageNames = { "UNITS", "RETURN", "BOMBS" };
+	self.pages = { UNITS = 1, ORDERS = 2, RETURN = 3, BOMBS = 4 };
+	self.pageNames = { "UNITS", "ORDERS", "RETURN", "BOMBS" };
+
+	self.orders = dofile("VoidWanderers.rte/Activities/Tactics/Orders.lua");
+	self.orders:Initialize(activity);
 
 	self.players = {};
 
@@ -39,6 +42,7 @@ function FreeCam:OpenPage(player, page)
 
 	state.page = page;
 	state.returnPressTime = nil;
+	self.orders:CancelBox(player);
 end
 
 --The unit last held, or else any that no other player holds. One whose player is choosing another is in the AI's hands but still theirs.
@@ -259,19 +263,19 @@ function FreeCam:Draw(player, lines, palette)
 	local screen = activity:ScreenOfPlayer(player);
 	local pos = CameraMan:GetOffset(screen) + Vector(FrameMan.PlayerScreenWidth * 0.5, FrameMan.PlayerScreenHeight - 30);
 
-	activity.drawing.drawMenuBox(screen, pos.X - 110, pos.Y - 10, pos.X + 110, pos.Y + 10);
+	activity.drawing.drawMenuBox(screen, pos.X - 145, pos.Y - 10, pos.X + 145, pos.Y + 10);
 
 	for page, name in ipairs(self.pageNames) do
 		local text = page == state.page and "> " .. name .. " <" or name;
-		activity.drawing.drawString(text, pos + Vector((page - 2) * 70, 0), 70, 11, false, 11, 1, 1, 0, screen);
+		activity.drawing.drawString(text, pos + Vector((page - (#self.pageNames + 1) / 2) * 70, 0), 70, 11, false, 11, 1, 1, 0, screen);
 	end
 
 	if lines and #lines > 0 then
 		local top = pos.Y - 14 - #lines * 11 - 8;
-		activity.drawing.drawMenuBox(screen, pos.X - 110, top, pos.X + 110, pos.Y - 14, palette);
+		activity.drawing.drawMenuBox(screen, pos.X - 145, top, pos.X + 145, pos.Y - 14, palette);
 
 		for i, line in ipairs(lines) do
-			activity.drawing.drawString(line, Vector(pos.X, top + 4 + (i - 1) * 11), 210, 11, false, 11, 1, 0, 0, screen);
+			activity.drawing.drawString(line, Vector(pos.X, top + 4 + (i - 1) * 11), 280, 11, false, 11, 1, 0, 0, screen);
 		end
 	end
 
@@ -284,6 +288,8 @@ function FreeCam:Update()
 	local activity = self.activity;
 	local survey = nil;
 	local bombsOpen = false;
+
+	self.orders:Update();
 
 	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 		if activity:PlayerActive(player) and activity:PlayerHuman(player) then
@@ -321,8 +327,15 @@ function FreeCam:Update()
 					self:TurnPage(player, 1);
 				elseif controller:IsState(Controller.WEAPON_CHANGE_PREV) then
 					self:TurnPage(player, -1);
-				elseif state.page ~= self.pages.UNITS and alive and controller:IsState(Controller.PRESS_SECONDARY) then
+				elseif
+					state.page ~= self.pages.UNITS
+					and controller:IsState(Controller.PRESS_SECONDARY)
+					and not (state.page == self.pages.ORDERS and self.orders:BackOut(player))
+					and alive
+				then
 					self:Close(player);
+				elseif state.page == self.pages.ORDERS then
+					lines = self.orders:UpdatePage(player, state.pos, controller);
 				elseif state.page == self.pages.RETURN then
 					if not survey then
 						survey = activity.landingZone:Survey();

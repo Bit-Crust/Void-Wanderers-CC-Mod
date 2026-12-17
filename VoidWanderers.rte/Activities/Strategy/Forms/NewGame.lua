@@ -51,12 +51,22 @@ local function okButtonOnClick(element, form, activity)
 	end
 
 	activity.GS = activity:makeFreshGameState(cpu[1], cpu);
+	activity.GS["Hardcore"] = form.isHardcore and activity.saveSlots.unusedHardcoreId(activity) or nil;
 	activity.sceneToLaunch = activity.GS["Scene"];
 	activity.modeToLaunch = "Tactics";
 end
 
 local function backButtonOnClick(element, form, activity)
 	activity.formToLoad = "Start.lua";
+end
+
+local function hardcoreButtonOnClick(element, form, activity)
+	form.isHardcore = not form.isHardcore;
+	element.Text = form.isHardcore and "Hardcore: ON" or "Hardcore: OFF";
+	element.Palettes = form.isHardcore and activity.drawing.menuHighlightPalette or activity.drawing.menuNormalPalette;
+
+	local soundContainer = form.isHardcore and form.addSoundContainer or form.removeSoundContainer;
+	soundContainer:Play();
 end
 
 local function factionButtonOnClick(element, form, activity)
@@ -139,6 +149,7 @@ function NewGameForm:Load(document, activity)
 	self.addSoundContainer = CreateSoundContainer("Confirm", "Base.rte");
 	self.removeSoundContainer = CreateSoundContainer("Error", "Base.rte");
 
+	self.isHardcore = false;
 	self.displayActors = {};
 	self.playableFactions = {};
 	self.factionsStatic = {};
@@ -233,6 +244,15 @@ function NewGameForm:Load(document, activity)
 		self.phaseLabel,
 		self.okButton,
 	});
+
+	activity.mode.addBar(activity, ui, {
+		{
+			Type = activity.drawing.elementTypes.BUTTON,
+			Text = "Hardcore: OFF",
+			Hint = "HARDCORE\nThe game is kept in one save only, which is saved over each time. If all players' brains die, it is deleted for good.",
+			OnClick = hardcoreButtonOnClick,
+		},
+	}, true);
 
 	return ui;
 end

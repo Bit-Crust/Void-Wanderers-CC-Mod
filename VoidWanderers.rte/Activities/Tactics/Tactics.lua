@@ -55,7 +55,7 @@ function tactics.start(self, isNewGame)
 		self.HoldTimer[player + 1]:Reset();
 	end
 	
-	self.AllowsUserSaving = true;
+	self.AllowsUserSaving = not self.GS["Hardcore"];
 	self.BuyMenuEnabled = false;
 	self.ShopsCreated = false;
 
@@ -1193,6 +1193,11 @@ function tactics.update(self)
 		if self.ActivityState ~= Activity.OVER and self.units.countLivingPlayers(self) == 0 then
 			self.WinnerTeam = Activity.TEAM_2;
 			ActivityMan:EndActivity();
+
+			if self.GS["Hardcore"] then
+				self.saveSlots.removeHardcore(self);
+			end
+
 			self.soundHandler:StartMusic(self.constants.MusicTypes.DEFEAT);
 		end
 	end

@@ -191,7 +191,8 @@ function ShipPanel:Update()
 
 					if not transmission then
 						highBarCenterText = "REPORT";
-						lowBarCenterText = "Press DOWN to save game";
+						local isJustSaved = self.savedTime and tonumber(activity.GS["Time"]) <= self.savedTime + self.messagePeriod;
+						lowBarCenterText = isJustSaved and "Game saved" or "Press DOWN to save game";
 
 						local lineOffset = topOfPage;
 
@@ -210,8 +211,18 @@ function ShipPanel:Update()
 					
 						activity.drawing.drawString(fullReport, pos + Vector(0, lineOffset), 276, 110, nil, nil, 1, 0);
 
+						local isSaving = cont:IsState(Controller.PRESS_DOWN);
+						local hardcoreSlot = isSaving and activity.GS["Hardcore"] and activity.saveSlots.hardcoreSlot(activity);
+
 						--The game is saved as it is, and stowed for the save form's way back to it only should that save fail to load.
-						if cont:IsState(Controller.PRESS_DOWN) and activity.saveSlots.save(activity, activity.saveSlots.pendingName) then
+						if hardcoreSlot then
+							if activity.saveSlots.writeSlot(activity, hardcoreSlot) then
+								self.savedTime = tonumber(activity.GS["Time"]);
+							else
+								self.messageText = "Failed to save game";
+								self.messageTime = tonumber(activity.GS["Time"]);
+							end
+						elseif isSaving and activity.saveSlots.save(activity, activity.saveSlots.pendingName) then
 							local items = {};
 
 							for item in MovableMan.Items do

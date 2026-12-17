@@ -72,6 +72,7 @@ function SaveSlots.save(activity, name)
 		Gold = activity.GS["PlayerGold"],
 		Time = activity.GS["Time"],
 		Planet = activity.GS["Planet"],
+		Hardcore = activity.GS["Hardcore"],
 	};
 
 	for i, module in ipairs(SaveSlots.loadedModules()) do
@@ -92,11 +93,15 @@ function SaveSlots.writeSlot(activity, slot)
 	SaveSlots.recover(slot);
 	SaveSlots.rename(SaveSlots.slotName(slot), SaveSlots.slotName(slot) .. " Replaced");
 
-	if not SaveSlots.save(activity, SaveSlots.slotName(slot)) then
+	local isSaved = SaveSlots.save(activity, SaveSlots.slotName(slot));
+
+	if not isSaved then
 		ConsoleMan:PrintString("ERROR: Void Wanderers failed to save to " .. SaveSlots.slotName(slot));
 	end
 
 	SaveSlots.recover(slot);
+
+	return isSaved;
 end
 
 function SaveSlots.recover(slot)
@@ -112,6 +117,62 @@ function SaveSlots.recover(slot)
 	else
 		SaveSlots.remove(slotName);
 		SaveSlots.rename(replacedName, slotName);
+	end
+end
+
+function SaveSlots.hardcoreSaves(activity)
+	local saves = {};
+
+	local function addIfHardcore(name, slot)
+		local summary = activity.dataFiles.readDataFile(SaveSlots.summaryPath(name));
+
+		if summary and summary.Hardcore then
+			table.insert(saves, { id = summary.Hardcore, name = name, slot = slot });
+		end
+	end
+
+	for slot = 1, activity.constants.MaxSaveGames do
+		SaveSlots.recover(slot);
+		addIfHardcore(SaveSlots.slotName(slot), slot);
+	end
+
+	addIfHardcore(SaveSlots.pendingName);
+
+	return saves;
+end
+
+--The engine seeds its random numbers alike at every launch, so a hardcore game is told from others by a number none of their saves has.
+function SaveSlots.unusedHardcoreId(activity)
+	local used = {};
+
+	for _, save in ipairs(SaveSlots.hardcoreSaves(activity)) do
+		used[save.id] = true;
+	end
+
+	local id = 1;
+
+	while used[tostring(id)] do
+		id = id + 1;
+	end
+
+	return tostring(id);
+end
+
+function SaveSlots.hardcoreSlot(activity)
+	for _, save in ipairs(SaveSlots.hardcoreSaves(activity)) do
+		if save.id == activity.GS["Hardcore"] and save.slot then
+			return save.slot;
+		end
+	end
+
+	return nil;
+end
+
+function SaveSlots.removeHardcore(activity)
+	for _, save in ipairs(SaveSlots.hardcoreSaves(activity)) do
+		if save.id == activity.GS["Hardcore"] then
+			SaveSlots.remove(save.name);
+		end
 	end
 end
 
@@ -153,6 +214,10 @@ function SaveSlots.readSave(activity, name)
 
 	if #missing > 0 then
 		reason = "NO " .. missing[1] .. (#missing > 1 and (" +" .. (#missing - 1)) or "");
+	end
+
+	if summary.Hardcore then
+		reason = reason == "" and "HARDCORE" or reason .. ", HARDCORE";
 	end
 
 	local saved = { name = name, isDangerous = #missing > 0 };

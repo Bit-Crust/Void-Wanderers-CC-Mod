@@ -168,7 +168,6 @@ function encounter:update(activity)
 		self.encounterConcluded = true;
 		activity.GS["Location"] = nil;
 		activity.GS["LocationDifficulty"] = nil;
-		activity.panels.turrets:RemoveDeployedTurrets();
 	end
 
 	if variant == 2 then
@@ -179,7 +178,6 @@ function encounter:update(activity)
 		self.encounterConcluded = true;
 		activity.GS["Location"] = nil;
 		activity.GS["LocationDifficulty"] = nil;
-		activity.panels.turrets:RemoveDeployedTurrets();
 	end
 end
 

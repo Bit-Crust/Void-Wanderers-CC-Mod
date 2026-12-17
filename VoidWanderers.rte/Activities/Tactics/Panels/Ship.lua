@@ -1037,10 +1037,6 @@ function ShipPanel:Update()
 						if current < maximum and price <= activity.economy.getPlayerGold(activity, 0) then
 							activity.GS[upgrades[selectedUpgrade].Variable] = current + amount;
 							activity.economy.changePlayerGold(activity, -price);
-
-							if selectedUpgrade == 6 then
-								activity.panels.turrets:Create();
-							end
 						end
 					end
 

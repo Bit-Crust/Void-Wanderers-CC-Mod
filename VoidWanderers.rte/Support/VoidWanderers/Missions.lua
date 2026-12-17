@@ -62,7 +62,6 @@ return {
 				{ name = "Brain Spawn", type = "Vector" },
 				{ name = "Engine", type = "Vector" },
 				{ name = "Ship Control Panel", type = "Vector", single = true },
-				{ name = "Beam Control Panel", type = "Vector", single = true },
 				{ name = "Beam Box", type = "Box", single = true },
 				{ name = "Storage Control Panel", type = "Vector", single = true },
 				{ name = "Storage Input", type = "Box", single = true },

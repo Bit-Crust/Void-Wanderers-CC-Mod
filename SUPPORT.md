@@ -393,7 +393,7 @@ return encounter;
 ```
 
 - **`Transmit`** shows a message on the bridge with any answers to choose from. The number of the one chosen is in `self.transmission.chosen`, which is `0` until then, and the last is chosen if the crew takes too long.
-- **`activity.vessel`** is the ship. An encounter can set its `flightDisabled` and `throttle`, and turn off its `lifeSupportEnabled`, `beamEnabled`, `itemStorageEnabled` and `cloneStorageEnabled`. All of them are put back when the encounter concludes.
+- **`activity.vessel`** is the ship. An encounter can set its `flightDisabled` and `throttle`, and turn off its `lifeSupportEnabled`, `beamEnabled`, `itemStorageEnabled` and `cloneStorageEnabled`. `activity.vessel:deployTurrets(activity)` mans the turrets the crew has mounted, for a fight aboard. All of them are put back when the encounter concludes, and turrets that survived go back onto their mounts.
 
 ## Pirate bands
 

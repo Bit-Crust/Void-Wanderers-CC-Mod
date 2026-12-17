@@ -192,7 +192,6 @@ function encounter:update(activity)
 		activity.missionBoard.saveMissionReport(activity, activity.reportData);
 
 		self.encounterConcluded = true;
-		activity.panels.turrets:RemoveDeployedTurrets();
 	end
 end
 

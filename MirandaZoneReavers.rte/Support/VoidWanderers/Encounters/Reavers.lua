@@ -177,7 +177,6 @@ function encounter:update(activity)
 			activity.missionBoard.saveMissionReport(activity, activity.reportData);
 
 			self.encounterConcluded = true;
-			activity.panels.turrets:RemoveDeployedTurrets();
 		end
 	end
 
@@ -223,7 +222,6 @@ function encounter:update(activity)
 					activity.missionBoard.saveMissionReport(activity, activity.reportData);
 
 					self.encounterConcluded = true;
-					activity.panels.turrets:RemoveDeployedTurrets();
 				end
 			end
 
@@ -233,12 +231,11 @@ function encounter:update(activity)
 				self.NextAttackTime = tonumber(activity.GS["Time"]);
 
 				--Deploy turrets
-				activity.panels.turrets:DeployTurrets();
+				activity.vessel:deployTurrets(activity);
 
 				-- Disable consoles
 				activity.panels.storage:Destroy();
-				activity.panels.beam:Destroy();
-				activity.panels.turrets:Destroy();
+				activity.vessel.beamEnabled = false;
 			end
 		end
 	end
@@ -455,13 +452,10 @@ function encounter:update(activity)
 
 			-- Finish encounter
 			self.encounterConcluded = true;
-			activity.panels.turrets:RemoveDeployedTurrets();
 			activity.missionBoard.saveMissionReport(activity, activity.reportData);
 			-- Rebuild destroyed consoles
 			activity.panels.storage:Create();
 			--activity.panels.clones:Create()
-			activity.panels.beam:Create();
-			activity.panels.turrets:Create();
 		else
 			for actor in MovableMan.Actors do
 				local boundsDist = self.gateDistance - actor.IndividualRadius;

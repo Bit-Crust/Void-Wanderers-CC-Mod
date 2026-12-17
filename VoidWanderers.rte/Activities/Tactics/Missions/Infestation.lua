@@ -2,7 +2,8 @@ local mission = {};
 
 -----------------------------------------------------------------------
 --	Location script of abandoned vessels.
---	Points:		Deployment<n>: Ambient Enemy for the first zombies, Enemy LZ for the rest.
+--	Points:		Deployment<n>: Ambient Enemy for the first zombies.
+--				Systems<n>: Clones Deploy for the rest.
 --				Vessel<n>: Interior, Explore.
 --	Events:		Zombies spawn over time, hunting the player. One may carry a blackprint.
 -----------------------------------------------------------------------
@@ -17,7 +18,7 @@ function mission:create(activity)
 	local enm = activity.missionPoints.getPointsArray(activity.Pts, "Deployment", set, "Ambient Enemy");
 	local enmpos = activity.selection.randomSampleOfList(enm, math.ceil(#enm / (8 - difficulty)));
 
-	self.landingZones = activity.missionPoints.getPointsArray(activity.Pts, "Deployment", set, "Enemy LZ");
+	self.cloneSpawn = activity.vessel:systemCenters(activity, "Clones Deploy")[1];
 
 	self.selectedFaction = activity.factions.getPlayerFaction(activity, math.random(tonumber(activity.GS["ActiveCPUs"])));
 	local faction = self.selectedFaction;
@@ -111,14 +112,13 @@ function mission:update(activity)
 
 	if zombiesLeft > 0 and tonumber(activity.GS["Time"]) >= self.zombieRespawnTime then
 		self.zombieRespawnTime = tonumber(activity.GS["Time"]) + self.zombieRespawnInterval + math.random(-2, 2);
-		local spawnZones = self.landingZones;
 
-		if #spawnZones > 0 then
+		if self.cloneSpawn then
 			local zombiePresets = self.zombiePresetNames;
 			local zombie = CreateAHuman(zombiePresets[math.random(#zombiePresets)]);
 
 			if zombie then
-				zombie.Pos = spawnZones[math.random(#spawnZones)];
+				zombie.Pos = self.cloneSpawn;
 				zombie.Team = Activity.NOTEAM;
 				zombie.HUDVisible = false;
 				zombie.AIMode = Actor.AIMODE_GOTO;

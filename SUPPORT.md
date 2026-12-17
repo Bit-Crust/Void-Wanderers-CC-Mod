@@ -171,14 +171,14 @@ A scene's mission points are areas, kept in a file of their own: `VoidWanderers.
 
 | Group | Its points | Required by |
 |---|---|---|
-| `Deployment` | where the player's units, landing zones and crates go, and where ambient enemies appear and land | every mission, for `Player LZ` and `Player Unit`; Destroy, Skirmish, Stragglers and Infestation also need `Ambient Enemy`, and Skirmish and Infestation `Enemy LZ` |
+| `Deployment` | the player's landing zones, around which their units appear, where crates go, and where ambient enemies appear and land | every mission, for `Player LZ`; Destroy, Skirmish, Stragglers and Infestation also need `Ambient Enemy`, and Skirmish `Enemy LZ` |
 | `Garrison` | the units defending the place, their `Commander`, the `Base` boxes they defend, and where their enemies or reinforcements land | Assault, Assassinate, Defend, Dropships, Evacuate, Boarding |
 | `Mining` | miners, their sentries and their landing zones | Mine, Dropships |
 | `Devices` | where the objects to be destroyed are placed | Zombies, Destroy |
 | `Squad` | a commander and its troopers | Squad |
 | `Firefight` | two fighting teams and their waypoints | Standoff |
 | `Vessel` | a vessel's `Interior`, its `Space Deck` outside where nobody suffocates, its `Left Gates` and `Right Gates`, and where a holorecord may be found | the kinds `Vessel` and `Abandoned Vessel`, for `Interior`; Stragglers, Infestation and Standoff also need `Explore` |
-| `Systems` | what makes a vessel work: its control panels, engines and inputs, and where its crew and brains appear | the kind `Vessel` |
+| `Systems` | what makes a vessel work: its control panels, engines and inputs, the `Beam Box` its crew leaves from and returns to, where its brains appear, and where stored clones come out | the kind `Vessel`; Infestation also needs `Clones Deploy` |
 
 A scene can have any number of sets of a group, one for each distinct base, vessel or other such place, or for another layout of the same one. A mission picks one at random from the sets that have every point type it requires.
 
@@ -322,7 +322,7 @@ missions = {
 		briefing = "Locate and assassinate enemy commander.",
 		goldRewardPerDifficulty = 600,
 		reputationRewardPerDifficulty = 70,
-		requires = { Deployment = { "Player LZ", "Player Unit" }, Garrison = { "Commander" } },
+		requires = { Deployment = { "Player LZ" }, Garrison = { "Commander" } },
 	},
 },
 ```

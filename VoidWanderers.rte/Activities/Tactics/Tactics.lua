@@ -124,10 +124,6 @@ function tactics.start(self, isNewGame)
 
 		self.soundHandler:StartMusic(self.constants.MusicTypes.SHIP_CALM);
 
-		self.AwayTeamPos = self.vessel:systemCenters(self, "Away Team Spawn");
-
-		local dest = 1;
-
 		if tonumber(self.GS["Onboard#"]) ~= 0 then
 			for i = 1, tonumber(self.GS["Onboard#"]) or self.constants.MaxSavedActors do
 				local actor = self:takeFromOffScene(function(object)
@@ -141,12 +137,7 @@ function tactics.start(self, isNewGame)
 					if x and y then
 						actor.Pos = Vector(tonumber(x), tonumber(y));
 					else
-						actor.Pos = self.AwayTeamPos[dest];
-						dest = dest + 1;
-
-						if dest > #self.AwayTeamPos then
-							dest = 1;
-						end
+						actor.Pos = self.spawning.findFreePoint(self.vessel.beamArea, self.constants.UnitClearance);
 					end
 
 					self:putIntoScene(actor);
@@ -193,12 +184,7 @@ function tactics.start(self, isNewGame)
 						if x and y then
 							actor.Pos = Vector(tonumber(x), tonumber(y));
 						else
-							actor.Pos = self.AwayTeamPos[dest];
-							dest = dest + 1;
-
-							if dest > #self.AwayTeamPos then
-								dest = 1;
-							end
+							actor.Pos = self.spawning.findFreePoint(self.vessel.beamArea, self.constants.UnitClearance);
 						end
 
 						if IsAHuman(actor) and ToAHuman(actor).Head == nil then
@@ -229,12 +215,7 @@ function tactics.start(self, isNewGame)
 					if x and y then
 						actor.Pos = Vector(tonumber(x), tonumber(y));
 					else
-						actor.Pos = self.AwayTeamPos[dest];
-						dest = dest + 1;
-
-						if dest > #self.AwayTeamPos then
-							dest = 1;
-						end
+						actor.Pos = self.spawning.findFreePoint(self.vessel.beamArea, self.constants.UnitClearance);
 					end
 
 					self:putIntoScene(actor);
@@ -280,12 +261,7 @@ function tactics.start(self, isNewGame)
 						if x and y then
 							actor.Pos = Vector(tonumber(x), tonumber(y));
 						else
-							actor.Pos = self.AwayTeamPos[dest];
-							dest = dest + 1;
-
-							if dest > #self.AwayTeamPos then
-								dest = 1;
-							end
+							actor.Pos = self.spawning.findFreePoint(self.vessel.beamArea, self.constants.UnitClearance);
 						end
 
 						if IsAHuman(actor) and ToAHuman(actor).Head == nil then
@@ -350,9 +326,6 @@ function tactics.start(self, isNewGame)
 		self.bombing = dofile("VoidWanderers.rte/Activities/Tactics/Bombing.lua");
 		self.bombing:Initialize(self);
 
-		local dest = 1;
-		local dsts = self.missionPoints.getPointsArray(self.Pts, "Deployment", self.MissionDeploySet, "Player Unit");
-
 		if tonumber(self.GS["Deployed#"]) ~= 0 then
 			self.GS["MissionDeployedTroops"] = 1;
 
@@ -367,12 +340,7 @@ function tactics.start(self, isNewGame)
 					if x and y then
 						actor.Pos = Vector(tonumber(x), tonumber(y));
 					else
-						actor.Pos = dsts[dest];
-						dest = dest + 1;
-
-						if dest > #dsts then
-							dest = 1;
-						end
+						actor.Pos = self.landingZone:FindUnitPoint();
 					end
 
 					self:putIntoScene(actor);
@@ -421,12 +389,7 @@ function tactics.start(self, isNewGame)
 						if x and y then
 							actor.Pos = Vector(tonumber(x), tonumber(y));
 						else
-							actor.Pos = dsts[dest];
-							dest = dest + 1;
-
-							if dest > #dsts then
-								dest = 1;
-							end
+							actor.Pos = self.landingZone:FindUnitPoint();
 						end
 
 						if IsAHuman(actor) and ToAHuman(actor).Head == nil then

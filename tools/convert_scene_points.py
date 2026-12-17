@@ -17,7 +17,6 @@ POINT_TYPES = {
     b"Defender": b"Turret",
     b"PlayerLZ": b"Player LZ",
     b"EnemyLZ": b"Enemy LZ",
-    b"PlayerUnit": b"Player Unit",
     b"AmbientEnemy": b"Ambient Enemy",
     b"Crates": b"Crate",
     b"Miners": b"Miner",

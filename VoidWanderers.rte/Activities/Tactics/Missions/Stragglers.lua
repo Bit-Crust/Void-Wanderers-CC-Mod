@@ -21,8 +21,6 @@ function mission:create(activity)
 	local amount = math.ceil(activity.constants.AmbientEnemyRate * #enm);
 	local enmpos = activity.selection.randomSampleOfList(enm, amount);
 
-	self.landingZones = activity.missionPoints.getPointsArray(activity.Pts, "Deployment", set, "Enemy LZ");
-
 	local participant = math.random(tonumber(activity.GS["ActiveCPUs"]));
 	local standing = (tonumber(activity.GS["Participant" .. participant .. "Reputation"]) or 0) / -activity.constants.ReputationHuntThreshold;
 	local officerSympathy = math.min(math.max(0.5 + standing * 0.45, 0.05), 0.95);

@@ -28,12 +28,13 @@ function vessel:create(activity)
 end
 
 function vessel:findAreas(activity)
-	local function find(pointType)
-		return activity.sceneAreas.unsavedArea(activity.sceneData, activity.sceneAreas.pointAreaName("Vessel", self.set, pointType));
+	local function find(groupName, pointType)
+		return activity.sceneAreas.unsavedArea(activity.sceneData, activity.sceneAreas.pointAreaName(groupName, self.set, pointType));
 	end
 
-	self.interior = find("Interior");
-	self.spaceDeck = find("Space Deck");
+	self.interior = find("Vessel", "Interior");
+	self.spaceDeck = find("Vessel", "Space Deck");
+	self.beamArea = find("Systems", "Beam Box");
 end
 
 function vessel:restoreSystems()
@@ -319,6 +320,7 @@ end
 function vessel:save(activity, saved)
 	saved.interior = nil;
 	saved.spaceDeck = nil;
+	saved.beamArea = nil;
 	saved.flyPhase = nil;
 	saved.engines = {};
 

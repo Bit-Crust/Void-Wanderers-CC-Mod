@@ -199,9 +199,9 @@ function StoragePanel:Update()
 				local tradeStar = activity.locations.isOfKind(activity, activity.GS["Location"], "Trade Star");
 				local selling = tradeStar or blackMarket;
 				if discarding then
-					menuPalette = activity.drawing.menuDeniedIdle;
-					highBarPalette = activity.drawing.menuDeniedIdle;
-					lowBarPalette = activity.drawing.menuDeniedIdle;
+					menuPalette = activity.drawing.menuDangerIdle;
+					highBarPalette = activity.drawing.menuDangerIdle;
+					lowBarPalette = activity.drawing.menuDangerIdle;
 
 					if selling then
 						lowBarCenterText = "L/R - Change filter, U/D - Select, FIRE - Sell";
@@ -331,7 +331,7 @@ function StoragePanel:Update()
 					if displayPreset then
 						lineOffset = lineOffset + 22;
 						local drawPos = pos + Vector(90, lineOffset);
-						local palette = discarding and activity.drawing.menuDeniedMouseOver or activity.drawing.menuSelectIdle;
+						local palette = discarding and activity.drawing.menuDangerMouseOver or activity.drawing.menuHighlightIdle;
 						activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X + 1, pos.Y - 70, pos.X + 180, pos.Y - 23, palette);
 						PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, drawPos, displayPreset, 0, 0, false, false);
 
@@ -360,7 +360,7 @@ function StoragePanel:Update()
 
 				if self.messageText then
 					if tonumber(activity.GS["Time"]) <= self.messageTime + self.messagePeriod then
-						lowBarPalette = activity.drawing.menuDeniedIdle;
+						lowBarPalette = activity.drawing.menuDangerIdle;
 						lowBarCenterText = self.messageText;
 					end
 				end

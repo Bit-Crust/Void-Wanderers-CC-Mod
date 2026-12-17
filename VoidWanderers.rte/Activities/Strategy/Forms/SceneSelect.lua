@@ -21,7 +21,7 @@ local function describeScene(activity, missionPoints, scene, module)
 	if not location then
 		return {
 			glyph = "\219",
-			palettes = drawing.menuSelectPalette,
+			palettes = drawing.menuHighlightPalette,
 			hint = scene.PresetName .. "\nNot a location" .. (next(areas) and ", though it has points" or ""),
 		};
 	end
@@ -122,7 +122,7 @@ function SceneSelectForm:Load(document, activity)
 
 		for _, scene in ipairs(section.scenes) do
 			local loaded = section.loaded[scene];
-			local description = loaded or { glyph = "\217", palettes = drawing.menuDeniedPalette, hint = scene .. "\nThis scene's module isn't loaded" };
+			local description = loaded or { glyph = "\217", palettes = drawing.menuDangerPalette, hint = scene .. "\nThis scene's module isn't loaded" };
 
 			table.insert(buttons, {
 				Type = drawing.elementTypes.BUTTON,

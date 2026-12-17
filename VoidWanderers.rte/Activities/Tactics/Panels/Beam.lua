@@ -175,7 +175,7 @@ function BeamPanel:Update()
 				end
 
 				local player = Activity.PLAYER_NONE;
-				activity.drawing.drawMenuBox(player, pos.X - 70, pos.Y - 24, pos.X + 70, pos.Y + 24, canbeam and activity.drawing.menuNormalIdle or activity.drawing.menuDeniedIdle);
+				activity.drawing.drawMenuBox(player, pos.X - 70, pos.Y - 24, pos.X + 70, pos.Y + 24, canbeam and activity.drawing.menuNormalIdle or activity.drawing.menuDangerIdle);
 
 				local text = "DEPLOY";
 				if brainCount == 0 then

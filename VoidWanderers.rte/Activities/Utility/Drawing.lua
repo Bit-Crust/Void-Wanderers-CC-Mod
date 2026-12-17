@@ -12,22 +12,22 @@ Drawing.menuNormalPalette = {
 	[Drawing.elementStates.PRESSED] = Drawing.menuNormalPressed,
 };
 
-Drawing.menuSelectIdle = { 228, 50, 104 };
-Drawing.menuSelectMouseOver = { 228, 50, 107 };
-Drawing.menuSelectPressed = { 228, 224, 107 };
-Drawing.menuSelectPalette = {
-	[Drawing.elementStates.IDLE] = Drawing.menuSelectIdle,
-	[Drawing.elementStates.MOUSE_OVER] = Drawing.menuSelectMouseOver,
-	[Drawing.elementStates.PRESSED] = Drawing.menuSelectPressed,
+Drawing.menuHighlightIdle = { 228, 50, 104 };
+Drawing.menuHighlightMouseOver = { 228, 50, 107 };
+Drawing.menuHighlightPressed = { 228, 224, 107 };
+Drawing.menuHighlightPalette = {
+	[Drawing.elementStates.IDLE] = Drawing.menuHighlightIdle,
+	[Drawing.elementStates.MOUSE_OVER] = Drawing.menuHighlightMouseOver,
+	[Drawing.elementStates.PRESSED] = Drawing.menuHighlightPressed,
 };
 
-Drawing.menuDeniedIdle = { 228, 50, 240 };
-Drawing.menuDeniedMouseOver = { 228, 50, 241 };
-Drawing.menuDeniedPressed = { 228, 224, 241 };
-Drawing.menuDeniedPalette = {
-	[Drawing.elementStates.IDLE] = Drawing.menuDeniedIdle,
-	[Drawing.elementStates.MOUSE_OVER] = Drawing.menuDeniedMouseOver,
-	[Drawing.elementStates.PRESSED] = Drawing.menuDeniedPressed,
+Drawing.menuDangerIdle = { 228, 50, 240 };
+Drawing.menuDangerMouseOver = { 228, 50, 241 };
+Drawing.menuDangerPressed = { 228, 224, 241 };
+Drawing.menuDangerPalette = {
+	[Drawing.elementStates.IDLE] = Drawing.menuDangerIdle,
+	[Drawing.elementStates.MOUSE_OVER] = Drawing.menuDangerMouseOver,
+	[Drawing.elementStates.PRESSED] = Drawing.menuDangerPressed,
 };
 
 Drawing.menuWarningIdle = { 228, 50, 80 };
@@ -37,6 +37,15 @@ Drawing.menuWarningPalette = {
 	[Drawing.elementStates.IDLE] = Drawing.menuWarningIdle,
 	[Drawing.elementStates.MOUSE_OVER] = Drawing.menuWarningMouseOver,
 	[Drawing.elementStates.PRESSED] = Drawing.menuWarningPressed,
+};
+
+Drawing.menuLegacyIdle = { 228, 50, 170 };
+Drawing.menuLegacyMouseOver = { 228, 50, 171 };
+Drawing.menuLegacyPressed = { 228, 224, 171 };
+Drawing.menuLegacyPalette = {
+	[Drawing.elementStates.IDLE] = Drawing.menuLegacyIdle,
+	[Drawing.elementStates.MOUSE_OVER] = Drawing.menuLegacyMouseOver,
+	[Drawing.elementStates.PRESSED] = Drawing.menuLegacyPressed,
 };
 
 Drawing.fontIcons = {

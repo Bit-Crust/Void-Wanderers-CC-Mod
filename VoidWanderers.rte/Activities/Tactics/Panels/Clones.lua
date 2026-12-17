@@ -206,9 +206,9 @@ function ClonesPanel:Update()
 			local isSelling = isTradeStar or isBlackMarket;
 
 			if isDiscarding then
-				menuPalette = activity.drawing.menuDeniedIdle;
-				highBarPalette = activity.drawing.menuDeniedIdle;
-				lowBarPalette = activity.drawing.menuDeniedIdle;
+				menuPalette = activity.drawing.menuDangerIdle;
+				highBarPalette = activity.drawing.menuDangerIdle;
+				lowBarPalette = activity.drawing.menuDangerIdle;
 			end
 
 			activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 70, pos.X + 0, pos.Y + 70, menuPalette);
@@ -827,7 +827,7 @@ function ClonesPanel:Update()
 
 			if self.messageText then
 				if tonumber(activity.GS["Time"]) <= self.messageTime + self.messagePeriod then
-					lowBarPalette = activity.drawing.menuDeniedIdle;
+					lowBarPalette = activity.drawing.menuDangerIdle;
 					lowBarCenterText = self.messageText;
 				end
 			end

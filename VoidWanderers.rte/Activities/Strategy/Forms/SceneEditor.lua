@@ -350,7 +350,7 @@ showLocationPage = function(form, activity)
 	local bottom = -height / 2;
 
 	local declareText = not location and "MAKE THIS SCENE A LOCATION" or location.inIndex and "LOCATION SET BY INDEX FILE" or "REMOVE THIS LOCATION";
-	addButton(document, activity, declareText, Vector(left, bottom), width, height, declareOnClick, nil, location and drawing.menuDeniedPalette);
+	addButton(document, activity, declareText, Vector(left, bottom), width, height, declareOnClick, nil, location and drawing.menuDangerPalette);
 
 	if not location then
 		return;
@@ -360,14 +360,14 @@ showLocationPage = function(form, activity)
 		return (location[field] or "") .. (form.typing == field and "_" or "");
 	end
 
-	addButton(document, activity, nil, Vector(left, bottom - 80), width, 120, typeOnClick, "description", form.typing == "description" and drawing.menuSelectPalette);
+	addButton(document, activity, nil, Vector(left, bottom - 80), width, 120, typeOnClick, "description", form.typing == "description" and drawing.menuHighlightPalette);
 	addLabel(document, activity, typed("description"), Vector(left, bottom - 80), width - form.textPadding * 2, 120 - form.textPadding * 2);
 
 	local kind = registry.locationKinds[location.kind];
 	local row = bottom - 160;
 
 	local function addField(text, onClick, hint, typedField)
-		addButton(document, activity, text, Vector(left, row), width, height, onClick, typedField, typedField and form.typing == typedField and drawing.menuSelectPalette);
+		addButton(document, activity, text, Vector(left, row), width, height, onClick, typedField, typedField and form.typing == typedField and drawing.menuHighlightPalette);
 		document.ui[#document.ui].Hint = hint and text .. "\n" .. hint;
 		row = row - height;
 	end
@@ -422,7 +422,7 @@ showLocationPage = function(form, activity)
 			groups[j] = requirement:match("^%S+");
 		end
 
-		local palettes = offered and (#unmet > 0 and drawing.menuWarningPalette or drawing.menuSelectPalette) or nil;
+		local palettes = offered and (#unmet > 0 and drawing.menuWarningPalette or drawing.menuHighlightPalette) or nil;
 		addButton(document, activity, mission.name .. (mission.contract and "" or " (no contract)") .. (#unmet > 0 and " needs " .. table.concat(groups, ", ") or ""), Vector(right, bottom - (#missionIds - i) * height), missionWidth, height, missionOnClick, id, palettes);
 		local element = document.ui[#document.ui];
 		element.Hint = (mission.contract and "Contract: " or "Without a contract: ") .. mission.briefing .. "\n" .. mission.name .. (offered and " can happen here" or " can't happen here") .. (#unmet > 0 and ". The scene still needs points for " .. table.concat(unmet, "; ") .. "." or ". The scene has all the points it needs.");
@@ -513,7 +513,7 @@ local function backButtonOnClick(element, form, activity)
 		element.Metadata.confirming = true;
 		element.Text = "\217 LEAVE?";
 		element.Hint = "Some changes are unsaved. Click again to leave without them.";
-		element.Palettes = activity.drawing.menuDeniedPalette;
+		element.Palettes = activity.drawing.menuDangerPalette;
 		return;
 	end
 
@@ -523,12 +523,12 @@ end
 
 local function showOthersOnClick(element, form, activity)
 	form.showOthers = not form.showOthers;
-	element.Palettes = form.showOthers and activity.drawing.menuSelectPalette or nil;
+	element.Palettes = form.showOthers and activity.drawing.menuHighlightPalette or nil;
 end
 
 local function snapToGridOnClick(element, form, activity)
 	form.snapToGrid = not form.snapToGrid;
-	element.Palettes = form.snapToGrid and activity.drawing.menuSelectPalette or nil;
+	element.Palettes = form.snapToGrid and activity.drawing.menuHighlightPalette or nil;
 end
 
 function SceneEditorForm:Load(document, activity)
@@ -620,8 +620,8 @@ function SceneEditorForm:Load(document, activity)
 
 	activity.mode.addBar(activity, document.ui, {
 		barButton("SAVE", saveOnClick),
-		barButton("Show others", showOthersOnClick, activity.drawing.menuSelectPalette),
-		barButton("Snap to grid " .. self.gridSize .. "px", snapToGridOnClick, activity.drawing.menuSelectPalette),
+		barButton("Show others", showOthersOnClick, activity.drawing.menuHighlightPalette),
+		barButton("Snap to grid " .. self.gridSize .. "px", snapToGridOnClick, activity.drawing.menuHighlightPalette),
 		barButton(self.location and "LOCATION" or "POINTS", pageOnClick),
 		barButton("BACK", backButtonOnClick),
 	}, true);
@@ -938,7 +938,7 @@ function SceneEditorForm:Draw(document, activity)
 		local selection = element.Metadata.selection;
 
 		if selection then
-			element.Palettes = self[selection] == element.Metadata.data and drawing.menuSelectPalette or nil;
+			element.Palettes = self[selection] == element.Metadata.data and drawing.menuHighlightPalette or nil;
 		end
 	end
 

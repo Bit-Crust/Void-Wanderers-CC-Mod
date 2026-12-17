@@ -27,7 +27,7 @@ function Economy.getAvailableQuantumItems(activity)
 	return items;
 end
 
-function Economy.unlockRandomQuantumItems(activity, count)
+function Economy.getLockedQuantumItems(activity)
 	local lockedItems = {};
 
 	for _, item in ipairs(activity.registry.quantum) do
@@ -36,6 +36,11 @@ function Economy.unlockRandomQuantumItems(activity, count)
 		end
 	end
 
+	return lockedItems;
+end
+
+function Economy.unlockRandomQuantumItems(activity, count)
+	local lockedItems = Economy.getLockedQuantumItems(activity);
 	local list = {};
 
 	for i = 1, math.min(count or 1, #lockedItems) do

@@ -913,9 +913,9 @@ function tactics.update(self)
 				local fragValue = 0;
 				
 				if not actor:NumberValueExists("VW_FragValue") then
-					local rank = actor:GetNumberValue("VW_Rank");
+					local veterancy = actor:GetNumberValue("VW_Veterancy");
 					local prestige = actor:GetNumberValue("VW_Prestige");
-					fragValue = math.abs(actor:GetGoldValue(0, 1, 1)) * (1 + rank / #self.units.ranks) * math.sqrt(1 + prestige) / 2;
+					fragValue = math.abs(actor:GetGoldValue(0, 1, 1)) * (1 + veterancy / #self.units.veterancyThresholds) * math.sqrt(1 + prestige) / 2;
 
 					actor:SetNumberValue("VW_FragValue", fragValue);
 				else
@@ -981,12 +981,12 @@ function tactics.update(self)
 				local cont = actor:GetController();
 				local pieMenuOpen = cont:IsState(Controller.PIE_MENU_ACTIVE);
 				local prestige = actor:GetNumberValue("VW_Prestige");
-				local rank = actor:GetNumberValue("VW_Rank");
+				local veterancy = actor:GetNumberValue("VW_Veterancy");
 				local name = actor:GetStringValue("VW_Name");
 				local velOffset = actor.Vel * rte.PxTravelledPerFrame;
 				local offsetY = (actor:IsPlayerControlled() and actor.ItemInReach) and -8 or -1;
 				local nameToDisplay = (name and name ~= "") or (namingActor and namingActor.UniqueID == actor.UniqueID);
-				local rankToDisplay = not self.units.isBrain(actor) and (actor.Team == Activity.TEAM_1 or rank > 0 or prestige > 0);
+				local badgeToDisplay = not self.units.isBrain(actor) and (actor.Team == Activity.TEAM_1 or veterancy > 0 or prestige > 0);
 
 				local iconColumnDrawn = false;
 
@@ -1020,15 +1020,15 @@ function tactics.update(self)
 					end
 				end
 
-				if nameToDisplay or rankToDisplay then
+				if nameToDisplay or badgeToDisplay then
 					local aboveHeadPos = (actor.Pos + velOffset + Vector(iconColumnDrawn and -34 or -20, 8 - actor.Height * 0.5)).Floored;
 					local actorPlayer = actor:GetController().Player;
 
 					if actorPlayer == Activity.PLAYER_NONE then
 						PrimitiveMan:DrawTextPrimitive(actorPlayer, (actor.AboveHUDPos + velOffset + Vector(1, offsetY - 7)).Floored, name, false, 1);
 
-						if rankToDisplay then
-							self.drawing.drawRankIcon(actorPlayer, aboveHeadPos, rank, prestige);
+						if badgeToDisplay then
+							self.drawing.drawBadge(actorPlayer, aboveHeadPos, veterancy, prestige);
 						end
 					else
 						for player = Activity.PLAYER_NONE + 1, Activity.MAXPLAYERCOUNT - 1 do
@@ -1043,24 +1043,24 @@ function tactics.update(self)
 									pos = camOff + Vector(27, 24);
 									PrimitiveMan:DrawTextPrimitive(screen, pos, name, false, 0);
 
-									if rankToDisplay then
+									if badgeToDisplay then
 										pos = camOff + Vector(27, 12) + Vector(56, 0);
 										PrimitiveMan:DrawTextPrimitive(screen, pos, postfix, false, 0);
 
-										local capped = self.units.ranks[rank + 1] == nil;
+										local capped = self.units.veterancyThresholds[veterancy + 1] == nil;
 										local topLeft = camOff + Vector(27, 16);
 										local bottomRight = camOff + Vector(28, 17) + Vector(50, 6);
-										local progress = capped and 1 or (actor:GetNumberValue("VW_XP") - (self.units.ranks[rank] or 0)) / (self.units.ranks[rank + 1] - (self.units.ranks[rank] or 0));
+										local progress = capped and 1 or (actor:GetNumberValue("VW_XP") - (self.units.veterancyThresholds[veterancy] or 0)) / (self.units.veterancyThresholds[veterancy + 1] - (self.units.veterancyThresholds[veterancy] or 0));
 										local palette = { 118, 71, 80 };
 
-										self.drawing.drawRankIcon(screen, camOff + Vector(19, 20), rank, prestige);
+										self.drawing.drawBadge(screen, camOff + Vector(19, 20), veterancy, prestige);
 										self.drawing.drawProgressBar(screen, topLeft.X, topLeft.Y, bottomRight.X, bottomRight.Y, progress, palette);
 									end
 								else
 									PrimitiveMan:DrawTextPrimitive(screen, (actor.AboveHUDPos + velOffset + Vector(1, offsetY - 7)).Floored, name, false, 1);
 
-									if rankToDisplay then
-										self.drawing.drawRankIcon(screen, aboveHeadPos, rank, prestige);
+									if badgeToDisplay then
+										self.drawing.drawBadge(screen, aboveHeadPos, veterancy, prestige);
 									end
 								end
 							end
@@ -1072,7 +1072,7 @@ function tactics.update(self)
 
 		self.experienceHandler:LevelUp(actor);
 
-		local actorMaxxed = actor:GetNumberValue("VW_Rank") >= #self.units.ranks;
+		local actorMaxxed = actor:GetNumberValue("VW_Veterancy") >= #self.units.veterancyThresholds;
 		local pie = actor.PieMenu:GetFirstPieSliceByPresetName("Claim Prestige PieSlice");
 
 		if actorMaxxed and not pie then
@@ -1097,7 +1097,7 @@ function tactics.update(self)
 			actor.Health = actor.MaxHealth;
 
 			actor:SetNumberValue("VW_XP", 0);
-			self.experienceHandler:SetRank(actor, 0, actor:GetNumberValue("VW_Prestige") + 1);
+			self.experienceHandler:SetVeterancy(actor, 0, actor:GetNumberValue("VW_Prestige") + 1);
 
 			local cont = actor:GetController();
 

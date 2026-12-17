@@ -282,10 +282,10 @@ function vessel:updateSpacewalks(activity)
 				);
 				if self.interior:IsInside(phase[1].Pos) then
 					if #phase == 5 and dir.X * phase[2] > 0 then
-						if phase[1]:NumberValueExists("VW_Rank") then
+						if phase[1]:NumberValueExists("VW_Veterancy") then
 							phase[1].GoldCarried = phase[1].GoldCarried + math.floor(phase[1].Health);
 						else
-							activity.experienceHandler:GiveXP(phase[1], activity.units.ranks[1]);
+							activity.experienceHandler:GiveXP(phase[1], activity.units.veterancyThresholds[1]);
 						end
 						phase = nil;
 					else

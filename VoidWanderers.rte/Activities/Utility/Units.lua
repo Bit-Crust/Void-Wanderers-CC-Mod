@@ -1,6 +1,6 @@
 local Units = {};
 
-Units.ranks = { 50, 125, 250, 500, 1000 };
+Units.veterancyThresholds = { 50, 125, 250, 500, 1000 };
 
 Units.limbIDs = {
 	ACrab = { "LeftFGLeg", "LeftBGLeg", "RightFGLeg", "RightBGLeg", "Actors - Turret", "Jetpack" },
@@ -16,16 +16,16 @@ Units.randomNames = {
 		"Moore", "Rambo", "Richards", "Simpson", "Williams", "Wilson" },
 };
 
-function Units.getRankFromXP(xp)
-	local maxRank = #Units.ranks;
+function Units.getVeterancyFromXP(xp)
+	local mostVeterancy = #Units.veterancyThresholds;
 
-	for rank = 1, maxRank do
-		if xp < Units.ranks[rank] then
-			return rank - 1;
+	for veterancy = 1, mostVeterancy do
+		if xp < Units.veterancyThresholds[veterancy] then
+			return veterancy - 1;
 		end
 	end
 
-	return maxRank;
+	return mostVeterancy;
 end
 
 function Units.getLimbData(actor, id)
@@ -284,7 +284,7 @@ function Units.randomizeLimbs(actor, limbs)
 				end
 			end
 
-			if math.random() <= actor:GetNumberValue("VW_XP") / Units.ranks[#Units.ranks] and not actor:StringValueExists("VW_Name") then
+			if math.random() <= actor:GetNumberValue("VW_XP") / Units.veterancyThresholds[#Units.veterancyThresholds] and not actor:StringValueExists("VW_Name") then
 				actor:SetStringValue("VW_Name", Units.generateRandomName());
 			end
 		end

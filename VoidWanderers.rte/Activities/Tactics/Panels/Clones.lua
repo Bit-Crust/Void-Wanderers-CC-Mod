@@ -339,23 +339,10 @@ function ClonesPanel:Update()
 					local xp = tonumber(clone.XP) or 0;
 					local prestige = tonumber(clone.Prestige) or 0;
 					local name = clone.Name ~= "" and clone.Name or clone.Preset;
-					local rank = 0;
+					local veterancy = activity.units.getVeterancyFromXP(xp);
 
-					if xp > 0 then
-						local showRank = #activity.units.ranks;
-
-						for rank = 1, #activity.units.ranks do
-							if xp < activity.units.ranks[rank] then
-								showRank = rank - 1;
-								break;
-							end
-						end
-
-						rank = showRank;
-					end
-
-					if rank ~= 0 or prestige ~= 0 then
-						activity.drawing.drawRankIcon(Activity.PLAYER_NONE, pos + Vector(9, lineOffset + 9), rank, prestige);
+					if veterancy ~= 0 or prestige ~= 0 then
+						activity.drawing.drawBadge(Activity.PLAYER_NONE, pos + Vector(9, lineOffset + 9), veterancy, prestige);
 					end
 
 					local text;
@@ -367,9 +354,9 @@ function ClonesPanel:Update()
 					text = #clone.Items .. "/" .. activity.constants.MaxStoredActorInventory;
 					activity.drawing.drawString(text, pos + Vector(138, lineOffset), 135, 11, nil, nil, 2);
 					lineOffset = lineOffset + 11;
-					text = "Rank: ";
+					text = "Veterancy: ";
 					activity.drawing.drawString(text, pos + Vector(50, lineOffset), 135, 11, nil, nil, 0);
-					text = tostring(rank);
+					text = tostring(veterancy);
 					activity.drawing.drawString(text, pos + Vector(138, lineOffset), 135, 11, nil, nil, 2);
 					lineOffset = lineOffset + 11;
 					text = "Prestige: ";
@@ -577,23 +564,10 @@ function ClonesPanel:Update()
 					local xp = tonumber(clone.XP) or 0;
 					local prestige = tonumber(clone.Prestige) or 0;
 					local name = clone.Name ~= "" and clone.Name or clone.Preset;
-					local rank = 0;
+					local veterancy = activity.units.getVeterancyFromXP(xp);
 
-					if xp > 0 then
-						local showRank = #activity.units.ranks;
-
-						for rank = 1, #activity.units.ranks do
-							if xp < activity.units.ranks[rank] then
-								showRank = rank - 1;
-								break;
-							end
-						end
-
-						rank = showRank;
-					end
-
-					if rank ~= 0 or prestige ~= 0 then
-						activity.drawing.drawRankIcon(Activity.PLAYER_NONE, pos + Vector(9, lineOffset + 9), rank, prestige);
+					if veterancy ~= 0 or prestige ~= 0 then
+						activity.drawing.drawBadge(Activity.PLAYER_NONE, pos + Vector(9, lineOffset + 9), veterancy, prestige);
 					end
 
 					local text;
@@ -605,9 +579,9 @@ function ClonesPanel:Update()
 					text = #clone.Items .. "/" .. activity.constants.MaxStoredActorInventory;
 					activity.drawing.drawString(text, pos + Vector(138, lineOffset), 135, 11, nil, nil, 2);
 					lineOffset = lineOffset + 11;
-					text = "Rank: ";
+					text = "Veterancy: ";
 					activity.drawing.drawString(text, pos + Vector(50, lineOffset), 135, 11, nil, nil, 0);
-					text = tostring(rank);
+					text = tostring(veterancy);
 					activity.drawing.drawString(text, pos + Vector(138, lineOffset), 135, 11, nil, nil, 2);
 					lineOffset = lineOffset + 11;
 					text = "Prestige: ";

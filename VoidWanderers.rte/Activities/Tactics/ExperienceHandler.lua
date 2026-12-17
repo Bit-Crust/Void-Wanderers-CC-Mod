@@ -42,14 +42,14 @@ end
 function ExperienceHandler:LevelUp(actor)
 	if actor then
 		local experience = actor:GetNumberValue("VW_XP");
-		local rank = actor:GetNumberValue("VW_Rank");
+		local veterancy = actor:GetNumberValue("VW_Veterancy");
 		local levelUp = 0;
-		local nextRank = self.activity.units.ranks[rank + 1];
+		local nextThreshold = self.activity.units.veterancyThresholds[veterancy + 1];
 
-		while nextRank and experience >= nextRank do
+		while nextThreshold and experience >= nextThreshold do
 			levelUp = levelUp + 1;
-			rank = rank + 1;
-			nextRank = self.activity.units.ranks[rank + 1];
+			veterancy = veterancy + 1;
+			nextThreshold = self.activity.units.veterancyThresholds[veterancy + 1];
 		end
 
 		if levelUp > 0 then
@@ -57,7 +57,7 @@ function ExperienceHandler:LevelUp(actor)
 				self.levelUpSound:Play(actor.Pos);
 			end
 
-			self:SetRank(actor, rank);
+			self:SetVeterancy(actor, veterancy);
 			actor:FlashWhite(50);
 			actor.Health = math.min(actor.Health * 1.5, actor.MaxHealth);
 			return true;
@@ -67,14 +67,21 @@ function ExperienceHandler:LevelUp(actor)
 	return false;
 end
 
-function ExperienceHandler:SetRank(actor, rank, prestige)
+function ExperienceHandler:Strength(veterancy, prestige)
+	local firstLadder = #self.activity.units.veterancyThresholds;
+	local steps = prestige * firstLadder + veterancy;
+
+	return 1 + math.min(steps, firstLadder) * 0.1 + math.max(0, steps - firstLadder) * 0.014;
+end
+
+function ExperienceHandler:SetVeterancy(actor, veterancy, prestige)
 	prestige = prestige or actor:GetNumberValue("VW_Prestige");
-	local rankFactor = 1 + (rank + math.sqrt(prestige)) * 0.1 * math.sqrt(prestige * 0.1 + 1);
-	local factor = rankFactor / (actor:NumberValueExists("VW_RankFactor") and actor:GetNumberValue("VW_RankFactor") or 1);
+	local strength = self:Strength(veterancy, prestige);
+	local factor = strength / (actor:NumberValueExists("VW_Strength") and actor:GetNumberValue("VW_Strength") or 1);
 	local sqrtFactor = math.sqrt(factor);
-	actor:SetNumberValue("VW_Rank", rank);
+	actor:SetNumberValue("VW_Veterancy", veterancy);
 	actor:SetNumberValue("VW_Prestige", prestige);
-	actor:SetNumberValue("VW_RankFactor", rankFactor);
+	actor:SetNumberValue("VW_Strength", strength);
 
 	actor.Perceptiveness = actor.Perceptiveness * factor;
 	actor.ImpulseDamageThreshold = actor.ImpulseDamageThreshold * factor;

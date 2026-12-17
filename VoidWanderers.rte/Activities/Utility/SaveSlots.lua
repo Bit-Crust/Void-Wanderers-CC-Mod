@@ -83,7 +83,25 @@ function SaveSlots.save(activity, name)
 	return true;
 end
 
+--The engine lists the files there are when it starts, and takes a path that is not on the list, as none that climbs is, for missing
+--unless its file was written to since, which ends the game. Writing a file's first character over itself makes it so.
+--TODO: For the next release, System::PathExistsCaseSensitive should resolve a path before looking for it.
+function SaveSlots.renewFiles(name)
+	for fileName in LuaMan:GetFileList(PresetMan:GetFullModulePath(SaveSlots.savePath(name))) do
+		local path = SaveSlots.savePath(name) .. "/" .. fileName;
+		local file = LuaMan:FileOpen(path, "r");
+		local firstCharacter = LuaMan:FileReadLine(file):sub(1, 1);
+		LuaMan:FileClose(file);
+
+		file = LuaMan:FileOpen(path, "r+");
+		LuaMan:FileWriteLine(file, firstCharacter);
+		LuaMan:FileClose(file);
+	end
+end
+
 function SaveSlots.load(name)
+	SaveSlots.renewFiles(name);
+
 	return ActivityMan:LoadGame("../" .. SaveSlots.directory .. "/" .. name);
 end
 

@@ -379,13 +379,84 @@ function MissionHandler:InitExplorationPoints()
 	mission.explorationRecovered = false;
 
 	local hologram = CreateMOSRotating("Hologram", "VoidWanderers.rte");
-	hologram.Frame = math.random(hologram.FrameCount - 1);
 	hologram.Pos = mission.explorationPoint * 1;
+	self:DecideHologramReward(hologram);
 	MovableMan:AddParticle(hologram);
 	mission.explorationHologram = MOHandle(hologram);
 
 	mission.explorationText = {};
 	mission.explorationTextStart = -100;
+end
+
+--Decided when the hologram is placed and saved with it, so that loading a save does not draw another.
+function MissionHandler:DecideHologramReward(hologram)
+	local activity = self.activity;
+	local difficulty = activity.mission.difficulty;
+	local rewards = { "Gold", "Experience", "Reputation", "Blueprint", "Nothing" };
+	local reward = rewards[math.random(#rewards)];
+
+	if reward == "Gold" then
+		hologram:SetNumberValue("VW_RewardAmount", math.floor(math.random(difficulty * 200, difficulty * 400)));
+	elseif reward == "Experience" then
+		hologram:SetNumberValue("VW_RewardAmount", math.floor(math.random(difficulty * 25, difficulty * 50)));
+	elseif reward == "Reputation" then
+		hologram:SetNumberValue("VW_RewardAmount", math.floor(math.random(difficulty * 50, difficulty * 100)));
+		hologram:SetNumberValue("VW_RewardParticipant", math.random(tonumber(activity.GS["ActiveCPUs"])));
+	elseif reward == "Blueprint" then
+		local lockedItems = activity.economy.getLockedQuantumItems(activity);
+
+		if #lockedItems > 0 then
+			local item = lockedItems[math.random(#lockedItems)];
+			hologram:SetStringValue("VW_RewardClass", item.class);
+			hologram:SetStringValue("VW_RewardPreset", item.preset);
+			hologram:SetStringValue("VW_RewardModule", item.module);
+		else
+			reward = "Nothing";
+		end
+	end
+
+	hologram:SetStringValue("VW_Reward", reward);
+end
+
+function MissionHandler:GrantHologramReward(hologram)
+	local activity = self.activity;
+	local GS = activity.GS;
+	local reward = hologram:GetStringValue("VW_Reward");
+	local amount = hologram:GetNumberValue("VW_RewardAmount");
+
+	if reward == "Gold" then
+		activity.economy.changePlayerGold(activity, amount);
+
+		return {
+			"Bank account access codes found.",
+			tostring(amount) .. "oz of gold received."
+		};
+	elseif reward == "Experience" then
+		local levelUp = activity.experienceHandler:AwardBrainExperience(amount);
+
+		return {
+			"Captain's log found.",
+			"+" .. amount .. " exp",
+			levelUp and "LEVEL UP!" or ""
+		};
+	elseif reward == "Reputation" then
+		local plr = hologram:GetNumberValue("VW_RewardParticipant");
+		local rep = tonumber(GS["Participant" .. plr .. "Reputation"]);
+		GS["Participant" .. plr .. "Reputation"] = rep + amount;
+
+		return {
+			"Intelligence data found.",
+			"+" .. amount .. " " .. activity.factions.getPlayerFaction(activity, plr) .. " reputation."
+		};
+	elseif reward == "Blueprint" then
+		local preset = hologram:GetStringValue("VW_RewardPreset");
+		activity.factions.setEntityUnlocked(activity, "Quantum", hologram:GetStringValue("VW_RewardClass"), preset, hologram:GetStringValue("VW_RewardModule"), true);
+
+		return {
+			"Quantum schematic found.",
+			preset .. " unlocked. "
+		};
+	end
 end
 
 function MissionHandler:ProcessExplorationPoints()
@@ -399,49 +470,8 @@ function MissionHandler:ProcessExplorationPoints()
 			for actor in MovableMan.Actors do
 				if actor.Team == Activity.TEAM_1 and SceneMan:ShortestDistance(actor.Pos, pos, true).Magnitude < 25 then
 					if activity.units.isCommander(actor) then
-						local difficulty = mission.difficulty;
-						local rewards = { gold = 1, experience = 2, reputation = 3, blueprints = 4, nothing = 5 };
-						local text = { "Nothing of value was found." };
-
-						local r = math.random(rewards.gold, rewards.nothing);
-
-						if r == rewards.gold then
-							local amount = math.floor(math.random(difficulty * 200, difficulty * 400));
-							activity.economy.changePlayerGold(activity, amount);
-
-							text = {
-								"Bank account access codes found.",
-								tostring(amount) .. "oz of gold received."
-							};
-						elseif r == rewards.experience then
-							local exppts = math.floor(math.random(difficulty * 25, difficulty * 50));
-							local levelUp = activity.experienceHandler:AwardBrainExperience(exppts);
-
-							text = {
-								"Captain's log found.",
-								"+" .. exppts .. " exp",
-								levelUp and "LEVEL UP!" or ""
-							};
-						elseif r == rewards.reputation then
-							local amount = math.floor(math.random(difficulty * 50, difficulty * 100));
-							local plr = math.random(tonumber(GS["ActiveCPUs"]));
-							local rep = tonumber(GS["Participant" .. plr .. "Reputation"]);
-							GS["Participant" .. plr .. "Reputation"] = rep + amount;
-
-							text = {
-								"Intelligence data found.",
-								"+" .. amount .. " " .. activity.factions.getPlayerFaction(activity, plr) .. " reputation."
-							};
-						elseif r == rewards.blueprints then
-							local item = activity.economy.unlockRandomQuantumItems(activity)[1];
-
-							if item then
-								text = {
-									"Quantum schematic found.",
-									item.preset .. " unlocked. "
-								};
-							end
-						end
+						local hologram = mission.explorationHologram();
+						local text = hologram and self:GrantHologramReward(hologram) or { "Nothing of value was found." };
 
 						for i = 1, #text do
 							activity.reportData[#activity.reportData + 1] = text[i];
@@ -451,11 +481,11 @@ function MissionHandler:ProcessExplorationPoints()
 
 						mission.explorationText = text;
 						mission.explorationRecovered = true;
-						local hologram = mission.explorationHologram();
 
 						if hologram then
 							MovableMan:RemoveParticle(hologram);
 						end
+
 						mission.explorationTextStart = tonumber(GS["Time"]);
 						mission.stage = activity.constants.MissionStages.COMPLETED;
 

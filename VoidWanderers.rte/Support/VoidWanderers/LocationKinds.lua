@@ -13,7 +13,7 @@ return {
 			classed = true,
 			requires = {
 				Vessel = { "Interior" },
-				Systems = { "Brain Spawn", "Ship Control Panel", "Beam Control Panel", "Beam Box" },
+				Systems = { "Brain Spawn", "Ship Control Panel", "Beam Box" },
 			},
 		},
 		["Trade Star"] = {},

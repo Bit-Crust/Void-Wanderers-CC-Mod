@@ -105,8 +105,7 @@ function encounter:update(activity)
 
 	if timeLeft <= 0 and not self.assaultLaunched then
 		self.assaultLaunched = true;
-		activity.panels.turrets:Destroy();
-		activity.panels.turrets:DeployTurrets();
+		activity.vessel:deployTurrets(activity);
 		activity.vessel.lifeSupportEnabled = false;
 		activity.vessel.itemStorageEnabled = false;
 	end
@@ -196,9 +195,6 @@ function encounter:update(activity)
 			activity.GS["Location"] = nil;
 			activity.GS["LocationInhabitants"] = nil;
 			activity.GS["LocationDifficulty"] = nil;
-
-			activity.panels.turrets:RemoveDeployedTurrets();
-			activity.panels.turrets:Create();
 		end
 	end
 end

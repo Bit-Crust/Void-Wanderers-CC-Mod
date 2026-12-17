@@ -1,10 +1,18 @@
 local FreeCam = {};
 
-function FreeCam:Initialize(activity)
+--The pages after the first two are those of the scene, and whoever has no unit to control is shown the unitless one.
+function FreeCam:Initialize(activity, pageNames, unitlessPage)
 	self.activity = activity;
 
-	self.pages = { UNITS = 1, ORDERS = 2, RETURN = 3, BOMBS = 4 };
-	self.pageNames = { "UNITS", "ORDERS", "RETURN", "BOMBS" };
+	self.pageNames = pageNames;
+	self.pages = {};
+
+	for page, name in ipairs(pageNames) do
+		self.pages[name] = page;
+	end
+
+	self.unitlessPage = self.pages[unitlessPage];
+	self.mountRadius = 18;
 
 	self.orders = dofile("VoidWanderers.rte/Activities/Tactics/Orders.lua");
 	self.orders:Initialize(activity);
@@ -42,7 +50,22 @@ function FreeCam:OpenPage(player, page)
 
 	state.page = page;
 	state.returnPressTime = nil;
+	state.drag = nil;
 	self.orders:CancelBox(player);
+end
+
+--Takes back the latest of what the player has begun on the page, and returns whether there was anything.
+function FreeCam:BackOut(player)
+	local state = self.players[player + 1];
+
+	if state.page == self.pages.ORDERS then
+		return self.orders:BackOut(player);
+	elseif state.drag then
+		state.drag = nil;
+		return true;
+	end
+
+	return false;
 end
 
 --The unit last held, or else any that no other player holds. One whose player is choosing another is in the AI's hands but still theirs.
@@ -106,7 +129,7 @@ function FreeCam:AssignUnits()
 	end
 
 	for _, player in ipairs(unitless) do
-		self:OpenPage(player, self.pages.RETURN);
+		self:OpenPage(player, self.unitlessPage);
 
 		if watched then
 			activity:SetObservationTarget(watched.Pos, player);
@@ -257,6 +280,112 @@ function FreeCam:UpdateBombs(player, state, controller)
 	return lines;
 end
 
+function FreeCam:UpdateTurrets(player, state, controller)
+	local activity = self.activity;
+	local vessel = activity.vessel;
+	local count = tonumber(activity.GS["PlayerVesselTurrets"]);
+	local screen = activity:ScreenOfPlayer(player);
+
+	if count == 0 then
+		return { "THE SHIP HAS NO TURRET MOUNTS" }, activity.drawing.menuDangerIdle;
+	elseif vessel:turretsManned(activity) then
+		return { "THE TURRETS ARE MANNED" }, activity.drawing.menuDangerIdle;
+	end
+
+	local mounts = {};
+	local pointed = nil;
+	local pointedDistance = self.mountRadius;
+
+	for mount = 1, count do
+		mounts[mount] = vessel:turretMount(activity, mount);
+		local distance = SceneMan:ShortestDistance(state.pos, mounts[mount], true).Magnitude;
+
+		if distance < pointedDistance then
+			pointed = mount;
+			pointedDistance = distance;
+		end
+	end
+
+	local choices = {};
+
+	for _, turret in ipairs(activity.Turrets) do
+		table.insert(choices, turret);
+	end
+
+	table.insert(choices, { Preset = "Remove turret" });
+
+	state.turretChoice = math.min(state.turretChoice or 1, #choices);
+
+	if controller:IsState(Controller.WEAPON_RELOAD) then
+		state.turretChoice = state.turretChoice % #choices + 1;
+	end
+
+	if controller:IsState(Controller.PRESS_PRIMARY) and pointed and not state.drag then
+		state.drag = { mount = pointed, from = Vector(state.pos.X, state.pos.Y) };
+	end
+
+	local drag = state.drag;
+
+	if drag then
+		drag.moved = drag.moved or SceneMan:ShortestDistance(drag.from, state.pos, true).Largest > self.orders.tapSize;
+
+		if not controller:IsState(Controller.PRIMARY_ACTION) then
+			if not drag.moved then
+				local choice = choices[state.turretChoice];
+				vessel:mountTurret(activity, drag.mount, choice.Count and choice or nil);
+			elseif vessel.interior:IsInside(state.pos) then
+				vessel:moveTurretMount(activity, drag.mount, state.pos);
+				mounts[drag.mount] = vessel:turretMount(activity, drag.mount);
+			end
+
+			state.drag = nil;
+		end
+	end
+
+	local moving = state.drag and state.drag.moved and state.drag.mount;
+
+	for mount, pos in ipairs(mounts) do
+		local empty = activity.GS["DeployedTurret" .. mount .. "Preset"] == nil;
+		local icon = (empty and "Empty" or "") .. (mount == moving and "Move" or "") .. "Icon.png";
+
+		activity.drawing.drawPanelIcon(screen, mount == moving and state.pos or pos, "VoidWanderers.rte/GUIs/TurretMounts/" .. icon, self.mountRadius);
+	end
+
+	if pointed and not moving then
+		PrimitiveMan:DrawTextPrimitive(screen, state.pos + Vector(0, 9), activity.GS["DeployedTurret" .. pointed .. "Preset"] or "EMPTY MOUNT", true, 1);
+	end
+
+	local lines = { "STORAGE: " .. activity.storage.sumCountsInArray(activity.Turrets) .. " / " .. activity.GS["PlayerVesselTurretStorage"] };
+	local listStart = state.turretChoice - (state.turretChoice - 1) % 4;
+
+	for i = listStart, math.min(#choices, listStart + 3) do
+		local choice = choices[i];
+		table.insert(lines, (i == state.turretChoice and "> " or "") .. choice.Preset .. (choice.Count and " x" .. choice.Count or ""));
+	end
+
+	table.insert(lines, "Reload - Next, Fire on a mount - Install");
+	table.insert(lines, "Hold Fire on a mount - Move it");
+
+	return lines;
+end
+
+--Returns the lines to show, or nothing once the away team has been beamed down.
+function FreeCam:UpdateDeploy(player, survey)
+	local activity = self.activity;
+	local lines = { "AWAY TEAM: " .. #survey.units .. (survey.brains == 0 and " / " .. survey.limit or ""), survey.status };
+
+	if survey.canDeploy then
+		if activity.firePressState[player] == activity.pressStates.FRESH then
+			activity.vessel:beamDown(activity, survey);
+			return nil;
+		end
+
+		table.insert(lines, "Fire - Deploy");
+	end
+
+	return lines, survey.canDeploy and activity.drawing.menuNormalIdle or activity.drawing.menuDangerIdle;
+end
+
 function FreeCam:Draw(player, lines, palette)
 	local activity = self.activity;
 	local state = self.players[player + 1];
@@ -287,6 +416,7 @@ end
 function FreeCam:Update()
 	local activity = self.activity;
 	local survey = nil;
+	local beamSurvey = nil;
 	local bombsOpen = false;
 
 	self.orders:Update();
@@ -314,7 +444,7 @@ function FreeCam:Update()
 					state.pos = CameraMan:GetScrollTarget(activity:ScreenOfPlayer(player));
 				end
 			elseif not alive or not activity:GetPlayerBrain(player) and not activity:GetControlledActor(player) and not self:FindUnit(player) then
-				self:OpenPage(player, self.pages.RETURN);
+				self:OpenPage(player, self.unitlessPage);
 			end
 
 			local naming = activity.namingActor and activity.namingPlayer == player;
@@ -330,7 +460,7 @@ function FreeCam:Update()
 				elseif
 					state.page ~= self.pages.UNITS
 					and controller:IsState(Controller.PRESS_SECONDARY)
-					and not (state.page == self.pages.ORDERS and self.orders:BackOut(player))
+					and not self:BackOut(player)
 					and alive
 				then
 					self:Close(player);
@@ -349,6 +479,19 @@ function FreeCam:Update()
 					end
 				elseif state.page == self.pages.BOMBS then
 					lines, palette = self:UpdateBombs(player, state, controller);
+				elseif state.page == self.pages.TURRETS then
+					lines, palette = self:UpdateTurrets(player, state, controller);
+				elseif state.page == self.pages.DEPLOY then
+					if not beamSurvey then
+						beamSurvey = activity.vessel:surveyBeam(activity);
+						activity.vessel:highlightBeam(activity, beamSurvey);
+					end
+
+					lines, palette = self:UpdateDeploy(player, beamSurvey);
+
+					if not lines then
+						return;
+					end
 				end
 
 				bombsOpen = bombsOpen or state.page == self.pages.BOMBS;
@@ -360,7 +503,7 @@ function FreeCam:Update()
 		end
 	end
 
-	if not bombsOpen then
+	if activity.bombing and not bombsOpen then
 		activity.bombing:Unload();
 	end
 end

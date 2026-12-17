@@ -32,11 +32,16 @@ function tactics.start(self, isNewGame)
 	self.command = dofile("VoidWanderers.rte/Activities/Tactics/Command.lua");
 	self.command:Initialize(self);
 	self.freeCam = dofile("VoidWanderers.rte/Activities/Tactics/FreeCam.lua");
-	self.freeCam:Initialize(self);
+
+	if self.GS["Mode"] == "Vessel" then
+		self.freeCam:Initialize(self, { "UNITS", "ORDERS", "TURRETS", "DEPLOY" }, "ORDERS");
+	else
+		self.freeCam:Initialize(self, { "UNITS", "ORDERS", "RETURN", "BOMBS" }, "RETURN");
+	end
 
 	self.panels = {};
 
-	for key, name in pairs({ ship = "Ship", storage = "Storage", clones = "Clones", beam = "Beam", turrets = "Turrets", itemShop = "ItemShop", cloneShop = "CloneShop" }) do
+	for key, name in pairs({ ship = "Ship", storage = "Storage", clones = "Clones", itemShop = "ItemShop", cloneShop = "CloneShop" }) do
 		self.panels[key] = dofile("VoidWanderers.rte/Activities/Tactics/Panels/" .. name .. ".lua");
 		self.panels[key]:Initialize(self);
 	end
@@ -285,8 +290,8 @@ function tactics.start(self, isNewGame)
 		self.panels.ship:Create();
 		self.panels.storage:Create();
 		self.panels.clones:Create();
-		self.panels.beam:Create();
-		self.panels.turrets:Create();
+
+		self.Turrets = self.storage.getTurretsArray(self);
 
 		local location = self.registry.locations[self.GS["Location"]];
 
@@ -685,9 +690,7 @@ function tactics.start(self, isNewGame)
 		end
 	end
 
-	if self.mission then
-		self.freeCam:AssignUnits();
-	end
+	self.freeCam:AssignUnits();
 
 	self.loadoutIcons = {
 		{ path = "VoidWanderers.rte/GUIs/Icons/Brain.png", groups = { "MissionBrain" } },
@@ -1082,6 +1085,7 @@ function tactics.update(self)
 		if self.encounter.encounterConcluded then
 			self.encounter = nil;
 			self.vessel:restoreSystems();
+			self.vessel:stowTurrets(self);
 		end
 	end
 	tracy.ZoneEnd();
@@ -1094,15 +1098,16 @@ function tactics.update(self)
 
 	if self.mission then
 		self.bombing:Update();
-		self.command:Update();
-		self.freeCam:Update();
-
-		tracy.ZoneBeginN("Mission");
-		if self.mission then
-			self.mission:update(self);
-		end
-		tracy.ZoneEnd();
 	end
+
+	self.command:Update();
+	self.freeCam:Update();
+
+	tracy.ZoneBeginN("Mission");
+	if self.mission then
+		self.mission:update(self);
+	end
+	tracy.ZoneEnd();
 
 	tracy.ZoneBeginN("Connection Glitches");
 	if self.GS["Mode"] ~= "Vessel" then

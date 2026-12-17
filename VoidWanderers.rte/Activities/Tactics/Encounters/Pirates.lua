@@ -31,8 +31,6 @@ function encounter:create(activity)
 		activity.economy.changePlayerGold(activity, gold);
 		
 		self.encounterConcluded = true;
-		activity.panels.turrets:RemoveDeployedTurrets();
-		activity.panels.turrets:Create();
 	else
 		self.askingFee = fee;
 		self.unitsWithheld = bandEncountered.units;
@@ -114,8 +112,7 @@ function encounter:update(activity)
 			self.attackNextSpawnTime = tonumber(activity.GS["Time"]) + bandEncountered.interval;
 			self.attackNextSpawnPos = activity.spawning.findFreePoint(activity.vessel.interior, activity.constants.UnitClearance);
 
-			activity.panels.turrets:Destroy();
-			activity.panels.turrets:DeployTurrets();
+			activity.vessel:deployTurrets(activity);
 
 			activity.vessel.lifeSupportEnabled = false;
 			activity.vessel.beamEnabled = false;
@@ -272,8 +269,6 @@ function encounter:update(activity)
 		activity.missionBoard.saveMissionReport(activity, activity.reportData);
 
 		self.encounterConcluded = true;
-		activity.panels.turrets:RemoveDeployedTurrets();
-		activity.panels.turrets:Create();
 	end
 end
 

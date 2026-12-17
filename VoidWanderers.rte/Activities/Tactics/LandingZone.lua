@@ -11,6 +11,26 @@ function LandingZone:Initialize(activity)
 	end
 
 	self.center = sum / math.max(1, #self.positions);
+
+	local radius = activity.constants.DeploymentRadius;
+	self.area = Area("Landing Zone");
+
+	for _, pos in ipairs(self.positions) do
+		self.area:AddBox(Box(pos - Vector(radius, radius), radius * 2, radius * 2));
+	end
+end
+
+--Where a deployed unit appears: in the open with a landing zone, so not inside of a vessel that is landed on.
+function LandingZone:FindUnitPoint()
+	return self.activity.spawning.findFreePoint(self.area, self.activity.constants.UnitClearance, function(point)
+		for _, lzPos in ipairs(self.positions) do
+			if SceneMan:CastStrengthSumRay(lzPos, point, 2, rte.grassID) == 0 then
+				return true;
+			end
+		end
+
+		return false;
+	end);
 end
 
 function LandingZone:IsInProximity(pos)

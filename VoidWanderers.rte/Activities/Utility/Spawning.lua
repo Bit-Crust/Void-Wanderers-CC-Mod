@@ -533,8 +533,7 @@ function Spawning.makeUnit(activity, participant)
 	return Spawning.makeUnitWithPreset(activity, participant, preset);
 end
 
---Whether a circle is clear of terrain and of anything that would collide with it.
-function Spawning.isFree(point, radius)
+function Spawning.isClearOfTerrain(point, radius)
 	if SceneMan:GetTerrMatter(point.X, point.Y) ~= rte.airID then
 		return false;
 	end
@@ -547,26 +546,45 @@ function Spawning.isFree(point, radius)
 		end
 	end
 
-	for object in MovableMan:GetMOsInRadius(point, radius * 5, Activity.NOTEAM, true) do
-		if SceneMan:ShortestDistance(point, object.Pos, true).Magnitude < radius + object.Radius then
-			return false;
-		end
-	end
-
 	return true;
 end
 
---A random free point standing on the ground in an area. A crowded area may have none, and then any point of it is given.
-function Spawning.findFreePoint(area, radius)
-	for i = 1, 500 do
-		local point = SceneMan:MovePointToGround(area:GetRandomPoint(), radius, 1);
+--The distance between a circle and the nearest thing that would collide with it, less than 0 if they overlap.
+function Spawning.roomAround(point, radius)
+	local room = math.huge;
 
-		if area:IsInside(point) and Spawning.isFree(point, radius) then
-			return point;
+	--Actors added in this update can't be found by radius until the next.
+	for _, objects in ipairs{ MovableMan:GetMOsInRadius(point, radius * 5, Activity.NOTEAM, true), MovableMan.AddedActors } do
+		for object in objects do
+			if object.GetsHitByMOs then
+				room = math.min(room, SceneMan:ShortestDistance(point, object.Pos, true).Magnitude - radius - object.Radius);
+			end
 		end
 	end
 
-	return area:GetRandomPoint();
+	return room;
+end
+
+--A random free point standing on the ground in an area, or if it is too crowded for one, the roomiest found.
+function Spawning.findFreePoint(area, radius, accepts)
+	local roomiest = nil;
+	local mostRoom = -math.huge;
+
+	for i = 1, 500 do
+		local point = SceneMan:MovePointToGround(area:GetRandomPoint(), radius, 1);
+
+		if area:IsInside(point) and Spawning.isClearOfTerrain(point, radius) and (not accepts or accepts(point)) then
+			local room = Spawning.roomAround(point, radius);
+
+			if room >= 0 then
+				return point;
+			elseif room > mostRoom then
+				roomiest, mostRoom = point, room;
+			end
+		end
+	end
+
+	return roomiest or area:GetRandomPoint();
 end
 
 return Spawning;

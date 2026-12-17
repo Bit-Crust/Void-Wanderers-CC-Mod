@@ -33,7 +33,6 @@ LegacyCF.renamedPointTypes = {
 	Defender = "Turret",
 	PlayerLZ = "Player LZ",
 	EnemyLZ = "Enemy LZ",
-	PlayerUnit = "Player Unit",
 	AmbientEnemy = "Ambient Enemy",
 	Crates = "Crate",
 	Miners = "Miner",
@@ -501,7 +500,7 @@ function LegacyCF.translate(activity, presets)
 					locationKind = kind,
 					script = script,
 					contract = false,
-					requires = { Deployment = { "Player LZ", "Player Unit" } },
+					requires = { Deployment = { "Player LZ" } },
 				};
 			end
 

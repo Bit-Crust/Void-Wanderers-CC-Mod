@@ -5,8 +5,8 @@ local mission = {};
 --	Objective:	Kill the vessel's commanders, an RPG brain for each player on the
 --				Commander points in order, all weaker than the first.
 --	Points:		Garrison<n>: Commander, unit points.
---				Systems<n>: Clones Input for reinforcements, else there are none.
---	Events:		From the start 3-16 brainhunting units arrive 1-2 at a time at Clones Input.
+--				Systems<n>: Clones Deploy for reinforcements, else there are none.
+--	Events:		From the start 3-16 brainhunting units arrive 1-2 at a time at Clones Deploy.
 --				After 10-30 seconds every enemy but the commanders hunts the player. The
 --				first commander may carry a blueprint, destroyed once reinforcements are spent.
 --				On the last one's death enemies die, gib or go berserk. Rewards reputation only.
@@ -50,7 +50,7 @@ function mission:create(activity)
 		self.counterAttackDelay = 10;
 	end
 
-	self.cloneSpawn = activity.vessel:systemCenters(activity, "Clones Input")[1];
+	self.cloneSpawn = activity.vessel:systemCenters(activity, "Clones Deploy")[1];
 
 	local set = self.pointSets.Garrison;
 

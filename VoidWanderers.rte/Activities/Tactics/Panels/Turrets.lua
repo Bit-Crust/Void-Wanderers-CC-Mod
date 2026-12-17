@@ -16,8 +16,6 @@ function TurretsPanel:Create()
 
 		if x ~= nil and y ~= nil then
 			self.positions[i] = Vector(x, y);
-		else
-			self.positions[i] = activity.AwayTeamPos[i];
 		end
 	end
 
@@ -41,14 +39,21 @@ function TurretsPanel:Create()
 			end
 		end
 
-		if not panelActor and self.positions[i] then
+		if not self.positions[i] then
+			local pos = activity.spawning.findFreePoint(activity.vessel.interior, activity.constants.UnitClearance);
+			self.positions[i] = pos;
+			activity.GS["Actors - Turret" .. i .. "X"] = math.floor(pos.X);
+			activity.GS["Actors - Turret" .. i .. "Y"] = math.floor(pos.Y);
+		end
+
+		if not panelActor then
 			panelActor = CreateActor("Turret Control Panel");
 			panelActor.Pos = self.positions[i];
 			panelActor.Team = Activity.TEAM_1;
 			MovableMan:AddActor(panelActor);
 		end
 
-		self.actors[i] = panelActor and MOHandle(panelActor);
+		self.actors[i] = MOHandle(panelActor);
 	end
 
 	for _, panel in ipairs(panels) do

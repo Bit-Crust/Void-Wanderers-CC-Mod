@@ -865,11 +865,10 @@ function VoidWanderers:makeFreshGameState(playerFaction, cpus)
 	local actorPrefix = "ClonesStorage";
 
 	if cloneCapacity <= 0 then
-		actorPrefix = "Actor";
-		-- TODO make them spawn, obviously
+		actorPrefix = "Onboard";
 	end
 
-	if actorPrefix == "Actor" or cloneCapacity < 4 then
+	if actorPrefix == "Onboard" or cloneCapacity < 4 then
 		cloneCapacity = 4;
 	end
 

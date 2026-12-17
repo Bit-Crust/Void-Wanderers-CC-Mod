@@ -41,7 +41,6 @@ function StoragePanel:Create()
 	end
 
 	self.itemsPerPage = 10;
-	self.inputRange = 150;
 	self.inputDelay = 3;
 	self.modes = {
 		SELL = -3,
@@ -229,13 +228,16 @@ function StoragePanel:Update()
 					if item then
 						if not discarding then
 							local foundActor = nil;
+							local nearestDistance = math.huge;
 
 							for actor in MovableMan.Actors do
-								local closeEnough = SceneMan:ShortestDistance(actor.Pos, self.inputBox.Center, true).Magnitude < self.inputRange;
+								if actor.ClassName == "AHuman" and self.inputBox:IsWithinBox(actor.Pos) then
+									local distance = SceneMan:ShortestDistance(actor.Pos, self.inputBox.Center, true).Magnitude;
 
-								if closeEnough and actor.ClassName == "AHuman" then
-									foundActor = actor;
-									break;
+									if distance < nearestDistance then
+										foundActor = actor;
+										nearestDistance = distance;
+									end
 								end
 							end
 

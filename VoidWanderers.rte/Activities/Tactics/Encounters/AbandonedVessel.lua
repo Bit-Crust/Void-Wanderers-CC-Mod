@@ -99,14 +99,14 @@ function encounter:update(activity)
 					if item.Count > 0 then
 						item.Count = item.Count - 1;
 
-						if activity.StorageInputPos ~= nil then
+						if activity.panels.storage.inputBox then
 							local thrown = activity.storage.takeItem(activity, item.Preset, item.Module);
 
 							if thrown then
-								thrown.Pos = activity.StorageInputPos;
+								thrown.Pos = activity.panels.storage.inputBox.Center;
 								local a = math.random(360);
 								local r = 10 + math.random(40);
-								thrown.Vel = Vector(math.cos(a / (180 / 3.14)) * r, math.sin(a / (180 / 3.14) * r));
+								thrown.Vel = Vector(math.cos(a / (180 / 3.14)) * r, math.sin(a / (180 / 3.14)) * r);
 								MovableMan:AddMO(thrown);
 							end
 						else

@@ -68,9 +68,12 @@ function SceneSelectForm:Load(document, activity)
 		local module = PresetMan:GetDataModule(moduleID).FileName;
 		local section = { module = module, scenes = {}, loaded = {} };
 
-		for scene in PresetMan:GetAllEntitiesOfGroup("All", "Scene", moduleID) do
-			table.insert(section.scenes, scene.PresetName);
-			section.loaded[scene.PresetName] = describeScene(activity, missionPoints, scene, module);
+		--The engine registers the scene of a saved game as a preset of this module.
+		if module ~= "UserSavedGames.rte" then
+			for scene in PresetMan:GetAllEntitiesOfGroup("All", "Scene", moduleID) do
+				table.insert(section.scenes, scene.PresetName);
+				section.loaded[scene.PresetName] = describeScene(activity, missionPoints, scene, module);
+			end
 		end
 
 		if #section.scenes > 0 then

@@ -1,6 +1,31 @@
+--Whoever of the brain and the allied units around it has the least of their health, if anyone is hurt.
+local function findPatient(self)
+	local patient = nil;
+	local leastHealth = nil;
+
+	for actor in MovableMan.Actors do
+		if
+			(actor.ClassName == "AHuman" or actor.ClassName == "ACrab")
+			and actor.Team == self.Team
+			and actor.Health > 0
+			and not actor:IsDead()
+			and (actor.Health < actor.MaxHealth or actor.WoundCount > 0)
+			and SceneMan:ShortestDistance(self.Pos, actor.Pos, true):MagnitudeIsLessThan(self.nanohealRange)
+		then
+			local health = actor.Health / actor.MaxHealth;
+
+			if not patient or health < leastHealth then
+				patient = actor;
+				leastHealth = health;
+			end
+		end
+	end
+
+	return patient;
+end
+
 local function surveyTargets(self)
-	local targets = { foes = {} };
-	local allyDistance = self.healRange;
+	local targets = { foes = {}, patient = findPatient(self) };
 	local foeRange = self.distPerPower * self.telekinesisLevel;
 	local foeDistance = foeRange;
 	local armedFoeDistance = foeRange;
@@ -10,12 +35,7 @@ local function surveyTargets(self)
 		if (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") and not self.units.isBrain(actor) then
 			local distance = SceneMan:ShortestDistance(self.Pos, actor.Pos, true).Magnitude;
 
-			if actor.Team == self.Team then
-				if distance <= allyDistance then
-					targets.ally = actor;
-					allyDistance = distance;
-				end
-			elseif distance <= foeRange then
+			if actor.Team ~= self.Team and distance <= foeRange then
 				table.insert(targets.foes, actor);
 
 				if distance <= foeDistance then
@@ -54,13 +74,29 @@ local function setQuantumStorage(self, amount)
 	self:SetNumberValue("VW_QuantumStorage", self.quantumStorage);
 end
 
-local function startHealing(self, target, price)
-	if self.healTargetID == nil and self.quantumStorage >= price then
-		self.healTargetID = target.UniqueID;
-		self.healSkillTimer:Reset();
-		self.healingSwarm = SwarmCreate(self, target);
-		setQuantumStorage(self, self.quantumStorage - price);
-	end
+--Priced by the body's preset, so neither gear nor lost limbs change it.
+local function getNanohealPrice(self, patient)
+	local preset = PresetMan:GetPreset(patient.ClassName, patient.PresetName, patient.ModuleName);
+	local mass = preset and ToActor(preset).Mass or patient.Mass;
+	return math.ceil(math.max(self.constants.NanohealBasePrice, mass * self.constants.NanohealPricePerMass) * self.nanohealPriceFactor);
+end
+
+local function startNanohealing(self, patient)
+	self.nanohealPatientID = patient.UniqueID;
+	self.nanohealTimer:Reset();
+	self.nanohealWoundTimer:Reset();
+	self.nanohealSwarm = SwarmCreate(self, patient);
+	setQuantumStorage(self, self.quantumStorage - getNanohealPrice(self, patient));
+end
+
+local function stopNanohealing(self)
+	SwarmDestroy(self.nanohealSwarm);
+	self.nanohealPatientID = nil;
+	self.nanohealSwarm = nil;
+end
+
+local function getMendableWoundCount(self, item)
+	return math.min(item:GetWoundCount(), math.floor(self.quantumStorage / self.repairPricePerWound));
 end
 
 local function getSynthesisItems(self)
@@ -237,30 +273,34 @@ local function makePowers()
 			foe:AddAbsImpulseForce(Vector(0, -6), Vector(0, 0));
 		end),
 
-		["Heal Unit"] = {
-			describe = function(self, targets)
-				if self.healLevel < 1 then
-					return "Heal unit (level 1)", false;
-				end
-
-				local ready = targets.ally ~= nil and self.healTargetID == nil and self.quantumStorage >= self.healPrice;
-
-				return "Heal " .. (targets.ally and targets.ally.PresetName or "unit") .. ", " .. self.healPrice .. " q", ready;
-			end,
-			use = function(self, targets)
-				startHealing(self, targets.ally, self.healPrice);
+		["Morale"] = {
+			describe = function(self)
+				return "Morale, regenerating " .. (#self.moraleTargetIDs == 0 and "self" or "self and " .. #self.moraleTargetIDs), false;
 			end
 		},
-		["Heal Self"] = {
-			describe = function(self)
-				if self.selfHealLevel < 1 then
-					return "Heal self (level 1)", false;
+		["Nanoheal"] = {
+			describe = function(self, targets)
+				if self.nanomedicineLevel < 1 then
+					return "Nanoheal (level 1)", false;
 				end
 
-				return "Heal self, " .. self.selfHealPrice .. " q", self.healTargetID == nil and self.quantumStorage >= self.selfHealPrice;
+				if self.nanohealPatientID then
+					return "Nanohealing...", false;
+				end
+
+				local patient = targets.patient;
+
+				if not patient then
+					return "Nanoheal, no one hurt near", false;
+				end
+
+				local price = getNanohealPrice(self, patient);
+				local name = patient.UniqueID == self.UniqueID and "self" or patient.PresetName;
+
+				return "Nanoheal " .. name .. ", " .. price .. " q", self.quantumStorage >= price;
 			end,
-			use = function(self)
-				startHealing(self, self, self.selfHealPrice);
+			use = function(self, targets)
+				startNanohealing(self, targets.patient);
 			end
 		},
 		["Repair"] = {
@@ -271,13 +311,37 @@ local function makePowers()
 
 				local item = self.EquippedItem;
 
-				local damaged = item ~= nil and item:GetWoundCount() > 0;
+				if not item or item.MissionCritical then
+					return "Repair item", false;
+				end
 
-				return "Repair " .. (item and item.PresetName or "item") .. ", " .. self.repairPrice .. " q", damaged and self.quantumStorage >= self.repairPrice;
+				local woundCount = item:GetWoundCount();
+
+				if woundCount == 0 then
+					return item.PresetName .. " is undamaged", false;
+				end
+
+				local mendable = getMendableWoundCount(self, item);
+
+				if mendable == 0 then
+					return "Repair " .. item.PresetName .. ", from " .. self.repairPricePerWound .. " q", false;
+				end
+
+				local extent = mendable < woundCount and " " .. mendable .. "/" .. woundCount or "";
+
+				return "Repair " .. item.PresetName .. extent .. ", " .. mendable * self.repairPricePerWound .. " q", true;
 			end,
 			use = function(self)
-				self.EquippedItem:RemoveWounds(self.EquippedItem:GetWoundCount());
-				setQuantumStorage(self, self.quantumStorage - self.repairPrice);
+				local item = self.EquippedItem;
+				local mendable = getMendableWoundCount(self, item);
+				local remaining = item:GetWoundCount() - mendable;
+
+				--RemoveWounds may spend its count on parts that have no wounds left, and remove fewer than asked.
+				while item:GetWoundCount() > remaining do
+					item:RemoveWounds(1);
+				end
+
+				setQuantumStorage(self, self.quantumStorage - mendable * self.repairPricePerWound);
 			end
 		},
 
@@ -299,6 +363,10 @@ local function makePowers()
 			describe = function(self)
 				if not self.EquippedItem then
 					return "Nanolyze item", false;
+				end
+
+				if self.EquippedItem.MissionCritical then
+					return "Can't nanolyze this", false;
 				end
 
 				return "Nanolyze " .. self.EquippedItem.PresetName .. ", +" .. getNanolyzedMatter(self) .. " q", self.quantumStorage < self.quantumCapacity;
@@ -330,6 +398,43 @@ local function refreshSlices(self, pieMenu, targets)
 	end
 end
 
+--Hovering a slice opens its sub-menu even if the slice is disabled, so a locked one is a slice of its own that has none.
+local function renewMenu(self)
+	local isMedical = self.moraleLevel > 0 or self.nanomedicineLevel > 0 or self.repairLevel > 0;
+	local isSkilled = isMedical or self.toughnessLevel > 0 or self.shieldLevel > 0 or self.telekinesisLevel > 0 or self.scannerLevel > 0 or self.splitterLevel > 0;
+	local menuSlice = CreatePieSlice(isSkilled and "PDA Menu" or "Locked PDA Menu", "VoidWanderers.rte");
+
+	if isSkilled then
+		local function lock(pieMenu, presetName)
+			pieMenu:ReplacePieSlice(pieMenu:GetFirstPieSliceByPresetName(presetName), CreatePieSlice("Locked " .. presetName, "VoidWanderers.rte"));
+		end
+
+		local menu = menuSlice.SubPieMenu;
+
+		if self.telekinesisLevel < 1 then
+			lock(menu, "Telekinesis");
+		end
+
+		if self.splitterLevel < 1 then
+			lock(menu, "Quantum");
+		end
+
+		if not isMedical then
+			lock(menu, "Skills");
+		elseif self.moraleLevel < 1 then
+			lock(menu:GetFirstPieSliceByPresetName("Skills").SubPieMenu, "Morale");
+		end
+	end
+
+	local oldSlice = self.PieMenu:GetFirstPieSliceByPresetName("PDA Menu") or self.PieMenu:GetFirstPieSliceByPresetName("Locked PDA Menu");
+
+	if oldSlice then
+		self.PieMenu:ReplacePieSlice(oldSlice, menuSlice);
+	else
+		self.PieMenu:AddPieSlice(menuSlice, nil);
+	end
+end
+
 local function applySkills(self)
 	local reference = _G["To" .. self.ClassName](PresetMan:GetPreset(self.ClassName, self.PresetName, self.ModuleName));
 
@@ -338,8 +443,8 @@ local function applySkills(self)
 	self.shieldLevel = self:GetNumberValue("VW_ShieldSkill");
 	self.telekinesisLevel = self:GetNumberValue("VW_TelekinesisSkill");
 	self.scannerLevel = self:GetNumberValue("VW_ScannerSkill");
-	self.healLevel = self:GetNumberValue("VW_HealSkill");
-	self.selfHealLevel = self:GetNumberValue("VW_SelfHealSkill");
+	self.moraleLevel = self:GetNumberValue("VW_HealSkill");
+	self.nanomedicineLevel = self:GetNumberValue("VW_SelfHealSkill");
 	self.repairLevel = self:GetNumberValue("VW_RepairSkill");
 	self.splitterLevel = self:GetNumberValue("VW_SplitterSkill");
 	self.quantumStorageLevel = self:GetNumberValue("VW_QuantumSkill");
@@ -347,7 +452,6 @@ local function applySkills(self)
 	local healthProportion = self.Health / self.MaxHealth;
 	self.MaxHealth = reference.MaxHealth * (100 + self.level) / 100;
 	self.Health = self.MaxHealth * healthProportion;
-	self.regenInterval = 2 - self.level * 0.01;
 
 	self.energy = 100;
 	self.maxEnergy = 100;
@@ -356,9 +460,8 @@ local function applySkills(self)
 	self.quantumEfficacy = (1 + self.splitterLevel) * self.constants.QuantumSplitterEffectiveness;
 	self.quantumStorage = math.max(0, self:GetNumberValue("VW_QuantumStorage"));
 
-	self.repairPrice = 10 - self.repairLevel;
-	self.healPrice = 20 - 2 * self.healLevel;
-	self.selfHealPrice = 30 - 2 * self.selfHealLevel;
+	self.repairPricePerWound = 10 - self.repairLevel;
+	self.nanohealPriceFactor = 1 - 0.1 * (self.nanomedicineLevel - 1);
 
 	self.scannerEnabled = self:GetNumberValue("VW_ScannerEnabled") ~= 0;
 	self.scannerRange = 200 + self.scannerLevel * 160;
@@ -378,12 +481,13 @@ local function applySkills(self)
 	self.shieldThreatTimer = nil;
 	self.shieldLastHealth = self.Health;
 	
-	local healSkillFactor = 1 - self.healLevel / 5;
-	self.baseHealDelay = 40 + 200 * healSkillFactor;
-	self.healIncrementPerTarget = 30 + 150 * healSkillFactor;
-	self.healIncrementPerWound = 10 + 50 * healSkillFactor;
-	self.healTimer = Timer();
-	self.healTimer:SetSimTimeLimitMS(self.baseHealDelay);
+	local moraleFactor = 1 - self.moraleLevel / 5;
+	self.baseMoraleDelay = 40 + 200 * moraleFactor;
+	self.moraleIncrementPerTarget = 30 + 150 * moraleFactor;
+	self.moraleIncrementPerWound = 10 + 50 * moraleFactor;
+	self.moraleSelfShare = 1 / 3;
+	self.moraleTimer = Timer();
+	self.moraleTimer:SetSimTimeLimitMS(self.baseMoraleDelay);
 
 	self.crossTimer = Timer();
 	self.crossTimer:SetSimTimeLimitMS(800);
@@ -395,8 +499,8 @@ local function applySkills(self)
 	self.visual.RPM = 60;
 	self.visual.ArcCount = 3;
 
-	self.maxHealRange = 50 + self.healLevel * 5;
-	self.healTargetIDs = {};
+	self.moraleRange = 50 + self.moraleLevel * 5;
+	self.moraleTargetIDs = {};
 
 	local toughnessFactor = (1 + self.toughnessLevel / 5);
 	self.AimDistance = reference.AimDistance * toughnessFactor;
@@ -431,6 +535,8 @@ local function applySkills(self)
 			em.BurstSize = em.BurstSize * emissionFactor;
 		end
 	end
+
+	renewMenu(self);
 end
 
 do
@@ -465,14 +571,14 @@ function Create(self)
 	self.spawning = dofile("VoidWanderers.rte/Activities/Utility/Spawning.lua");
 	self.constants = dofile("VoidWanderers.rte/Activities/Utility/Constants.lua");
 
-	self.PieMenu:AddPieSlice(CreatePieSlice("PDA Menu", "VoidWanderers.rte"), nil);
 	self.powers = makePowers();
 	self.synthesisPage = 1;
 	self.synthesisItemsPerPage = 3;
 
 	self.distPerPower = 100;
 	self.telekeneticCoolDown = 3000;
-	self.healRange = 100;
+	self.nanohealRange = 100;
+	self.nanohealDuration = 6000;
 
 	self.holdTimer = Timer();
 	self.holdTimer:Reset();
@@ -480,10 +586,9 @@ function Create(self)
 	self.energyTickTimer:Reset();
 	self.telekineticCoolDownTimer = Timer();
 	self.telekineticCoolDownTimer:Reset();
-	self.regenTimer = Timer();
-	self.regenTimer:Reset();
-	self.healSkillTimer = Timer();
-	self.healSkillTimer:Reset();
+	self.nanohealTimer = Timer();
+	self.nanohealWoundTimer = Timer();
+	self.nanohealWoundTimer:SetSimTimeLimitMS(100);
 	
 	self.brainNumber = self:GetNumberValue("VW_BrainOfPlayer") - 1;
 
@@ -491,7 +596,11 @@ function Create(self)
 end
 
 function WhilePieMenuOpen(self, pieMenu)
-	refreshSlices(self, pieMenu:GetFirstPieSliceByPresetName("PDA Menu").SubPieMenu, surveyTargets(self));
+	local menuSlice = pieMenu:GetFirstPieSliceByPresetName("PDA Menu");
+
+	if menuSlice then
+		refreshSlices(self, menuSlice.SubPieMenu, surveyTargets(self));
+	end
 end
 
 function Update(self)
@@ -535,7 +644,6 @@ function Update(self)
 	end
 
 	self.energy = math.min(self.maxEnergy, self.energy + self.telekinesisLevel * 1/60);
-	self.Health = math.min(self.MaxHealth, self.Health + 1/60 / self.regenInterval);
 
 	if self.telekinesisLevel > 0 then
 		local glownum = math.min(10, math.ceil(self.telekinesisLevel * 2 * (self.energy / 100)));
@@ -674,34 +782,35 @@ function Update(self)
 		self.synthesisItems = nil;
 	end
 
-	if self.healLevel > 0 then
-		local healRange = self.maxHealRange;
+	if self.moraleLevel > 0 then
+		local moraleRange = self.moraleRange;
 		local color = self.visual.Colors[self.visual.CurrentColor];
-		if #self.healTargetIDs > 0 then
+		if #self.moraleTargetIDs > 0 then
 			self.visual.Rotation = self.visual.Rotation - self.visual.RPM / (TimerMan.DeltaTimeMS * 0.5);
 			local angleSize = 180 / self.visual.ArcCount;
 			for i = 0, self.visual.ArcCount - 1 do
 				local arcThin = i * 360 / self.visual.ArcCount + self.visual.Rotation;
 				local arcThick = arcThin + angleSize * 0.1;
-				PrimitiveMan:DrawArcPrimitive(self.focalPart.Pos, arcThick, arcThick + angleSize * 0.8, healRange, color, 2);
-				PrimitiveMan:DrawArcPrimitive(self.focalPart.Pos, arcThin, arcThin + angleSize, healRange, color, 1);
+				PrimitiveMan:DrawArcPrimitive(self.focalPart.Pos, arcThick, arcThick + angleSize * 0.8, moraleRange, color, 2);
+				PrimitiveMan:DrawArcPrimitive(self.focalPart.Pos, arcThin, arcThin + angleSize, moraleRange, color, 1);
 			end
 		end
-		if self.healTimer:IsPastSimTimeLimit() then
+		if self.moraleTimer:IsPastSimTimeLimit() then
 			self.visual.CurrentColor = self.visual.CurrentColor % #self.visual.Colors + 1;
-			self.healTimer:Reset();
-			for _, id in pairs(self.healTargetIDs) do
-				local healTarget = MovableMan:FindObjectByUniqueID(id);
-				healTarget = healTarget and MovableMan:IsActor(healTarget) and ToActor(healTarget);
+			self.moraleTimer:Reset();
+			self.Health = math.min(self.Health + self.moraleSelfShare, self.MaxHealth);
+			for _, id in pairs(self.moraleTargetIDs) do
+				local moraleTarget = MovableMan:FindObjectByUniqueID(id);
+				moraleTarget = moraleTarget and MovableMan:IsActor(moraleTarget) and ToActor(moraleTarget);
 
 				if
-					healTarget
-					and (healTarget.Health < healTarget.MaxHealth or healTarget.WoundCount > 0)
-					and (healTarget.Vel - self.Vel).Largest < 10
+					moraleTarget
+					and (moraleTarget.Health < moraleTarget.MaxHealth or moraleTarget.WoundCount > 0)
+					and (moraleTarget.Vel - self.Vel).Largest < 10
 				then
-					local trace = SceneMan:ShortestDistance(self.Pos, healTarget.Pos, true);
+					local trace = SceneMan:ShortestDistance(self.Pos, moraleTarget.Pos, true);
 					if
-						(trace.Magnitude - healTarget.Radius) < healRange
+						(trace.Magnitude - moraleTarget.Radius) < moraleRange
 						and SceneMan:CastObstacleRay(
 								self.Pos,
 								trace,
@@ -714,14 +823,14 @@ function Update(self)
 							)
 							< 0
 					then
-						healTarget.Health = math.min(healTarget.Health + 1, healTarget.MaxHealth);
+						moraleTarget.Health = math.min(moraleTarget.Health + 1, moraleTarget.MaxHealth);
 						if self.crossTimer:IsPastSimTimeLimit() then
 							local cross = CreateMOSParticle("Particle Heal Effect", "Base.rte");
 							if cross then
-								cross.Pos = healTarget.AboveHUDPos + Vector(0, 4);
+								cross.Pos = moraleTarget.AboveHUDPos + Vector(0, 4);
 								MovableMan:AddParticle(cross);
 							end
-							healTarget:RemoveWounds(1);
+							moraleTarget:RemoveWounds(1);
 						end
 					end
 				end
@@ -729,7 +838,7 @@ function Update(self)
 			if self.crossTimer:IsPastSimTimeLimit() then
 				self.crossTimer:Reset();
 			end
-			self.healTargetIDs = {};
+			self.moraleTargetIDs = {};
 			for actor in MovableMan.Actors do
 				if
 					actor.Team == self.Team
@@ -738,7 +847,7 @@ function Update(self)
 					and (actor.Vel - self.Vel).Largest < 10
 				then
 					local trace = SceneMan:ShortestDistance(self.Pos, actor.Pos, true);
-					if (trace.Magnitude - actor.Radius) < (healRange * 0.9) then
+					if (trace.Magnitude - actor.Radius) < (moraleRange * 0.9) then
 						if
 							SceneMan:CastObstacleRay(
 								self.Pos,
@@ -751,87 +860,42 @@ function Update(self)
 								3
 							) < 0
 						then
-							table.insert(self.healTargetIDs, actor.UniqueID);
+							table.insert(self.moraleTargetIDs, actor.UniqueID);
 						end
 					end
 				end
 			end
-			self.healTimer:SetSimTimeLimitMS(
-				self.baseHealDelay
-					+ (self.healIncrementPerWound * self.WoundCount)
-					+ (self.healIncrementPerTarget * #self.healTargetIDs)
+			self.moraleTimer:SetSimTimeLimitMS(
+				self.baseMoraleDelay
+					+ (self.moraleIncrementPerWound * self.WoundCount)
+					+ (self.moraleIncrementPerTarget * #self.moraleTargetIDs)
 			);
 		end
 	end
 	
-	if self.healTargetID ~= nil then
-		SwarmUpdate(self.healingSwarm);
+	if self.nanohealPatientID then
+		local patient = MovableMan:FindObjectByUniqueID(self.nanohealPatientID);
+		patient = patient and MovableMan:IsActor(patient) and ToActor(patient);
 
-		if self.healSkillTimer:IsPastSimMS(6000) then
-			local target = MovableMan:FindObjectByUniqueID(self.healTargetID);
+		if not patient or patient.Health <= 0 or patient:IsDead() or self.nanohealTimer:IsPastSimMS(self.nanohealDuration) then
+			stopNanohealing(self);
+		else
+			SwarmUpdate(self.nanohealSwarm);
+			patient.Health = math.min(patient.Health + patient.MaxHealth * TimerMan.DeltaTimeMS / self.nanohealDuration, patient.MaxHealth);
 
-			if target and MovableMan:IsActor(target) then
-				target = ToActor(target);
-				local limbs = {};
-
-				if IsAHuman(target) then
-					target = ToAHuman(target);
-					limbs = {"Head", "FGArm", "BGArm", "FGLeg", "BGLeg"};
-				elseif IsACrab(target) then
-					target = ToACrab(target);
-					limbs = {"Turret", "LeftFGLeg", "LeftBGLeg", "RightFGLeg", "RightBGLeg"};
-				end
-
-				local preset = PresetMan:GetPreset(target.ClassName, target.PresetName, target.ModuleName);
-				local reference = preset and _G["To" .. target.ClassName](preset);
-				local armRestored = false;
-
-				for _, limb in ipairs(limbs) do
-					if not target[limb] and reference and reference[limb] then
-						target[limb] = reference[limb]:Clone();
-						armRestored = armRestored or limb == "FGArm" or limb == "BGArm";
-					end
-				end
-
-				target:RemoveWounds(target.WoundCount);
-				target.Health = target.MaxHealth;
-
-				if armRestored then
-					target:GetController():SetState(Controller.WEAPON_CHANGE_PREV, true);
-				end
+			if self.nanohealWoundTimer:IsPastSimTimeLimit() then
+				self.nanohealWoundTimer:Reset();
+				patient:RemoveWounds(math.ceil(patient.WoundCount / 10));
 			end
-
-			self.healTargetID = nil;
-			SwarmDestroy(self.healingSwarm);
-			self.healingSwarm = nil;
 		end
 	end
-		
+
 	if self.Team ~= Activity.TEAM_1 then
-		local healThreshold = 40;
-		
-		if self.selfHealLevel > 0 and self.Health < healThreshold then
-			startHealing(self, self, self.selfHealPrice);
-		end
+		if self.nanomedicineLevel > 0 and not self.nanohealPatientID then
+			local patient = findPatient(self);
 
-		if self.healLevel > 0 then
-			local neediestTarget = nil;
-			local dist = self.healRange;
-
-			for actor in MovableMan.Actors do
-				if actor.Team == self.Team and actor.ID ~= self.ID and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
-					local d = SceneMan:ShortestDistance(self.Pos, actor.Pos, true).Magnitude;
-
-					if d <= dist and actor.Health < healThreshold then
-						neediestTarget = actor;
-						dist = d;
-						healThreshold = actor.Health;
-					end
-				end
-			end
-
-			if neediestTarget ~= nil then
-				startHealing(self, neediestTarget, self.healPrice);
+			if patient and patient.Health < 40 and self.quantumStorage >= getNanohealPrice(self, patient) then
+				startNanohealing(self, patient);
 			end
 		end
 
@@ -884,19 +948,19 @@ function LeaveScene(self)
 		SwarmDestroy(self.aimDistortSwarm);
 	end
 
-	if self.healingSwarm then
-		SwarmDestroy(self.healingSwarm);
+	if self.nanohealSwarm then
+		SwarmDestroy(self.nanohealSwarm);
 	end
 
-	if self.healTargetID ~= self.UniqueID then
-		self.healTargetID = nil;
-		self.healingSwarm = nil;
+	if self.nanohealPatientID ~= self.UniqueID then
+		self.nanohealPatientID = nil;
+		self.nanohealSwarm = nil;
 	end
 
 	self.aimDistortSwarm = nil;
 	self.aimDistortTargetID = nil;
 	self.damageThreatID = nil;
-	self.healTargetIDs = {};
+	self.moraleTargetIDs = {};
 end
 
 function SwarmCreate(self, target)

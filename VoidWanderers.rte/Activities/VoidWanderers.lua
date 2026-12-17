@@ -73,6 +73,7 @@ function VoidWanderers:StartActivity(isNewGame)
 
 		self.offSceneHolderInScene = true;
 		self.magazineCapacitiesToRestore = true;
+		self.goldCarriedToRestore = true;
 		self.modeToResume = "Tactics";
 	end
 end
@@ -93,6 +94,17 @@ function VoidWanderers:UpdateActivity()
 		for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors, MovableMan.Items, MovableMan.AddedItems } do for object in set do
 			self:restoreMagazineCapacities(object);
 		end end
+	end
+
+	if self.goldCarriedToRestore then
+		self.goldCarriedToRestore = nil;
+
+		for _, actor in ipairs(self:savedActors()) do
+			if actor:NumberValueExists("VW_GoldCarried") then
+				actor.GoldCarried = actor:GetNumberValue("VW_GoldCarried");
+				actor:RemoveNumberValue("VW_GoldCarried");
+			end
+		end
 	end
 
 	if self.pathlessGoerModes then
@@ -327,6 +339,12 @@ function VoidWanderers:OnSave()
 	if self.offSceneHolder and not self.offSceneHolderInScene then
 		MovableMan:AddActor(self.offSceneHolder);
 		self.offSceneHolderInScene = true;
+	end
+
+	--The gold an actor carries is not saved, but its number values are.
+	--TODO: For the next release, saving a scene's actors (Scene::SaveSceneObject) should write their GoldCarried.
+	for _, actor in ipairs(self:savedActors()) do
+		actor:SetNumberValue("VW_GoldCarried", actor.GoldCarried);
 	end
 
 	--Saving an actor in GOTO or SQUAD mode with no MOMoveTarget reads the end of its move path without checking that it has one

@@ -487,9 +487,16 @@ function Units.countLivingPlayers(activity)
 	return count;
 end
 
-function Units.setAlly(actor, yes)
+--An ally is on the players' side but not of their crew. The employer is the participant who is paid for letting them go, or 0 if
+--nobody is.
+function Units.setAlly(actor, yes, employer)
 	if yes then
 		actor:SetNumberValue("VW_Ally", 1);
+
+		if employer then
+			actor:SetNumberValue("VW_Employer", employer);
+		end
+
 		actor.PlayerControllable = false;
 		actor.CanRevealUnseen = false;
 
@@ -500,6 +507,10 @@ function Units.setAlly(actor, yes)
 		end
 	else
 		actor:RemoveNumberValue("VW_Ally");
+		actor:RemoveNumberValue("VW_Employer");
+		actor:RemoveNumberValue("VW_Officer");
+		actor:RemoveNumberValue("VW_SuperiorID");
+		actor:RemoveNumberValue("VW_Subordinates");
 		actor.PlayerControllable = true;
 		actor.CanRevealUnseen = true;
 		actor:FlashWhite(50);
@@ -601,6 +612,21 @@ end
 
 function Units.isCommander(actor)
 	return (Units.isBrain(actor) or actor:GetNumberValue("VW_Prestige") ~= 0);
+end
+
+--Returns 0 for whoever is no officer, and more the more others would answer to them.
+function Units.officerStanding(actor)
+	if Units.isAnyBrain(actor) or actor:NumberValueExists("VW_Officer") then
+		return math.huge;
+	end
+
+	return actor:GetNumberValue("VW_Prestige");
+end
+
+function Units.nameOf(actor)
+	local name = actor:GetStringValue("VW_Name");
+
+	return name and name ~= "" and name or actor.PresetName;
 end
 
 function Units.isCommonUnit(actor)

@@ -29,6 +29,8 @@ function tactics.start(self, isNewGame)
 	self.experienceHandler:Initialize(self);
 	self.soundHandler = dofile("VoidWanderers.rte/Activities/Tactics/SoundHandler.lua");
 	self.soundHandler:Initialize(self);
+	self.command = dofile("VoidWanderers.rte/Activities/Tactics/Command.lua");
+	self.command:Initialize(self);
 	self.freeCam = dofile("VoidWanderers.rte/Activities/Tactics/FreeCam.lua");
 	self.freeCam:Initialize(self);
 
@@ -1129,6 +1131,7 @@ function tactics.update(self)
 
 	if self.mission then
 		self.bombing:Update();
+		self.command:Update();
 		self.freeCam:Update();
 
 		tracy.ZoneBeginN("Mission");

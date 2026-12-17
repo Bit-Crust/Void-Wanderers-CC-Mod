@@ -17,7 +17,7 @@ function encounter:create(activity)
 
 	activity.vessel.flightDisabled = true;
 
-	local message = "A dead vessel floats in an asteroid field. It might have been abandoned for years, although that does not mean that it is empty.\n\nYou may deploy at will.";
+	local message = "A vessel drifts dark in an asteroid field, answering no hails. There is no telling how long it has been this way, or whether anyone is left aboard.\n\nYou may deploy at will.";
 	local options = {
 		"Just cut off everything valuable from the hull.",
 		"Leave it alone... we're going elsewhere.",

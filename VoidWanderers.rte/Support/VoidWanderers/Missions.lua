@@ -162,7 +162,7 @@ return {
 			locationKind = "Abandoned Vessel",
 			script = "VoidWanderers.rte/Activities/Tactics/Missions/Stragglers.lua",
 			contract = false,
-			briefing = "One faction's units, some of them friendly, are aboard the wreck.",
+			briefing = "A mutiny has split a faction's crew aboard the vessel. Some of them may be friendly.",
 			requires = { Deployment = { "Player LZ", "Player Unit", "Ambient Enemy" }, Vessel = { "Interior", "Explore" } },
 		},
 		["Infestation"] = {

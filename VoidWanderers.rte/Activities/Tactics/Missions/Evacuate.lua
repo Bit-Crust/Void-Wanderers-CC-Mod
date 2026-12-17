@@ -74,7 +74,9 @@ function mission:create(activity)
 		brain.Pos = cpos;
 		brain.Team = Activity.TEAM_1;
 		MovableMan:AddActor(brain);
-		activity.units.setAlly(brain, true);
+		activity.units.setAlly(brain, true, self.missionContractor);
+		brain:SetNumberValue("VW_Officer", 1);
+		brain:SetStringValue("VW_Name", activity.units.generateRandomName());
 		brain:AddToGroup("MissionBrain");
 		brain:RemoveFromGroup("Brains");
 
@@ -187,7 +189,7 @@ function mission:update(activity)
 						craft.AIMode = Actor.AIMODE_STAY;
 						MovableMan:AddActor(craft);
 						self.craft = MOHandle(craft);
-						activity.units.setAlly(craft, true);
+						activity.units.setAlly(craft, true, self.missionContractor);
 
 						brain.AIMode = Actor.AIMODE_SENTRY;
 						if activity.units.isAlly(brain) then

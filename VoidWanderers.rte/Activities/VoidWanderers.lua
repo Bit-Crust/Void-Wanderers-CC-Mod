@@ -668,8 +668,6 @@ function VoidWanderers:updateGameState()
 	local registry = self.registry;
 
 	for _, key in ipairs{ "Location", "Destination" } do
-		gameState[key] = self.legacyCF.renamedLocations[gameState[key]] or gameState[key];
-
 		if registry.locations[gameState[key]] == nil then
 			gameState[key] = nil;
 		end
@@ -696,21 +694,6 @@ function VoidWanderers:updateGameState()
 		self.missionBoard.generateRandomMissions(self);
 	end
 
-	local brainDataIndices = {
-		"SkillPoints", "Level", "Toughness",
-		"Field", "Telekinesis", "Scanner",
-		"Heal", "SelfHeal", "Fix",
-		"Splitter", "QuantumStorage", "QuantumCapacity",
-		"Exp",
-	};
-
-	for player = Activity.PLAYER_NONE + 1, Activity.MAXPLAYERCOUNT - 1 do
-		for index, brainDataName in ipairs(brainDataIndices) do
-			local dataName = "Brain" .. player .. brainDataName;
-			gameState[dataName] = gameState[dataName] or 0;
-		end
-	end
-
 	if #self.economy.getAvailableQuantumItems(self) == 0 then
 		self.economy.unlockRandomQuantumItems(self);
 	end
@@ -726,15 +709,6 @@ function VoidWanderers:updateGameState()
 			gameState["MissionReport" .. i] = "Completion streak: 0";
 			break;
 		end
-	end
-
-	local vessel = registry.vessels[gameState["PlayerVessel"]];
-
-	if vessel then
-		gameState["PlayerVesselTurrets"] = gameState["PlayerVesselTurrets"] or vessel.turrets.start;
-		gameState["PlayerVesselTurretStorage"] = gameState["PlayerVesselTurretStorage"] or vessel.turretStorage.start;
-		gameState["PlayerVesselBombBays"] = gameState["PlayerVesselBombBays"] or vessel.bombBays.start;
-		gameState["PlayerVesselBombStorage"] = gameState["PlayerVesselBombStorage"] or vessel.bombStorage.start;
 	end
 end
 

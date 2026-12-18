@@ -939,7 +939,14 @@ function tactics.update(self)
 		end
 
 		local isVisible = not SceneMan:IsUnseen(actor.Pos.X, actor.Pos.Y, Activity.TEAM_1);
-		actor.HUDVisible = ToActor(PresetMan:GetPreset(actor.ClassName, actor.PresetName, actor.ModuleName)).HUDVisible and isVisible;
+		--The engine hides only other teams' HUDs in the unseen, and allies are of the players' team without revealing it.
+		if not isVisible and actor.HUDVisible then
+			actor.HUDVisible = false;
+			actor:SetNumberValue("VW_HUDUnseen", 1);
+		elseif isVisible and actor:NumberValueExists("VW_HUDUnseen") then
+			actor.HUDVisible = true;
+			actor:RemoveNumberValue("VW_HUDUnseen");
+		end
 
 		if self.constants.EnableIcons then
 			if

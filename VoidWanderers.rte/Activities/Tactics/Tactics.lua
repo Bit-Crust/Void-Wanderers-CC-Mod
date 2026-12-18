@@ -819,14 +819,6 @@ function tactics.start(self, isNewGame)
 	self.killClaimRange = 50 + (FrameMan.PlayerScreenWidth + FrameMan.PlayerScreenHeight) * 0.3;
 
 	if not isNewGame then
-		local currentMusicType = tonumber(self.GS["CurrentMusicType"]);
-
-		if currentMusicType then
-			self.soundHandler:StartMusic(currentMusicType);
-		end
-	end
-
-	if not isNewGame then
 		for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
 			-- Game forgets many important things, have to reaffirm
 			self.units.setBrain(actor, self.units.isBrain(actor));

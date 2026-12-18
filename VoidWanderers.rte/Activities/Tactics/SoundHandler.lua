@@ -63,15 +63,15 @@ function SoundHandler:StartMusic(musicType)
 		or musicType == musicTypes.VICTORY
 		or musicType == musicTypes.DEFEAT;
 
-	AudioMan:ClearMusicQueue();
+	-- TODO: For the next release, PlayMusic should stop the previous track unconditionally; it skips the stop when the group isn't
+	-- reported as playing yet, as with a track started earlier the same frame, leaving both running. StopMusic stops unconditionally.
+	AudioMan:StopMusic();
 	AudioMan:PlayMusic(self:PickTrack(musicType), playsOnce and 0 or -1, -1);
 
 	if playsOnce then
 		local calmType = activity.GS["Mode"] == "Vessel" and musicTypes.SHIP_CALM or musicTypes.MISSION_CALM;
 		AudioMan:QueueMusicStream(self:PickTrack(calmType));
 	end
-
-	activity.GS["CurrentMusicType"] = musicType;
 end
 
 return SoundHandler;

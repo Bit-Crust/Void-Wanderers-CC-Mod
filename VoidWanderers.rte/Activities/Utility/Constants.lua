@@ -92,9 +92,6 @@ Constants.VesselClasses = { "scout", "corvette", "frigate", "destroyer", "cruise
 -- The radius that should be free around where a unit appears.
 Constants.UnitClearance = 25;
 
--- How far from a landing zone, to each side, the units deployed there can appear.
-Constants.DeploymentRadius = 200;
-
 Constants.LocationDifficultyTexts = {};
 Constants.LocationDifficultyTexts[1] = "minimum";
 Constants.LocationDifficultyTexts[2] = "low";

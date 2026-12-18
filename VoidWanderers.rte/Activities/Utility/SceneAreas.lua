@@ -220,8 +220,14 @@ function SceneAreas.fromDataFile(activity, config)
 
 	--A box is read only if both its corners are given.
 	for _, groupName in ipairs(registry.pointGroupIds) do
+		local pointTypes = { unpack(registry.pointGroups[groupName].pointTypes) };
+
+		for _, name in ipairs(activity.legacyCF.retiredPointTypes[groupName] or {}) do
+			table.insert(pointTypes, { name = name, type = "Vector" });
+		end
+
 		for set = 1, activity.legacyCF.setMax do
-			for _, pointType in ipairs(registry.pointGroups[groupName].pointTypes) do
+			for _, pointType in ipairs(pointTypes) do
 				local slotsPerEntry = pointType.type == "Box" and 2 or 1;
 
 				for _, stem in ipairs(activity.legacyCF.pointKeyStems(groupName, set, pointType.name)) do

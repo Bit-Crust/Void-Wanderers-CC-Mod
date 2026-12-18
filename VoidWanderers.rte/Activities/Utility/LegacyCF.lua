@@ -32,6 +32,7 @@ LegacyCF.renamedPointTypes = {
 	Vat = "Device",
 	Defender = "Turret",
 	PlayerLZ = "Player LZ",
+	PlayerUnit = "Player Unit",
 	EnemyLZ = "Enemy LZ",
 	AmbientEnemy = "Ambient Enemy",
 	Crates = "Crate",
@@ -39,6 +40,10 @@ LegacyCF.renamedPointTypes = {
 	MinerSentries = "Miner Sentry",
 	MinerLZ = "Miner LZ",
 };
+
+--Where the player's units arrived used to be given by the points of their landing zones and of each unit, which now span one box.
+LegacyCF.retiredPointTypes = { Deployment = { "Player LZ", "Player Unit" } };
+LegacyCF.beamTargetMargin = 60;
 
 LegacyCF.movedScriptPaths = {
 	["VoidWanderers.rte/Activities/Tactics/Ambience/Smokes.lua"] = "VoidWanderers.rte/Activities/Tactics/SceneScripts/AbandonedVessel.lua",
@@ -117,6 +122,39 @@ function LegacyCF.moveAreas(activity, areas, scene)
 	for old, new in pairs(moved) do
 		areas[new] = areas[new] or areas[old];
 		areas[old] = nil;
+	end
+
+	for _, set in ipairs(activity.sceneAreas.setsOf(areas, "Deployment")) do
+		local xs, ys = {}, {};
+
+		for _, pointType in ipairs(LegacyCF.retiredPointTypes.Deployment) do
+			local name = activity.sceneAreas.pointAreaName("Deployment", set, pointType);
+
+			for _, center in ipairs(activity.sceneAreas.centers(areas, name)) do
+				table.insert(xs, center.X);
+				table.insert(ys, center.Y);
+			end
+
+			areas[name] = nil;
+		end
+
+		local beamTarget = activity.sceneAreas.pointAreaName("Deployment", set, "Beam Target");
+
+		if #xs > 0 and not areas[beamTarget] then
+			local width = scene.Width;
+
+			if scene.WrapsX and math.max(unpack(xs)) - math.min(unpack(xs)) > width / 2 then
+				for i, x in ipairs(xs) do
+					xs[i] = x < width / 2 and x + width or x;
+				end
+			end
+
+			local margin = LegacyCF.beamTargetMargin;
+			areas[beamTarget] = { activity.sceneAreas.cornerBox(
+				Vector(math.min(unpack(xs)) - margin, math.min(unpack(ys)) - margin),
+				Vector(math.max(unpack(xs)) + margin, math.max(unpack(ys)) + margin)
+			) };
+		end
 	end
 end
 
@@ -500,7 +538,7 @@ function LegacyCF.translate(activity, presets)
 					locationKind = kind,
 					script = script,
 					contract = false,
-					requires = { Deployment = { "Player LZ" } },
+					requires = { Deployment = { "Beam Target" } },
 				};
 			end
 

@@ -69,8 +69,6 @@ function SoundHandler:StartMusic(musicType)
 		local calmType = activity.GS["Mode"] == "Vessel" and musicTypes.SHIP_CALM or musicTypes.MISSION_CALM;
 		MusicMan:PlayDynamicSong(self:PickSong(calmType));
 	end
-
-	activity.GS["CurrentMusicType"] = musicType;
 end
 
 return SoundHandler;

@@ -402,7 +402,7 @@ function encounter:update(activity)
 				local boundsDist = self.gateDistance * 0.8 - 150;
 				if
 					(
-						activity.vessel.interior:IsInside(rocket.Pos)
+						activity.vessel.base:IsInside(rocket.Pos)
 						or not (rocket.Pos.X > SceneMan.SceneWidth - boundsDist or rocket.Pos.X < boundsDist)
 					) and not empty
 				then
@@ -460,7 +460,7 @@ function encounter:update(activity)
 			for actor in MovableMan.Actors do
 				local boundsDist = self.gateDistance - actor.IndividualRadius;
 				--Reavers in danger of flying out of bounds
-				if actor.Team == Activity.TEAM_2 and IsAHuman(actor) and not activity.vessel.interior:IsInside(actor.Pos) then --(actor.Pos.X > SceneMan.SceneWidth - boundsDist or actor.Pos.X < boundsDist) then
+				if actor.Team == Activity.TEAM_2 and IsAHuman(actor) and not activity.vessel.base:IsInside(actor.Pos) then --(actor.Pos.X > SceneMan.SceneWidth - boundsDist or actor.Pos.X < boundsDist) then
 					local active = actor.Status < Actor.INACTIVE;
 					if active then
 						actor.Status = Actor.UNSTABLE;

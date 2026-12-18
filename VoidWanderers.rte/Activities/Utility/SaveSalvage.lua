@@ -48,7 +48,10 @@ function SaveSalvage.salvage(activity, old)
 			index, rest = key:match("^Player(%d+)(%a.*)$");
 
 			if index then
-				gameState["Participant" .. index .. rest] = value;
+				--Presets held indices into the release's lists, which the registry orders differently; they are made anew before every mission.
+				if not rest:match("^Preset") then
+					gameState["Participant" .. index .. rest] = value;
+				end
 			else
 				local prefix;
 				prefix, index, field = key:match("^(Actor)(%d+)(.+)$");
@@ -61,7 +64,7 @@ function SaveSalvage.salvage(activity, old)
 					local unitKey = prefix .. index;
 					units[unitKey] = units[unitKey] or { prefix = prefix == "Actor" and "Onboard" .. index or unitKey, fields = {} };
 					units[unitKey].fields[field] = value;
-				elseif not key:match("^Unlocked%a+print_") and not key:match("^QuantumItemUnlocked_") then
+				elseif not key:match("^Unlocked%a+print_") and not key:match("^QuantumItemUnlocked_") and not key:match("^BlackMarket") then
 					gameState[key] = value;
 				end
 			end

@@ -246,8 +246,10 @@ function strategy.update(self)
 	local screenPull = document.mouse - document.screen:GetWithinBox(document.mouse);
 	document.mouse = document.mouse - screenPull;
 	document.scroll = document.bound:GetWithinBox(document.scroll + screenPull);
+	SceneMan:WrapPosition(document.scroll);
 	document.contentScroll = document.contentScroll + screenPull.Y;
 	document.cursor = document.mouse + document.scroll;
+	SceneMan:WrapPosition(document.cursor);
 
 	local hoverOverIndex = 0;
 	local isOverContent = document.contentTop and document.mouse.Y >= document.contentTop and document.mouse.Y < document.contentBottom;

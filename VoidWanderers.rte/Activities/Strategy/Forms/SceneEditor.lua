@@ -48,6 +48,17 @@ local function setMenuShown(form, document, shown)
 		document.bound.Corner = Vector(math.min(half.X, scene.Width / 2), math.min(half.Y, scene.Height / 2));
 		document.bound.Width = math.max(scene.Width - document.resolution.X, 0);
 		document.bound.Height = math.max(scene.Height - document.resolution.Y, 0);
+
+		--Along a wrapping axis the view is unbounded; the scroll is wrapped back into the scene each update.
+		if SceneMan.SceneWrapsX then
+			document.bound.Corner = Vector(-math.huge, document.bound.Corner.Y);
+			document.bound.Width = math.huge;
+		end
+
+		if SceneMan.SceneWrapsY then
+			document.bound.Corner = Vector(document.bound.Corner.X, -math.huge);
+			document.bound.Height = math.huge;
+		end
 	end
 
 	for _, element in ipairs(document.ui) do
@@ -729,10 +740,18 @@ function SceneEditorForm:UpdatePlacing(document, activity)
 		if dragging.isBox then
 			local anchor = dragging.anchor;
 
-			dragging.points[dragging.index] = activity.sceneAreas.cornerBox(
-				Vector(math.min(anchor.X, position.X), math.min(anchor.Y, position.Y)),
-				Vector(math.max(anchor.X, position.X), math.max(anchor.Y, position.Y))
-			);
+			--Across the seam the box keeps its left corner by the scene's right edge and a negative width.
+			local offset = SceneMan:ShortestDistance(anchor, position, true);
+			local left = anchor.X + math.min(offset.X, 0);
+			local width = math.abs(offset.X);
+			left = left < 0 and left + SceneMan.Scene.Width or left;
+
+			dragging.points[dragging.index] = {
+				x = left,
+				y = math.min(anchor.Y, position.Y),
+				width = left + width > SceneMan.Scene.Width and width - SceneMan.Scene.Width or width,
+				height = math.abs(anchor.Y - position.Y),
+			};
 		else
 			dragging.points[dragging.index] = position;
 		end

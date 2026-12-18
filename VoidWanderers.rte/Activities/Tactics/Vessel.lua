@@ -32,8 +32,8 @@ function vessel:findAreas(activity)
 		return activity.sceneAreas.unsavedArea(activity.sceneData, activity.sceneAreas.pointAreaName(groupName, self.set, pointType));
 	end
 
-	self.interior = find("Vessel", "Interior");
-	self.spaceDeck = find("Vessel", "Space Deck");
+	self.base = find("Garrison", "Base");
+	self.deck = find("Garrison", "Deck");
 	self.beamArea = find("Systems", "Beam Box");
 end
 
@@ -182,7 +182,7 @@ function vessel:turretMount(activity, mount)
 		return Vector(x, y);
 	end
 
-	local pos = activity.spawning.findFreePoint(self.interior, activity.constants.UnitClearance);
+	local pos = activity.spawning.findFreePoint(self.base, activity.constants.UnitClearance);
 	self:moveTurretMount(activity, mount, pos);
 
 	return pos;
@@ -330,7 +330,7 @@ function vessel:updateLifeSupport(activity)
 
 		if sentient then
 			local ourTeam = actor.Team == self.team;
-			local spaceWalking = not self.interior:IsInside(actor.Pos) and not (self.spaceDeck and self.spaceDeck:IsInside(actor.Pos));
+			local spaceWalking = not self.base:IsInside(actor.Pos) and not (self.deck and self.deck:IsInside(actor.Pos));
 
 			if (isPlayers and overCrowd > 0) or spaceWalking then
 				actor.Health = actor.Health - 1 / math.sqrt(1 + math.abs(actor.Mass + actor.Material.StructuralIntegrity));
@@ -358,8 +358,8 @@ function vessel:updateGravity(activity)
 	for i = 1, #coll do
 		for mo in coll[i] do
 			if mo.PinStrength == 0 then
-				local inShip = self.interior:IsInside(mo.Pos);
-				local onDeck = self.spaceDeck and self.spaceDeck:IsInside(mo.Pos);
+				local inShip = self.base:IsInside(mo.Pos);
+				local onDeck = self.deck and self.deck:IsInside(mo.Pos);
 				local artGrav = self.artificialGravity * mo.GlobalAccScalar;
 
 				if artGrav then
@@ -489,7 +489,7 @@ function vessel:updateSpacewalks(activity)
 					phase[1].Pos.X - SceneMan.SceneWidth * 0.5,
 					phase[1].Pos.Y - SceneMan.SceneHeight * 0.5
 				);
-				if self.interior:IsInside(phase[1].Pos) then
+				if self.base:IsInside(phase[1].Pos) then
 					if #phase == 5 and dir.X * phase[2] > 0 then
 						if phase[1]:NumberValueExists("VW_Veterancy") then
 							phase[1].GoldCarried = phase[1].GoldCarried + math.floor(phase[1].Health);
@@ -526,8 +526,8 @@ end
 
 --The areas are made anew from the scene's points each time.
 function vessel:save(activity, saved)
-	saved.interior = nil;
-	saved.spaceDeck = nil;
+	saved.base = nil;
+	saved.deck = nil;
 	saved.beamArea = nil;
 	saved.flyPhase = nil;
 	saved.engines = {};

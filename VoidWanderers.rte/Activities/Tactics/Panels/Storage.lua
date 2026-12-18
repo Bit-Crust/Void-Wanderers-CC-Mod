@@ -398,7 +398,7 @@ function StoragePanel:Update()
 			local foundItem = nil;
 
 			for item in MovableMan.Items do
-				if IsHeldDevice(item) and self.inputBox:IsWithinBox(item.Pos) and activity.vessel.interior:IsInside(item.Pos) then
+				if IsHeldDevice(item) and self.inputBox:IsWithinBox(item.Pos) and activity.vessel.base:IsInside(item.Pos) then
 					item = ToHeldDevice(item);
 
 					if IsHDFirearm(item) then

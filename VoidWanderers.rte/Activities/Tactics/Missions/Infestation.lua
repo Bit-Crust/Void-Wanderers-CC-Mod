@@ -4,7 +4,8 @@ local mission = {};
 --	Location script of abandoned vessels.
 --	Points:		Deployment<n>: Ambient Enemy for the first zombies.
 --				Systems<n>: Clones Deploy for the rest.
---				Vessel<n>: Interior, Explore.
+--				Garrison<n>: Base.
+--				Vessel<n>: Explore.
 --	Events:		Zombies spawn over time, hunting the player. One may carry a blackprint.
 -----------------------------------------------------------------------
 function mission:create(activity)
@@ -77,7 +78,7 @@ function mission:create(activity)
 			zombie.HUDVisible = false;
 			zombie.AIMode = Actor.AIMODE_GOTO;
 			activity.experienceHandler:SetVeterancy(zombie, math.random(math.min(difficulty, #activity.units.veterancyThresholds)));
-			local target = activity.vessel.interior:GetRandomPoint();
+			local target = activity.vessel.base:GetRandomPoint();
 			zombie:AddAISceneWaypoint(target);
 
 			if #self.weaponPresetNames ~= 0 then
@@ -123,7 +124,7 @@ function mission:update(activity)
 				zombie.HUDVisible = false;
 				zombie.AIMode = Actor.AIMODE_GOTO;
 				activity.experienceHandler:SetVeterancy(zombie, math.random(math.min(self.difficulty, #activity.units.veterancyThresholds)));
-				local target = activity.vessel.interior:GetRandomPoint();
+				local target = activity.vessel.base:GetRandomPoint();
 				zombie:AddAISceneWaypoint(target);
 
 				local weaponPresets = self.weaponPresetNames;

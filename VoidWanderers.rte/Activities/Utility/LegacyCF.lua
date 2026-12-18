@@ -95,8 +95,8 @@ LegacyCF.setMax = 16;
 
 --A vessel's areas used to belong to no point group.
 LegacyCF.movedSceneAreas = {
-	["Vessel"] = "Vessel 1 Interior",
-	["Vessel Spacedeck"] = "Vessel 1 Space Deck",
+	["Vessel"] = "Garrison 1 Base",
+	["Vessel Spacedeck"] = "Garrison 1 Deck",
 	["Vessel Left Gates"] = "Vessel 1 Left Gates",
 	["Vessel Right Gates"] = "Vessel 1 Right Gates",
 };
@@ -108,7 +108,7 @@ function LegacyCF.moveAreas(activity, areas, scene)
 		end
 	end
 
-	local moved = { ["Exploration 1 Explore"] = "Vessel 1 Explore" };
+	local moved = { ["Exploration 1 Explore"] = "Vessel 1 Explore", ["Brain Spawn"] = "Garrison 1 Commander" };
 
 	for _, pointType in ipairs(activity.registry.pointGroups.Systems.pointTypes) do
 		moved[pointType.name] = activity.sceneAreas.pointAreaName("Systems", 1, pointType.name);

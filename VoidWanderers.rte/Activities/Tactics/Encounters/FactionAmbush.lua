@@ -79,7 +79,7 @@ function encounter:create(activity)
 
 	self.enemiesToSpawn = activity.constants.AssaultDifficultyUnitCount[difficulty];
 	self.nextSpawnTime = self.assaultStartTime;
-	self.nextSpawnPos = activity.spawning.findFreePoint(activity.vessel.interior, activity.constants.UnitClearance);
+	self.nextSpawnPos = activity.spawning.findFreePoint(activity.vessel.base, activity.constants.UnitClearance);
 	self.ambushWarningPeriod = 6 - math.floor(difficulty * 0.5 + 0.5);
 
 	local factionAttacking = activity.factions.getPlayerFaction(activity, self.ambushAssailant);
@@ -160,7 +160,7 @@ function encounter:update(activity)
 		sfx.Pos = self.nextSpawnPos;
 		MovableMan:AddParticle(sfx);
 
-		self.nextSpawnPos = activity.spawning.findFreePoint(activity.vessel.interior, activity.constants.UnitClearance);
+		self.nextSpawnPos = activity.spawning.findFreePoint(activity.vessel.base, activity.constants.UnitClearance);
 	end
 	
 	if not (unitsPresent or unitsRemaining) then

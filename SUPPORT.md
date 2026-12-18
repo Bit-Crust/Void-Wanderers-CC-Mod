@@ -171,7 +171,7 @@ A scene's mission points are areas, kept in a file of their own: `VoidWanderers.
 
 | Group | Its points | Required by |
 |---|---|---|
-| `Deployment` | the player's landing zones, around which their units appear, where crates go, and where ambient enemies appear and land | every mission, for `Player LZ`; Destroy, Skirmish, Stragglers and Infestation also need `Ambient Enemy`, and Skirmish `Enemy LZ` |
+| `Deployment` | the `Beam Target`, the box the player's units are beamed down into and are beamed back up from around, where crates go, and where ambient enemies appear and land | every mission, for `Beam Target`; Destroy, Skirmish, Stragglers and Infestation also need `Ambient Enemy`, and Skirmish `Enemy LZ` |
 | `Garrison` | the units defending the place, their `Commander`, the `Base` boxes they defend, and where their enemies or reinforcements land | Assault, Assassinate, Defend, Dropships, Evacuate, Boarding |
 | `Mining` | miners, their sentries and their landing zones | Mine, Dropships |
 | `Devices` | where the objects to be destroyed are placed | Zombies, Destroy |
@@ -188,7 +188,7 @@ A module that ships its own points can instead have the same areas in its scene'
 
 The order of an `ordered` point type's points matters, and only they are numbered in the editor. The first `Commander` is the head of command, and stands at the first point. There is an enemy commander for each player, on the points in order and again from the first if they run out. If the points are also a `path`, such as `Waypoint 1`, they are gone along in that order, and the editor draws arrows from each to the next.
 
-Scene files made before 12/2026 name points by mission, such as `Enemy 1 Rifle`, and run words together, such as `PlayerLZ`. `tools/convert_scene_points.py` renames them.
+Scene files made before 12/2026 name points by mission, such as `Enemy 1 Rifle`, and run words together, such as `PlayerLZ`. `tools/convert_scene_points.py` renames them. Their `Player LZ` and `Player Unit` points are read as one `Beam Target` spanning them all.
 
 ## Places
 
@@ -322,7 +322,7 @@ missions = {
 		briefing = "Locate and assassinate enemy commander.",
 		goldRewardPerDifficulty = 600,
 		reputationRewardPerDifficulty = 70,
-		requires = { Deployment = { "Player LZ" }, Garrison = { "Commander" } },
+		requires = { Deployment = { "Beam Target" }, Garrison = { "Commander" } },
 	},
 },
 ```

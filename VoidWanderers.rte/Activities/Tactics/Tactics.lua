@@ -1,15 +1,51 @@
 local tactics = {};
 
---Only a brain that was in this scene can have died in it; one left aboard is not looked for on the ground.
-local function recordBrainDeaths(self)
+--Only a brain that was in this scene can have died in it; one left aboard is not looked for on the ground. One carried off to
+--orbit is gone with its craft.
+local function trackBrains(self)
 	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-		if self.units.isPlayerAlive(self, player) and self.playerBrainIDs[player + 1] then
-			local brain = MovableMan:FindObjectByUniqueID(self.playerBrainIDs[player + 1]);
+		local handle = self.playerBrains[player + 1];
 
-			if not brain or ToActor(brain):IsDead() then
+		if self.units.isPlayerAlive(self, player) and handle then
+			local brain = handle();
+			local team = self:GetTeamOfPlayer(player);
+
+			if handle.dead or brain and brain:IsDead() then
 				self.GS["Brain" .. player .. "Dead"] = "True";
-				self.playerBrainIDs[player + 1] = nil;
+				self.playerBrains[player + 1] = nil;
 				self:SetPlayerBrain(nil, player);
+			else
+				--The engine gives a craft's team to whatever it carries, and whoever takes it in is not to change sides.
+				if brain and brain.Team ~= team then
+					brain.Team = team;
+				end
+
+				--A craft takes in a copy and deletes the original, which the engine then forgets as the player's brain and takes the
+				--player's control away. Whatever holds the brain is made the player's brain instead, as the engine's evacuation
+				--expects, unless it is a craft of another team, which SetPlayerBrain and SwitchToActor would give the player's team.
+				local holder;
+
+				for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
+					if not holder and not actor.ToDelete and actor:HasObjectInGroup(handle.tag) then
+						holder = actor;
+					end
+				end end
+
+				local engineBrain = self:GetPlayerBrain(player);
+
+				if holder and holder.Team == team then
+					if not engineBrain or engineBrain.UniqueID ~= holder.UniqueID then
+						self:SetPlayerBrain(holder, player);
+
+						if not self:GetControlledActor(player) then
+							self:SwitchToActor(holder, player, team);
+						end
+					end
+				elseif holder and self:PlayerHadBrain(player) then
+					--Without a brain, units are still given to whoever never had one.
+					self:SetPlayerBrain(nil, player);
+					self:SetPlayerHadBrain(player, false);
+				end
 			end
 		end
 	end
@@ -597,7 +633,7 @@ function tactics.start(self, isNewGame)
 		end
 	end
 
-	self.playerBrainIDs = {};
+	self.playerBrains = {};
 
 	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 		if self.GS["Brain" .. player .. "Dead"] then
@@ -642,7 +678,7 @@ function tactics.start(self, isNewGame)
 				if IsActor(object) and object:GetNumberValue("VW_BrainOfPlayer") - 1 == player then
 					local actor = ToActor(object);
 					self:SetPlayerBrain(actor, player);
-					self.playerBrainIDs[player + 1] = actor.UniqueID;
+					self.playerBrains[player + 1] = MOHandle(actor);
 
 					if isNewGame and not actor:IsDead() then
 						self:SwitchToActor(actor, player, Activity.TEAM_1);
@@ -1164,7 +1200,7 @@ function tactics.update(self)
 	tracy.ZoneEnd();
 
 	if self.GS["Mode"] == "Vessel" or self.GS["BrainsOnMission"] == "True" then
-		recordBrainDeaths(self);
+		trackBrains(self);
 
 		if self.ActivityState ~= Activity.OVER and self.units.countLivingPlayers(self) == 0 then
 			self.WinnerTeam = Activity.TEAM_2;

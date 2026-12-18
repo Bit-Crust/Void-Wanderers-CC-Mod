@@ -876,7 +876,11 @@ function ShipPanel:Update()
 						if current < maximum and price <= sklpts then
 							activity.GS[skills[selectedSkill].Variable] = current + 1;
 							activity.GS["Brain" .. player .. "SkillPoints"] = sklpts - price;
-							activity.units.setPlayerBrainSkills(activity, ToActor(MovableMan:FindObjectByUniqueID(activity.playerBrainIDs[player + 1])), player);
+							local brain = activity.playerBrains[player + 1] and activity.playerBrains[player + 1]();
+
+							if brain then
+								activity.units.setPlayerBrainSkills(activity, brain, player);
+							end
 						end
 					end
 

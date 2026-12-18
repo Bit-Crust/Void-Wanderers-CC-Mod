@@ -19,6 +19,7 @@ return {
 				{ name = "Armor", type = "Vector" },
 				{ name = "Sniper", type = "Vector" },
 				{ name = "Base", type = "Box" },
+				{ name = "Deck", type = "Box" },
 				{ name = "LZ", type = "Vector" },
 			},
 		},
@@ -50,8 +51,6 @@ return {
 		},
 		["Vessel"] = {
 			pointTypes = {
-				{ name = "Interior", type = "Box" },
-				{ name = "Space Deck", type = "Box" },
 				{ name = "Left Gates", type = "Box", single = true },
 				{ name = "Right Gates", type = "Box", single = true },
 				{ name = "Explore", type = "Vector" },
@@ -59,7 +58,6 @@ return {
 		},
 		["Systems"] = {
 			pointTypes = {
-				{ name = "Brain Spawn", type = "Vector" },
 				{ name = "Engine", type = "Vector" },
 				{ name = "Ship Control Panel", type = "Vector", single = true },
 				{ name = "Beam Box", type = "Box", single = true },
@@ -160,21 +158,21 @@ return {
 			script = "VoidWanderers.rte/Activities/Tactics/Missions/Stragglers.lua",
 			contract = false,
 			briefing = "A mutiny has split a faction's crew aboard the vessel. Some of them may be friendly.",
-			requires = { Deployment = { "Player LZ", "Ambient Enemy" }, Vessel = { "Interior", "Explore" } },
+			requires = { Deployment = { "Player LZ", "Ambient Enemy" }, Vessel = { "Explore" } },
 		},
 		["Infestation"] = {
 			locationKind = "Abandoned Vessel",
 			script = "VoidWanderers.rte/Activities/Tactics/Missions/Infestation.lua",
 			contract = false,
 			briefing = "Zombies keep appearing aboard the wreck.",
-			requires = { Deployment = { "Player LZ", "Ambient Enemy" }, Systems = { "Clones Deploy" }, Vessel = { "Interior", "Explore" } },
+			requires = { Deployment = { "Player LZ", "Ambient Enemy" }, Systems = { "Clones Deploy" }, Vessel = { "Explore" } },
 		},
 		["Standoff"] = {
 			locationKind = "Abandoned Vessel",
 			script = "VoidWanderers.rte/Activities/Tactics/Missions/Standoff.lua",
 			contract = false,
 			briefing = "Two factions fight each other aboard the wreck.",
-			requires = { Deployment = { "Player LZ" }, Firefight = { "Team 1", "Team 2" }, Vessel = { "Interior", "Explore" } },
+			requires = { Deployment = { "Player LZ" }, Firefight = { "Team 1", "Team 2" }, Vessel = { "Explore" } },
 		},
 		["Boarding"] = {
 			locationKind = "Vessel",

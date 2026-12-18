@@ -333,7 +333,7 @@ function FreeCam:UpdateTurrets(player, state, controller)
 			if not drag.moved then
 				local choice = choices[state.turretChoice];
 				vessel:mountTurret(activity, drag.mount, choice.Count and choice or nil);
-			elseif vessel.interior:IsInside(state.pos) then
+			elseif vessel.base:IsInside(state.pos) then
 				vessel:moveTurretMount(activity, drag.mount, state.pos);
 				mounts[drag.mount] = vessel:turretMount(activity, drag.mount);
 			end

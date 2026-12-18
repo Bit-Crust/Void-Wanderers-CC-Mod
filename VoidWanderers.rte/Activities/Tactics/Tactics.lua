@@ -93,7 +93,7 @@ function tactics.start(self, isNewGame)
 		local location = self.registry.locations[self.GS["Location"]];
 		local isPlayers = self.GS["Mode"] == "Vessel";
 		local inSpace = isPlayers or location and self.registry.locationKinds[location.kind].adrift;
-		local set = inSpace and self.sceneAreas.setsWith(self.sceneData, "Vessel", "Interior")[1];
+		local set = inSpace and self.sceneAreas.setsWith(self.sceneData, "Garrison", "Base")[1];
 
 		if set then
 			local scriptPath = "VoidWanderers.rte/Activities/Tactics/Vessel.lua";
@@ -609,7 +609,8 @@ function tactics.start(self, isNewGame)
 				self.GS["Brain" .. player .. "Unmade"] = nil;
 
 				local brain = self.spawning.makeBrain(self, self.GS["PlayerFaction"], false);
-				brain.Pos = self.vessel:systemCenters(self, "Brain Spawn")[player + 1] + Vector(0, 20);
+				local commanderPoints = self.sceneAreas.centers(self.sceneData, self.sceneAreas.pointAreaName("Garrison", self.vessel.set, "Commander"));
+				brain.Pos = commanderPoints[player % #commanderPoints + 1] + Vector(0, 20);
 				brain.Team = Activity.TEAM_1;
 				brain.AIMode = Actor.AIMODE_SENTRY;
 				brain:SetNumberValue("VW_BrainOfPlayer", player + 1);

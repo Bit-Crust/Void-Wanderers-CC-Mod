@@ -113,7 +113,7 @@ function encounter:update(activity)
 			local r = math.random(#actorTable);
 			t = actorTable[r].Pos;
 		else
-			t = activity.vessel.interior:GetRandomPoint();
+			t = activity.vessel.base:GetRandomPoint();
 		end
 		
 		self.droneTargetPos = Vector(t.X, t.Y);

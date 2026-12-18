@@ -110,7 +110,7 @@ function encounter:update(activity)
 			activity.GS[self.feeKey] = -1;
 			self.attackLaunched = true;
 			self.attackNextSpawnTime = tonumber(activity.GS["Time"]) + bandEncountered.interval;
-			self.attackNextSpawnPos = activity.spawning.findFreePoint(activity.vessel.interior, activity.constants.UnitClearance);
+			self.attackNextSpawnPos = activity.spawning.findFreePoint(activity.vessel.base, activity.constants.UnitClearance);
 
 			activity.vessel:deployTurrets(activity);
 
@@ -243,7 +243,7 @@ function encounter:update(activity)
 			sfx.Pos = self.attackNextSpawnPos;
 			MovableMan:AddParticle(sfx);
 
-			self.attackNextSpawnPos = activity.spawning.findFreePoint(activity.vessel.interior, activity.constants.UnitClearance);
+			self.attackNextSpawnPos = activity.spawning.findFreePoint(activity.vessel.base, activity.constants.UnitClearance);
 			self.attackNextSpawnTime = tonumber(activity.GS["Time"]) + bandEncountered.interval + math.random(0, 2);
 		end
 

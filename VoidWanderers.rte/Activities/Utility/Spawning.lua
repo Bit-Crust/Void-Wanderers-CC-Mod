@@ -164,11 +164,21 @@ function Spawning.createAIUnitPresets(activity, participant, maxTech)
 		activity.constants.WeaponTypes.GRENADE,
 		activity.constants.WeaponTypes.GRENADE,
 		activity.constants.WeaponTypes.GRENADE,
-		activity.constants.WeaponTypes.GREANDE,
+		activity.constants.WeaponTypes.GRENADE,
 		activity.constants.WeaponTypes.GRENADE,
 	};
 
 	local faction = activity.factions.getPlayerFaction(activity, participant);
+
+	for presetType = 1, 10 do
+		activity.GS["Participant" .. participant .. "Preset" .. presetType .. "Actor"] = nil;
+		activity.GS["Participant" .. participant .. "Preset" .. presetType .. "Faction"] = nil;
+
+		for slot = 1, activity.constants.MaxItemsPerPreset do
+			activity.GS["Participant" .. participant .. "Preset" .. presetType .. "Item" .. slot] = nil;
+			activity.GS["Participant" .. participant .. "Preset" .. presetType .. "ItemFaction" .. slot] = nil;
+		end
+	end
 
 	if activity.registry.factions[faction].preEquipped then
 		for presetType = 1, 10 do
@@ -201,11 +211,6 @@ function Spawning.createAIUnitPresets(activity, participant, maxTech)
 			if match ~= nil then
 				activity.GS["Participant" .. participant .. "Preset" .. presetType .. "Actor"] = match.Actor;
 				activity.GS["Participant" .. participant .. "Preset" .. presetType .. "Faction"] = match.Faction;
-
-				for j = 1, activity.constants.MaxItemsPerPreset do
-					activity.GS["Participant" .. participant .. "Preset" .. presetType .. "Item" .. j] = nil;
-					activity.GS["Participant" .. participant .. "Preset" .. presetType .. "ItemFaction" .. j] = nil;
-				end
 
 				if idealPresetWeaponTypes[presetType] == activity.constants.WeaponTypes.DIGGER and presetType == activity.constants.PresetTypes.ENGINEER then
 					local weapons1 = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.DIGGER, maxTech);

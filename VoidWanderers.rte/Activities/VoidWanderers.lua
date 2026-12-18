@@ -667,7 +667,13 @@ function VoidWanderers:updateGameState()
 	local gameState = self.GS;
 	local registry = self.registry;
 
-	gameState["Location"] = self.legacyCF.renamedLocations[gameState["Location"]] or gameState["Location"];
+	for _, key in ipairs{ "Location", "Destination" } do
+		gameState[key] = self.legacyCF.renamedLocations[gameState[key]] or gameState[key];
+
+		if registry.locations[gameState[key]] == nil then
+			gameState[key] = nil;
+		end
+	end
 
 	if registry.planets[gameState["Planet"]] == nil then
 		gameState["Planet"] = registry.planetIds[1];

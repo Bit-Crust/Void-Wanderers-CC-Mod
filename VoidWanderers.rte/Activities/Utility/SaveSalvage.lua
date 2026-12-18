@@ -5,7 +5,15 @@ SaveSalvage.limbKeys = {
 	ACrab = { FG1 = "LeftFGLeg", BG1 = "LeftBGLeg", FG2 = "RightFGLeg", BG2 = "RightBGLeg" },
 };
 
-SaveSalvage.oldLimbKeys = { FG1 = true, BG1 = true, FG2 = true, BG2 = true, HEAD = true, JETPAK = true };
+SaveSalvage.brainFields = {
+	"SkillPoints", "Level", "Toughness",
+	"Field", "Telekinesis", "Scanner",
+	"Heal", "SelfHeal", "Fix",
+	"Splitter", "QuantumStorage", "QuantumCapacity",
+	"Exp",
+};
+
+SaveSalvage.oldLimbKeys ={ FG1 = true, BG1 = true, FG2 = true, BG2 = true, HEAD = true, JETPAK = true };
 
 function SaveSalvage.isReleaseSave(gameState)
 	return gameState["Player0Gold"] ~= nil;
@@ -71,6 +79,20 @@ function SaveSalvage.salvage(activity, old)
 		end
 	end
 
+	for _, key in ipairs{ "Location", "Destination" } do
+		gameState[key] = activity.legacyCF.renamedLocations[gameState[key]] or gameState[key];
+	end
+
+	--Older releases saved neither turrets nor bombs.
+	local vessel = registry.vessels[gameState["PlayerVessel"]];
+
+	if vessel then
+		gameState["PlayerVesselTurrets"] = gameState["PlayerVesselTurrets"] or tostring(vessel.turrets.start);
+		gameState["PlayerVesselTurretStorage"] = gameState["PlayerVesselTurretStorage"] or tostring(vessel.turretStorage.start);
+		gameState["PlayerVesselBombBays"] = gameState["PlayerVesselBombBays"] or tostring(vessel.bombBays.start);
+		gameState["PlayerVesselBombStorage"] = gameState["PlayerVesselBombStorage"] or tostring(vessel.bombStorage.start);
+	end
+
 	local faction = gameState["PlayerFaction"];
 	local detachedPlayers = {};
 
@@ -129,6 +151,11 @@ function SaveSalvage.salvage(activity, old)
 
 	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 		local prefix = "Brain" .. player;
+
+		for _, field in ipairs(SaveSalvage.brainFields) do
+			gameState[prefix .. field] = gameState[prefix .. field] or 0;
+		end
+
 		gameState[prefix .. "Detached"] = nil;
 		gameState[prefix .. "ScannerEnabled"] = gameState[prefix .. "ScannerEnabled"] == "true" and "True" or nil;
 

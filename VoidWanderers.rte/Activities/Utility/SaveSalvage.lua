@@ -83,6 +83,8 @@ function SaveSalvage.salvage(activity, old)
 		gameState[key] = activity.legacyCF.renamedLocations[gameState[key]] or gameState[key];
 	end
 
+	gameState["Planet"] = activity.legacyCF.renamedPlanets[gameState["Planet"]] or gameState["Planet"];
+
 	--Older releases saved neither turrets nor bombs.
 	local vessel = registry.vessels[gameState["PlayerVessel"]];
 

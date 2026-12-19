@@ -10,6 +10,27 @@ return {
 			glow = "VoidWanderers.rte/GUIs/Planets/CC-11Y.png",
 			position = Vector(27, 32),
 		},
+		["Chrysorrhoas"] = {
+			glow = "VoidWanderers.rte/GUIs/Planets/Chrysorrhoas.png",
+			position = Vector(-15, 15),
+		},
+		["Earth"] = {
+			glow = "VoidWanderers.rte/GUIs/Planets/Earth.png",
+			position = Vector(-12, 42),
+		},
+		["Miranda"] = {
+			glow = "VoidWanderers.rte/GUIs/Planets/Miranda.png",
+			position = Vector(-43, 10),
+		},
+		["CC-23R"] = {
+			glow = "VoidWanderers.rte/GUIs/Planets/CC-23R.png",
+			position = Vector(-26, 0),
+		},
+		["CC-11Y I"] = {
+			glow = "VoidWanderers.rte/GUIs/Planets/CC-11Y I.png",
+			position = Vector(28, 22),
+			scale = 0.4
+		},
 	},
 	locations = {
 		["TradeStar Pier #792"] = {

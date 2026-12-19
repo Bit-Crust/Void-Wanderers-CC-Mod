@@ -18,6 +18,13 @@ LegacyCF.renamedLocations = {
 	["Hostile Vessel Titan"] = "Vessel Titan",
 };
 
+LegacyCF.renamedPlanets = {
+	["MapPack-City"] = "Chrysorrhoas",
+	["MapPack-Earth"] = "Earth",
+	["MapPack-Snow"] = "CC-23R",
+	["MapPack-Space"] = "CC-11Y I",
+};
+
 --Points used to belong to missions, some of which existed only to hold points. An Enemy set's commander was in the Assassinate set of the same number.
 LegacyCF.movedPointGroups = {
 	Deploy = "Deployment",

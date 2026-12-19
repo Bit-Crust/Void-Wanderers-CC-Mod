@@ -1,6 +1,6 @@
 return {
 	kind = "Site",
-	planet = "MapPack-Earth",
+	planet = "Earth",
 	position = Vector(25, 9),
 	description = "Gryphon",
 	security = 30,

@@ -1,19 +1,23 @@
 local NewGameForm = {};
 
---Display actors stand in their element, wherever it is scrolled to.
+--Display actors stand in their element, wherever it is scrolled to, and are added to the scene when first drawn there.
 function NewGameForm:spawnDisplayActor(activity, faction, element, offset)
-	local actor = activity.spawning.spawnRandomInfantry(activity, Activity.NOTEAM, activity.document.center, faction, Actor.AIMODE_SENTRY);
+	local actor = activity.spawning.spawnRandomInfantry(activity, Activity.NOTEAM, nil, faction, Actor.AIMODE_SENTRY);
 
 	if actor then
-		local function recursiveDisableScripts(mosRotating)
+		local function recursiveDisableScriptsAndEmissions(mosRotating)
 			for attachable in mosRotating.Attachables do
-				recursiveDisableScripts(attachable);
+				recursiveDisableScriptsAndEmissions(attachable);
+			end
+
+			if IsAEmitter(mosRotating) then
+				ToAEmitter(mosRotating):EnableEmission(false);
 			end
 
 			mosRotating:EnableOrDisableAllScripts(false);
 		end
 
-		recursiveDisableScripts(actor);
+		recursiveDisableScriptsAndEmissions(actor);
 		actor:SetControllerMode(Controller.CIM_DISABLED, -1);
 		actor.ToSettle = true;
 		actor.HUDVisible = false;
@@ -25,7 +29,7 @@ function NewGameForm:spawnDisplayActor(activity, faction, element, offset)
 		actor.GetsHitByMOs = false;
 		actor.PlayerControllable = false;
 		actor:ClearForces();
-		table.insert(self.displayActors, { id = actor.UniqueID, element = element, offset = offset });
+		table.insert(self.displayActors, { id = actor.UniqueID, element = element, offset = offset, actorToAdd = actor });
 
 		if actor.Height > self.factionTileHeight then
 			actor.Scale = self.factionTileHeight / actor.Height;
@@ -264,12 +268,18 @@ function NewGameForm:Draw(document)
 	local sceneHeight = SceneMan.Scene.Height;
 
 	for _, display in ipairs(self.displayActors) do
-		local actor = MovableMan:FindObjectByUniqueID(display.id);
+		local actor = display.actorToAdd or MovableMan:FindObjectByUniqueID(display.id);
 
 		--The engine deletes whatever is 1000 pixels out of the scene, so what is scrolled that far waits nearer, still out of sight.
 		if actor then
 			local position = display.element.Pos + display.offset;
 			actor.Pos = Vector(position.X, math.max(-500, math.min(position.Y, sceneHeight + 500)));
+		end
+
+		--Adding places an actor's parts around its position, and they aren't updated again before it is first drawn.
+		if display.actorToAdd then
+			MovableMan:AddActor(display.actorToAdd);
+			display.actorToAdd = nil;
 		end
 	end
 end

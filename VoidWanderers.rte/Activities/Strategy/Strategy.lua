@@ -183,13 +183,7 @@ function strategy.drawHint(self, hint)
 	size.Y = (breaks + 1) * 11 + document.hintPadding * 2;
 	local corner = document.scroll - document.resolution / 2;
 
-	if document.mouse.Y > 0 then
-		for screen = 0, Activity.MAXPLAYERCOUNT - 1 do
-			FrameMan:ClearScreenText(screen);
-		end
-	else
-		corner.Y = corner.Y + document.resolution.Y - size.Y;
-	end
+	corner.Y = corner.Y + document.resolution.Y - size.Y;
 
 	PrimitiveMan:DrawBoxFillPrimitive(corner, corner + size, drawing.menuNormalIdle[1]);
 	drawing.drawString(text, corner + Vector(size.X / 2, document.hintPadding - 4), nil, nil, nil, nil, 1);

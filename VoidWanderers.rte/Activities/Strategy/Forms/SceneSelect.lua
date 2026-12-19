@@ -8,7 +8,7 @@ local function sceneButtonOnClick(element, form, activity)
 	end
 
 	activity.sceneToLaunch = scene;
-	activity.formToLoad = "SceneEditor.lua";
+	activity.formToLoad = "LocationEditor.lua";
 end
 
 --Whether a scene is a location, and whether it has the points its missions need.

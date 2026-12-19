@@ -33,7 +33,8 @@ function LoadForm:Load(document, activity)
 
 	local slots = {};
 
-	--A pending save outlives only a save that was interrupted; resuming it with a slot choice of none has it removed.
+	-- In case a game previously crashed after the save but before assigning it to a slot:
+	-- the pending save is displayed if present.
 	local pending = activity.saveSlots.readPending(activity);
 
 	if pending then

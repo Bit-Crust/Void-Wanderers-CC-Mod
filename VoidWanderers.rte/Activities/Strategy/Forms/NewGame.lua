@@ -243,16 +243,13 @@ function NewGameForm:Load(document, activity)
 		},
 		self.phaseLabel,
 		self.okButton,
-	});
-
-	activity.mode.addBar(activity, ui, {
 		{
 			Type = activity.drawing.elementTypes.BUTTON,
 			Text = "Hardcore: OFF",
 			Hint = "HARDCORE\nThe game is kept in one save only, which is saved over each time. If all players' brains die, it is deleted for good.",
 			OnClick = hardcoreButtonOnClick,
 		},
-	}, true);
+	});
 
 	return ui;
 end

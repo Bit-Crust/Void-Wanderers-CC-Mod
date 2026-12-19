@@ -121,6 +121,25 @@ local function setOnClick(element, form, activity)
 	form.selectedPoint = form.selectedPointType and #selectedPoints(form);
 end
 
+--The sets after it move down in number, which leaves the last number without points. A group always has a set, if only an empty one.
+local function removeSet(form, activity, set)
+	local groupName = form.selectedGroup;
+	local sets = form.points[groupName];
+
+	for _, pointType in ipairs(activity.registry.pointGroups[groupName].pointTypes) do
+		form.areas[activity.sceneAreas.pointAreaName(groupName, #sets, pointType.name)] = nil;
+	end
+
+	table.remove(sets, set);
+
+	if #sets == 0 then
+		addSet(form, activity, groupName);
+	end
+
+	form.pointsDirty = true;
+	showGroup(form, activity, form.selectedSet > set and form.selectedSet - 1 or math.min(form.selectedSet, #sets));
+end
+
 showGroup = function(form, activity, selectedSet)
 	local document = activity.document;
 	local registry = activity.registry;
@@ -144,6 +163,10 @@ showGroup = function(form, activity, selectedSet)
 		local position = Vector(left + (math.floor((i - 1) / setsPerColumn) + 0.5) * width, -((i - 1) % setsPerColumn + 0.5) * height);
 		local isNew = i == rows;
 		addButton(document, activity, isNew and "NEW" or "SET " .. i, position, width, height, isNew and newSetOnClick or setOnClick, i, nil, not isNew and "selectedSet" or nil);
+
+		if not isNew then
+			document.ui[#document.ui].Hint = "SET " .. i .. "\nMiddle click to remove it. The sets after it move down in number.";
+		end
 	end
 
 	left = left + columns * width;
@@ -866,6 +889,12 @@ function SceneEditorForm:Update(document, activity)
 	end
 
 	self:UpdatePlacing(document, activity);
+	local removing = UInputMan:MouseButtonPressed(MouseButtons.MOUSE_MIDDLE, activity.menuNavigatingPlayer) or UInputMan:KeyPressed(Key.DELETE);
+	local hovered = document.ui[document.hoverOverIndex or 0];
+
+	if removing and hovered and hovered.OnClick == setOnClick then
+		removeSet(self, activity, hovered.Metadata.data);
+	end
 
 	if not self.selectedPointType or self.dragging or self.menuShown then
 		return;
@@ -877,7 +906,7 @@ function SceneEditorForm:Update(document, activity)
 		self.selectedPoint = math.max(0, math.min(self.selectedPoint + (wheel < 0 and 1 or -1), #selectedPoints(self)));
 	end
 
-	if UInputMan:MouseButtonPressed(MouseButtons.MOUSE_MIDDLE, activity.menuNavigatingPlayer) or UInputMan:KeyPressed(Key.DELETE) then
+	if removing then
 		self:RemoveUnderCursor(document, activity);
 	end
 end

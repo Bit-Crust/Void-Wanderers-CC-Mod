@@ -57,7 +57,7 @@ function mission:create(activity)
 	self.landingZones = activity.missionPoints.getPointsArray(activity.Pts, "Garrison", set, "LZ");
 
 	self.baseSet = set;
-	self.missionBase = activity.missionHandler:ObtainBaseBoxes("Garrison", self.baseSet);
+	self.missionBase = activity.sceneAreas.unsavedArea(activity.sceneData, activity.sceneAreas.pointAreaName("Garrison", self.baseSet, "Base"));
 
 	activity.missionHandler:DeployGenericMissionEnemies(set, "Garrison", self.missionContractor, Activity.TEAM_1, self.spawnRate);
 
@@ -83,15 +83,8 @@ function mission:update(activity)
 		for _, actor in ipairs(actorList) do
 			if IsAHuman(actor) or IsACrab(actor) or IsACraft(actor) then
 				if actor.Team == Activity.TEAM_1 then
-					local inside = false;
-
-					for i = 1, #self.missionBase do
-						if self.missionBase[i]:IsWithinBox(actor.Pos) then
-							friends = friends + 1;
-							inside = true;
-							break;
-						end
-					end
+					local inside = self.missionBase:IsInside(actor.Pos);
+					friends = friends + (inside and 1 or 0);
 
 					if inside and tonumber(activity.GS["Time"]) % 5 == 0 then
 						activity:AddObjectivePoint("HOLD POSITION", actor.AboveHUDPos, Activity.TEAM_1, GameActivity.ARROWDOWN);
@@ -109,14 +102,16 @@ function mission:update(activity)
 		end
 
 		if not self.reinforcementsTriggered or friends < 2 then
-			for i = 1, #self.missionBase do
-				activity:AddObjectivePoint("DEFEND BASE", self.missionBase[i].Center, Activity.TEAM_1, GameActivity.ARROWDOWN);
+			for box in self.missionBase.Boxes do
+				activity:AddObjectivePoint("DEFEND BASE", box.Center, Activity.TEAM_1, GameActivity.ARROWDOWN);
 			end
 
 			if self.baseEffectTimer:IsPastSimMS(25) then
-				for i = 1, #self.missionBase do
+				for box in self.missionBase.Boxes do
 					local p = CreateMOSParticle("Tiny Static Blue Glow", activity.ModuleName);
-					p.Pos = self.missionBase[i]:GetRandomPoint();
+					local position = box:GetRandomPoint();
+					SceneMan:WrapPosition(position);
+					p.Pos = position;
 					MovableMan:AddParticle(p);
 				end
 				self.baseEffectTimer:Reset();
@@ -196,7 +191,7 @@ function mission:save(activity, saved)
 end
 
 function mission:hydrate(activity)
-	self.missionBase = activity.missionHandler:ObtainBaseBoxes("Garrison", self.baseSet);
+	self.missionBase = activity.sceneAreas.unsavedArea(activity.sceneData, activity.sceneAreas.pointAreaName("Garrison", self.baseSet, "Base"));
 end
 
 return mission;

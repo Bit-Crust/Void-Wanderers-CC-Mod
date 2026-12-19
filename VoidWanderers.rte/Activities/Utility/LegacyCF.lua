@@ -109,7 +109,7 @@ LegacyCF.movedSceneAreas = {
 function LegacyCF.moveAreas(activity, areas, scene)
 	for old, new in pairs(LegacyCF.movedSceneAreas) do
 		if not areas[new] and scene:HasArea(old) then
-			areas[new] = activity.sceneAreas.boxesOf(scene:GetArea(old));
+			areas[new] = activity.sceneAreas.boxesOf(scene:GetArea(old), scene);
 		end
 	end
 
@@ -151,6 +151,7 @@ function LegacyCF.moveAreas(activity, areas, scene)
 
 			local margin = LegacyCF.beamTargetMargin;
 			areas[beamTarget] = { activity.sceneAreas.cornerBox(
+				scene,
 				Vector(math.min(unpack(xs)) - margin, math.min(unpack(ys)) - margin),
 				Vector(math.max(unpack(xs)) + margin, math.max(unpack(ys)) + margin)
 			) };

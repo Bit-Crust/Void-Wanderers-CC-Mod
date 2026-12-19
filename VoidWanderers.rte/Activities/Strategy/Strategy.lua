@@ -242,8 +242,8 @@ function strategy.update(self)
 	document.scroll = document.bound:GetWithinBox(document.scroll + screenPull);
 	SceneMan:WrapPosition(document.scroll);
 	document.contentScroll = document.contentScroll + screenPull.Y;
+	--The cursor is where the screen shows it, as the elements are, which along an axis the scene wraps may be past its edge.
 	document.cursor = document.mouse + document.scroll;
-	SceneMan:WrapPosition(document.cursor);
 
 	local hoverOverIndex = 0;
 	local isOverContent = document.contentTop and document.mouse.Y >= document.contentTop and document.mouse.Y < document.contentBottom;

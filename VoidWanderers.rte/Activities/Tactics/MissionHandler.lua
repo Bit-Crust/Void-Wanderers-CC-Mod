@@ -134,36 +134,6 @@ function MissionHandler:RemoveDeadCommanders(commanders)
 	end
 end
 
-function MissionHandler:ObtainBaseBoxes(setname, setnumber)
-	local boxes = {};
-	local corners = self.activity.missionPoints.getPointsArray(self.activity.Pts, setname, setnumber, "Base");
-
-	for i = 1, #corners, 2 do
-		local c1, c2 = corners[i], corners[i + 1];
-
-		if c1.X > c2.X then
-			if c1.Y > c2.Y then
-				table.insert(boxes, Box(c1.X, c1.Y, SceneMan.Scene.Width, SceneMan.Scene.Height));
-				table.insert(boxes, Box(0, c1.Y, c2.X, SceneMan.Scene.Height));
-				table.insert(boxes, Box(c1.X, 0, SceneMan.Scene.Width, c2.Y));
-				table.insert(boxes, Box(0, 0, c2.X, c2.Y));
-			else
-				table.insert(boxes, Box(c1.X, c1.Y, SceneMan.Scene.Width, c2.Y));
-				table.insert(boxes, Box(0, c1.Y, c2.X, c2.Y));
-			end
-		else
-			if c1.Y > c2.Y then
-				table.insert(boxes, Box(c1.X, c1.Y, c2.X, SceneMan.Scene.Height));
-				table.insert(boxes, Box(c1.X, 0, c2.X, c2.Y));
-			else
-				table.insert(boxes, Box(c1.X, c1.Y, c2.X, c2.Y));
-			end
-		end
-	end
-
-	return boxes;
-end
-
 function MissionHandler:DeployInfantryMines(team, rate)
 	local points = {};
 

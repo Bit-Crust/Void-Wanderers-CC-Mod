@@ -66,12 +66,19 @@ local function setMenuShown(form, document, shown)
 	end
 end
 
+--A position wrapped into the scene, where what is placed in it is kept, and where the engine draws what is at one position right.
+local function inScene(position)
+	local wrapped = position * 1;
+	SceneMan:WrapPosition(wrapped);
+	return wrapped;
+end
+
 local function placementPosition(form, document)
-	local cursor = document.cursor;
+	local cursor = inScene(document.cursor);
 
 	if form.snapToGrid then
 		local size = form.gridSize;
-		return Vector(math.floor(cursor.X / size + 0.5) * size, math.floor(cursor.Y / size + 0.5) * size);
+		return inScene(Vector(math.floor(cursor.X / size + 0.5) * size, math.floor(cursor.Y / size + 0.5) * size));
 	end
 
 	return Vector(math.floor(cursor.X), math.floor(cursor.Y));
@@ -217,7 +224,7 @@ local function gatherAreas(form, activity)
 				local boxes = {};
 
 				for i, point in ipairs(points) do
-					boxes[i] = requiredData.type == "Box" and point or sceneAreas.pointBox(point);
+					boxes[i] = requiredData.type == "Box" and point or sceneAreas.pointBox(SceneMan.Scene, point);
 				end
 
 				form.areas[sceneAreas.pointAreaName(groupName, set, requiredData.name)] = #boxes > 0 and boxes or nil;
@@ -658,17 +665,37 @@ end
 function SceneEditorForm:Click(document, activity)
 end
 
---The corners go around the box, so that the one across from the first is the third. A box may cross the seam of a wrapping scene.
+--The corners go around the box, so that the one across from the first is the third. Those of a box crossing the seam of a wrapping scene run past its far edge.
 local function cornersOfBox(box)
-	local right = box.x + box.width + (box.width < 0 and SceneMan.Scene.Width or 0);
+	local right = box.x + box.width;
 	local bottom = box.y + box.height;
 	return { Vector(box.x, box.y), Vector(right, box.y), Vector(right, bottom), Vector(box.x, bottom) };
 end
 
---The index of the point under the cursor, and, for a box held by a corner, the corner across from it.
+--The engine misplaces a primitive at a negative position, and draws one again a scene's width away only toward the half of the scene the screen is in, so a line is drawn in pieces within the scene.
+--TODO: For the next release, a primitive should be drawn wherever the screen shows its position, also left of a negative screen offset, which the development engine's tiling misses.
+local function drawLine(from, to, color)
+	local width = SceneMan.Scene.Width;
+
+	if SceneMan.SceneWrapsX then
+		local shift = Vector(math.floor(math.min(from.X, to.X) / width) * width, 0);
+		from, to = from - shift, to - shift;
+
+		if math.max(from.X, to.X) > width then
+			local seam = Vector(width, from.Y + (to.Y - from.Y) * (width - from.X) / (to.X - from.X));
+			drawLine(from, seam, color);
+			drawLine(seam, to, color);
+			return;
+		end
+	end
+
+	PrimitiveMan:DrawLinePrimitive(from, to, color);
+end
+
+--The index of the point under the cursor, and, for a box held by a corner, that corner and the one across from it.
 function SceneEditorForm:FindGrabbed(document, isBox, points)
 	local nearest = self.grabRadius;
-	local index, anchor;
+	local index, anchor, held;
 
 	for i, point in ipairs(points) do
 		local corners = isBox and cornersOfBox(point) or { point };
@@ -680,11 +707,12 @@ function SceneEditorForm:FindGrabbed(document, isBox, points)
 				nearest = distance;
 				index = i;
 				anchor = isBox and corners[(j + 1) % 4 + 1] or nil;
+				held = isBox and corner or nil;
 			end
 		end
 	end
 
-	return index, anchor;
+	return index, anchor, held;
 end
 
 --A press takes hold of the point or the corner under it, or else of a new one, which then follows the cursor until it is let go.
@@ -710,11 +738,12 @@ function SceneEditorForm:UpdatePlacing(document, activity)
 		local requiredData = activity.registry.pointGroups[self.selectedGroup].pointTypes[self.selectedPointType];
 		local points = selectedPoints(self);
 		dragging = { points = points, isBox = requiredData.type == "Box", from = position };
-		dragging.index, dragging.anchor = self:FindGrabbed(document, dragging.isBox, points);
+		dragging.index, dragging.anchor, dragging.held = self:FindGrabbed(document, dragging.isBox, points);
 
 		if not dragging.index then
 			dragging.index = requiredData.single and 1 or requiredData.ordered and self.selectedPoint + 1 or #points + 1;
 			dragging.anchor = position;
+			dragging.held = position;
 
 			if not dragging.isBox then
 				if requiredData.single then
@@ -738,20 +767,12 @@ function SceneEditorForm:UpdatePlacing(document, activity)
 
 	if dragging.moved then
 		if dragging.isBox then
-			local anchor = dragging.anchor;
-
-			--Across the seam the box keeps its left corner by the scene's right edge and a negative width.
-			local offset = SceneMan:ShortestDistance(anchor, position, true);
-			local left = anchor.X + math.min(offset.X, 0);
-			local width = math.abs(offset.X);
-			left = left < 0 and left + SceneMan.Scene.Width or left;
-
-			dragging.points[dragging.index] = {
-				x = left,
-				y = math.min(anchor.Y, position.Y),
-				width = left + width > SceneMan.Scene.Width and width - SceneMan.Scene.Width or width,
-				height = math.abs(anchor.Y - position.Y),
-			};
+			--The held corner goes on with the cursor across the seam of a wrapping scene, so that the box may be as wide as the scene.
+			dragging.held = dragging.held + SceneMan:ShortestDistance(dragging.held, position, true);
+			local anchor, held = dragging.anchor, dragging.held;
+			local first = Vector(math.min(anchor.X, held.X), math.min(anchor.Y, held.Y));
+			local second = Vector(math.max(anchor.X, held.X), math.max(anchor.Y, held.Y));
+			dragging.points[dragging.index] = activity.sceneAreas.cornerBox(SceneMan.Scene, first, second);
 		else
 			dragging.points[dragging.index] = position;
 		end
@@ -769,12 +790,11 @@ function SceneEditorForm:RemoveUnderCursor(document, activity)
 
 	if isBox and not index then
 		for i, box in ipairs(points) do
-			local corners = cornersOfBox(box);
-			local size = (corners[3].X - corners[1].X) * (corners[3].Y - corners[1].Y);
-			local x = document.cursor.X < corners[1].X and box.width < 0 and document.cursor.X + SceneMan.Scene.Width or document.cursor.X;
+			local area = Area();
+			area:AddBox(Box(Vector(box.x, box.y), box.width, box.height));
 
-			if size < smallest and x >= corners[1].X and x <= corners[3].X and document.cursor.Y >= corners[1].Y and document.cursor.Y <= corners[3].Y then
-				smallest = size;
+			if box.width * box.height < smallest and area:IsInside(inScene(document.cursor)) then
+				smallest = box.width * box.height;
 				index = i;
 			end
 		end
@@ -879,13 +899,13 @@ function SceneEditorForm:DrawFlow(from, to, color)
 
 	local forward = path / length;
 	local side = Vector(-forward.Y, forward.X) * self.flowChevronSize;
-	PrimitiveMan:DrawLinePrimitive(from, from + path, color);
+	drawLine(from, from + path, color);
 
 	for distance = self.flowTimer.ElapsedRealTimeMS * self.flowSpeed % self.flowSpacing, length, self.flowSpacing do
 		local tip = from + forward * distance;
 		local back = tip - forward * self.flowChevronSize;
-		PrimitiveMan:DrawLinePrimitive(back + side, tip, color);
-		PrimitiveMan:DrawLinePrimitive(back - side, tip, color);
+		drawLine(back + side, tip, color);
+		drawLine(back - side, tip, color);
 	end
 end
 
@@ -900,10 +920,13 @@ function SceneEditorForm:DrawPoints(activity, requiredData, points, selected, co
 		if requiredData.type == "Box" then
 			local corners = cornersOfBox(point);
 			position = (corners[1] + corners[3]) / 2;
-			PrimitiveMan:DrawBoxPrimitive(corners[1], corners[3], color);
+
+			for j, corner in ipairs(corners) do
+				drawLine(corner, corners[j % 4 + 1], color);
+			end
 
 			for _, corner in ipairs(selected and corners or {}) do
-				PrimitiveMan:DrawCircleFillPrimitive(corner, 2, color);
+				PrimitiveMan:DrawCircleFillPrimitive(inScene(corner), 2, color);
 			end
 		else
 			PrimitiveMan:DrawCircleFillPrimitive(point, 2, color);
@@ -917,7 +940,7 @@ function SceneEditorForm:DrawPoints(activity, requiredData, points, selected, co
 			local isNext = requiredData.ordered and i == self.selectedPoint;
 			activity:AddObjectivePoint(label, point + Vector(0, isNext and 15 or -15), Activity.TEAM_1, isNext and GameActivity.ARROWUP or GameActivity.ARROWDOWN);
 		else
-			drawing.drawString(label, position + Vector(-drawing.getStringPixelWidth(label) / 2, requiredData.type == "Box" and -5 or -20), 150, 20);
+			drawing.drawString(label, inScene(position + Vector(-drawing.getStringPixelWidth(label) / 2, requiredData.type == "Box" and -5 or -20)), 150, 20);
 		end
 	end
 end

@@ -134,7 +134,6 @@ function Records.buildLocationKinds(activity, supplied)
 		kind.adrift = kind.adrift == true;
 		kind.classed = kind.classed == true;
 		kind.requires = kind.requires or {};
-		kind.allows = kind.allows or {};
 
 		local missing = Records.missingRequirement(activity, kind);
 

@@ -265,7 +265,8 @@ At a site, the mission without a contract is `Skirmish`. Leave it out of `missio
 locationKinds = {
 	["Abandoned Vessel"] = {
 		adrift = true,
-		requires = { Vessel = { "Interior" } },
+		classed = true,
+		requires = { Garrison = { "Base" } },
 		sceneScript = "VoidWanderers.rte/Activities/Tactics/SceneScripts/AbandonedVessel.lua",
 	},
 },
@@ -277,12 +278,10 @@ locationKinds = {
 | `adrift` | whether its locations are on no planet, and so can't be flown to or bombed | `false` |
 | `classed` | whether its locations have a `class` | `false` |
 | `requires` | the point groups every location of the kind needs, as a mission's `requires` | none |
-| `allows` | names of point groups that its locations can have but don't need | none |
 | `sceneScript` | a script run alongside any mission at its locations | none |
 
 - **A vessel's class** is its size. There is a class for each difficulty of an ambush, and the ship to board afterwards is of the smallest class that is up to it, or else of the largest there is.
 - **A vessel's `Interior`** is also where boarders appear, at any spot free of terrain and of other objects. In a wreck, so do skeletons, smoke and explosions.
-- **A site can have vessels too**, such as craft standing on the ground, by the group `Vessel`. They are only places: what keeps a vessel's crew alive in space doesn't apply there.
 - **A vessel with no missions** is never boarded. That suits one only the player can own, such as the Mule.
 
 ## Vessels

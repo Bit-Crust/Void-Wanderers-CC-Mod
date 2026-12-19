@@ -160,7 +160,7 @@ local function groupOnClick(element, form, activity)
 	showGroup(form, activity, 1);
 end
 
---Only the point groups that the location's kind allows, and that it and its missions require, are shown. The points of others are kept as they are.
+--Only the point groups that the location's kind and its missions require are shown. The points of others are kept as they are.
 local function gatherShownGroups(form, activity)
 	local registry = activity.registry;
 	form.requiredBy = {};
@@ -179,13 +179,7 @@ local function gatherShownGroups(form, activity)
 			end
 		end
 
-		local allowed = false;
-
-		for _, allowedGroup in ipairs(form.location and registry.locationKinds[form.location.kind].allows or {}) do
-			allowed = allowed or allowedGroup == groupName;
-		end
-
-		if #names > 0 or allowed then
+		if #names > 0 then
 			form.requiredBy[groupName] = names;
 			table.insert(form.shownGroups, groupName);
 		end
@@ -404,7 +398,7 @@ showLocationPage = function(form, activity)
 	end
 
 	if kind.classed then
-		addField("Class: " .. location.class, classOnClick, "The size of the vessel. The larger the ambush, the larger the vessel it comes from.");
+		addField("Class: " .. location.class, classOnClick, "The size of the vessel.");
 	end
 
 	gatherAreas(form, activity);

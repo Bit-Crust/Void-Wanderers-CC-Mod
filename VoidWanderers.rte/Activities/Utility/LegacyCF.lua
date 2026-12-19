@@ -516,7 +516,7 @@ function LegacyCF.translate(activity, presets)
 		end
 
 		--A vessel used to be of several classes, of which it is now the largest.
-		local class = kind == "Vessel" and constants.VesselClasses[1] or nil;
+		local class = (kind == "Vessel" or kind == "Abandoned Vessel") and constants.VesselClasses[1] or nil;
 
 		for _, name in ipairs(constants.VesselClasses) do
 			class = class and has[name:upper()] and name or class;

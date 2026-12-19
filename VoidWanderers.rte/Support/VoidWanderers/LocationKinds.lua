@@ -1,10 +1,9 @@
 return {
 	locationKinds = {
-		["Site"] = {
-			allows = { "Vessel" },
-		},
+		["Site"] = {},
 		["Abandoned Vessel"] = {
 			adrift = true,
+			classed = true,
 			requires = { Garrison = { "Base" } },
 			sceneScript = "VoidWanderers.rte/Activities/Tactics/SceneScripts/AbandonedVessel.lua",
 		},

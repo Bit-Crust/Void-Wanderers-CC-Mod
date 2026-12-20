@@ -7,7 +7,8 @@ local mission = {};
 --	Points:		Garrison<n>: Commander, unit points, LZ.
 --	Events:		Infantry mines scale with the target's hostility. The first commander may carry
 --				a blueprint of the contractor or the target. Once a wounded enemy is alerted,
---				0-5 dropships of 2-3 units land at Garrison LZs one per interval; when they are
+--				0-5 dropships of 2-3 units land at Garrison LZs one per interval, each unit going by coin flips to the first alarm, the first
+--				commander, the LZ and a random spot, in turn; when they are
 --				spent the blueprint is destroyed and, given open sky, a craft comes for the
 --				highest-ranking commander left. From difficulty 2, after a delay every second enemy hunts the
 --				player. On the last commander's death enemies die, gib or go berserk.
@@ -243,6 +244,7 @@ function mission:update(activity)
 					and math.random(100) > actor.Health
 				then
 					self.reinforcementsTriggered = true;
+					self.alarmPos = Vector(actor.Pos.X, actor.Pos.Y);
 					print("The enemy has been alerted!");
 					activity.soundHandler:MakeAlertSound(1);
 
@@ -263,6 +265,7 @@ function mission:update(activity)
 					self.reinforcements = self.reinforcements - 1;
 
 					local count = math.random(2, 3);
+					local landingZone = self.landingZones[math.random(#self.landingZones)];
 					local f = activity.factions.getPlayerFaction(activity, self.missionTarget);
 					local ship = activity.spawning.makeActor(activity, activity.registry.factions[f].craft.class, activity.registry.factions[f].craft.preset, activity.registry.factions[f].craft.module);
 					if ship then
@@ -270,11 +273,38 @@ function mission:update(activity)
 							local actor = activity.spawning.makeUnit(activity, self.missionTarget);
 							if actor then
 								actor.Team = Activity.TEAM_2;
+
+								local waypoints = {};
+
+								if self.alarmPos and math.random() < 0.5 then
+									table.insert(waypoints, self.alarmPos);
+								end
+
+								if brain and math.random() < 0.5 then
+									table.insert(waypoints, brain.Pos);
+								end
+
+								if math.random() < 0.5 then
+									table.insert(waypoints, landingZone);
+								end
+
+								if math.random() < 0.5 then
+									table.insert(waypoints, SceneMan:MovePointToGround(Vector(math.random(0, SceneMan.SceneWidth - 1), 0), 0, 10));
+								end
+
+								if #waypoints > 0 then
+									actor.AIMode = Actor.AIMODE_GOTO;
+
+									for _, waypoint in ipairs(waypoints) do
+										actor:AddAISceneWaypoint(waypoint);
+									end
+								end
+
 								ship:AddInventoryItem(actor);
 							end
 						end
 						ship.Team = Activity.TEAM_2;
-						ship.Pos = Vector(self.landingZones[math.random(#self.landingZones)].X, -10);
+						ship.Pos = Vector(landingZone.X, -10);
 						ship.AIMode = Actor.AIMODE_DELIVER;
 						MovableMan:AddActor(ship);
 					end

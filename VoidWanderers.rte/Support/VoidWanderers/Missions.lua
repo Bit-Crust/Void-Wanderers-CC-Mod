@@ -78,14 +78,14 @@ return {
 			minReputation = -math.huge,
 			briefing = "Attack the enemy installation and wipe out any enemy forces.",
 			reputationRewardPerDifficulty = 100,
-			requires = { Deployment = { "Beam Target" }, Garrison = {} },
+			requires = { Deployment = { "Beam Target" }, Garrison = { "Base", "LZ" } },
 		},
 		["Assassinate"] = {
 			script = "VoidWanderers.rte/Activities/Tactics/Missions/Assassinate.lua",
 			briefing = "Locate and assassinate enemy commander.",
 			goldRewardPerDifficulty = 600,
 			reputationRewardPerDifficulty = 70,
-			requires = { Deployment = { "Beam Target" }, Garrison = { "Commander" } },
+			requires = { Deployment = { "Beam Target" }, Garrison = { "Commander", "Base", "LZ" } },
 		},
 		["Mine"] = {
 			name = "Establish Mining",

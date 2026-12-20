@@ -480,7 +480,11 @@ function tactics.start(self, isNewGame)
 				mission.pointSets[group] = group == "Deployment" and self.MissionDeploySet or self.missionPoints.getRandomMissionPointsSet(self.Pts, group, pointTypes);
 			end
 
+			local securityIncrement = self.constants.SecurityIncrementPerDeployment;
+
 			if contract then
+				securityIncrement = securityIncrement + self.constants.SecurityIncrementPerMission;
+
 				mission.difficulty = self.missionBoard.getFullMissionDifficulty(self, self.GS["Location"], contract);
 				mission.goldReward = self.missionBoard.calculateReward(self, missionRecord.goldRewardPerDifficulty, mission.difficulty);
 				mission.reputationReward = self.missionBoard.calculateReward(self, missionRecord.reputationRewardPerDifficulty, mission.difficulty);
@@ -496,8 +500,11 @@ function tactics.start(self, isNewGame)
 				self.spawning.createAIUnitPresets(self, mission.missionTarget, targetTech);
 			end
 
-			if self.registry.locations[self.GS["Location"]].security then
-				self.locations.setLocationSecurity(self, self.GS["Location"], self.locations.getLocationSecurity(self, self.GS["Location"]) + self.constants.SecurityIncrementPerDeployment);
+			local isLocationSecurityTracking = self.registry.locations[self.GS["Location"]].security ~= nil;
+			local security = self.locations.getLocationSecurity(self, self.GS["Location"]);
+			
+			if isLocationSecurityTracking then
+				self.locations.setLocationSecurity(self, self.GS["Location"], security + securityIncrement);
 			end
 
 			local location = self.registry.locations[self.GS["Location"]];

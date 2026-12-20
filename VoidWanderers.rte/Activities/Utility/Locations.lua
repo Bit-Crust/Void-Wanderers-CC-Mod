@@ -52,14 +52,17 @@ function Locations.deployableOfKind(activity, kind)
 	return locations;
 end
 
-function Locations.getLocationSecurity(activity, location)
+function Locations.getLocationSecurity(activity, locationId)
 	local securityLevel = 0;
 
-	if location then
-		if activity.GS["Security_" .. location] ~= nil then
-			securityLevel = tonumber(activity.GS["Security_" .. location]);
+	if locationId then
+		local savedSecurity = activity.GS["Security_" .. locationId];
+
+		if savedSecurity ~= nil then
+			securityLevel = tonumber(savedSecurity);
 		else
-			securityLevel = (activity.registry.locations[location] and activity.registry.locations[location].security);
+			local location = activity.registry.locations[locationId];
+			securityLevel = location and location.security or 0;
 		end
 	end
 

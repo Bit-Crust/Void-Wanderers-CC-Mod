@@ -20,36 +20,9 @@ local function marginAround(document, width)
 	return math.max(0, math.min(math.floor((document.resolution.X - width) / 2), 20));
 end
 
-local function setMenuShown(form, document, shown)
+local function setMenuShown(form, activity, shown)
 	form.menuShown = shown;
-	document.footerHeight = shown and document.barHeight or 0;
-
-	if shown then
-		document.bound.Corner = document.scroll * 1;
-		document.bound.Width = 0;
-		document.bound.Height = 0;
-	else
-		local scene = SceneMan.Scene;
-		local half = document.resolution / 2;
-		document.bound.Corner = Vector(math.min(half.X, scene.Width / 2), math.min(half.Y, scene.Height / 2));
-		document.bound.Width = math.max(scene.Width - document.resolution.X, 0);
-		document.bound.Height = math.max(scene.Height - document.resolution.Y, 0);
-
-		--Along a wrapping axis the view is unbounded; the scroll is wrapped back into the scene each update.
-		if SceneMan.SceneWrapsX then
-			document.bound.Corner = Vector(-math.huge, document.bound.Corner.Y);
-			document.bound.Width = math.huge;
-		end
-
-		if SceneMan.SceneWrapsY then
-			document.bound.Corner = Vector(document.bound.Corner.X, -math.huge);
-			document.bound.Height = math.huge;
-		end
-	end
-
-	for _, element in ipairs(document.ui) do
-		element.Visible = shown;
-	end
+	activity.mode.setMenuShown(activity, shown);
 end
 
 --A position wrapped into the scene, where what is placed in it is kept, and where the engine draws what is at one position right.
@@ -351,7 +324,7 @@ function SceneEditorForm:Load(document, activity)
 	self.lastCommonElement = #document.ui;
 	gatherShownGroups(self, activity);
 	showPointsPage(self, activity);
-	setMenuShown(self, document, not self.location);
+	setMenuShown(self, activity, not self.location);
 	document.scroll = document.bound:GetWithinBox(document.scroll);
 
 	return document.ui;
@@ -514,13 +487,13 @@ function SceneEditorForm:StepHistory(document, activity, isForward)
 
 	if self.selectedGroup then
 		showGroup(self, activity, math.min(self.selectedSet, #points[self.selectedGroup]));
-		setMenuShown(self, document, self.menuShown);
+		setMenuShown(self, activity, self.menuShown);
 	end
 end
 
 function SceneEditorForm:Update(document, activity)
 	if UInputMan:KeyPressed(Key.SPACE) then
-		setMenuShown(self, document, not self.menuShown);
+		setMenuShown(self, activity, not self.menuShown);
 	end
 
 	self:UpdatePlacing(document, activity);

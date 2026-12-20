@@ -42,14 +42,16 @@ end
 
 local showLocation;
 
---What a location has by its kind, before anything is chosen.
-local function fieldsOfKind(activity, kind)
+--What a location has by its kind, before anything is chosen. The scene's own place on its planet is where it starts, kept on the map.
+local function fieldsOfKind(form, activity, kind)
 	local registry = activity.registry;
 	local adrift = registry.locationKinds[kind].adrift;
+	local radius = form.mapRadius;
+	local sceneLocation = SceneMan.Scene.Location;
 
 	return {
 		planet = not adrift and (registry.planets["CC-11Y"] and "CC-11Y" or registry.planetIds[1]) or nil,
-		position = Vector(),
+		position = not adrift and Vector(math.max(-radius, math.min(math.floor(sceneLocation.X + 0.5), radius)), math.max(-radius, math.min(math.floor(sceneLocation.Y + 0.5), radius))) or Vector(),
 		bombable = not adrift,
 		security = not adrift and 0 or nil,
 		class = registry.locationKinds[kind].classed and activity.constants.VesselClasses[1] or nil,
@@ -67,7 +69,7 @@ local function declareOnClick(element, form, activity)
 	if form.location then
 		form.location = nil;
 	else
-		form.location = fieldsOfKind(activity, activity.constants.DefaultLocationKind);
+		form.location = fieldsOfKind(form, activity, activity.constants.DefaultLocationKind);
 		form.location.kind = activity.constants.DefaultLocationKind;
 		form.location.name = SceneMan.Scene.PresetName;
 		form.location.description = SceneMan.Scene.Description;
@@ -120,7 +122,7 @@ local function kindOnClick(element, form, activity)
 
 	form.chosenByKind[location.kind] = chosen;
 	location.kind = following(form.sceneKinds, location.kind);
-	chosen = form.chosenByKind[location.kind] or fieldsOfKind(activity, location.kind);
+	chosen = form.chosenByKind[location.kind] or fieldsOfKind(form, activity, location.kind);
 
 	for _, field in ipairs(form.kindFields) do
 		location[field] = chosen[field];
@@ -356,6 +358,7 @@ function LocationEditorForm:Load(document, activity)
 	self.rowHeight = 20;
 	self.markerColors = { yellow = 120, blue = 5 };
 	self.savedPaths = {};
+	self.menuShown = true;
 	self.missionPoints = dofile("VoidWanderers.rte/Activities/Tactics/MissionPoints.lua");
 	self.backspaceTimer = Timer();
 
@@ -417,6 +420,7 @@ function LocationEditorForm:Load(document, activity)
 
 	self.lastCommonElement = #document.ui;
 	showLocation(self, activity);
+	activity.mode.setMenuShown(activity, true);
 
 	return document.ui;
 end
@@ -488,6 +492,7 @@ function LocationEditorForm:StepHistory(activity, isForward)
 	if stepped then
 		self.location = location;
 		showLocation(self, activity);
+		activity.mode.setMenuShown(activity, self.menuShown);
 	end
 end
 
@@ -497,6 +502,11 @@ function LocationEditorForm:Update(document, activity)
 	if self.typing then
 		self:UpdateTyping(activity);
 		return;
+	end
+
+	if UInputMan:KeyPressed(Key.SPACE) then
+		self.menuShown = not self.menuShown;
+		activity.mode.setMenuShown(activity, self.menuShown);
 	end
 
 	local controller = activity:GetPlayerController(activity.menuNavigatingPlayer);
@@ -551,8 +561,12 @@ function LocationEditorForm:ShowStatus(document, activity, status)
 		status = status .. "\nDrop Device to undo, Pick Up Device to redo";
 	end
 
+	if not self.typing then
+		status = status .. "\nPress Space to " .. (self.menuShown and "hide" or "show") .. " the menu";
+	end
+
 	activity.drawing.showScreenText(status, false);
-	document.headerHeight = 16 + FrameMan:CalculateTextHeight(activity.drawing.splitStringToFitWidth(status, document.resolution.X), document.resolution.X, false);
+	document.headerHeight = not self.menuShown and 0 or 16 + FrameMan:CalculateTextHeight(activity.drawing.splitStringToFitWidth(status, document.resolution.X), document.resolution.X, false);
 end
 
 function LocationEditorForm:Close()

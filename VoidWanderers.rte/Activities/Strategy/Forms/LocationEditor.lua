@@ -47,7 +47,7 @@ local function fieldsOfKind(form, activity, kind)
 	local registry = activity.registry;
 	local adrift = registry.locationKinds[kind].adrift;
 	local radius = form.mapRadius;
-	local sceneLocation = SceneMan.Scene.Location;
+	local sceneLocation = SceneMan.Scene.Location * (1 / 4);
 
 	return {
 		planet = not adrift and (registry.planets["CC-11Y"] and "CC-11Y" or registry.planetIds[1]) or nil,

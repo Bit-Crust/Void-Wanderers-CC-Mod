@@ -3,5 +3,5 @@ return {
 	planet = "CC-11Y",
 	position = Vector(33, 5),
 	description = "Hidden below the surface is a large base. If it wasn't for the three surface sniper towers, the base might have remained undetected for years.",
-	missions = { "Assault", "Assassinate", "Dropships", "Mine", "Zombies", "Defend", "Destroy", "Squad", "Evacuate", "Skirmish" },
+	missions = { "Assault", "Assassinate", "Dropships", "Mine", "Zombies", "Defend", "Destroy", "Squad", "Evacuate" },
 };

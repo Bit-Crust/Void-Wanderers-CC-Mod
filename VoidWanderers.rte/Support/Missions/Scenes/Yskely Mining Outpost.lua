@@ -3,5 +3,5 @@ return {
 	planet = "CC-11Y",
 	position = Vector(11, 17),
 	description = "A small mining outpost located in the Yskely Mountains.",
-	missions = { "Assault", "Assassinate", "Dropships", "Mine", "Zombies", "Defend", "Destroy", "Evacuate", "Skirmish" },
+	missions = { "Assault", "Assassinate", "Dropships", "Mine", "Zombies", "Defend", "Destroy", "Evacuate" },
 };

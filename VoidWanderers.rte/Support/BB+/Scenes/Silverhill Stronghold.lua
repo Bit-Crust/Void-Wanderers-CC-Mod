@@ -3,5 +3,5 @@ return {
 	planet = "Miranda",
 	position = Vector(-30, 32),
 	security = 35,
-	missions = { "Assault", "Assassinate", "Zombies", "Defend", "Destroy", "Squad", "Evacuate", "Skirmish" },
+	missions = { "Assault", "Assassinate", "Zombies", "Defend", "Destroy", "Squad", "Evacuate" },
 };

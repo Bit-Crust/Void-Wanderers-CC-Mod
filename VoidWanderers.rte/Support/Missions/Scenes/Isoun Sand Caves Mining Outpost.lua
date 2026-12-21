@@ -3,5 +3,5 @@ return {
 	planet = "CC-11Y",
 	position = Vector(-42, 10),
 	description = "Isoun's massive sand caves have been redecorated with concrete and metal, turning it into a highly defensible mining station.",
-	missions = { "Assault", "Assassinate", "Dropships", "Mine", "Zombies", "Defend", "Destroy", "Squad", "Evacuate", "Skirmish" },
+	missions = { "Assault", "Assassinate", "Dropships", "Mine", "Zombies", "Defend", "Destroy", "Squad", "Evacuate" },
 };

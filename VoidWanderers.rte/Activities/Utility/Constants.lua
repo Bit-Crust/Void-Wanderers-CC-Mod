@@ -65,11 +65,15 @@ Constants.TeamReturnDelay = 2;
 Constants.CratesRate = 0.25; -- Percentage of cases among available case spawn points
 Constants.ActorCratesRate = 0.1; -- Percentage of actor-cases among all deployed cases
 Constants.CrateRandomLocationsRate = 0.5;
-Constants.AmbientEnemyRate = 0.5;
+
 Constants.ArtifactItemRate = 0.1;
 Constants.ArtifactActorRate = 0.1;
+
 Constants.AmbientEnemyDoubleSpawn = 0.25;
+Constants.AmbientEnemyRate = 0.5;
 Constants.AmbientReinforcementsInterval = 80; -- In ticks
+
+Constants.ModuleSize = 96; -- pixels across one bunker module
 
 Constants.MaxMissionReportLines = 10;
 

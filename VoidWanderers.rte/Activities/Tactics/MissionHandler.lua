@@ -78,11 +78,28 @@ function MissionHandler:DeployGenericMissionEnemies(setnumber, setname, plr, tea
 	table.insert(deployments, { PointName = "Rifle", Presets = { self.activity.constants.PresetTypes.INFANTRY1, self.activity.constants.PresetTypes.INFANTRY2 } });
 	table.insert(deployments, { PointName = "Any", Presets = nil });
 
+	local baseEffectiveArea = 0;
+	local baseBoxes = self.activity.sceneData[self.activity.sceneAreas.pointAreaName(setname, setnumber, "Base")] or {};
+	local deckBoxes = self.activity.sceneData[self.activity.sceneAreas.pointAreaName(setname, setnumber, "Deck")] or {};
+
+	for _, box in ipairs(baseBoxes) do
+		baseEffectiveArea = baseEffectiveArea + box.width * box.height;
+	end
+
+	for _, box in ipairs(deckBoxes) do
+		baseEffectiveArea = baseEffectiveArea + box.width * box.height / 2;
+	end
+
+	-- At maximum spawn rate, one actor for every small room.
+	local moduleArea = self.activity.constants.ModuleSize ^ 2;
+	local totalUnits = baseEffectiveArea / moduleArea / 4;
+	local unitsPerSpecialization = totalUnits / #deployments;
+
 	for i = 1, #deployments do
 		local deployment = deployments[i];
 
 		local usablePositions = self.activity.missionPoints.getPointsArray(self.activity.Pts, setname, setnumber, deployment.PointName);
-		local count = math.max(math.floor(spawnrate * #usablePositions), 1);
+		local count = math.max(1, math.floor(unitsPerSpecialization * spawnrate));
 		local positions = self.activity.selection.randomSampleOfList(usablePositions, count);
 
 		for j = 1, #positions do

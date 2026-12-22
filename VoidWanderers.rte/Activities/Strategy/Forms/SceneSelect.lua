@@ -56,7 +56,7 @@ end
 function SceneSelectForm:Load(document, activity)
 	local ui = {};
 	local drawing = activity.drawing;
-	local missionPoints = dofile("VoidWanderers.rte/Activities/Tactics/MissionPoints.lua");
+	local missionPoints = dofile("VoidWanderers.rte/Activities/Utility/MissionPoints.lua");
 
 	local headingHeight = 30;
 	local y = 0;

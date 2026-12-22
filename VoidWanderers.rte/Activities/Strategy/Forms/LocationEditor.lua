@@ -359,7 +359,7 @@ function LocationEditorForm:Load(document, activity)
 	self.markerColors = { yellow = 120, blue = 5 };
 	self.savedPaths = {};
 	self.menuShown = true;
-	self.missionPoints = dofile("VoidWanderers.rte/Activities/Tactics/MissionPoints.lua");
+	self.missionPoints = dofile("VoidWanderers.rte/Activities/Utility/MissionPoints.lua");
 	self.backspaceTimer = Timer();
 
 	self.locationId = activity.locations.idOfScene(activity, SceneMan.Scene.ModuleName, SceneMan.Scene.PresetName);

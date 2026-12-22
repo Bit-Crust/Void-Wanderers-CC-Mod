@@ -56,18 +56,18 @@ function tactics.start(self, isNewGame)
 
 	isNewGame = (isNewGame == nil) and true or isNewGame;
 	
-	self.selection = dofile("VoidWanderers.rte/Activities/Tactics/Selection.lua");
-	self.missionPoints = dofile("VoidWanderers.rte/Activities/Tactics/MissionPoints.lua");
+	self.selection = dofile("VoidWanderers.rte/Activities/Utility/Selection.lua");
+	self.missionPoints = dofile("VoidWanderers.rte/Activities/Utility/MissionPoints.lua");
 
-	self.missionHandler = dofile("VoidWanderers.rte/Activities/Tactics/MissionHandler.lua");
+	self.missionHandler = dofile("VoidWanderers.rte/Activities/Tactics/Handlers/MissionHandler.lua");
 	self.missionHandler:Initialize(self);
-	self.experienceHandler = dofile("VoidWanderers.rte/Activities/Tactics/ExperienceHandler.lua");
+	self.experienceHandler = dofile("VoidWanderers.rte/Activities/Tactics/Handlers/ExperienceHandler.lua");
 	self.experienceHandler:Initialize(self);
-	self.soundHandler = dofile("VoidWanderers.rte/Activities/Tactics/SoundHandler.lua");
+	self.soundHandler = dofile("VoidWanderers.rte/Activities/Tactics/Handlers/SoundHandler.lua");
 	self.soundHandler:Initialize(self);
-	self.command = dofile("VoidWanderers.rte/Activities/Tactics/Command.lua");
+	self.command = dofile("VoidWanderers.rte/Activities/Tactics/Handlers/Command.lua");
 	self.command:Initialize(self);
-	self.freeCam = dofile("VoidWanderers.rte/Activities/Tactics/FreeCam.lua");
+	self.freeCam = dofile("VoidWanderers.rte/Activities/Tactics/Handlers/FreeCam.lua");
 
 	if self.GS["Mode"] == "Vessel" then
 		self.freeCam:Initialize(self, { "UNITS", "ORDERS", "TURRETS", "DEPLOY" }, "ORDERS");
@@ -362,9 +362,9 @@ function tactics.start(self, isNewGame)
 
 		self.MissionDeploySet = self.mission and self.mission.deploySet or self.missionPoints.getRandomMissionPointsSet(self.Pts, "Deployment", missionRecord and missionRecord.requires.Deployment);
 
-		self.landingZone = dofile("VoidWanderers.rte/Activities/Tactics/LandingZone.lua");
+		self.landingZone = dofile("VoidWanderers.rte/Activities/Tactics/Handlers/LandingZone.lua");
 		self.landingZone:Initialize(self);
-		self.bombing = dofile("VoidWanderers.rte/Activities/Tactics/Bombing.lua");
+		self.bombing = dofile("VoidWanderers.rte/Activities/Tactics/Handlers/Bombing.lua");
 		self.bombing:Initialize(self);
 
 		if tonumber(self.GS["Deployed#"]) ~= 0 then

@@ -151,12 +151,12 @@ function Registry.load(activity)
 			end
 		end
 
-		local listings = dofile("VoidWanderers.rte/Activities/Utility/Listings.lua");
+		local listings = dofile("VoidWanderers.rte/Activities/Registry/Listings.lua");
 		local presets = listings.presets();
 		table.insert(supplied, activity.legacyCF.translate(activity, presets));
 		table.insert(supplied, listings.derivedArtifacts());
 
-		local records = dofile("VoidWanderers.rte/Activities/Utility/Records.lua");
+		local records = dofile("VoidWanderers.rte/Activities/Registry/Records.lua");
 		records.buildMusic(activity, supplied);
 		records.buildPirateBands(activity, supplied, presets);
 		records.buildEncounters(activity, supplied);
@@ -167,7 +167,7 @@ function Registry.load(activity)
 		records.buildLocations(activity, supplied, sceneLocations);
 		records.buildVessels(activity, supplied);
 
-		dofile("VoidWanderers.rte/Activities/Utility/FactionRecords.lua").apply(activity, supplied, defaults, factionOrder, presets, listings);
+		dofile("VoidWanderers.rte/Activities/Registry/FactionRecords.lua").apply(activity, supplied, defaults, factionOrder, presets, listings);
 		listings.apply(activity, supplied, presets);
 	end);
 

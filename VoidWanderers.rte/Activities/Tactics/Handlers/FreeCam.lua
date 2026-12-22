@@ -14,7 +14,7 @@ function FreeCam:Initialize(activity, pageNames, unitlessPage)
 	self.unitlessPage = self.pages[unitlessPage];
 	self.mountRadius = 18;
 
-	self.orders = dofile("VoidWanderers.rte/Activities/Tactics/Orders.lua");
+	self.orders = dofile("VoidWanderers.rte/Activities/Tactics/Handlers/Orders.lua");
 	self.orders:Initialize(activity);
 
 	self.players = {};

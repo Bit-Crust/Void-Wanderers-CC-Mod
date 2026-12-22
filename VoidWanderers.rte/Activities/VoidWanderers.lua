@@ -18,7 +18,7 @@ function VoidWanderers:StartActivity(isNewGame)
 	
 	self.BuyMenuEnabled = false;
 
-	self.saveLoadHandler = dofile("VoidWanderers.rte/Activities/Utility/SaveLoadHandler.lua");
+	self.saveLoadHandler = dofile("VoidWanderers.rte/Activities/Saves/SaveLoadHandler.lua");
 	self.saveLoadHandler:Initialize(false);
 	
 	self.firePressState = {};
@@ -36,8 +36,8 @@ function VoidWanderers:StartActivity(isNewGame)
 	self.formatting = dofile("VoidWanderers.rte/Activities/Utility/Formatting.lua");
 	self.dataFiles = dofile("VoidWanderers.rte/Activities/Utility/DataFiles.lua");
 	self.sceneAreas = dofile("VoidWanderers.rte/Activities/Utility/SceneAreas.lua");
-	self.saveSalvage = dofile("VoidWanderers.rte/Activities/Utility/SaveSalvage.lua");
-	self.saveSlots = dofile("VoidWanderers.rte/Activities/Utility/SaveSlots.lua");
+	self.saveSalvage = dofile("VoidWanderers.rte/Activities/Saves/SaveSalvage.lua");
+	self.saveSlots = dofile("VoidWanderers.rte/Activities/Saves/SaveSlots.lua");
 	self.units = dofile("VoidWanderers.rte/Activities/Utility/Units.lua");
 	self.factions = dofile("VoidWanderers.rte/Activities/Utility/Factions.lua");
 	self.spawning = dofile("VoidWanderers.rte/Activities/Utility/Spawning.lua");
@@ -46,9 +46,9 @@ function VoidWanderers:StartActivity(isNewGame)
 	self.locations = dofile("VoidWanderers.rte/Activities/Utility/Locations.lua");
 	self.missionBoard = dofile("VoidWanderers.rte/Activities/Utility/MissionBoard.lua");
 
-	self.legacyCF = dofile("VoidWanderers.rte/Activities/Utility/LegacyCF.lua");
+	self.legacyCF = dofile("VoidWanderers.rte/Activities/Saves/LegacyCF.lua");
 	self.legacyCF.install(self);
-	dofile("VoidWanderers.rte/Activities/Utility/Registry.lua").load(self);
+	dofile("VoidWanderers.rte/Activities/Registry/Registry.lua").load(self);
 	
 	--A loaded game is a new activity, which has of the one that loaded it only the master Lua state's globals, so the slot it is
 	--to be saved in is handed over in one.

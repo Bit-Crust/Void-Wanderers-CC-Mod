@@ -56,13 +56,45 @@ LegacyCF.movedScriptPaths = {
 	["VoidWanderers.rte/Activities/Tactics/Ambience/Smokes.lua"] = "VoidWanderers.rte/Activities/Tactics/SceneScripts/AbandonedVessel.lua",
 	["VoidWanderers.rte/Activities/Tactics/Ambience/Space.lua"] = false,
 	["VoidWanderers.rte/Activities/Tactics/Ambience/Generic.lua"] = false,
-	["VoidWanderers.rte/Activities/Tactics/Missions/Generic.lua"] = "VoidWanderers.rte/Activities/Tactics/Missions/Skirmish.lua",
-	["VoidWanderers.rte/Activities/Tactics/Missions/AbandonedVessel_Faction.lua"] = "VoidWanderers.rte/Activities/Tactics/Missions/Stragglers.lua",
-	["VoidWanderers.rte/Activities/Tactics/Missions/AbandonedVessel_Zombies.lua"] = "VoidWanderers.rte/Activities/Tactics/Missions/Infestation.lua",
-	["VoidWanderers.rte/Activities/Tactics/Missions/AbandonedVessel_Firefight.lua"] = "VoidWanderers.rte/Activities/Tactics/Missions/Standoff.lua",
-	["VoidWanderers.rte/Activities/Tactics/Missions/Counterattack.lua"] = "VoidWanderers.rte/Activities/Tactics/Missions/Boarding.lua",
+	["VoidWanderers.rte/Activities/Tactics/Missions/Generic.lua"] = "VoidWanderers.rte/Support/VoidWanderers/Missions/Skirmish.lua",
+	["VoidWanderers.rte/Activities/Tactics/Missions/AbandonedVessel_Faction.lua"] = "VoidWanderers.rte/Support/VoidWanderers/Missions/Stragglers.lua",
+	["VoidWanderers.rte/Activities/Tactics/Missions/AbandonedVessel_Zombies.lua"] = "VoidWanderers.rte/Support/VoidWanderers/Missions/Infestation.lua",
+	["VoidWanderers.rte/Activities/Tactics/Missions/AbandonedVessel_Firefight.lua"] = "VoidWanderers.rte/Support/VoidWanderers/Missions/Standoff.lua",
+	["VoidWanderers.rte/Activities/Tactics/Missions/Counterattack.lua"] = "VoidWanderers.rte/Support/VoidWanderers/Missions/Boarding.lua",
 	["MirandaZoneReavers.rte/Support/Encounters/Reavers.lua"] = "MirandaZoneReavers.rte/Support/VoidWanderers/Encounters/Reavers.lua",
+	["VoidWanderers.rte/Scripts/Ambient_Smokes.lua"] = "VoidWanderers.rte/Activities/Tactics/SceneScripts/AbandonedVessel.lua",
+	["VoidWanderers.rte/Scripts/Ambient_Space.lua"] = false,
+	["VoidWanderers.rte/Scripts/Ambient_Generic.lua"] = false,
 };
+
+for old, new in pairs({
+	Assassinate = "Assassinate",
+	Assault = "Assault",
+	Defend = "Defend",
+	Destroy = "Destroy",
+	Dropships = "Dropships",
+	Evacuate = "Evacuate",
+	Mine = "Mine",
+	Squad = "Squad",
+	Zombies = "Zombies",
+	Generic = "Skirmish",
+	AbandonedVessel_Faction = "Stragglers",
+	AbandonedVessel_Zombies = "Infestation",
+	AbandonedVessel_Firefight = "Standoff",
+	Counterattack = "Boarding",
+}) do
+	LegacyCF.movedScriptPaths["VoidWanderers.rte/Scripts/Mission_" .. old .. ".lua"] = "VoidWanderers.rte/Support/VoidWanderers/Missions/" .. new .. ".lua";
+end
+
+for directory, names in pairs({
+	Encounters = { "AbandonedVessel", "AsteroidField", "FactionAmbush", "HostileDrone", "Pirates" },
+	Missions = { "Assassinate", "Assault", "Boarding", "Defend", "Destroy", "Dropships", "Evacuate", "Infestation", "Mine", "Skirmish", "Squad", "Standoff", "Stragglers", "Zombies" },
+}) do
+	for _, name in ipairs(names) do
+		local path = directory .. "/" .. name .. ".lua";
+		LegacyCF.movedScriptPaths["VoidWanderers.rte/Activities/Tactics/" .. path] = "VoidWanderers.rte/Support/VoidWanderers/" .. path;
+	end
+end
 
 LegacyCF.locationAttributeTypes = {
 	BLACKMARKET = 0,
@@ -92,13 +124,13 @@ LegacyCF.kindAttributes = {
 };
 
 --Locations used to name the scripts run there without a contract, which are now missions. A location without any ran the generic one.
-LegacyCF.genericScript = "VoidWanderers.rte/Activities/Tactics/Missions/Skirmish.lua";
+LegacyCF.genericScript = "VoidWanderers.rte/Support/VoidWanderers/Missions/Skirmish.lua";
 LegacyCF.scriptMissions = {
 	[LegacyCF.genericScript] = { id = "Skirmish", kind = "Site" },
-	["VoidWanderers.rte/Activities/Tactics/Missions/Stragglers.lua"] = { id = "Stragglers", kind = "Abandoned Vessel" },
-	["VoidWanderers.rte/Activities/Tactics/Missions/Infestation.lua"] = { id = "Infestation", kind = "Abandoned Vessel" },
-	["VoidWanderers.rte/Activities/Tactics/Missions/Standoff.lua"] = { id = "Standoff", kind = "Abandoned Vessel" },
-	["VoidWanderers.rte/Activities/Tactics/Missions/Boarding.lua"] = { id = "Boarding", kind = "Vessel" },
+	["VoidWanderers.rte/Support/VoidWanderers/Missions/Stragglers.lua"] = { id = "Stragglers", kind = "Abandoned Vessel" },
+	["VoidWanderers.rte/Support/VoidWanderers/Missions/Infestation.lua"] = { id = "Infestation", kind = "Abandoned Vessel" },
+	["VoidWanderers.rte/Support/VoidWanderers/Missions/Standoff.lua"] = { id = "Standoff", kind = "Abandoned Vessel" },
+	["VoidWanderers.rte/Support/VoidWanderers/Missions/Boarding.lua"] = { id = "Boarding", kind = "Vessel" },
 };
 
 --Point types and point groups used to have a maximum, of points and of sets, which old scripts may count up to.
@@ -556,6 +588,12 @@ function LegacyCF.translate(activity, presets)
 		--A location used to list several scenes. Each location is now a single scene.
 		local scenes = store.LocationScenes[id] or {};
 
+		local sceneScript = store.LocationSceneScript[id];
+
+		if LegacyCF.movedScriptPaths[sceneScript] ~= nil then
+			sceneScript = LegacyCF.movedScriptPaths[sceneScript] or nil;
+		end
+
 		for _, scene in ipairs(#scenes > 0 and scenes or { id }) do
 			if data.locations[scene] then
 				print("ERROR: Void Wanderers location " .. id .. " shares the scene " .. scene .. " with another, so it was skipped.");
@@ -571,7 +609,7 @@ function LegacyCF.translate(activity, presets)
 					playable = store.LocationPlayable[id],
 					class = class,
 					bombable = not has.NOBOMBS,
-					sceneScript = store.LocationSceneScript[id],
+					sceneScript = sceneScript,
 				};
 			end
 		end

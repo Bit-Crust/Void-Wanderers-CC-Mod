@@ -46,19 +46,18 @@ function SceneAreas.setsWith(areas, groupName, pointType)
 	return sets;
 end
 
-local function makeArea(boxes, fullName)
-	local area = Area(fullName);
+function SceneAreas.area(areas, name)
+	if not areas[name] then
+		return nil;
+	end
 
-	for _, box in ipairs(boxes) do
+	local area = Area(SceneAreas.prefix .. name);
+
+	for _, box in ipairs(areas[name]) do
 		area:AddBox(Box(Vector(box.x, box.y), box.width, box.height));
 	end
 
 	return area;
-end
-
---An area that isn't put on the scene, so it can't be saved; nil if the scene has none by that name.
-function SceneAreas.unsavedArea(areas, name)
-	return areas[name] and makeArea(areas[name], SceneAreas.prefix .. name) or nil;
 end
 
 --A box from one corner to another, kept as the engine keeps one: its size isn't negative, and along an axis the scene wraps its corner is within the scene, so that one crossing the seam runs past the far edge.
@@ -113,21 +112,6 @@ function SceneAreas.boxesOf(area, scene)
 	end
 
 	return boxes;
-end
-
---The area itself, to ask what is inside it. It is put on the running scene if it isn't the scene's own, since a save keeps an area by its name there.
-function SceneAreas.area(areas, name)
-	if not areas[name] then
-		return nil;
-	end
-
-	local fullName = SceneAreas.prefix .. name;
-
-	if not SceneMan.Scene:HasArea(fullName) then
-		SceneMan.Scene:SetArea(makeArea(areas[name], fullName));
-	end
-
-	return SceneMan.Scene:GetArea(fullName);
 end
 
 function SceneAreas.ofScene(scene)

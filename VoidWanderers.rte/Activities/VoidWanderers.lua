@@ -462,19 +462,7 @@ function VoidWanderers:CraftEnteredOrbit(orbitedCraft)
 end
 
 function VoidWanderers:saveObject(name, object)
-	local saved = {};
-
-	if object then
-		for key, value in pairs(object) do
-			saved[key] = value;
-		end
-
-		if object.save then
-			object:save(self, saved);
-		end
-	end
-
-	self.saveLoadHandler:SaveTableAsString(name, saved);
+	self.saveLoadHandler:SaveTableAsString(name, object or {});
 end
 
 function VoidWanderers:loadObject(name)
@@ -490,10 +478,6 @@ function VoidWanderers:loadObject(name)
 	end
 
 	setmetatable(object, { __index = dofile(object.scriptPath) });
-
-	if object.hydrate then
-		object:hydrate(self);
-	end
 
 	return object;
 end

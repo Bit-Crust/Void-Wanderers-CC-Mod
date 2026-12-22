@@ -317,7 +317,7 @@ A vessel's `name` is its id by default, and any range left out is `{ start = 0, 
 ```lua
 missions = {
 	["Assassinate"] = {
-		script = "VoidWanderers.rte/Activities/Tactics/Missions/Assassinate.lua",
+		script = "VoidWanderers.rte/Support/VoidWanderers/Missions/Assassinate.lua",
 		briefing = "Locate and assassinate enemy commander.",
 		goldRewardPerDifficulty = 600,
 		reputationRewardPerDifficulty = 70,

@@ -57,7 +57,7 @@ function mission:create(activity)
 	self.landingZones = activity.missionPoints.getPointsArray(activity.Pts, "Garrison", set, "LZ");
 
 	self.baseSet = set;
-	self.missionBase = activity.sceneAreas.unsavedArea(activity.sceneData, activity.sceneAreas.pointAreaName("Garrison", self.baseSet, "Base"));
+	self.missionBase = activity.sceneAreas.area(activity.sceneData, activity.sceneAreas.pointAreaName("Garrison", self.baseSet, "Base"));
 
 	activity.missionHandler:DeployGenericMissionEnemies(set, "Garrison", self.missionContractor, Activity.TEAM_1, self.spawnRate);
 
@@ -118,7 +118,7 @@ function mission:update(activity)
 			end
 		end
 
-		self.missionStatus = "Dropships: " .. math.ceil(self.enemyDropShips);
+		self.status = "Dropships: " .. math.ceil(self.enemyDropShips);
 
 		if friends == 0 and self.reinforcementsTriggered then
 			self.stage = activity.constants.MissionStages.FAILED;
@@ -164,34 +164,26 @@ function mission:update(activity)
 				+ math.ceil(enemies / math.sqrt(math.max(friends, 1)));
 		end
 	elseif self.stage == activity.constants.MissionStages.FAILED then
-		self.missionStatus = "MISSION FAILED";
+		self.status = "MISSION FAILED";
 		if not self.endMusicPlayed then
 			activity.soundHandler:StartMusic(activity.constants.MusicTypes.DEFEAT);
 			self.endMusicPlayed = true;
 		end
 
 		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
-			activity.drawing.showScreenText(self.missionStatus);
+			activity.drawing.showScreenText(self.status);
 		end
 	elseif self.stage == activity.constants.MissionStages.COMPLETED then
-		self.missionStatus = "MISSION COMPLETED";
+		self.status = "MISSION COMPLETED";
 		if not self.endMusicPlayed then
 			activity.soundHandler:StartMusic(activity.constants.MusicTypes.VICTORY);
 			self.endMusicPlayed = true;
 		end
 
 		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
-			activity.drawing.showScreenText(self.missionStatus);
+			activity.drawing.showScreenText(self.status);
 		end
 	end
-end
-
-function mission:save(activity, saved)
-	saved.missionBase = nil;
-end
-
-function mission:hydrate(activity)
-	self.missionBase = activity.sceneAreas.unsavedArea(activity.sceneData, activity.sceneAreas.pointAreaName("Garrison", self.baseSet, "Base"));
 end
 
 return mission;

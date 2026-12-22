@@ -22,7 +22,7 @@ function Spawning.makeBrain(activity, faction, giveWeapons)
 	return actor;
 end
 
-function Spawning.makeRPGBrain(activity, faction, giveWeapons, level)
+function Spawning.makeCommander(activity, faction, giveWeapons, level)
 	local brain = Spawning.makeBrain(activity, faction, giveWeapons ~= false);
 
 	if brain then

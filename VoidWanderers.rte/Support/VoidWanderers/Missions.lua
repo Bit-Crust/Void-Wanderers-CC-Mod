@@ -1,87 +1,16 @@
 return {
-	pointGroups = {
-		["Deployment"] = {
-			pointTypes = {
-				{ name = "Beam Target", type = "Box", single = true },
-				{ name = "Enemy LZ", type = "Vector" },
-				{ name = "Ambient Enemy", type = "Vector" },
-				{ name = "Crate", type = "Vector" },
-			},
-		},
-		["Garrison"] = {
-			pointTypes = {
-				{ name = "Commander", type = "Vector", ordered = true },
-				{ name = "Any", type = "Vector" },
-				{ name = "Rifle", type = "Vector" },
-				{ name = "Heavy", type = "Vector" },
-				{ name = "Shotgun", type = "Vector" },
-				{ name = "Turret", type = "Vector" },
-				{ name = "Armor", type = "Vector" },
-				{ name = "Sniper", type = "Vector" },
-				{ name = "Base", type = "Box" },
-				{ name = "Deck", type = "Box" },
-				{ name = "LZ", type = "Vector" },
-			},
-		},
-		["Mining"] = {
-			pointTypes = {
-				{ name = "Miner", type = "Vector" },
-				{ name = "Miner Sentry", type = "Vector" },
-				{ name = "Miner LZ", type = "Vector" },
-			},
-		},
-		["Devices"] = {
-			pointTypes = {
-				{ name = "Device", type = "Vector" },
-			},
-		},
-		["Squad"] = {
-			pointTypes = {
-				{ name = "Commander", type = "Vector", ordered = true },
-				{ name = "Trooper", type = "Vector" },
-			},
-		},
-		["Firefight"] = {
-			pointTypes = {
-				{ name = "Team 1", type = "Vector" },
-				{ name = "Team 2", type = "Vector" },
-				{ name = "Waypoint 1", type = "Vector", ordered = true, path = true },
-				{ name = "Waypoint 2", type = "Vector", ordered = true, path = true },
-			},
-		},
-		["Vessel"] = {
-			pointTypes = {
-				{ name = "Left Gates", type = "Box" },
-				{ name = "Right Gates", type = "Box" },
-				{ name = "Explore", type = "Vector" },
-			},
-		},
-		["Systems"] = {
-			pointTypes = {
-				{ name = "Engine", type = "Vector" },
-				{ name = "Ship Control Panel", type = "Vector", single = true },
-				{ name = "Beam Box", type = "Box", single = true },
-				{ name = "Storage Control Panel", type = "Vector", single = true },
-				{ name = "Storage Input", type = "Box", single = true },
-				{ name = "Clones Control Panel", type = "Vector", single = true },
-				{ name = "Clones Deploy", type = "Vector", single = true },
-				{ name = "Clones Input", type = "Vector", single = true },
-				{ name = "Item Shop Control Panel", type = "Vector", single = true },
-				{ name = "Clone Shop Control Panel", type = "Vector", single = true },
-				{ name = "Clone Shop Deploy", type = "Vector", single = true },
-			},
-		},
-	},
 	missions = {
 		["Assault"] = {
-			script = "VoidWanderers.rte/Activities/Tactics/Missions/Assault.lua",
+			script = "VoidWanderers.rte/Support/VoidWanderers/Missions/Assault.lua",
 			minReputation = -math.huge,
 			briefing = "Attack the enemy installation and wipe out any enemy forces.",
+			goldRewardPerDifficulty = 200,
 			reputationRewardPerDifficulty = 100,
 			requires = { Deployment = { "Beam Target" }, Garrison = { "Base", "LZ" } },
 		},
 		["Assassinate"] = {
-			script = "VoidWanderers.rte/Activities/Tactics/Missions/Assassinate.lua",
+			script = "VoidWanderers.rte/Support/VoidWanderers/Missions/Assassinate.lua",
+			minReputation = 0,
 			briefing = "Locate and assassinate enemy commander.",
 			goldRewardPerDifficulty = 600,
 			reputationRewardPerDifficulty = 70,
@@ -89,15 +18,16 @@ return {
 		},
 		["Mine"] = {
 			name = "Establish Mining",
-			script = "VoidWanderers.rte/Activities/Tactics/Missions/Mine.lua",
+			script = "VoidWanderers.rte/Support/VoidWanderers/Missions/Mine.lua",
 			minReputation = 700,
 			briefing = "Establish mining camp and protect enough miners from enemy. Brain presence recommended.",
+			goldRewardPerDifficulty = 250,
 			reputationRewardPerDifficulty = 175,
 			requires = { Deployment = { "Beam Target" }, Mining = { "Miner" } },
 		},
 		["Dropships"] = {
 			name = "Disrupt Mining",
-			script = "VoidWanderers.rte/Activities/Tactics/Missions/Dropships.lua",
+			script = "VoidWanderers.rte/Support/VoidWanderers/Missions/Dropships.lua",
 			minReputation = 600,
 			briefing = "Disrupt enemy mining operations and destroy all incoming drop ships. Brain presence recommended.",
 			goldRewardPerDifficulty = 750,
@@ -106,7 +36,7 @@ return {
 		},
 		["Zombies"] = {
 			name = "Zombie onslaught",
-			script = "VoidWanderers.rte/Activities/Tactics/Missions/Zombies.lua",
+			script = "VoidWanderers.rte/Support/VoidWanderers/Missions/Zombies.lua",
 			minReputation = 800,
 			briefing = "Destroy hacked cloning vats producing aggressive unbaked bodies.",
 			goldRewardPerDifficulty = 800,
@@ -115,7 +45,7 @@ return {
 		},
 		["Defend"] = {
 			name = "Hold position",
-			script = "VoidWanderers.rte/Activities/Tactics/Missions/Defend.lua",
+			script = "VoidWanderers.rte/Support/VoidWanderers/Missions/Defend.lua",
 			minReputation = 1000,
 			briefing = "Assist allied troops and protect the base from incoming enemies. Brain presence recommended.",
 			goldRewardPerDifficulty = 1000,
@@ -123,7 +53,7 @@ return {
 			requires = { Deployment = { "Beam Target" }, Garrison = { "Base", "LZ" } },
 		},
 		["Destroy"] = {
-			script = "VoidWanderers.rte/Activities/Tactics/Missions/Destroy.lua",
+			script = "VoidWanderers.rte/Support/VoidWanderers/Missions/Destroy.lua",
 			minReputation = 1300,
 			briefing = "Locate and destroy enemy data relays.",
 			goldRewardPerDifficulty = 1250,
@@ -132,7 +62,7 @@ return {
 		},
 		["Squad"] = {
 			name = "Wipe squad",
-			script = "VoidWanderers.rte/Activities/Tactics/Missions/Squad.lua",
+			script = "VoidWanderers.rte/Support/VoidWanderers/Missions/Squad.lua",
 			minReputation = 1500,
 			briefing = "Locate and destroy enemy spec ops squad and their commander.",
 			goldRewardPerDifficulty = 1300,
@@ -140,43 +70,43 @@ return {
 			requires = { Deployment = { "Beam Target" }, Squad = { "Commander", "Trooper" } },
 		},
 		["Evacuate"] = {
-			script = "VoidWanderers.rte/Activities/Tactics/Missions/Evacuate.lua",
+			script = "VoidWanderers.rte/Support/VoidWanderers/Missions/Evacuate.lua",
 			minReputation = 1700,
 			briefing = "Rescue and evacuate allied commander amid the enemy assault.",
 			goldRewardPerDifficulty = 1500,
 			reputationRewardPerDifficulty = 300,
-			requires = { Deployment = { "Beam Target" }, Garrison = { "Commander" } },
+			requires = { Deployment = { "Beam Target" }, Garrison = { "Commander", "LZ" } },
 		},
 		["Skirmish"] = {
-			script = "VoidWanderers.rte/Activities/Tactics/Missions/Skirmish.lua",
+			script = "VoidWanderers.rte/Support/VoidWanderers/Missions/Skirmish.lua",
 			contract = false,
 			briefing = "Roaming factions fight over the place.",
 			requires = { Deployment = { "Beam Target", "Ambient Enemy", "Enemy LZ" } },
 		},
 		["Stragglers"] = {
 			locationKind = "Abandoned Vessel",
-			script = "VoidWanderers.rte/Activities/Tactics/Missions/Stragglers.lua",
+			script = "VoidWanderers.rte/Support/VoidWanderers/Missions/Stragglers.lua",
 			contract = false,
 			briefing = "A mutiny has split a faction's crew aboard the vessel. Some of them may be friendly.",
 			requires = { Deployment = { "Beam Target", "Ambient Enemy" }, Vessel = { "Explore" } },
 		},
 		["Infestation"] = {
 			locationKind = "Abandoned Vessel",
-			script = "VoidWanderers.rte/Activities/Tactics/Missions/Infestation.lua",
+			script = "VoidWanderers.rte/Support/VoidWanderers/Missions/Infestation.lua",
 			contract = false,
 			briefing = "Zombies keep appearing aboard the wreck.",
 			requires = { Deployment = { "Beam Target", "Ambient Enemy" }, Systems = { "Clones Deploy" }, Vessel = { "Explore" } },
 		},
 		["Standoff"] = {
 			locationKind = "Abandoned Vessel",
-			script = "VoidWanderers.rte/Activities/Tactics/Missions/Standoff.lua",
+			script = "VoidWanderers.rte/Support/VoidWanderers/Missions/Standoff.lua",
 			contract = false,
 			briefing = "Two factions fight each other aboard the wreck.",
 			requires = { Deployment = { "Beam Target" }, Firefight = { "Team 1", "Team 2" }, Vessel = { "Explore" } },
 		},
 		["Boarding"] = {
 			locationKind = "Vessel",
-			script = "VoidWanderers.rte/Activities/Tactics/Missions/Boarding.lua",
+			script = "VoidWanderers.rte/Support/VoidWanderers/Missions/Boarding.lua",
 			contract = false,
 			briefing = "Board the ship of a faction that ambushed yours, and kill its commander.",
 			requires = { Deployment = { "Beam Target" }, Garrison = { "Commander" } },

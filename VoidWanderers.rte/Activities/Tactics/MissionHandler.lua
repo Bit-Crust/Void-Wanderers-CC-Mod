@@ -124,7 +124,7 @@ function MissionHandler:SpawnCommanders(participant, points, level, aiMode)
 	local commanders = {};
 
 	for i = 1, #points > 0 and activity.PlayerCount or 0 do
-		local commander = activity.spawning.makeRPGBrain(activity, faction, true, level);
+		local commander = activity.spawning.makeCommander(activity, faction, true, level);
 
 		if commander then
 			commander.Team = Activity.TEAM_2;
@@ -140,17 +140,7 @@ function MissionHandler:SpawnCommanders(participant, points, level, aiMode)
 	return commanders;
 end
 
---What a craft has just taken aboard can't be reached until its hatch closes, so a handle that finds nothing may still be of a living commander.
-function MissionHandler:RemoveDeadCommanders(commanders)
-	for i = #commanders, 1, -1 do
-		local commander = commanders[i]();
-
-		if commander and commander:IsDead() or commanders[i].dead then
-			table.remove(commanders, i);
-		end
-	end
-end
-
+-- TODO: make actual mine deployment areas
 function MissionHandler:DeployInfantryMines(team, rate)
 	local points = {};
 

@@ -1,7 +1,7 @@
 local mission = {};
 
 -----------------------------------------------------------------------
---	Objective:	Kill the target's squad commander, an RPG brain carrying a blueprint, and
+--	Objective:	Kill the target's squad commander, a brain carrying a blueprint, and
 --				any other enemy brain. There is a commander for each player, all weaker
 --				than the first; the rest are of its squad until one has to succeed it.
 --	Points:		Squad<n>: Commander, Trooper; troopers cycle through the points.
@@ -114,7 +114,7 @@ function mission:update(activity)
 			end
 		end
 
-		self.missionStatus = "Enemies left: " .. tostring(count);
+		self.status = "Enemies left: " .. tostring(count);
 
 		for i = #self.squad, 1, -1 do
 			if not (self.squad[i]["Actor"] and self.squad[i]["Actor"]:actor()) then
@@ -186,7 +186,7 @@ function mission:update(activity)
 			local brainwasfound = false;
 
 			for actor in MovableMan.Actors do
-				if actor.Team == Activity.TEAM_2 and not actor:IsDead() and activity.units.isAnyBrain(actor) then
+				if actor.Team == Activity.TEAM_2 and not actor:IsDead() and activity.units.isBrain(actor) then
 					self.brain = MOHandle(actor);
 					brain = actor;
 					brain:ClearAIWaypoints();
@@ -228,33 +228,15 @@ function mission:update(activity)
 			self.statusShowStart = tonumber(activity.GS["Time"]);
 		end
 	elseif self.stage == activity.constants.MissionStages.COMPLETED then
-		self.missionStatus = "MISSION COMPLETED";
+		self.status = "MISSION COMPLETED";
 		if not self.endMusicPlayed then
 			activity.soundHandler:StartMusic(activity.constants.MusicTypes.VICTORY);
 			self.endMusicPlayed = true;
 		end
 
 		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
-			activity.drawing.showScreenText(self.missionStatus);
+			activity.drawing.showScreenText(self.status);
 		end
-	end
-end
-
-function mission:save(activity, saved)
-	saved.brain = self.brain and self.brain.tag;
-
-	saved.squad = {};
-
-	for i, member in ipairs(self.squad) do
-		saved.squad[i] = { Actor = member.Actor and member.Actor.tag, Abandoned = member.Abandoned };
-	end
-end
-
-function mission:hydrate(activity)
-	self.brain = self.brain and MOHandle(self.brain);
-
-	for _, member in ipairs(self.squad) do
-		member.Actor = member.Actor and MOHandle(member.Actor);
 	end
 end
 

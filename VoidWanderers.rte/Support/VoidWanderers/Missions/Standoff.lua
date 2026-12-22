@@ -65,7 +65,7 @@ function mission:create(activity)
 
 		for i = 1, #groupUnitSpawns do
 			if not self.groupBrains[group] and groupHasBrain then
-				local brain = activity.spawning.makeBrain(activity, self.groupFactions[group], true);
+				local brain = activity.spawning.makeCommander(activity, self.groupFactions[group], true, math.floor((self.difficulty + math.random()) * 2));
 				brain.Team = team;
 				brain.AIMode = Actor.AIMODE_SENTRY;
 				brain.Pos = groupUnitSpawns[i];
@@ -73,7 +73,6 @@ function mission:create(activity)
 
 				if self.allyPlayer[group] then
 					activity.units.setAlly(brain, true, self.groupParticipants[group]);
-					brain:SetNumberValue("VW_Officer", 1);
 				end
 
 				MovableMan:AddActor(brain);
@@ -120,24 +119,6 @@ function mission:update(activity)
 	if tonumber(activity.GS["Time"]) < self.showObjectiveTime then
 		activity.drawing.showScreenText("TRY TO SAVE AS MANY ALLIED UNITS AS POSSIBLE!");
 	end
-end
-
-function mission:save(activity, saved)
-	saved.groupBrains = {};
-
-	for i, brain in pairs(self.groupBrains) do
-		saved.groupBrains[i] = brain.tag;
-	end
-
-	saved.explorationHologram = self.explorationHologram and self.explorationHologram.tag;
-end
-
-function mission:hydrate(activity)
-	for i, tag in pairs(self.groupBrains) do
-		self.groupBrains[i] = MOHandle(tag);
-	end
-
-	self.explorationHologram = self.explorationHologram and MOHandle(self.explorationHologram);
 end
 
 return mission;

@@ -83,7 +83,7 @@ function Orders:SelectAll(player)
 	state.selectedIDs = {};
 
 	for actor in MovableMan.Actors do
-		if self:IsSelectable(actor, player) and not units.isAnyBrain(actor) and not units.isAlly(actor) then
+		if self:IsSelectable(actor, player) and not units.isBrain(actor) and not units.isAlly(actor) then
 			table.insert(state.selectedIDs, actor.UniqueID);
 		end
 	end
@@ -100,7 +100,7 @@ function Orders:SelectWithin(player, corner, span)
 	end
 
 	for actor in MovableMan.Actors do
-		if self:IsSelectable(actor, player) and not self.activity.units.isAnyBrain(actor) and not selected[actor.UniqueID] then
+		if self:IsSelectable(actor, player) and not self.activity.units.isBrain(actor) and not selected[actor.UniqueID] then
 			local offset = SceneMan:ShortestDistance(corner, actor.Pos, true);
 
 			if offset.X >= math.min(0, span.X) and offset.X <= math.max(0, span.X) and offset.Y >= math.min(0, span.Y) and offset.Y <= math.max(0, span.Y) then

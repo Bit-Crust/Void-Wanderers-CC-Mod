@@ -208,8 +208,8 @@ function FreeCam:UpdateReturn(player, state, controller, survey)
 		end
 	end
 
-	if activity.mission.missionStatus and activity.mission.missionStatus ~= "" then
-		table.insert(lines, activity.mission.missionStatus);
+	if activity.mission.status and activity.mission.status ~= "" then
+		table.insert(lines, activity.mission.status);
 	end
 
 	return lines, survey.isSafe and activity.drawing.menuNormalIdle or activity.drawing.menuDangerIdle;

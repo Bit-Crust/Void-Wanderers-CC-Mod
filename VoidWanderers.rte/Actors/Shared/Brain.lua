@@ -590,8 +590,6 @@ function Create(self)
 	self.nanohealWoundTimer = Timer();
 	self.nanohealWoundTimer:SetSimTimeLimitMS(100);
 	
-	self.brainNumber = self:GetNumberValue("VW_BrainOfPlayer") - 1;
-
 	applySkills(self);
 end
 
@@ -924,7 +922,7 @@ function Update(self)
 	end
 
 	if self:IsPlayerControlled() then
-		local screen = ActivityMan:GetActivity():ScreenOfPlayer(self.brainNumber);
+		local screen = ActivityMan:GetActivity():ScreenOfPlayer(self:GetController().Player);
 		local camOff = CameraMan:GetOffset(screen);
 		local pos, text;
 

@@ -167,9 +167,9 @@ function mission:update(activity)
 		end
 
 		if self.enemyDropShips > 0 then
-			self.missionStatus = "DROP SHIPS: " .. self.enemyDropShips;
+			self.status = "DROP SHIPS: " .. self.enemyDropShips;
 		else
-			self.missionStatus = "MINERS REMAINING: " .. minerCount;
+			self.status = "MINERS REMAINING: " .. minerCount;
 		end
 
 		if (self.enemyDropShips == 0 or enemyFunds < 0) and minerCount + shipCount == 0 then
@@ -225,7 +225,7 @@ function mission:update(activity)
 			end
 		end
 	elseif self.stage == activity.constants.MissionStages.COMPLETED then
-		self.missionStatus = "MISSION COMPLETED";
+		self.status = "MISSION COMPLETED";
 		
 		if not self.endMusicPlayed then
 			activity.soundHandler:StartMusic(activity.constants.MusicTypes.VICTORY);
@@ -233,10 +233,10 @@ function mission:update(activity)
 		end
 
 		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
-			activity.drawing.showScreenText(self.missionStatus);
+			activity.drawing.showScreenText(self.status);
 		end
 	elseif self.stage == activity.constants.MissionStages.FAILED then
-		self.missionStatus = "MISSION FAILED";
+		self.status = "MISSION FAILED";
 
 		if not self.endMusicPlayed then
 			activity.soundHandler:StartMusic(activity.constants.MusicTypes.DEFEAT);
@@ -244,7 +244,7 @@ function mission:update(activity)
 		end
 
 		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
-			activity.drawing.showScreenText(self.missionStatus);
+			activity.drawing.showScreenText(self.status);
 		end
 	end
 end

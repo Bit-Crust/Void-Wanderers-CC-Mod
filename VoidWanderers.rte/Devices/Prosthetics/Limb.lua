@@ -26,7 +26,7 @@ function Update(self)
 			local human = actor and IsAHuman(actor:GetRootParent()) and ToAHuman(actor:GetRootParent());
 			local isHead = string.find(self.PresetName, " Head");
 
-			if human and isHead and human.UniqueID ~= parent.UniqueID and self.units.isAnyBrain(human) then
+			if human and isHead and human.UniqueID ~= parent.UniqueID and self.units.isBrain(human) then
 				local effect = self.spawning.createTextEffect("Are you crazy?");
 				effect.Pos = parent.AboveHUDPos + Vector(0, -8);
 				MovableMan:AddParticle(effect);

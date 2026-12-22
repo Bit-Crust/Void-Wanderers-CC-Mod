@@ -2,7 +2,7 @@ local LandingZone = {};
 
 function LandingZone:Initialize(activity)
 	self.activity = activity;
-	self.area = activity.sceneAreas.unsavedArea(activity.sceneData, activity.sceneAreas.pointAreaName("Deployment", activity.MissionDeploySet, "Beam Target")) or Area();
+	self.area = activity.sceneAreas.area(activity.sceneData, activity.sceneAreas.pointAreaName("Deployment", activity.MissionDeploySet, "Beam Target")) or Area();
 	self.center = self.area:GetCenterPoint();
 
 	--A box across the seam of a wrapping scene has its center past the scene's edge.
@@ -37,7 +37,7 @@ function LandingZone:Survey()
 				else
 					table.insert(survey.unsafeUnits, actor);
 
-					if activity.units.isAnyBrain(actor) then
+					if activity.units.isPlayerBrain(actor) then
 						survey.unsafeBrains = survey.unsafeBrains + 1;
 					end
 				end

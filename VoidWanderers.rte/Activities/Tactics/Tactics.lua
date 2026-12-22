@@ -468,7 +468,7 @@ function tactics.start(self, isNewGame)
 			mission.missionStartTime = tonumber(self.GS["Time"]);
 			mission.stage = self.constants.MissionStages.ACTIVE;
 			mission.advanceMissions = true;
-			mission.missionStatus = "";
+			mission.status = "";
 			mission.difficulty = self.locations.difficultyAt(self, self.GS["Location"]);
 			mission.reputationReward = 0;
 			mission.goldReward = 0;
@@ -737,7 +737,6 @@ function tactics.start(self, isNewGame)
 	self.freeCam:AssignUnits();
 
 	self.loadoutIcons = {
-		{ path = "VoidWanderers.rte/GUIs/Icons/Brain.png", groups = { "MissionBrain" } },
 		{ path = "VoidWanderers.rte/GUIs/Icons/Elite.png", groups = { "Artifacts" } },
 		{ path = "VoidWanderers.rte/GUIs/Icons/Breacher.png", groups = { "Tools - Breaching" } },
 		{ path = "VoidWanderers.rte/GUIs/Icons/Digger.png", groups = { "Tools - Diggers" } },
@@ -888,7 +887,7 @@ function tactics.update(self)
 				local sharedGain = math.ceil(hit.Value / #killerCandidates / powerDampingFactor * riskFactor);
 				
 				if sharedGain > 0 then
-					if killer:GetNumberValue("VW_BrainOfPlayer") - 1 > Activity.PLAYER_NONE then
+					if self.units.isPlayerBrain(killer) then
 						local levelUp = self.experienceHandler:AwardBrainExperience(sharedGain, killer:GetNumberValue("VW_BrainOfPlayer") - 1);
 						local effect = self.spawning.createTextEffect("+" .. sharedGain .. " exp" .. (levelUp and "\nLEVEL UP!" or ""));
 
@@ -896,7 +895,7 @@ function tactics.update(self)
 							effect.Pos = killer.AboveHUDPos + Vector(math.random(-5, 5), -math.random(5));
 							MovableMan:AddParticle(effect);
 						end
-					else
+					elseif not self.units.isBrain(killer) then
 						self.experienceHandler:GiveXP(killer, sharedGain);
 					end
 				end
@@ -1004,8 +1003,8 @@ function tactics.update(self)
 				if isFriendly and not pieMenuOpen then
 					local iconPos = (actor.Pos + velOffset + Vector(-8, -math.ceil(actor.Height * 0.5) + 8)).Floored;
 
-					if self.units.isAlly(actor) then
-						local path = self.units.isAnyBrain(actor) and "VoidWanderers.rte/GUIs/Icons/Brain.png" or "VoidWanderers.rte/GUIs/Icons/Ally.png";
+					if self.units.isAlly(actor) or self.units.isBrain(actor) and not self.units.isPlayerBrain(actor) then
+						local path = self.units.isBrain(actor) and "VoidWanderers.rte/GUIs/Icons/Brain.png" or "VoidWanderers.rte/GUIs/Icons/Ally.png";
 						PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, iconPos, path, 0, false, false);
 					else
 						iconPos = iconPos + Vector(-13, 0);
@@ -1051,7 +1050,7 @@ function tactics.update(self)
 									local postfix = prestige > 0 and ("+" .. prestige) or "";
 									local pos;
 
-									pos = camOff + Vector(27, 24);
+									pos = camOff + Vector(27, self.units.isBrain(actor) and 35 or 24);
 									PrimitiveMan:DrawTextPrimitive(screen, pos, name, false, 0);
 
 									if badgeToDisplay then

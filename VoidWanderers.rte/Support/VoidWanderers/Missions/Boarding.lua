@@ -2,7 +2,7 @@ local mission = {};
 
 -----------------------------------------------------------------------
 --	Location script of hostile vessels; the enemy is the location's inhabitants.
---	Objective:	Kill the vessel's commanders, an RPG brain for each player on the
+--	Objective:	Kill the vessel's commanders, a brain for each player on the
 --				Commander points in order, all weaker than the first.
 --	Points:		Garrison<n>: Commander, unit points.
 --				Systems<n>: Clones Deploy for reinforcements, else there are none.
@@ -84,8 +84,6 @@ function mission:update(activity)
 	if self.stage == activity.constants.MissionStages.ACTIVE then
 		local count = 0;
 
-		activity.missionHandler:RemoveDeadCommanders(self.commanders);
-
 		if #self.commanders > 0 then
 			for _, handle in ipairs(self.commanders) do
 				local commander = handle:actor();
@@ -163,7 +161,7 @@ function mission:update(activity)
 			end
 		end
 
-		self.missionStatus = #self.commanders > 1 and "COMMANDERS ALIVE: " .. #self.commanders or "COMMANDER ALIVE";
+		self.status = #self.commanders > 1 and "COMMANDERS ALIVE: " .. #self.commanders or "COMMANDER ALIVE";
 
 		if
 			self.reinforcementsTriggered
@@ -197,13 +195,13 @@ function mission:update(activity)
 			local count = 0;
 
 			for actor in MovableMan.Actors do
-				if actor.Team == Activity.TEAM_2 and not activity.units.isAnyBrain(actor) then
+				if actor.Team == Activity.TEAM_2 and not activity.units.isBrain(actor) then
 					activity.units.huntForActors(actor, Activity.TEAM_1);
 				end
 			end
 		end
 	elseif self.stage == activity.constants.MissionStages.COMPLETED then
-		self.missionStatus = "MISSION COMPLETED";
+		self.status = "MISSION COMPLETED";
 
 		if not self.endMusicPlayed then
 			activity.soundHandler:StartMusic(activity.constants.MusicTypes.VICTORY);
@@ -211,7 +209,7 @@ function mission:update(activity)
 		end
 
 		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
-			activity.drawing.showScreenText(self.missionStatus);
+			activity.drawing.showScreenText(self.status);
 		end
 
 		for actor in MovableMan.Actors do
@@ -229,20 +227,6 @@ function mission:update(activity)
 				end
 			end
 		end
-	end
-end
-
-function mission:save(activity, saved)
-	saved.commanders = {};
-
-	for i, commander in ipairs(self.commanders) do
-		saved.commanders[i] = commander.tag;
-	end
-end
-
-function mission:hydrate(activity)
-	for i, tag in ipairs(self.commanders) do
-		self.commanders[i] = MOHandle(tag);
 	end
 end
 

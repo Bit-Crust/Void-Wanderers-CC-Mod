@@ -143,7 +143,7 @@ function mission:update(activity)
 			end
 		end
 
-		self.missionStatus = "DEVICES: " .. vats;
+		self.status = "DEVICES: " .. vats;
 
 		if
 			self.reinforcementsTriggered
@@ -179,29 +179,15 @@ function mission:update(activity)
 			self.statusShowStart = tonumber(activity.GS["Time"]);
 		end
 	elseif self.stage == activity.constants.MissionStages.COMPLETED then
-		self.missionStatus = "MISSION COMPLETED";
+		self.status = "MISSION COMPLETED";
 		if not self.endMusicPlayed then
 			activity.soundHandler:StartMusic(activity.constants.MusicTypes.VICTORY);
 			self.endMusicPlayed = true;
 		end
 
 		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
-			activity.drawing.showScreenText(self.missionStatus);
+			activity.drawing.showScreenText(self.status);
 		end
-	end
-end
-
-function mission:save(activity, saved)
-	saved.devices = {};
-
-	for i, device in pairs(self.devices) do
-		saved.devices[i] = device.tag;
-	end
-end
-
-function mission:hydrate(activity)
-	for i, tag in pairs(self.devices) do
-		self.devices[i] = MOHandle(tag);
 	end
 end
 

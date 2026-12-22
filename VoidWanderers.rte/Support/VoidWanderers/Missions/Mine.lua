@@ -132,7 +132,7 @@ function mission:update(activity)
 			end
 		end
 
-		self.missionStatus = "MINERS: " .. friends .. "/" .. self.minersNeeded;
+		self.status = "MINERS: " .. friends .. "/" .. self.minersNeeded;
 
 		if
 			tonumber(activity.GS["Time"]) % 2 == 0
@@ -140,7 +140,7 @@ function mission:update(activity)
 			and friends < self.minersNeeded
 			and tonumber(activity.GS["Time"]) < self.backupLast + self.allySpawnInterval
 		then
-			self.missionStatus = "MINERS ARRIVE IN T-"
+			self.status = "MINERS ARRIVE IN T-"
 				.. self.backupLast + self.allySpawnInterval - tonumber(activity.GS["Time"]);
 		end
 
@@ -149,7 +149,7 @@ function mission:update(activity)
 				self.enoughMiners = true;
 			end
 
-			self.missionStatus = "HOLD FOR "
+			self.status = "HOLD FOR "
 				.. self.missionStartTime + self.timeToHold - tonumber(activity.GS["Time"])
 				.. " TICKS";
 		else
@@ -239,23 +239,23 @@ function mission:update(activity)
 			end
 		end
 	elseif self.stage == activity.constants.MissionStages.COMPLETED then
-		self.missionStatus = "MISSION COMPLETED";
+		self.status = "MISSION COMPLETED";
 		if not self.endMusicPlayed then
 			activity.soundHandler:StartMusic(activity.constants.MusicTypes.VICTORY);
 			self.endMusicPlayed = true;
 		end
 		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
-			activity.drawing.showScreenText(self.missionStatus);
+			activity.drawing.showScreenText(self.status);
 		end
 	elseif self.stage == activity.constants.MissionStages.FAILED then
-		self.missionStatus = "MISSION FAILED";
+		self.status = "MISSION FAILED";
 		if not self.endMusicPlayed then
 			activity.soundHandler:StartMusic(activity.constants.MusicTypes.DEFEAT);
 			self.endMusicPlayed = true;
 		end
 
 		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
-			activity.drawing.showScreenText(self.missionStatus);
+			activity.drawing.showScreenText(self.status);
 		end
 	end
 

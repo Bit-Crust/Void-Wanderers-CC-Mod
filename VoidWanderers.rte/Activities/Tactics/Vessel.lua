@@ -10,7 +10,13 @@ function vessel:systemCorners(activity, pointType)
 end
 
 function vessel:create(activity)
-	self:findAreas(activity);
+	local function find(groupName, pointType)
+		return activity.sceneAreas.area(activity.sceneData, activity.sceneAreas.pointAreaName(groupName, self.set, pointType));
+	end
+
+	self.base = find("Garrison", "Base");
+	self.deck = find("Garrison", "Deck");
+	self.beamArea = find("Systems", "Beam Box");
 
 	self.artificialGravity = Vector(0, rte.PxTravelledPerFrame / (1 + SceneMan.Scene.GlobalAcc.Y));
 	self:restoreSystems();
@@ -25,16 +31,6 @@ function vessel:create(activity)
 		MovableMan:AddParticle(engine);
 		self.engines[i] = MOHandle(engine);
 	end
-end
-
-function vessel:findAreas(activity)
-	local function find(groupName, pointType)
-		return activity.sceneAreas.unsavedArea(activity.sceneData, activity.sceneAreas.pointAreaName(groupName, self.set, pointType));
-	end
-
-	self.base = find("Garrison", "Base");
-	self.deck = find("Garrison", "Deck");
-	self.beamArea = find("Systems", "Beam Box");
 end
 
 function vessel:restoreSystems()
@@ -54,7 +50,6 @@ function vessel:update(activity)
 	self:updateEngines(activity);
 	self:updateLifeSupport(activity);
 	self:updateGravity(activity);
-	self:updateSpacewalks(activity);
 end
 
 function vessel:updatePanels(activity)
@@ -85,7 +80,7 @@ function vessel:surveyBeam(activity)
 		if (IsAHuman(actor) or IsACrab(actor)) and actor.Team == Activity.TEAM_1 and actor.GetsHitByMOs and self.beamArea:IsInside(actor.Pos) then
 			table.insert(survey.units, actor);
 
-			if activity.units.isAnyBrain(actor) then
+			if activity.units.isPlayerBrain(actor) then
 				survey.brains = survey.brains + 1;
 			end
 		end
@@ -334,14 +329,6 @@ function vessel:updateLifeSupport(activity)
 
 			if (isPlayers and overCrowd > 0) or spaceWalking then
 				actor.Health = actor.Health - 1 / math.sqrt(1 + math.abs(actor.Mass + actor.Material.StructuralIntegrity));
-
-				if spaceWalking and ourTeam and isPlayers then
-					if not self.flyPhase then
-						self.flyPhase = {};
-					end
-
-					self.flyPhase[#self.flyPhase] = { actor };
-				end
 			else
 				if actor.Health > 0 and actor.Health < actor.MaxHealth and ourTeam and isPlayers and self.lifeSupportEnabled then
 					actor.Health = math.min(actor.Health + 0.1, actor.MaxHealth);
@@ -478,70 +465,6 @@ function vessel:updateGravity(activity)
 				end
 			end
 		end
-	end
-end
-
-function vessel:updateSpacewalks(activity)
-	if self.flyPhase then
-		for i, phase in ipairs(self.flyPhase) do
-			if IsActor(phase[1]) then
-				local dir = Vector(
-					phase[1].Pos.X - SceneMan.SceneWidth * 0.5,
-					phase[1].Pos.Y - SceneMan.SceneHeight * 0.5
-				);
-				if self.base:IsInside(phase[1].Pos) then
-					if #phase == 5 and dir.X * phase[2] > 0 then
-						if phase[1]:NumberValueExists("VW_Veterancy") then
-							phase[1].GoldCarried = phase[1].GoldCarried + math.floor(phase[1].Health);
-						else
-							activity.experienceHandler:GiveXP(phase[1], activity.units.veterancyThresholds[1]);
-						end
-						phase = nil;
-					else
-						phase = nil;
-					end
-				elseif #phase < 5 then
-					if #phase == 4 then
-						if dir.X * phase[2] > 0 and dir.Y * phase[3] < 0 then
-							phase[#phase + 1] = true;
-						end
-					elseif #phase > 1 then
-						if dir.X * phase[2] < 0 then
-							if #phase == 2 then
-								phase[#phase + 1] = dir.Y > 0 and 1 or -1;
-							elseif dir.Y * phase[3] < 0 then
-								phase[#phase + 1] = dir.Y > 0 and 1 or -1;
-							end
-						end
-					else
-						phase[#phase + 1] = dir.X > 0 and 1 or -1;
-					end
-				end
-			else
-				self.flyPhase[i] = nil;
-			end
-		end
-	end
-end
-
---The areas are made anew from the scene's points each time.
-function vessel:save(activity, saved)
-	saved.base = nil;
-	saved.deck = nil;
-	saved.beamArea = nil;
-	saved.flyPhase = nil;
-	saved.engines = {};
-
-	for i, engine in ipairs(self.engines) do
-		saved.engines[i] = engine.tag;
-	end
-end
-
-function vessel:hydrate(activity)
-	self:findAreas(activity);
-
-	for i, tag in ipairs(self.engines) do
-		self.engines[i] = MOHandle(tag);
 	end
 end
 

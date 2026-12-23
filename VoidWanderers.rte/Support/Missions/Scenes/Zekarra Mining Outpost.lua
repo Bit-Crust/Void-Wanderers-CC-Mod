@@ -1,7 +1,16 @@
-return {
-	kind = "Site",
-	planet = "CC-11Y",
-	position = Vector(-46, -20),
-	description = "A small mining outpost situated in the Zekarra lowlands.",
-	missions = { "Assault", "Assassinate", "Dropships", "Mine", "Zombies", "Defend", "Destroy", "Squad", "Evacuate" },
+Location {
+	{ PresetName = "Zekarra Mining Outpost" },
+	{ Kind = "Site" },
+	{ Planet = "CC-11Y" },
+	{ Position = Vector(-46, -20) },
+	{ Description = "A small mining outpost situated in the Zekarra lowlands." },
+	{ AddMission = "Assault" },
+	{ AddMission = "Assassinate" },
+	{ AddMission = "Dropships" },
+	{ AddMission = "Mine" },
+	{ AddMission = "Zombies" },
+	{ AddMission = "Defend" },
+	{ AddMission = "Destroy" },
+	{ AddMission = "Squad" },
+	{ AddMission = "Evacuate" },
 };

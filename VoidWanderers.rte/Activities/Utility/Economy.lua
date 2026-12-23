@@ -18,7 +18,7 @@ end
 function Economy.getAvailableQuantumItems(activity)
 	local items = {};
 
-	for _, item in ipairs(activity.registry.quantum) do
+	for _, item in ipairs(activity.registry.marketOffers[activity.constants.MarketTypes.QUANTUM].Device) do
 		if activity.factions.isEntityUnlocked(activity, "Quantum", item.class, item.preset, item.module) then
 			table.insert(items, item);
 		end
@@ -30,7 +30,7 @@ end
 function Economy.getLockedQuantumItems(activity)
 	local lockedItems = {};
 
-	for _, item in ipairs(activity.registry.quantum) do
+	for _, item in ipairs(activity.registry.marketOffers[activity.constants.MarketTypes.QUANTUM].Device) do
 		if not activity.factions.isEntityUnlocked(activity, "Quantum", item.class, item.preset, item.module) then
 			table.insert(lockedItems, item);
 		end

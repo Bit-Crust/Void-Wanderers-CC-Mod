@@ -126,9 +126,9 @@ function tactics.start(self, isNewGame)
 		self.vessel = self:loadObject("vesselData");
 	else
 		--A vessel on the ground has none of what keeps one in space alive, so a site's vessels are only places.
-		local location = self.registry.locations[self.GS["Location"]];
+		local location = self.registry.presets.Location[self.GS["Location"]];
 		local isPlayers = self.GS["Mode"] == "Vessel";
-		local inSpace = isPlayers or location and self.registry.locationKinds[location.kind].adrift;
+		local inSpace = isPlayers or location and self.registry.presets.LocationKind[location.Kind].Adrift;
 		local set = inSpace and self.sceneAreas.setsWith(self.sceneData, "Garrison", "Base")[1];
 
 		if set then
@@ -160,7 +160,7 @@ function tactics.start(self, isNewGame)
 		if self.GS["Location"] ~= "Station Ypsilon-2" then
 			local newLoc = Vector(48, 48):DegRotate(tonumber(self.GS["Time"]) * 0.01);
 			newLoc = Vector(math.floor(newLoc.X), math.floor(newLoc.Y));
-			self.registry.locations["Station Ypsilon-2"].position = newLoc;
+			self.registry.presets.Location["Station Ypsilon-2"].Position = newLoc;
 		end
 
 		self.soundHandler:StartMusic(self.constants.MusicTypes.SHIP_CALM);
@@ -329,9 +329,9 @@ function tactics.start(self, isNewGame)
 
 		self.Turrets = self.storage.getTurretsArray(self);
 
-		local location = self.registry.locations[self.GS["Location"]];
+		local location = self.registry.presets.Location[self.GS["Location"]];
 
-		if isNewGame and location and not location.planet then
+		if isNewGame and location and not location.Planet then
 			self.GS["Location"] = nil;
 		end
 	end
@@ -353,14 +353,15 @@ function tactics.start(self, isNewGame)
 		end
 
 		local contract = self.missionBoard.contractAt(self, self.GS["Location"]);
-		local missionRecord = nil;
+		local missionPreset = nil;
 
 		if isNewGame then
-			local uncontracted = self.locations.uncontractedMissions(self, self.registry.locations[self.GS["Location"]]);
-			missionRecord = self.registry.missions[contract and self.GS["Mission" .. contract .. "Type"] or uncontracted[math.random(#uncontracted)]];
+			local uncontracted = self.locations.uncontractedMissions(self, self.registry.presets.Location[self.GS["Location"]]);
+			missionPreset = self.registry.presets.Mission[contract and self.GS["Mission" .. contract .. "Type"] or uncontracted[math.random(#uncontracted)]];
 		end
 
-		self.MissionDeploySet = self.mission and self.mission.deploySet or self.missionPoints.getRandomMissionPointsSet(self.Pts, "Deployment", missionRecord and missionRecord.requires.Deployment);
+		local deploymentRequirement = missionPreset and self.missionPoints.requirementOf(missionPreset, "Deployment");
+		self.MissionDeploySet = self.mission and self.mission.deploySet or self.missionPoints.getRandomMissionPointsSet(self.Pts, "Deployment", deploymentRequirement and deploymentRequirement.PointTypes);
 
 		self.landingZone = dofile("VoidWanderers.rte/Activities/Tactics/Handlers/LandingZone.lua");
 		self.landingZone:Initialize(self);
@@ -473,11 +474,12 @@ function tactics.start(self, isNewGame)
 			mission.reputationReward = 0;
 			mission.goldReward = 0;
 
-			mission.scriptPath = missionRecord.script;
+			mission.scriptPath = missionPreset.ScriptPath;
 			mission.pointSets = {};
 
-			for group, pointTypes in pairs(missionRecord.requires) do
-				mission.pointSets[group] = group == "Deployment" and self.MissionDeploySet or self.missionPoints.getRandomMissionPointsSet(self.Pts, group, pointTypes);
+			for _, requirement in ipairs(missionPreset.Requirements) do
+				local kind = requirement.PointSetKind;
+				mission.pointSets[kind] = kind == "Deployment" and self.MissionDeploySet or self.missionPoints.getRandomMissionPointsSet(self.Pts, kind, requirement.PointTypes);
 			end
 
 			local securityIncrement = self.constants.SecurityIncrementPerDeployment;
@@ -486,8 +488,8 @@ function tactics.start(self, isNewGame)
 				securityIncrement = securityIncrement + self.constants.SecurityIncrementPerMission;
 
 				mission.difficulty = self.missionBoard.getFullMissionDifficulty(self, self.GS["Location"], contract);
-				mission.goldReward = self.missionBoard.calculateReward(self, missionRecord.goldRewardPerDifficulty, mission.difficulty);
-				mission.reputationReward = self.missionBoard.calculateReward(self, missionRecord.reputationRewardPerDifficulty, mission.difficulty);
+				mission.goldReward = self.missionBoard.calculateReward(self, missionPreset.GoldRewardPerDifficulty, mission.difficulty);
+				mission.reputationReward = self.missionBoard.calculateReward(self, missionPreset.ReputationRewardPerDifficulty, mission.difficulty);
 
 				mission.missionContractor = tonumber(self.GS["Mission" .. contract .. "SourcePlayer"]);
 				local contractorFaction = self.factions.getPlayerFaction(self, mission.missionContractor);
@@ -500,15 +502,15 @@ function tactics.start(self, isNewGame)
 				self.spawning.createAIUnitPresets(self, mission.missionTarget, targetTech);
 			end
 
-			local isLocationSecurityTracking = self.registry.locations[self.GS["Location"]].security ~= nil;
+			local isLocationSecurityTracking = self.registry.presets.Location[self.GS["Location"]].Security ~= nil;
 			local security = self.locations.getLocationSecurity(self, self.GS["Location"]);
 			
 			if isLocationSecurityTracking then
 				self.locations.setLocationSecurity(self, self.GS["Location"], security + securityIncrement);
 			end
 
-			local location = self.registry.locations[self.GS["Location"]];
-			local sceneScriptPath = location.sceneScript or self.registry.locationKinds[location.kind].sceneScript;
+			local location = self.registry.presets.Location[self.GS["Location"]];
+			local sceneScriptPath = location.SceneScriptPath or self.registry.presets.LocationKind[location.Kind].SceneScriptPath;
 
 			self.mission = setmetatable(mission, { __index = dofile(mission.scriptPath) });
 			self.mission:create(self);
@@ -1258,8 +1260,8 @@ function tactics.update(self)
 				self.GS["Location"] = self.GS["Destination"];
 				self.GS["Destination"] = nil;
 
-				local location = self.registry.locations[self.GS["Location"]];
-				local locpos = location and location.position or Vector();
+				local location = self.registry.presets.Location[self.GS["Location"]];
+				local locpos = location and location.Position or Vector();
 
 				self.GS["ShipX"] = locpos.X;
 				self.GS["ShipY"] = locpos.Y;
@@ -1267,11 +1269,9 @@ function tactics.update(self)
 				if self.constants.RandomEncountersEnabled then
 					local potentialEncounters = {};
 
-					for _, name in ipairs(self.registry.encounterIds) do
-						local isEligible = self.registry.encounters[name].isEligible;
-
-						if not isEligible or isEligible(self) == true then
-							table.insert(potentialEncounters, name);
+					for _, preset in ipairs(self.registry.presets.Encounter) do
+						if not preset.isEligible or preset.isEligible(self) == true then
+							table.insert(potentialEncounters, preset.id);
 						end
 					end
 
@@ -1280,7 +1280,7 @@ function tactics.update(self)
 						local encounter = {};
 						encounter.encounterName = name;
 						encounter.encounterStartTime = tonumber(self.GS["Time"]);
-						encounter.scriptPath = self.registry.encounters[name].script;
+						encounter.scriptPath = self.registry.presets.Encounter[name].ScriptPath;
 						encounter.encounterConcluded = false;
 
 						self.encounter = setmetatable(encounter, { __index = dofile(encounter.scriptPath) });

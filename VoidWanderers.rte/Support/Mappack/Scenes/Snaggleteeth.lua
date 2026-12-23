@@ -1,7 +1,17 @@
-return {
-	kind = "Site",
-	planet = "Earth",
-	position = Vector(34, -39),
-	security = 10,
-	missions = { "Assault", "Assassinate", "Dropships", "Mine", "Zombies", "Defend", "Destroy", "Squad", "Evacuate", "Skirmish" },
+Location {
+	{ PresetName = "Snaggleteeth" },
+	{ Kind = "Site" },
+	{ Planet = "Earth" },
+	{ Position = Vector(34, -39) },
+	{ Security = 10 },
+	{ AddMission = "Assault" },
+	{ AddMission = "Assassinate" },
+	{ AddMission = "Dropships" },
+	{ AddMission = "Mine" },
+	{ AddMission = "Zombies" },
+	{ AddMission = "Defend" },
+	{ AddMission = "Destroy" },
+	{ AddMission = "Squad" },
+	{ AddMission = "Evacuate" },
+	{ AddMission = "Skirmish" },
 };

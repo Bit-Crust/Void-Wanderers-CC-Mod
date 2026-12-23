@@ -121,7 +121,7 @@ function mission:update(activity)
 					local count = math.random(2, 3);
 					local landingZone = self.landingZones[math.random(#self.landingZones)];
 					local faction = activity.factions.getPlayerFaction(activity, self.missionTarget);
-					local craftEntry = activity.registry.factions[faction].craft;
+					local craftEntry = activity.registry.presets.Faction[faction].Craft;
 					local craft = activity.spawning.makeActor(activity, craftEntry.class, craftEntry.preset, craftEntry.module);
 
 					if craft then
@@ -205,7 +205,7 @@ function mission:update(activity)
 			
 			if clearOverhead then
 				local faction = activity.factions.getPlayerFaction(activity, self.missionTarget);
-				local craftEntry = activity.registry.factions[faction].craft;
+				local craftEntry = activity.registry.presets.Faction[faction].Craft;
 				craft = activity.spawning.makeActor(activity, craftEntry.class, craftEntry.preset, craftEntry.module);
 				craft.Pos = Vector(brain.Pos.X, -10);
 				craft.Team = brain.Team;

@@ -209,7 +209,7 @@ function mission:update(activity)
 			end
 
 			local f = activity.factions.getPlayerFaction(activity, self.missionContractor);
-			local ship = activity.spawning.makeActor(activity, activity.registry.factions[f].craft.class, activity.registry.factions[f].craft.preset, activity.registry.factions[f].craft.module);
+			local ship = activity.spawning.makeActor(activity, activity.registry.presets.Faction[f].Craft.class, activity.registry.presets.Faction[f].Craft.preset, activity.registry.presets.Faction[f].Craft.module);
 			if ship then
 				for i = 1, math.random(2) do
 					local actor;
@@ -266,7 +266,7 @@ function mission:update(activity)
 	then
 		if self.enemyDropShips > 0 then
 			local f = activity.factions.getPlayerFaction(activity, self.missionTarget);
-			local ship = activity.spawning.makeActor(activity, activity.registry.factions[f].craft.class, activity.registry.factions[f].craft.preset, activity.registry.factions[f].craft.module);
+			local ship = activity.spawning.makeActor(activity, activity.registry.presets.Faction[f].Craft.class, activity.registry.presets.Faction[f].Craft.preset, activity.registry.presets.Faction[f].Craft.module);
 			if ship then
 				local count;
 				if self.stage == activity.constants.MissionStages.ACTIVE then

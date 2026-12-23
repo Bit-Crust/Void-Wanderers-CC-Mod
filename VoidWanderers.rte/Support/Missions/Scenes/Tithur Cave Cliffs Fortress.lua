@@ -1,7 +1,16 @@
-return {
-	kind = "Site",
-	planet = "CC-11Y",
-	position = Vector(33, 5),
-	description = "Hidden below the surface is a large base. If it wasn't for the three surface sniper towers, the base might have remained undetected for years.",
-	missions = { "Assault", "Assassinate", "Dropships", "Mine", "Zombies", "Defend", "Destroy", "Squad", "Evacuate" },
+Location {
+	{ PresetName = "Tithur Cave Cliffs Fortress" },
+	{ Kind = "Site" },
+	{ Planet = "CC-11Y" },
+	{ Position = Vector(33, 5) },
+	{ Description = "Hidden below the surface is a large base. If it wasn't for the three surface sniper towers, the base might have remained undetected for years." },
+	{ AddMission = "Assault" },
+	{ AddMission = "Assassinate" },
+	{ AddMission = "Dropships" },
+	{ AddMission = "Mine" },
+	{ AddMission = "Zombies" },
+	{ AddMission = "Defend" },
+	{ AddMission = "Destroy" },
+	{ AddMission = "Squad" },
+	{ AddMission = "Evacuate" },
 };

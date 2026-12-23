@@ -1,8 +1,15 @@
-return {
-	kind = "Site",
-	planet = "CC-11Y",
-	position = Vector(-25, -44),
-	description = "This peculiar-looking cave has been turned into a small base. Be wary, the main entrance to this gaping maw is heavily guarded.",
-	security = 40,
-	missions = { "Assassinate", "Assault", "Evacuate", "Defend", "Destroy", "Zombies", "Squad" },
+Location {
+	{ PresetName = "Croco's Maw" },
+	{ Kind = "Site" },
+	{ Planet = "CC-11Y" },
+	{ Position = Vector(-25, -44) },
+	{ Description = "This peculiar-looking cave has been turned into a small base. Be wary, the main entrance to this gaping maw is heavily guarded." },
+	{ Security = 40 },
+	{ AddMission = "Assassinate" },
+	{ AddMission = "Assault" },
+	{ AddMission = "Evacuate" },
+	{ AddMission = "Defend" },
+	{ AddMission = "Destroy" },
+	{ AddMission = "Zombies" },
+	{ AddMission = "Squad" },
 };

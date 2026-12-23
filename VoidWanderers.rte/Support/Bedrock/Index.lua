@@ -3,4 +3,3 @@
 	http://forums.datarealms.com/viewtopic.php?f=24&t=31954
 	Supported out of the box
 ]]
-return {};

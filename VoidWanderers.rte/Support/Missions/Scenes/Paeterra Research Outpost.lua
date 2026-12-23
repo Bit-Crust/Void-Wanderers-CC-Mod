@@ -1,7 +1,13 @@
-return {
-	kind = "Site",
-	planet = "CC-11Y",
-	position = Vector(10, 55),
-	description = "This base was set up to research the strange ice formations, with a bit of mining on the side.",
-	missions = { "Assault", "Assassinate", "Dropships", "Mine", "Defend", "Evacuate" },
+Location {
+	{ PresetName = "Paeterra Research Outpost" },
+	{ Kind = "Site" },
+	{ Planet = "CC-11Y" },
+	{ Position = Vector(10, 55) },
+	{ Description = "This base was set up to research the strange ice formations, with a bit of mining on the side." },
+	{ AddMission = "Assault" },
+	{ AddMission = "Assassinate" },
+	{ AddMission = "Dropships" },
+	{ AddMission = "Mine" },
+	{ AddMission = "Defend" },
+	{ AddMission = "Evacuate" },
 };

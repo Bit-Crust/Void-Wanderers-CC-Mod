@@ -1,6 +1,15 @@
-return {
-	kind = "Site",
-	planet = "Earth",
-	position = Vector(-7, 12),
-	missions = { "Assault", "Assassinate", "Dropships", "Mine", "Zombies", "Defend", "Destroy", "Evacuate", "Skirmish" },
+Location {
+	{ PresetName = "Excavation" },
+	{ Kind = "Site" },
+	{ Planet = "Earth" },
+	{ Position = Vector(-7, 12) },
+	{ AddMission = "Assault" },
+	{ AddMission = "Assassinate" },
+	{ AddMission = "Dropships" },
+	{ AddMission = "Mine" },
+	{ AddMission = "Zombies" },
+	{ AddMission = "Defend" },
+	{ AddMission = "Destroy" },
+	{ AddMission = "Evacuate" },
+	{ AddMission = "Skirmish" },
 };

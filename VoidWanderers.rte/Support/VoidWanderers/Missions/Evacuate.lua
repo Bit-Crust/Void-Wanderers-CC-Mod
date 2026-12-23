@@ -36,7 +36,7 @@ function mission:create(activity)
 	local pistols = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.PISTOL, activity.constants.ReputationPerDifficulty * difficulty);
 
 	if pistols then
-		local itemEntry = activity.registry.factions[pistols[1].Faction].items[pistols[1].Item];
+		local itemEntry = activity.registry.factionOffers[pistols[1].Faction].Device[pistols[1].Item];
 		local pistol = activity.spawning.makeItem(itemEntry.class, itemEntry.preset, itemEntry.module);
 
 		if pistol then
@@ -118,7 +118,7 @@ function mission:update(activity)
 				local count = math.random(2, 3);
 				local landingZone = self.landingZones[math.random(#self.landingZones)];
 				local faction = activity.factions.getPlayerFaction(activity, self.missionTarget);
-				local craftEntry = activity.registry.factions[faction].craft;
+				local craftEntry = activity.registry.presets.Faction[faction].Craft;
 				local dropship = activity.spawning.makeActor(activity, craftEntry.class, craftEntry.preset, craftEntry.module);
 
 				if dropship then
@@ -156,7 +156,7 @@ function mission:update(activity)
 
 			if clearOverhead then
 				local faction = activity.factions.getPlayerFaction(activity, self.missionContractor);
-				local craftEntry = activity.registry.factions[faction].craft;
+				local craftEntry = activity.registry.presets.Faction[faction].Craft;
 				craft = activity.spawning.makeActor(activity, craftEntry.class, craftEntry.preset, craftEntry.module) or CreateACDropShip("Dropship MK1", "Base.rte");
 				craft.Pos = Vector(commander.Pos.X, -10);
 				craft.Team = commander.Team;

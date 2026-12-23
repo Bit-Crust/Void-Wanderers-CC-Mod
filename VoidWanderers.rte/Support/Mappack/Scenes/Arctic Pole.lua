@@ -1,6 +1,16 @@
-return {
-	kind = "Site",
-	planet = "CC-23R",
-	position = Vector(-6, -9),
-	missions = { "Assault", "Assassinate", "Dropships", "Mine", "Zombies", "Defend", "Destroy", "Squad", "Evacuate", "Skirmish" },
+Location {
+	{ PresetName = "Arctic Pole" },
+	{ Kind = "Site" },
+	{ Planet = "CC-23R" },
+	{ Position = Vector(-6, -9) },
+	{ AddMission = "Assault" },
+	{ AddMission = "Assassinate" },
+	{ AddMission = "Dropships" },
+	{ AddMission = "Mine" },
+	{ AddMission = "Zombies" },
+	{ AddMission = "Defend" },
+	{ AddMission = "Destroy" },
+	{ AddMission = "Squad" },
+	{ AddMission = "Evacuate" },
+	{ AddMission = "Skirmish" },
 };

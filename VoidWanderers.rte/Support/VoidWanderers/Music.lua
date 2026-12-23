@@ -1,5 +1,4 @@
-return {
-	music = {
-		COMMERCE = { "VoidWanderers.rte/Music/Shop.flac" },
-	},
+Soundtrack {
+	{ PresetName = "VoidWanderers Music" },
+	{ AddTrack = Track { { Type = "COMMERCE" }, { FilePath = "VoidWanderers.rte/Music/Shop.flac" } } },
 };

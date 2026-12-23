@@ -1,7 +1,16 @@
-return {
-	kind = "Site",
-	planet = "Miranda",
-	position = Vector(-50, 25),
-	security = 35,
-	missions = { "Assault", "Assassinate", "Dropships", "Mine", "Zombies", "Defend", "Destroy", "Squad", "Evacuate" },
+Location {
+	{ PresetName = "Bywater Barracks" },
+	{ Kind = "Site" },
+	{ Planet = "Miranda" },
+	{ Position = Vector(-50, 25) },
+	{ Security = 35 },
+	{ AddMission = "Assault" },
+	{ AddMission = "Assassinate" },
+	{ AddMission = "Dropships" },
+	{ AddMission = "Mine" },
+	{ AddMission = "Zombies" },
+	{ AddMission = "Defend" },
+	{ AddMission = "Destroy" },
+	{ AddMission = "Squad" },
+	{ AddMission = "Evacuate" },
 };

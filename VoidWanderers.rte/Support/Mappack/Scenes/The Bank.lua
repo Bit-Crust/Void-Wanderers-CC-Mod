@@ -1,7 +1,17 @@
-return {
-	kind = "Site",
-	planet = "Chrysorrhoas",
-	position = Vector(-10, -22),
-	security = 20,
-	missions = { "Assault", "Assassinate", "Dropships", "Mine", "Zombies", "Defend", "Destroy", "Squad", "Evacuate", "Skirmish" },
+Location {
+	{ PresetName = "The Bank" },
+	{ Kind = "Site" },
+	{ Planet = "Chrysorrhoas" },
+	{ Position = Vector(-10, -22) },
+	{ Security = 20 },
+	{ AddMission = "Assault" },
+	{ AddMission = "Assassinate" },
+	{ AddMission = "Dropships" },
+	{ AddMission = "Mine" },
+	{ AddMission = "Zombies" },
+	{ AddMission = "Defend" },
+	{ AddMission = "Destroy" },
+	{ AddMission = "Squad" },
+	{ AddMission = "Evacuate" },
+	{ AddMission = "Skirmish" },
 };

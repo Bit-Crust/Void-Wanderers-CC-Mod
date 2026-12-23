@@ -127,7 +127,7 @@ local function synthesize(self, entry)
 		self:AddInventoryItem(item);
 		self:GetController():SetState(Controller.WEAPON_CHANGE_PREV, true);
 		self:SetStringValue("VW_LastSynthesis", entry.module .. "/" .. entry.preset);
-		setQuantumStorage(self, self.quantumStorage - entry.price);
+		setQuantumStorage(self, self.quantumStorage - entry.Price);
 	end
 end
 
@@ -164,7 +164,7 @@ local function makeSynthesisPower(slot)
 				return "Empty", false;
 			end
 
-			return item.preset .. ", " .. item.price .. " q", self.quantumStorage >= item.price;
+			return item.preset .. ", " .. item.Price .. " q", self.quantumStorage >= item.Price;
 		end,
 		use = function(self)
 			synthesize(self, getSynthesisPageItem(self, slot));
@@ -353,7 +353,7 @@ local function makePowers()
 					return "Nothing made yet", false;
 				end
 
-				return "Make " .. item.preset .. ", " .. item.price .. " q", self.quantumStorage >= item.price;
+				return "Make " .. item.preset .. ", " .. item.Price .. " q", self.quantumStorage >= item.Price;
 			end,
 			use = function(self)
 				synthesize(self, getLastSynthesis(self));

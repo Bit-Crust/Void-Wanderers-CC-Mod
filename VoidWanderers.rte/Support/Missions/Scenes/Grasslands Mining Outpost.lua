@@ -1,8 +1,16 @@
-return {
-	kind = "Site",
-	planet = "CC-11Y",
-	position = Vector(15, -3),
-	description = "This looks like a nice, nostalgia-rich area with a small mining outpost.",
-	security = 30,
-	missions = { "Assault", "Assassinate", "Dropships", "Mine", "Zombies", "Defend", "Destroy", "Squad" },
+Location {
+	{ PresetName = "Grasslands Mining Outpost" },
+	{ Kind = "Site" },
+	{ Planet = "CC-11Y" },
+	{ Position = Vector(15, -3) },
+	{ Description = "This looks like a nice, nostalgia-rich area with a small mining outpost." },
+	{ Security = 30 },
+	{ AddMission = "Assault" },
+	{ AddMission = "Assassinate" },
+	{ AddMission = "Dropships" },
+	{ AddMission = "Mine" },
+	{ AddMission = "Zombies" },
+	{ AddMission = "Defend" },
+	{ AddMission = "Destroy" },
+	{ AddMission = "Squad" },
 };

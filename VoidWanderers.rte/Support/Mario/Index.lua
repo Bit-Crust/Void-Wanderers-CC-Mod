@@ -1,3 +1,1 @@
-return {
-	"VoidWanderers.rte/Support/Mario/PirateBands.lua",
-};
+IncludeFile("VoidWanderers.rte/Support/Mario/PirateBands.lua");

@@ -74,9 +74,9 @@ function Create(self)
 			local weaponTypes = readFromActivity(self, {"constants", "WeaponTypes"});
 			local factionsPlayable = {};
 
-			for _, id in ipairs(readFromActivity(self, {"registry", "factionIds"})) do
-				if readFromActivity(self, {"registry", "factions", id, "playable"}) then
-					table.insert(factionsPlayable, id);
+			for _, faction in ipairs(readFromActivity(self, {"registry", "presets", "Faction"})) do
+				if faction.Playable then
+					table.insert(factionsPlayable, faction.id);
 				end
 			end
 
@@ -85,13 +85,13 @@ function Create(self)
 				local weapons = callInActivity(self, {"factions", "makeListOfMostPowerfulWeapons"}, {faction, weaponTypes.ANY, math.huge});
 
 				if weapons then
-					entry = readFromActivity(self, {"registry", "factions", faction, "items", weapons[math.random(#weapons)].Item});
+					entry = readFromActivity(self, {"registry", "factionOffers", faction, "Device", weapons[math.random(#weapons)].Item});
 				end
 			end
 		end
 
 		if not entry then
-			local artifacts = readFromActivity(self, {"registry", "artifactItems"});
+			local artifacts = readFromActivity(self, {"registry", "marketOffers", readFromActivity(self, {"constants", "MarketTypes", "ARTIFACTS"}), "Device"});
 			entry = artifacts[math.random(#artifacts)];
 		end
 

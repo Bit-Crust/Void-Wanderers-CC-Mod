@@ -1,7 +1,16 @@
-return {
-	kind = "Site",
-	planet = "CC-11Y",
-	position = Vector(-10, 55),
-	description = "Mysterious crystals form in this region of FE-1. A research base has been set up below the surface to study this phenomenon, and of course there's some gold mining on the side.",
-	missions = { "Assault", "Assassinate", "Dropships", "Mine", "Zombies", "Defend", "Destroy", "Squad", "Evacuate" },
+Location {
+	{ PresetName = "Volar Crystal Caves Bunker" },
+	{ Kind = "Site" },
+	{ Planet = "CC-11Y" },
+	{ Position = Vector(-10, 55) },
+	{ Description = "Mysterious crystals form in this region of FE-1. A research base has been set up below the surface to study this phenomenon, and of course there's some gold mining on the side." },
+	{ AddMission = "Assault" },
+	{ AddMission = "Assassinate" },
+	{ AddMission = "Dropships" },
+	{ AddMission = "Mine" },
+	{ AddMission = "Zombies" },
+	{ AddMission = "Defend" },
+	{ AddMission = "Destroy" },
+	{ AddMission = "Squad" },
+	{ AddMission = "Evacuate" },
 };

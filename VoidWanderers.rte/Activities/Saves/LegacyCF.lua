@@ -133,6 +133,9 @@ LegacyCF.scriptMissions = {
 	["VoidWanderers.rte/Support/VoidWanderers/Missions/Boarding.lua"] = { id = "Boarding", kind = "Vessel" },
 };
 
+--Brains and craft used to have a price that nothing charged.
+LegacyCF.unitPrice = 500;
+
 --Point types and point groups used to have a maximum, of points and of sets, which old scripts may count up to.
 LegacyCF.pointMax = 64;
 LegacyCF.setMax = 16;
@@ -154,8 +157,8 @@ function LegacyCF.moveAreas(activity, areas, scene)
 
 	local moved = { ["Exploration 1 Explore"] = "Vessel 1 Explore", ["Brain Spawn"] = "Garrison 1 Commander" };
 
-	for _, pointType in ipairs(activity.registry.pointGroups.Systems.pointTypes) do
-		moved[pointType.name] = activity.sceneAreas.pointAreaName("Systems", 1, pointType.name);
+	for _, pointType in ipairs(activity.registry.presets.PointSetKind.Systems.PointTypes) do
+		moved[pointType.Name] = activity.sceneAreas.pointAreaName("Systems", 1, pointType.Name);
 	end
 
 	for old, new in pairs(moved) do
@@ -225,7 +228,7 @@ function LegacyCF.pointKeyStems(groupName, set, pointType)
 	return stems;
 end
 
---What old scripts write to CF is kept in arrays of these names, which are translated into supplied data once they have run.
+--What old scripts write to CF is kept in arrays of these names, which are defined as presets once they have run.
 function LegacyCF.createStore(activity)
 	local store = {};
 
@@ -445,105 +448,160 @@ function LegacyCF.qualified(names, modules)
 	return list;
 end
 
-function LegacyCF.unqualified(names)
+function LegacyCF.namesOf(entities)
 	local list = {};
 
-	for i, name in ipairs(names) do
-		list[i] = name:match("/(.*)$") or name;
+	for i, entity in ipairs(entities) do
+		list[i] = entity.preset;
 	end
 
 	return list;
 end
 
-function LegacyCF.modulesOf(names)
+function LegacyCF.modulesOf(entities)
 	local list = {};
 
-	for i, name in ipairs(names) do
-		list[i] = name:match("^(.-)/") or "";
+	for i, entity in ipairs(entities) do
+		list[i] = entity.module;
 	end
 
 	return list;
 end
 
---What old scripts wrote, as data of the index's format, to be supplied after every module's own.
-function LegacyCF.translate(activity, presets)
+--What the old scripts of a module have added to these arrays since the last module was read is that module's to define.
+LegacyCF.claimedArrays = { "Factions", "Planet", "Location", "Mission", "Vessel", "RandomEncounters", "PirateBands" };
+
+function LegacyCF.claim(activity, moduleName)
 	local store = activity.legacyCF.store;
-	local constants = activity.constants;
-	local data = { isLegacy = true, music = {} };
+	store.owners = store.owners or {};
 
-	for typeName, musicType in pairs(activity.constants.MusicTypes) do
-		data.music[typeName] = store.Music[musicType];
+	for _, name in ipairs(LegacyCF.claimedArrays) do
+		store.owners[name] = store.owners[name] or {};
+
+		for _, value in ipairs(store[name]) do
+			store.owners[name][value] = store.owners[name][value] or moduleName;
+		end
+	end
+end
+
+--What old scripts wrote is defined once they have all run, since any of them could have gone on writing to what another began.
+--It never replaces what a module defines otherwise.
+function LegacyCF.define(activity)
+	local store = activity.legacyCF.store;
+	local registry = activity.registry;
+	local constants = activity.constants;
+
+	local function ownerOf(arrayName, value)
+		return store.owners[arrayName][value];
 	end
 
-	data.pirateBands = {};
+	local function read(className, moduleName, properties)
+		return registry:read(className, properties, moduleName, moduleName .. " (old script)");
+	end
+
+	local function define(className, moduleName, name, properties)
+		if registry:find(className, moduleName .. "/" .. name, {}) then
+			return nil;
+		end
+
+		table.insert(properties, 1, { PresetName = name });
+		return read(className, moduleName, properties);
+	end
+
+	--Lists the properties that have a value.
+	local function list(values)
+		local properties = {};
+
+		for name, value in pairs(values) do
+			table.insert(properties, { [name] = value });
+		end
+
+		return properties;
+	end
+
+	local function addAll(properties, name, values)
+		for _, value in ipairs(values) do
+			table.insert(properties, { [name] = value });
+		end
+
+		return properties;
+	end
+
+	local tracks = {};
+
+	for typeName, musicType in pairs(constants.MusicTypes) do
+		for _, path in ipairs(store.Music[musicType]) do
+			table.insert(tracks, { AddTrack = read("Track", "VoidWanderers.rte", { { Type = typeName }, { FilePath = path } }) });
+		end
+	end
+
+	if #tracks > 0 then
+		define("Soundtrack", "VoidWanderers.rte", "Old Scripts", tracks);
+	end
 
 	for _, band in ipairs(store.PirateBands) do
-		data.pirateBands[band.Org] = {
-			captain = band.Captain,
-			ship = band.Ship,
-			fee = band.FeeInc,
-			actors = LegacyCF.qualified(band.Act, band.ActMod),
-			items = LegacyCF.qualified(band.Itm, band.ItmMod),
-			thrown = LegacyCF.qualified(band.Thrown, band.ThrownMod),
-			units = band.Units,
-			burst = band.Burst,
-			interval = band.Interval,
-			messages = {
-				greeting = band.EncounterText,
-				bribe = band.MsgBribe,
-				hostile = band.MsgHostile,
-				defeat = band.MsgDefeat,
-				broke = band.MsgBroke,
-				debt = band.MsgDebt,
-			},
+		local properties = list{
+			Captain = band.Captain,
+			Ship = band.Ship,
+			Fee = band.FeeInc,
+			Units = band.Units,
+			Burst = band.Burst,
+			Interval = band.Interval,
+			GreetingMessage = band.EncounterText,
+			BribeMessage = band.MsgBribe,
+			HostileMessage = band.MsgHostile,
+			DefeatMessage = band.MsgDefeat,
+			BrokeMessage = band.MsgBroke,
+			DebtMessage = band.MsgDebt,
 		};
+		addAll(properties, "AddActor", LegacyCF.qualified(band.Act, band.ActMod));
+		addAll(properties, "AddDevice", LegacyCF.qualified(band.Itm, band.ItmMod));
+		addAll(properties, "AddGrenade", LegacyCF.qualified(band.Thrown, band.ThrownMod));
+		define("PirateBand", ownerOf("PirateBands", band), band.Org, properties);
 	end
 
-	data.missions = {};
-	data.pointGroups = {};
-
 	--The first missions were generic ones that only held points. Any other mission is assumed to require the points it declares.
+	local pointTypes = {};
+
 	for i, id in ipairs(store.Mission) do
-		local groupName = LegacyCF.movedPointGroups[id] or id;
-		local group = data.pointGroups[groupName] or { pointTypes = {} };
-		local required = {};
+		local setKind = LegacyCF.movedPointGroups[id] or id;
+		local requirement = { { PointSetKind = setKind } };
 
 		for _, requiredData in ipairs(store.MissionRequiredData[id] or {}) do
 			local name = LegacyCF.renamedPointTypes[requiredData.Name] or requiredData.Name;
-			table.insert(group.pointTypes, { name = name, type = requiredData.Type, single = requiredData.Max == 1 });
-			table.insert(required, name);
-		end
-
-		if #required > 0 then
-			data.pointGroups[groupName] = group;
+			pointTypes[setKind] = pointTypes[setKind] or { owner = ownerOf("Mission", id) };
+			table.insert(pointTypes[setKind], { AddPointType = read("PointType", pointTypes[setKind].owner, { { Name = name }, { IsBox = requiredData.Type == "Box" }, { IsSingle = requiredData.Max == 1 } }) });
+			table.insert(requirement, { AddPointType = name });
 		end
 
 		if i > (store.GenericMissionCount or 0) then
-			data.missions[id] = {
-				name = store.MissionName[id],
-				script = LegacyCF.movedScriptPaths[store.MissionScript[id]] or store.MissionScript[id],
-				minReputation = store.MissionMinReputation[id],
-				briefing = store.MissionBriefingText[id],
-				goldRewardPerDifficulty = store.MissionGoldRewardPerDifficulty[id],
-				reputationRewardPerDifficulty = store.MissionReputationRewardPerDifficulty[id],
-				requires = #required > 0 and { [groupName] = required } or nil,
-			};
+			define("Mission", ownerOf("Mission", id), id, list{
+				FriendlyName = store.MissionName[id],
+				ScriptPath = LegacyCF.movedScriptPaths[store.MissionScript[id]] or store.MissionScript[id],
+				MinReputation = store.MissionMinReputation[id],
+				Briefing = store.MissionBriefingText[id],
+				GoldRewardPerDifficulty = store.MissionGoldRewardPerDifficulty[id],
+				ReputationRewardPerDifficulty = store.MissionReputationRewardPerDifficulty[id],
+				AddRequirement = #requirement > 1 and read("Requirement", ownerOf("Mission", id), requirement) or nil,
+			});
 		end
 	end
 
-	data.planets = {};
-
-	for _, id in ipairs(store.Planet) do
-		data.planets[id] = { name = store.PlanetName[id], glow = store.PlanetGlow[id], position = store.PlanetPos[id], scale = store.PlanetScale[id] };
+	for setKind, properties in pairs(pointTypes) do
+		if not registry:find("PointSetKind", setKind, {}) then
+			define("PointSetKind", properties.owner, setKind, { unpack(properties) });
+		end
 	end
 
-	data.locations = {};
+	for _, id in ipairs(store.Planet) do
+		define("Planet", ownerOf("Planet", id), id, list{ FriendlyName = store.PlanetName[id], GlowPath = store.PlanetGlow[id], Position = store.PlanetPos[id], Scale = store.PlanetScale[id] });
+	end
 
 	for _, id in ipairs(store.Location) do
 		local has = {};
 
 		for _, attribute in ipairs(store.LocationAttributes[id] or {}) do
-			has[LegacyCF.nameOf(LegacyCF.locationAttributeTypes, attribute) or ""] = true;
+			has[registry.nameOf(LegacyCF.locationAttributeTypes, attribute) or ""] = true;
 		end
 
 		local kind = constants.DefaultLocationKind;
@@ -573,13 +631,13 @@ function LegacyCF.translate(activity, presets)
 
 			if not mission or mission.kind ~= kind then
 				mission = { id = kind .. " " .. script, kind = kind };
-				data.missions[mission.id] = {
-					name = script:match("([^/]+)%.lua$"),
-					locationKind = kind,
-					script = script,
-					contract = false,
-					requires = { Deployment = { "Beam Target" } },
-				};
+				define("Mission", ownerOf("Location", id), mission.id, {
+					{ FriendlyName = script:match("([^/]+)%.lua$") },
+					{ LocationKind = kind },
+					{ ScriptPath = script },
+					{ Contract = false },
+					{ AddRequirement = read("Requirement", ownerOf("Location", id), { { PointSetKind = "Deployment" }, { AddPointType = "Beam Target" } }) },
+				});
 			end
 
 			table.insert(missions, mission.id);
@@ -594,291 +652,314 @@ function LegacyCF.translate(activity, presets)
 			sceneScript = LegacyCF.movedScriptPaths[sceneScript] or nil;
 		end
 
+		--A scene that some module makes a location of is not made another by an old script.
 		for _, scene in ipairs(#scenes > 0 and scenes or { id }) do
-			if data.locations[scene] then
-				print("ERROR: Void Wanderers location " .. id .. " shares the scene " .. scene .. " with another, so it was skipped.");
-			else
-				data.locations[scene] = {
-					name = store.LocationName[id] or id,
-					kind = kind,
-					planet = store.LocationPlanet[id] ~= "" and store.LocationPlanet[id] or nil,
-					position = store.LocationPos[id],
-					description = store.LocationDescription[id],
-					security = store.LocationSecurity[id],
-					missions = missions,
-					playable = store.LocationPlayable[id],
-					class = class,
-					bombable = not has.NOBOMBS,
-					sceneScript = sceneScript,
-				};
+			local moduleName, sceneName = registry.split(scene);
+
+			define("Location", moduleName or registry.sceneModules[scene] or ownerOf("Location", id), sceneName, addAll(list{
+				FriendlyName = store.LocationName[id] or id,
+				Kind = kind,
+				Planet = store.LocationPlanet[id] ~= "" and store.LocationPlanet[id] or nil,
+				Position = store.LocationPos[id],
+				Description = store.LocationDescription[id],
+				Security = store.LocationSecurity[id],
+				Playable = store.LocationPlayable[id],
+				Class = class,
+				Bombable = not has.NOBOMBS,
+				SceneScriptPath = sceneScript,
+			}, "AddMission", missions));
+		end
+	end
+
+	for _, id in ipairs(store.Vessel) do
+		local values = { FriendlyName = store.VesselName[id], Scene = store.VesselScene[id], Price = store.VesselPrice[id] };
+
+		for _, stat in ipairs(registry.classes.vesselStats) do
+			values["Start" .. stat] = store["VesselStart" .. stat][id];
+			values["Max" .. stat] = store["VesselMax" .. stat][id];
+		end
+
+		define("Vessel", ownerOf("Vessel", id), id, list(values));
+	end
+
+	for _, id in ipairs(store.RandomEncounters) do
+		local encounter = define("Encounter", ownerOf("RandomEncounters", id), id, list{ ScriptPath = store.RandomEncounterScripts[id] });
+
+		if encounter then
+			encounter.isEligible = store.RandomEncounterEligibilityTests[id];
+		end
+	end
+
+	LegacyCF.defineFactions(activity, define, read, list, addAll);
+end
+
+function LegacyCF.defineFactions(activity, define, read, list, addAll)
+	local store = activity.legacyCF.store;
+	local registry = activity.registry;
+	local constants = activity.constants;
+
+	for _, id in ipairs(store.Factions) do
+		local owner = store.owners.Factions[id];
+		local missing = nil;
+
+		for _, moduleName in ipairs(store.RequiredModules[id] or {}) do
+			missing = missing or PresetMan:GetModuleID(moduleName) == -1 and moduleName;
+		end
+
+		if missing then
+			print("Void Wanderers faction " .. id .. " was left out: its module " .. missing .. " isn't loaded.");
+		else
+			local properties = list{
+				FriendlyName = store.FactionNames[id],
+				Description = store.FactionDescriptions[id],
+				Playable = store.FactionPlayable[id],
+				Nature = registry.nameOf(constants.FactionNatureTypes, store.FactionNatures[id]),
+				BrainHuntRatio = store.BrainHuntRatios[id],
+				PreEquipped = store.PreEquippedActors[id],
+				IngroupPreference = store.FactionIngroupPreference[id],
+				StaticInvolvement = store.FactionStaticInvolvement[id],
+				Brain = store.BrainPresets[id] and (store.BrainModules[id] or "Base.rte") .. "/" .. store.BrainPresets[id],
+				Craft = store.CraftPresets[id] and (store.CraftModules[id] or "Base.rte") .. "/" .. store.CraftPresets[id],
+			};
+			addAll(properties, "AddUnassignableUnit", store.UnassignableUnits[id] or {});
+
+			for _, weaponType in ipairs(store.PreferedBrainInventory[id] or {}) do
+				table.insert(properties, { AddPreferredBrainWeapon = registry.nameOf(constants.WeaponTypes, weaponType) });
+			end
+
+			if define("Faction", owner, id, properties) then
+				local offers = {};
+
+				for i, preset in ipairs(store.ItmPresets[id] or {}) do
+					table.insert(offers, { AddOffer = read("Offer", owner, list{
+						Device = tostring(store.ItmModules[id][i]) .. "/" .. preset,
+						Price = store.ItmPrices[id][i],
+						Description = store.ItmDescriptions[id][i],
+						MinReputation = store.ItmUnlockData[id][i],
+						Type = registry.nameOf(constants.WeaponTypes, store.ItmTypes[id][i]),
+						Power = store.ItmPowers[id][i],
+					}) });
+				end
+
+				for i, preset in ipairs(store.ActPresets[id] or {}) do
+					local offer = list{
+						Actor = tostring(store.ActModules[id][i]) .. "/" .. preset,
+						Price = store.ActPrices[id][i],
+						Description = store.ActDescriptions[id][i],
+						MinReputation = store.ActUnlockData[id][i],
+						Type = registry.nameOf(constants.ActorTypes, store.ActTypes[id][i]),
+						Power = store.ActPowers[id][i],
+						Offset = store.ActOffsets[id] and store.ActOffsets[id][i] or Vector(),
+						Equipment = store.EquipmentTypes[id] and registry.nameOf(constants.WeaponTypes, store.EquipmentTypes[id][i]),
+					};
+					addAll(offer, "AddRemovedItem", store.ItemsToRemove[preset] or {});
+					addAll(offer, "AddDiscardedItem", store.DiscardableItems[preset] or {});
+					table.insert(offers, { AddOffer = read("Offer", owner, offer) });
+				end
+
+				define("Catalog", owner, id, { { Faction = owner .. "/" .. id }, unpack(offers) });
 			end
 		end
 	end
 
-	data.vessels = {};
+	--What isn't of one faction is defined as Void Wanderers' own, by supplier.
+	local offersBySupplier = {};
 
-	for _, id in ipairs(store.Vessel) do
-		local vessel = { name = store.VesselName[id], scene = store.VesselScene[id], price = store.VesselPrice[id] };
-
-		for _, stat in ipairs({ "ClonesCapacity", "StorageCapacity", "LifeSupport", "Communication", "Speed", "Turrets", "TurretStorage", "BombBays", "BombStorage" }) do
-			vessel[stat:sub(1, 1):lower() .. stat:sub(2)] = { start = store["VesselStart" .. stat][id], max = store["VesselMax" .. stat][id] };
-		end
-
-		data.vessels[id] = vessel;
+	local function offer(supplier, values)
+		local name = next(supplier) .. " " .. select(2, next(supplier));
+		offersBySupplier[name] = offersBySupplier[name] or { supplier };
+		table.insert(offersBySupplier[name], { AddOffer = read("Offer", "VoidWanderers.rte", list(values)) });
 	end
 
-	data.encounters = {};
-
-	for _, id in ipairs(store.RandomEncounters) do
-		data.encounters[id] = { script = store.RandomEncounterScripts[id], isEligible = store.RandomEncounterEligibilityTests[id] };
-	end
-
-	data.factions = {};
-
-	for _, id in ipairs(store.Factions) do
-		local faction = {
-			name = store.FactionNames[id],
-			description = store.FactionDescriptions[id],
-			playable = store.FactionPlayable[id],
-			modules = store.RequiredModules[id] or {},
-			nature = LegacyCF.nameOf(constants.FactionNatureTypes, store.FactionNatures[id]),
-			brainHuntRatio = store.BrainHuntRatios[id],
-			preferredBrainInventory = store.PreferedBrainInventory[id] and {},
-			preEquipped = store.PreEquippedActors[id],
-			ingroupPreference = store.FactionIngroupPreference[id],
-			staticInvolvement = store.FactionStaticInvolvement[id],
-			unassignableUnits = store.UnassignableUnits[id],
-			brain = store.BrainPresets[id] and { (store.BrainModules[id] or "Base.rte") .. "/" .. store.BrainPresets[id], price = store.BrainPrices[id] },
-			craft = store.CraftPresets[id] and { (store.CraftModules[id] or "Base.rte") .. "/" .. store.CraftPresets[id], price = store.CraftPrices[id] },
-			actors = {},
-			items = {},
-		};
-
-		for i, weaponType in ipairs(store.PreferedBrainInventory[id] or {}) do
-			faction.preferredBrainInventory[i] = LegacyCF.nameOf(constants.WeaponTypes, weaponType);
-		end
-
-		for i = 1, #(store.ItmPresets[id] or {}) do
-			faction.items[i] = {
-				tostring(store.ItmModules[id][i]) .. "/" .. store.ItmPresets[id][i],
-				price = store.ItmPrices[id][i],
-				description = store.ItmDescriptions[id][i],
-				unlockData = store.ItmUnlockData[id][i],
-				type = LegacyCF.nameOf(constants.WeaponTypes, store.ItmTypes[id][i]),
-				power = store.ItmPowers[id][i],
-			};
-		end
-
-		for i = 1, #(store.ActPresets[id] or {}) do
-			local preset = store.ActPresets[id][i];
-			faction.actors[i] = {
-				tostring(store.ActModules[id][i]) .. "/" .. preset,
-				price = store.ActPrices[id][i],
-				description = store.ActDescriptions[id][i],
-				unlockData = store.ActUnlockData[id][i],
-				type = LegacyCF.nameOf(constants.ActorTypes, store.ActTypes[id][i]),
-				power = store.ActPowers[id][i],
-				offset = store.ActOffsets[id] and store.ActOffsets[id][i] or Vector(),
-				equipment = store.EquipmentTypes[id] and LegacyCF.nameOf(constants.WeaponTypes, store.EquipmentTypes[id][i]),
-				itemsToRemove = store.ItemsToRemove[preset],
-				discardableItems = store.DiscardableItems[preset],
-			};
-		end
-
-		data.factions[id] = faction;
-	end
-
-	data.bombs = {};
-
-	for n = 1, #store.BombPresets do
-		local name = tostring(store.BombModules[n]) .. "/" .. store.BombPresets[n];
-		local bomb = data.bombs[name] or { price = store.BombPrices[n], description = store.BombDescriptions[n], unlockData = store.BombUnlockData[n], factions = {} };
+	for n, preset in ipairs(store.BombPresets) do
+		local values = { Bomb = tostring(store.BombModules[n]) .. "/" .. preset, Price = store.BombPrices[n], Description = store.BombDescriptions[n], MinReputation = store.BombUnlockData[n] };
 
 		for _, owner in ipairs(store.BombOwnerFactions[n] or {}) do
-			table.insert(bomb.factions, owner);
+			if registry:find("Faction", owner, {}) then
+				offer({ Faction = owner }, values);
+			end
 		end
 
-		data.bombs[name] = bomb;
-	end
-
-	data.blackMarket = {};
-
-	for n = 1, #store.BlackMarketItmPresets do
-		data.blackMarket[tostring(store.BlackMarketItmModules[n]) .. "/" .. store.BlackMarketItmPresets[n]] = {
-			price = store.BlackMarketItmPrices[n],
-			description = store.BlackMarketItmDescriptions[n],
-			type = LegacyCF.nameOf(constants.WeaponTypes, store.BlackMarketItmTypes[n]),
-		};
-	end
-
-	data.artifacts = {};
-
-	for _, kind in ipairs({ "ArtItm", "ArtAct" }) do
-		for n = 1, #store[kind .. "Presets"] do
-			data.artifacts[tostring(store[kind .. "Modules"][n]) .. "/" .. store[kind .. "Presets"][n]] = {
-				price = store[kind .. "Prices"][n],
-				description = store[kind .. "Descriptions"][n],
-			};
+		if #(store.BombOwnerFactions[n] or {}) == 0 then
+			offer({ Market = "TRADE_STAR" }, values);
 		end
 	end
 
-	data.quantum = {};
+	for n, preset in ipairs(store.BlackMarketItmPresets) do
+		offer({ Market = "BLACK_MARKET" }, {
+			Device = tostring(store.BlackMarketItmModules[n]) .. "/" .. preset,
+			Price = store.BlackMarketItmPrices[n],
+			Description = store.BlackMarketItmDescriptions[n],
+			Type = registry.nameOf(constants.WeaponTypes, store.BlackMarketItmTypes[n]),
+		});
+	end
+
+	for prefix, kind in pairs({ ArtItm = "Device", ArtAct = "Actor" }) do
+		for n, preset in ipairs(store[prefix .. "Presets"]) do
+			offer({ Market = "ARTIFACTS" }, { [kind] = tostring(store[prefix .. "Modules"][n]) .. "/" .. preset, Price = store[prefix .. "Prices"][n], Description = store[prefix .. "Descriptions"][n] });
+		end
+	end
 
 	for _, id in ipairs(store.QuantumItems) do
 		if store.QuantumItmPresets[id] then
-			data.quantum[tostring(store.QuantumItmModules[id]) .. "/" .. store.QuantumItmPresets[id]] = { price = store.QuantumItmPrices[id] };
+			offer({ Market = "QUANTUM" }, { Device = tostring(store.QuantumItmModules[id]) .. "/" .. store.QuantumItmPresets[id], Price = store.QuantumItmPrices[id] });
 		end
 	end
 
-	return data;
-end
-
-function LegacyCF.nameOf(types, value)
-	for name, typeValue in pairs(types) do
-		if typeValue == value and name ~= "ANY" then
-			return name;
-		end
+	for name, properties in pairs(offersBySupplier) do
+		define("Catalog", "VoidWanderers.rte", "Old Scripts " .. name, properties);
 	end
 end
 
 --Scripts that read CF while the activity runs are given what the registry holds, in the arrays they know.
 function LegacyCF.project(activity)
 	local registry = activity.registry;
+	local presets = registry.presets;
+	local marketOffers = registry.marketOffers;
+	local marketTypes = activity.constants.MarketTypes;
 	local store = LegacyCF.createStore(activity);
 	activity.legacyCF.store = store;
 
-	for _, id in ipairs(registry.factionIds) do
-		local faction = registry.factions[id];
+	for _, faction in ipairs(presets.Faction) do
+		local id = faction.id;
 		table.insert(store.Factions, id);
-		store.FactionNames[id] = faction.name;
-		store.FactionDescriptions[id] = faction.description;
-		store.FactionPlayable[id] = faction.playable;
-		store.RequiredModules[id] = faction.modules;
-		store.FactionNatures[id] = faction.nature;
-		store.BrainHuntRatios[id] = faction.brainHuntRatio;
-		store.PreferedBrainInventory[id] = faction.preferredBrainInventory;
-		store.PreEquippedActors[id] = faction.preEquipped;
-		store.FactionIngroupPreference[id] = faction.ingroupPreference;
-		store.FactionStaticInvolvement[id] = faction.staticInvolvement;
-		store.UnassignableUnits[id] = faction.unassignableUnits;
+		store.FactionNames[id] = faction.FriendlyName;
+		store.FactionDescriptions[id] = faction.Description;
+		store.FactionPlayable[id] = faction.Playable;
+		store.RequiredModules[id] = faction.ModuleName == "Base.rte" and { "Base.rte" } or { "Base.rte", faction.ModuleName };
+		store.FactionNatures[id] = faction.Nature;
+		store.BrainHuntRatios[id] = faction.BrainHuntRatio;
+		store.PreferedBrainInventory[id] = faction.PreferredBrainWeapons;
+		store.PreEquippedActors[id] = faction.PreEquipped;
+		store.FactionIngroupPreference[id] = faction.IngroupPreference;
+		store.FactionStaticInvolvement[id] = faction.StaticInvolvement;
+		store.UnassignableUnits[id] = faction.UnassignableUnits;
 
 		for _, kind in ipairs({ "Brain", "Craft" }) do
-			local unit = faction[kind:lower()];
-			store[kind .. "Presets"][id] = unit.preset;
-			store[kind .. "Modules"][id] = unit.module;
-			store[kind .. "Classes"][id] = unit.class;
-			store[kind .. "Prices"][id] = unit.price;
+			store[kind .. "Presets"][id] = faction[kind].preset;
+			store[kind .. "Modules"][id] = faction[kind].module;
+			store[kind .. "Classes"][id] = faction[kind].class;
+			store[kind .. "Prices"][id] = LegacyCF.unitPrice;
 		end
 
-		for prefix, entries in pairs({ Itm = faction.items, Act = faction.actors }) do
+		for prefix, offers in pairs({ Itm = registry.factionOffers[id].Device, Act = registry.factionOffers[id].Actor }) do
 			for _, field in ipairs({ "Names", "Presets", "Modules", "Classes", "Prices", "Descriptions", "UnlockData", "Types", "Powers" }) do
 				store[prefix .. field][id] = {};
 			end
 
-			for i, entry in ipairs(entries) do
-				store[prefix .. "Names"][id][i] = entry.preset;
-				store[prefix .. "Presets"][id][i] = entry.preset;
-				store[prefix .. "Modules"][id][i] = entry.module;
-				store[prefix .. "Classes"][id][i] = entry.class;
-				store[prefix .. "Prices"][id][i] = entry.price;
-				store[prefix .. "Descriptions"][id][i] = entry.description;
-				store[prefix .. "UnlockData"][id][i] = entry.unlockData;
-				store[prefix .. "Types"][id][i] = entry.type;
-				store[prefix .. "Powers"][id][i] = entry.power;
+			for i, offer in ipairs(offers) do
+				store[prefix .. "Names"][id][i] = offer.preset;
+				store[prefix .. "Presets"][id][i] = offer.preset;
+				store[prefix .. "Modules"][id][i] = offer.module;
+				store[prefix .. "Classes"][id][i] = offer.class;
+				store[prefix .. "Prices"][id][i] = offer.Price;
+				store[prefix .. "Descriptions"][id][i] = offer.Description;
+				store[prefix .. "UnlockData"][id][i] = offer.MinReputation;
+				store[prefix .. "Types"][id][i] = offer.Type;
+				store[prefix .. "Powers"][id][i] = offer.Power;
 			end
 		end
 
 		store.ActOffsets[id] = {};
 		store.EquipmentTypes[id] = {};
 
-		for i, actor in ipairs(faction.actors) do
-			store.ActOffsets[id][i] = actor.offset;
-			store.EquipmentTypes[id][i] = actor.equipment;
+		for i, offer in ipairs(registry.factionOffers[id].Actor) do
+			store.ActOffsets[id][i] = offer.Offset;
+			store.EquipmentTypes[id][i] = offer.Equipment;
 		end
 	end
 
-	store.ItemsToRemove = registry.itemsToRemove;
-	store.DiscardableItems = registry.discardableItems;
+	store.ItemsToRemove = registry.removedItems;
+	store.DiscardableItems = registry.discardedItems;
 
-	for n, bomb in ipairs(registry.bombs) do
-		store.BombNames[n] = bomb.module .. "/" .. bomb.preset;
-		store.BombPresets[n] = bomb.preset;
-		store.BombModules[n] = bomb.module;
-		store.BombClasses[n] = bomb.class;
-		store.BombPrices[n] = bomb.price;
-		store.BombDescriptions[n] = bomb.description;
-		store.BombOwnerFactions[n] = bomb.factions;
-		store.BombUnlockData[n] = bomb.unlockData;
+	local function addBomb(bomb, owners)
+		table.insert(store.BombNames, bomb.module .. "/" .. bomb.preset);
+		table.insert(store.BombPresets, bomb.preset);
+		table.insert(store.BombModules, bomb.module);
+		table.insert(store.BombClasses, bomb.class);
+		table.insert(store.BombPrices, bomb.Price);
+		table.insert(store.BombDescriptions, bomb.Description);
+		table.insert(store.BombOwnerFactions, owners);
+		table.insert(store.BombUnlockData, bomb.MinReputation);
 	end
 
-	for n, item in ipairs(registry.blackMarket) do
+	for _, bomb in ipairs(marketOffers[marketTypes.TRADE_STAR].Bomb) do
+		addBomb(bomb, {});
+	end
+
+	for _, faction in ipairs(presets.Faction) do
+		for _, bomb in ipairs(registry.factionOffers[faction.id].Bomb) do
+			addBomb(bomb, { faction.id });
+		end
+	end
+
+	for n, item in ipairs(marketOffers[marketTypes.BLACK_MARKET].Device) do
 		store.BlackMarketItmPresets[n] = item.preset;
 		store.BlackMarketItmModules[n] = item.module;
 		store.BlackMarketItmClasses[n] = item.class;
-		store.BlackMarketItmPrices[n] = item.price;
-		store.BlackMarketItmDescriptions[n] = item.description;
-		store.BlackMarketItmTypes[n] = item.type;
+		store.BlackMarketItmPrices[n] = item.Price;
+		store.BlackMarketItmDescriptions[n] = item.Description;
+		store.BlackMarketItmTypes[n] = item.Type;
 	end
 
-	for prefix, entries in pairs({ ArtItm = registry.artifactItems, ArtAct = registry.artifactActors }) do
-		for n, entry in ipairs(entries) do
-			store[prefix .. "Presets"][n] = entry.preset;
-			store[prefix .. "Modules"][n] = entry.module;
-			store[prefix .. "Classes"][n] = entry.class;
-			store[prefix .. "Prices"][n] = entry.price;
-			store[prefix .. "Descriptions"][n] = entry.description;
+	for prefix, offers in pairs({ ArtItm = marketOffers[marketTypes.ARTIFACTS].Device, ArtAct = marketOffers[marketTypes.ARTIFACTS].Actor }) do
+		for n, offer in ipairs(offers) do
+			store[prefix .. "Presets"][n] = offer.preset;
+			store[prefix .. "Modules"][n] = offer.module;
+			store[prefix .. "Classes"][n] = offer.class;
+			store[prefix .. "Prices"][n] = offer.Price;
+			store[prefix .. "Descriptions"][n] = offer.Description;
 		end
 	end
 
-	for _, item in ipairs(registry.quantum) do
+	for _, item in ipairs(marketOffers[marketTypes.QUANTUM].Device) do
 		local id = item.module .. "/" .. item.preset;
 		table.insert(store.QuantumItems, id);
 		store.QuantumItmPresets[id] = item.preset;
 		store.QuantumItmModules[id] = item.module;
 		store.QuantumItmClasses[id] = item.class;
-		store.QuantumItmPrices[id] = item.price;
+		store.QuantumItmPrices[id] = item.Price;
 	end
 
 	for musicType, tracks in pairs(registry.music) do
 		store.Music[musicType] = tracks;
 	end
 
-	for _, band in ipairs(registry.pirateBands) do
+	for _, band in ipairs(presets.PirateBand) do
 		table.insert(store.PirateBands, {
-			Captain = band.captain,
-			Ship = band.ship,
-			Org = band.organization,
-			FeeInc = band.fee,
-			Act = LegacyCF.unqualified(band.actors),
-			ActMod = LegacyCF.modulesOf(band.actors),
-			Itm = LegacyCF.unqualified(band.items),
-			ItmMod = LegacyCF.modulesOf(band.items),
-			Thrown = LegacyCF.unqualified(band.thrown),
-			ThrownMod = LegacyCF.modulesOf(band.thrown),
-			Units = band.units,
-			Burst = band.burst,
-			Interval = band.interval,
-			EncounterText = band.messages.greeting,
-			MsgBribe = band.messages.bribe,
-			MsgHostile = band.messages.hostile,
-			MsgDefeat = band.messages.defeat,
-			MsgBroke = band.messages.broke,
-			MsgDebt = band.messages.debt,
+			Captain = band.Captain,
+			Ship = band.Ship,
+			Org = band.PresetName,
+			FeeInc = band.Fee,
+			Act = LegacyCF.namesOf(band.Actors),
+			ActMod = LegacyCF.modulesOf(band.Actors),
+			Itm = LegacyCF.namesOf(band.Devices),
+			ItmMod = LegacyCF.modulesOf(band.Devices),
+			Thrown = LegacyCF.namesOf(band.Grenades),
+			ThrownMod = LegacyCF.modulesOf(band.Grenades),
+			Units = band.Units,
+			Burst = band.Burst,
+			Interval = band.Interval,
+			EncounterText = band.GreetingMessage,
+			MsgBribe = band.BribeMessage,
+			MsgHostile = band.HostileMessage,
+			MsgDefeat = band.DefeatMessage,
+			MsgBroke = band.BrokeMessage,
+			MsgDebt = band.DebtMessage,
 		});
 	end
 
-	for _, id in ipairs(registry.encounterIds) do
-		local encounter = registry.encounters[id];
-		table.insert(store.RandomEncounters, id);
-		store.RandomEncounterScripts[id] = encounter.script;
-		store.RandomEncounterEligibilityTests[id] = encounter.isEligible;
+	for _, encounter in ipairs(presets.Encounter) do
+		table.insert(store.RandomEncounters, encounter.id);
+		store.RandomEncounterScripts[encounter.id] = encounter.ScriptPath;
+		store.RandomEncounterEligibilityTests[encounter.id] = encounter.isEligible;
 	end
 
 	--Old scripts expect the first missions to be the generic ones that only held points.
-	for _, id in ipairs(registry.pointGroupIds) do
-		local group = registry.pointGroups[id];
+	for _, setKind in ipairs(presets.PointSetKind) do
+		local id = setKind.id;
 
-		if not (registry.missions[id] and registry.missions[id].contract) then
+		if not (presets.Mission[id] and presets.Mission[id].Contract) then
 			table.insert(store.Mission, id);
 			store.MissionName[id] = id;
 			store.MissionScript[id] = "";
@@ -889,91 +970,88 @@ function LegacyCF.project(activity)
 		store.MissionMaxSets[id] = LegacyCF.setMax;
 		store.MissionRequiredData[id] = {};
 
-		for i, pointType in ipairs(group.pointTypes) do
-			store.MissionRequiredData[id][i] = { Name = pointType.name, Type = pointType.type, Max = pointType.single and 1 or LegacyCF.pointMax };
+		for i, pointType in ipairs(setKind.PointTypes) do
+			store.MissionRequiredData[id][i] = { Name = pointType.Name, Type = pointType.IsBox and "Box" or "Vector", Max = pointType.IsSingle and 1 or LegacyCF.pointMax };
 		end
 	end
 
 	store.GenericMissionCount = #store.Mission;
 
-	for _, id in ipairs(registry.missionIds) do
-		local mission = registry.missions[id];
+	for _, mission in ipairs(presets.Mission) do
+		local id = mission.id;
 
-		if mission.contract then
+		if mission.Contract then
 			table.insert(store.Mission, id);
-			store.MissionName[id] = mission.name;
-			store.MissionScript[id] = mission.script;
-			store.MissionMinReputation[id] = mission.minReputation;
-			store.MissionBriefingText[id] = mission.briefing;
-			store.MissionGoldRewardPerDifficulty[id] = mission.goldRewardPerDifficulty;
-			store.MissionReputationRewardPerDifficulty[id] = mission.reputationRewardPerDifficulty;
+			store.MissionName[id] = mission.FriendlyName;
+			store.MissionScript[id] = mission.ScriptPath;
+			store.MissionMinReputation[id] = mission.MinReputation;
+			store.MissionBriefingText[id] = mission.Briefing;
+			store.MissionGoldRewardPerDifficulty[id] = mission.GoldRewardPerDifficulty;
+			store.MissionReputationRewardPerDifficulty[id] = mission.ReputationRewardPerDifficulty;
 			store.MissionMaxSets[id] = store.MissionMaxSets[id] or 1;
 			store.MissionRequiredData[id] = store.MissionRequiredData[id] or {};
 		end
 	end
 
-	for _, id in ipairs(registry.planetIds) do
-		local planet = registry.planets[id];
-		table.insert(store.Planet, id);
-		store.PlanetName[id] = planet.name;
-		store.PlanetGlow[id] = planet.glow;
-		store.PlanetPos[id] = planet.position;
-		store.PlanetScale[id] = planet.scale;
+	for _, planet in ipairs(presets.Planet) do
+		table.insert(store.Planet, planet.id);
+		store.PlanetName[planet.id] = planet.FriendlyName;
+		store.PlanetGlow[planet.id] = planet.GlowPath;
+		store.PlanetPos[planet.id] = planet.Position;
+		store.PlanetScale[planet.id] = planet.Scale;
 	end
 
-	for _, id in ipairs(registry.locationIds) do
-		local location = registry.locations[id];
+	for _, location in ipairs(presets.Location) do
+		local id = location.id;
 		local scripts = {};
 		local contracts = {};
 		local attributes = {};
 
-		for _, missionId in ipairs(location.missions) do
-			local mission = registry.missions[missionId];
+		for _, missionId in ipairs(location.Missions) do
+			local mission = presets.Mission[missionId];
 
-			if mission and mission.contract then
+			if mission and mission.Contract then
 				table.insert(contracts, missionId);
 			elseif mission then
-				table.insert(scripts, mission.script);
+				table.insert(scripts, mission.ScriptPath);
 			end
 		end
 
-		for _, name in ipairs(LegacyCF.kindAttributes[location.kind] or {}) do
+		for _, name in ipairs(LegacyCF.kindAttributes[location.Kind] or {}) do
 			table.insert(attributes, LegacyCF.locationAttributeTypes[name]);
 		end
 
-		if location.class then
-			table.insert(attributes, LegacyCF.locationAttributeTypes[location.class:upper()]);
+		if location.Class then
+			table.insert(attributes, LegacyCF.locationAttributeTypes[location.Class:upper()]);
 		end
 
-		if not location.bombable then
+		if not location.Bombable then
 			table.insert(attributes, LegacyCF.locationAttributeTypes.NOBOMBS);
 		end
 
 		table.insert(store.Location, id);
-		store.LocationName[id] = location.name;
-		store.LocationPos[id] = location.position;
-		store.LocationDescription[id] = location.description;
-		store.LocationSecurity[id] = location.security or 0;
+		store.LocationName[id] = location.FriendlyName;
+		store.LocationPos[id] = location.Position;
+		store.LocationDescription[id] = location.Description;
+		store.LocationSecurity[id] = location.Security or 0;
 		store.LocationScenes[id] = { id };
-		store.LocationPlanet[id] = location.planet or "";
+		store.LocationPlanet[id] = location.Planet or "";
 		store.LocationScript[id] = #scripts > 0 and scripts or nil;
-		store.LocationSceneScript[id] = location.sceneScript or registry.locationKinds[location.kind].sceneScript;
+		store.LocationSceneScript[id] = location.SceneScriptPath or presets.LocationKind[location.Kind].SceneScriptPath;
 		store.LocationMissions[id] = contracts;
-		store.LocationPlayable[id] = location.playable;
+		store.LocationPlayable[id] = location.Playable;
 		store.LocationAttributes[id] = attributes;
 	end
 
-	for _, id in ipairs(registry.vesselIds) do
-		local vessel = registry.vessels[id];
-		table.insert(store.Vessel, id);
-		store.VesselName[id] = vessel.name;
-		store.VesselScene[id] = vessel.scene;
-		store.VesselPrice[id] = vessel.price;
+	for _, vessel in ipairs(presets.Vessel) do
+		table.insert(store.Vessel, vessel.id);
+		store.VesselName[vessel.id] = vessel.FriendlyName;
+		store.VesselScene[vessel.id] = vessel.Scene;
+		store.VesselPrice[vessel.id] = vessel.Price;
 
-		for _, stat in ipairs({ "ClonesCapacity", "StorageCapacity", "LifeSupport", "Communication", "Speed", "Turrets", "TurretStorage", "BombBays", "BombStorage" }) do
-			local range = vessel[stat:sub(1, 1):lower() .. stat:sub(2)];
-			store["VesselStart" .. stat][id] = range.start;
-			store["VesselMax" .. stat][id] = range.max;
+		for _, stat in ipairs(registry.classes.vesselStats) do
+			store["VesselStart" .. stat][vessel.id] = vessel["Start" .. stat];
+			store["VesselMax" .. stat][vessel.id] = vessel["Max" .. stat];
 		end
 	end
 end

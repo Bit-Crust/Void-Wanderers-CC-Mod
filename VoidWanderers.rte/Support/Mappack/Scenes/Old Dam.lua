@@ -1,7 +1,15 @@
-return {
-	kind = "Site",
-	planet = "Earth",
-	position = Vector(23, -22),
-	security = 20,
-	missions = { "Assault", "Assassinate", "Zombies", "Defend", "Destroy", "Squad", "Evacuate", "Skirmish" },
+Location {
+	{ PresetName = "Old Dam" },
+	{ Kind = "Site" },
+	{ Planet = "Earth" },
+	{ Position = Vector(23, -22) },
+	{ Security = 20 },
+	{ AddMission = "Assault" },
+	{ AddMission = "Assassinate" },
+	{ AddMission = "Zombies" },
+	{ AddMission = "Defend" },
+	{ AddMission = "Destroy" },
+	{ AddMission = "Squad" },
+	{ AddMission = "Evacuate" },
+	{ AddMission = "Skirmish" },
 };

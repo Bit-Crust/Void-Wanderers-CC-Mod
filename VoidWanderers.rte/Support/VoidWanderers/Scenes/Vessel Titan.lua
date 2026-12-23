@@ -1,6 +1,7 @@
-return {
-	name = "Titan",
-	kind = "Vessel",
-	class = "battleship",
-	missions = { "Boarding" },
+Location {
+	{ PresetName = "Vessel Titan" },
+	{ FriendlyName = "Titan" },
+	{ Kind = "Vessel" },
+	{ Class = "battleship" },
+	{ AddMission = "Boarding" },
 };

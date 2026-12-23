@@ -45,22 +45,22 @@ local showLocation;
 --What a location has by its kind, before anything is chosen. The scene's own place on its planet is where it starts, kept on the map.
 local function fieldsOfKind(form, activity, kind)
 	local registry = activity.registry;
-	local adrift = registry.locationKinds[kind].adrift;
+	local adrift = registry.presets.LocationKind[kind].Adrift;
 	local radius = form.mapRadius;
 	local sceneLocation = SceneMan.Scene.Location * (1 / 4);
 
 	return {
-		planet = not adrift and (registry.planets["CC-11Y"] and "CC-11Y" or registry.planetIds[1]) or nil,
-		position = not adrift and Vector(math.max(-radius, math.min(math.floor(sceneLocation.X + 0.5), radius)), math.max(-radius, math.min(math.floor(sceneLocation.Y + 0.5), radius))) or Vector(),
-		bombable = not adrift,
-		security = not adrift and 0 or nil,
-		class = registry.locationKinds[kind].classed and activity.constants.VesselClasses[1] or nil,
-		missions = {},
+		Planet = not adrift and (registry.presets.Planet["CC-11Y"] and "CC-11Y" or registry.presets.Planet[1].id) or nil,
+		Position = not adrift and Vector(math.max(-radius, math.min(math.floor(sceneLocation.X + 0.5), radius)), math.max(-radius, math.min(math.floor(sceneLocation.Y + 0.5), radius))) or Vector(),
+		Bombable = not adrift,
+		Security = not adrift and 0 or nil,
+		Class = registry.presets.LocationKind[kind].Classed and activity.constants.VesselClasses[1] or nil,
+		Missions = {},
 	};
 end
 
 local function declareOnClick(element, form, activity)
-	if form.location and form.location.inIndex then
+	if form.location and form.isDefinedElsewhere then
 		return;
 	end
 
@@ -70,9 +70,9 @@ local function declareOnClick(element, form, activity)
 		form.location = nil;
 	else
 		form.location = fieldsOfKind(form, activity, activity.constants.DefaultLocationKind);
-		form.location.kind = activity.constants.DefaultLocationKind;
-		form.location.name = SceneMan.Scene.PresetName;
-		form.location.description = SceneMan.Scene.Description;
+		form.location.Kind = activity.constants.DefaultLocationKind;
+		form.location.FriendlyName = SceneMan.Scene.PresetName;
+		form.location.Description = SceneMan.Scene.Description;
 	end
 
 	form.typing = nil;
@@ -99,14 +99,15 @@ local function following(list, value)
 end
 
 local function planetOnClick(element, form, activity)
+	local planets = activity.registry.presets.Planet;
 	form.history:change(form.location);
-	form.location.planet = following(activity.registry.planetIds, form.location.planet);
+	form.location.Planet = following(planets, planets[form.location.Planet]).id;
 	showLocation(form, activity);
 end
 
 local function classOnClick(element, form, activity)
 	form.history:change(form.location);
-	form.location.class = following(activity.constants.VesselClasses, form.location.class);
+	form.location.Class = following(activity.constants.VesselClasses, form.location.Class);
 	showLocation(form, activity);
 end
 
@@ -120,9 +121,9 @@ local function kindOnClick(element, form, activity)
 		chosen[field] = location[field];
 	end
 
-	form.chosenByKind[location.kind] = chosen;
-	location.kind = following(form.sceneKinds, location.kind);
-	chosen = form.chosenByKind[location.kind] or fieldsOfKind(form, activity, location.kind);
+	form.chosenByKind[location.Kind] = chosen;
+	location.Kind = following(form.sceneKinds, location.Kind);
+	chosen = form.chosenByKind[location.Kind] or fieldsOfKind(form, activity, location.Kind);
 
 	for _, field in ipairs(form.kindFields) do
 		location[field] = chosen[field];
@@ -132,23 +133,23 @@ local function kindOnClick(element, form, activity)
 end
 
 local function securityOnClick(element, form, activity)
-	local security = math.max(0, math.min(form.location.security + element.Metadata.data, 100));
+	local security = math.max(0, math.min(form.location.Security + element.Metadata.data, 100));
 
-	if security ~= form.location.security then
+	if security ~= form.location.Security then
 		form.history:change(form.location);
-		form.location.security = security;
+		form.location.Security = security;
 		showLocation(form, activity);
 	end
 end
 
 local function bombingOnClick(element, form, activity)
 	form.history:change(form.location);
-	form.location.bombable = not form.location.bombable;
+	form.location.Bombable = not form.location.Bombable;
 	showLocation(form, activity);
 end
 
 local function missionOnClick(element, form, activity)
-	local missions = form.location.missions;
+	local missions = form.location.Missions;
 	local present = false;
 	form.history:change(form.location);
 
@@ -187,7 +188,7 @@ showLocation = function(form, activity)
 	local left = -document.resolution.X / 2 + margin + width / 2;
 	local bottom = -height / 2;
 
-	local declareText = not location and "MAKE THIS SCENE A LOCATION" or location.inIndex and "LOCATION SET BY INDEX FILE" or "REMOVE THIS LOCATION";
+	local declareText = not location and "MAKE THIS SCENE A LOCATION" or form.isDefinedElsewhere and "LOCATION SET BY INDEX FILE" or "REMOVE THIS LOCATION";
 	addButton(document, activity, declareText, Vector(left, bottom), width, height, declareOnClick, nil, location and drawing.menuDangerPalette);
 
 	if not location then
@@ -198,10 +199,10 @@ showLocation = function(form, activity)
 		return (location[field] or "") .. (form.typing == field and "_" or "");
 	end
 
-	addButton(document, activity, nil, Vector(left, bottom - 80), width, 120, typeOnClick, "description", form.typing == "description" and drawing.menuHighlightPalette);
-	addLabel(document, activity, typed("description"), Vector(left, bottom - 80), width - form.textPadding * 2, 120 - form.textPadding * 2);
+	addButton(document, activity, nil, Vector(left, bottom - 80), width, 120, typeOnClick, "Description", form.typing == "Description" and drawing.menuHighlightPalette);
+	addLabel(document, activity, typed("Description"), Vector(left, bottom - 80), width - form.textPadding * 2, 120 - form.textPadding * 2);
 
-	local kind = registry.locationKinds[location.kind];
+	local kind = registry.presets.LocationKind[location.Kind];
 	local row = bottom - 160;
 
 	local function addField(text, onClick, hint, typedField)
@@ -211,46 +212,45 @@ showLocation = function(form, activity)
 	end
 
 	--Only a place on a planet can be contested or bombed.
-	if not kind.adrift then
-		addField("Bombing: " .. (location.bombable and "yes" or "no"), bombingOnClick, "Whether a team here can call in its ship's bombs.");
+	if not kind.Adrift then
+		addField("Bombing: " .. (location.Bombable and "yes" or "no"), bombingOnClick, "Whether a team here can call in its ship's bombs.");
 
 		addButton(document, activity, "-", Vector(left - width / 2 + 10, row), 20, height, securityOnClick, -5);
-		addLabel(document, activity, "Security: " .. location.security, Vector(left, row), width - 40, height, true);
+		addLabel(document, activity, "Security: " .. location.Security, Vector(left, row), width - 40, height, true);
 		addButton(document, activity, "+", Vector(left + width / 2 - 10, row), 20, height, securityOnClick, 5);
 		row = row - height;
 
-		local planet = registry.planets[location.planet];
-		addField("Planet: " .. (planet and planet.name or "none"), planetOnClick, "Ships in orbit of this planet can fly here. A module's index file can declare planets of its own.");
+		local planet = registry.presets.Planet[location.Planet];
+		addField("Planet: " .. (planet and planet.FriendlyName or "none"), planetOnClick, "Ships in orbit of this planet can fly here. A module's index file can declare planets of its own.");
 	end
 
-	if kind.classed then
-		addField("Class: " .. location.class, classOnClick, "The size of the vessel.");
+	if kind.Classed then
+		addField("Class: " .. location.Class, classOnClick, "The size of the vessel.");
 	end
 
 	local points = form.points;
 	local lacking = form.missionPoints.unmetRequirements(points, kind);
-	addField("Kind: " .. kind.name, kindOnClick, "The kind of location decides the missions it can have." .. (#lacking > 0 and "\nThe scene still needs points for " .. table.concat(lacking, "; ") .. "." or ""));
+	addField("Kind: " .. kind.FriendlyName, kindOnClick, "The kind of location decides the missions it can have." .. (#lacking > 0 and "\nThe scene still needs points for " .. table.concat(lacking, "; ") .. "." or ""));
 	document.ui[#document.ui].Palettes = #lacking > 0 and drawing.menuWarningPalette or nil;
-	addField("Name: " .. typed("name"), typeOnClick, nil, "name");
+	addField("Name: " .. typed("FriendlyName"), typeOnClick, nil, "FriendlyName");
 
 	local missionWidth = math.min(240, math.floor(available * 240 / 440));
 	local right = document.resolution.X / 2 - margin - missionWidth / 2;
 
-	local missionIds = {};
+	local missions = {};
 
-	for _, id in ipairs(registry.missionIds) do
-		if registry.missions[id].locationKind == location.kind then
-			table.insert(missionIds, id);
+	for _, mission in ipairs(registry.presets.Mission) do
+		if mission.LocationKind == location.Kind then
+			table.insert(missions, mission);
 		end
 	end
 
-	for i, id in ipairs(missionIds) do
-		local mission = registry.missions[id];
+	for i, mission in ipairs(missions) do
 		local unmet = form.missionPoints.unmetRequirements(points, mission);
 		local offered = false;
 
-		for _, offeredId in ipairs(location.missions) do
-			offered = offered or offeredId == id;
+		for _, offeredId in ipairs(location.Missions) do
+			offered = offered or offeredId == mission.id;
 		end
 
 		local groups = {};
@@ -260,16 +260,16 @@ showLocation = function(form, activity)
 		end
 
 		local palettes = offered and (#unmet > 0 and drawing.menuWarningPalette or drawing.menuHighlightPalette) or nil;
-		addButton(document, activity, mission.name .. (mission.contract and "" or " (no contract)") .. (#unmet > 0 and " needs " .. table.concat(groups, ", ") or ""), Vector(right, bottom - (#missionIds - i) * height), missionWidth, height, missionOnClick, id, palettes);
+		addButton(document, activity, mission.FriendlyName .. (mission.Contract and "" or " (no contract)") .. (#unmet > 0 and " needs " .. table.concat(groups, ", ") or ""), Vector(right, bottom - (#missions - i) * height), missionWidth, height, missionOnClick, mission.id, palettes);
 		local element = document.ui[#document.ui];
-		element.Hint = (mission.contract and "Contract: " or "Without a contract: ") .. mission.briefing .. "\n" .. mission.name .. (offered and " can happen here" or " can't happen here") .. (#unmet > 0 and ". The scene still needs points for " .. table.concat(unmet, "; ") .. "." or ". The scene has all the points it needs.");
+		element.Hint = (mission.Contract and "Contract: " or "Without a contract: ") .. mission.Briefing .. "\n" .. mission.FriendlyName .. (offered and " can happen here" or " can't happen here") .. (#unmet > 0 and ". The scene still needs points for " .. table.concat(unmet, "; ") .. "." or ". The scene has all the points it needs.");
 	end
 
-	if location.planet then
+	if location.Planet then
 		local captionHeight = 20;
 		local mapHeight = mapSize + captionHeight;
 		local x = isMapBetween and (width - missionWidth) / 2 or right;
-		local y = isMapBetween and -math.max(mapHeight / 2, document.resolution.Y / 2 - document.barHeight) or -#missionIds * height - mapHeight / 2;
+		local y = isMapBetween and -math.max(mapHeight / 2, document.resolution.Y / 2 - document.barHeight) or -#missions * height - mapHeight / 2;
 
 		form.map = {
 			Type = drawing.elementTypes.BUTTON,
@@ -292,28 +292,23 @@ local function saveOnClick(element, form, activity)
 
 	if not form.history:isSaved() then
 		if form.location then
-			activity.locations.writeFile(activity, form.locationPath, form.locationId, form.location);
+			local properties = activity.locations.properties(activity, SceneMan.Scene.PresetName, form.location);
+			activity.locations.writeFile(form.locationPath, properties);
 			table.insert(form.savedPaths, form.locationPath);
 
-			if not registry.locations[form.locationId] then
-				table.insert(registry.locationIds, form.locationId);
-			end
-
-			local saved = form.copyLocation(form.location);
-			saved.name = saved.name ~= "" and saved.name or form.locationId:match("[^/]+$");
-			registry.locations[form.locationId] = saved;
+			local saved = registry:read("Location", properties, SceneMan.Scene.ModuleName, form.locationPath);
+			registry:identify(saved);
+			registry:finish(saved);
 		else
 			if LuaMan:FileExists(form.locationPath) then
 				LuaMan:FileRemove(form.locationPath);
 				table.insert(form.savedPaths, form.locationPath .. " (removed)");
 			end
 
-			registry.locations[form.locationId] = nil;
+			local removed = registry.presets.Location[form.locationId];
 
-			for i = #registry.locationIds, 1, -1 do
-				if registry.locationIds[i] == form.locationId then
-					table.remove(registry.locationIds, i);
-				end
+			if removed then
+				registry:remove(removed);
 			end
 		end
 
@@ -337,7 +332,7 @@ end
 
 --The saved location decides which points the scene has, so it has none to place until there is one.
 local function pointsOnClick(element, form, activity)
-	if activity.registry.locations[form.locationId] and confirmLeaving(element, form, activity) then
+	if activity.registry.presets.Location[form.locationId] and confirmLeaving(element, form, activity) then
 		activity.formToLoad = "SceneEditor.lua";
 	end
 end
@@ -377,12 +372,13 @@ function LocationEditorForm:Load(document, activity)
 			copy[field] = value;
 		end
 
-		copy.position = location.position * 1;
-		copy.missions = { unpack(location.missions) };
+		copy.Position = location.Position * 1;
+		copy.Missions = { unpack(location.Missions) };
 		return copy;
 	end;
 
-	self.location = self.copyLocation(registry.locations[self.locationId]);
+	self.location = self.copyLocation(registry.presets.Location[self.locationId]);
+	self.isDefinedElsewhere = self.location ~= nil and not LuaMan:FileExists(self.locationPath);
 	self.history = dofile("VoidWanderers.rte/Activities/Strategy/EditHistory.lua").new(self.copyLocation);
 
 	--The points as a mission reads them, which are the scene's own areas before those saved for it.
@@ -391,12 +387,12 @@ function LocationEditorForm:Load(document, activity)
 	--A scene can be of any kind that some mission is for. The others are stations, which have no scene.
 	self.sceneKinds = {};
 	self.chosenByKind = {};
-	self.kindFields = { "planet", "position", "bombable", "security", "class", "missions" };
+	self.kindFields = { "Planet", "Position", "Bombable", "Security", "Class", "Missions" };
 
-	for _, kind in ipairs(registry.locationKindIds) do
-		for _, mission in ipairs(registry.missionIds) do
-			if registry.missions[mission].locationKind == kind then
-				table.insert(self.sceneKinds, kind);
+	for _, kind in ipairs(registry.presets.LocationKind) do
+		for _, mission in ipairs(registry.presets.Mission) do
+			if mission.LocationKind == kind.id then
+				table.insert(self.sceneKinds, kind.id);
 				break;
 			end
 		end
@@ -454,9 +450,9 @@ function LocationEditorForm:UpdateMapDrag(document)
 			math.max(-radius, math.min(math.floor(position.Y + 0.5), radius))
 		);
 
-		if moved.X ~= self.location.position.X or moved.Y ~= self.location.position.Y then
+		if moved.X ~= self.location.Position.X or moved.Y ~= self.location.Position.Y then
 			self.history:change(self.location, "map");
-			self.location.position = moved;
+			self.location.Position = moved;
 		end
 	end
 end
@@ -522,25 +518,23 @@ function LocationEditorForm:DrawMap(element, activity)
 	local colors = self.markerColors;
 	local center = self:MapCenter(element);
 	local radius = self.mapRadius;
-	local planet = registry.planets[self.location.planet];
+	local planet = registry.presets.Planet[self.location.Planet];
 	local extent = radius + self.mapPadding;
 	activity.drawing.drawMenuBox(nil, center.X - extent, center.Y - extent, center.X + extent, center.Y + extent);
 
-	if planet and planet.glow then
-		PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, center, planet.glow, 0, false, false);
+	if planet and planet.GlowPath then
+		PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, center, planet.GlowPath, 0, false, false);
 	end
 
-	for _, id in ipairs(registry.locationIds) do
-		local location = registry.locations[id];
-
-		if id ~= self.locationId and location.planet == self.location.planet then
-			PrimitiveMan:DrawCircleFillPrimitive(center + location.position, 1, colors.blue);
+	for _, location in ipairs(registry.presets.Location) do
+		if location.id ~= self.locationId and location.Planet == self.location.Planet then
+			PrimitiveMan:DrawCircleFillPrimitive(center + location.Position, 1, colors.blue);
 		end
 	end
 
-	PrimitiveMan:DrawCircleFillPrimitive(center + self.location.position, 2, colors.yellow);
-	PrimitiveMan:DrawCirclePrimitive(center + self.location.position, 5, colors.yellow);
-	activity.drawing.drawString("Drag to move: " .. self.location.position.X .. ", " .. self.location.position.Y, center + Vector(0, extent + 3), element.Width, 20, nil, nil, 1);
+	PrimitiveMan:DrawCircleFillPrimitive(center + self.location.Position, 2, colors.yellow);
+	PrimitiveMan:DrawCirclePrimitive(center + self.location.Position, 5, colors.yellow);
+	activity.drawing.drawString("Drag to move: " .. self.location.Position.X .. ", " .. self.location.Position.Y, center + Vector(0, extent + 3), element.Width, 20, nil, nil, 1);
 end
 
 function LocationEditorForm:Draw(document, activity)

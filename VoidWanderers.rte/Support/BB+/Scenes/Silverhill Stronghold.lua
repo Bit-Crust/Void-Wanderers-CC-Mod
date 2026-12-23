@@ -1,7 +1,14 @@
-return {
-	kind = "Site",
-	planet = "Miranda",
-	position = Vector(-30, 32),
-	security = 35,
-	missions = { "Assault", "Assassinate", "Zombies", "Defend", "Destroy", "Squad", "Evacuate" },
+Location {
+	{ PresetName = "Silverhill Stronghold" },
+	{ Kind = "Site" },
+	{ Planet = "Miranda" },
+	{ Position = Vector(-30, 32) },
+	{ Security = 35 },
+	{ AddMission = "Assault" },
+	{ AddMission = "Assassinate" },
+	{ AddMission = "Zombies" },
+	{ AddMission = "Defend" },
+	{ AddMission = "Destroy" },
+	{ AddMission = "Squad" },
+	{ AddMission = "Evacuate" },
 };

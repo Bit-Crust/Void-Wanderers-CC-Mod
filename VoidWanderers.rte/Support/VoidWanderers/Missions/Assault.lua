@@ -78,7 +78,7 @@ function mission:update(activity)
 					local count = math.random(2, 3);
 					local landingZone = self.landingZones[math.random(#self.landingZones)];
 					local faction = activity.factions.getPlayerFaction(activity, self.missionTarget);
-					local ship = activity.spawning.makeActor(activity, activity.registry.factions[faction].craft.class, activity.registry.factions[faction].craft.preset, activity.registry.factions[faction].craft.module);
+					local ship = activity.spawning.makeActor(activity, activity.registry.presets.Faction[faction].Craft.class, activity.registry.presets.Faction[faction].Craft.preset, activity.registry.presets.Faction[faction].Craft.module);
 
 					if ship then
 						for i = 1, count do

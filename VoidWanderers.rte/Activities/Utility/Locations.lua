@@ -1,15 +1,15 @@
 local Locations = {};
 
 function Locations.isOfKind(activity, location, kind)
-	return activity.registry.locations[location] ~= nil and activity.registry.locations[location].kind == kind;
+	return activity.registry.presets.Location[location] ~= nil and activity.registry.presets.Location[location].Kind == kind;
 end
 
---The missions of a location's record, one of which is run when a team deploys there without a contract.
-function Locations.uncontractedMissions(activity, record)
+--The missions of a location that are run when a team deploys there without a contract.
+function Locations.uncontractedMissions(activity, location)
 	local missions = {};
 
-	for _, id in ipairs(record.missions) do
-		if activity.registry.missions[id] and not activity.registry.missions[id].contract then
+	for _, id in ipairs(location.Missions) do
+		if activity.registry.presets.Mission[id] and not activity.registry.presets.Mission[id].Contract then
 			table.insert(missions, id);
 		end
 	end
@@ -17,35 +17,35 @@ function Locations.uncontractedMissions(activity, record)
 	return missions;
 end
 
-function Locations.canDeploy(activity, location)
-	local record = activity.registry.locations[location];
+function Locations.canDeploy(activity, locationId)
+	local location = activity.registry.presets.Location[locationId];
 
-	return record ~= nil
-		and record.playable ~= false
-		and (activity.missionBoard.contractAt(activity, location) ~= nil or #Locations.uncontractedMissions(activity, record) > 0);
+	return location ~= nil
+		and location.Playable
+		and (activity.missionBoard.contractAt(activity, locationId) ~= nil or #Locations.uncontractedMissions(activity, location) > 0);
 end
 
 --How a team comes to be at a location, which follows from its kind and its missions.
-function Locations.describeAccess(activity, record)
-	if not record then
+function Locations.describeAccess(activity, location)
+	if not location then
 		return "This scene is not a location";
-	elseif #record.missions == 0 then
+	elseif #location.Missions == 0 then
 		return "No team can deploy here: no missions are chosen";
-	elseif activity.registry.locationKinds[record.kind].adrift then
+	elseif activity.registry.presets.LocationKind[location.Kind].Adrift then
 		return "Found only by an encounter";
-	elseif not activity.registry.planets[record.planet] then
+	elseif not activity.registry.presets.Planet[location.Planet] then
 		return "Out of reach: it is on no planet that is loaded";
 	end
 
-	return #Locations.uncontractedMissions(activity, record) > 0 and "Open at any time" or "Open only while a contract is offered here";
+	return #Locations.uncontractedMissions(activity, location) > 0 and "Open at any time" or "Open only while a contract is offered here";
 end
 
 function Locations.deployableOfKind(activity, kind)
 	local locations = {};
 
-	for _, id in ipairs(activity.registry.locationIds) do
-		if Locations.isOfKind(activity, id, kind) and Locations.canDeploy(activity, id) then
-			table.insert(locations, id);
+	for _, location in ipairs(activity.registry.presets.Location) do
+		if location.Kind == kind and Locations.canDeploy(activity, location.id) then
+			table.insert(locations, location.id);
 		end
 	end
 
@@ -61,8 +61,8 @@ function Locations.getLocationSecurity(activity, locationId)
 		if savedSecurity ~= nil then
 			securityLevel = tonumber(savedSecurity);
 		else
-			local location = activity.registry.locations[locationId];
-			securityLevel = location and location.security or 0;
+			local location = activity.registry.presets.Location[locationId];
+			securityLevel = location and location.Security or 0;
 		end
 	end
 
@@ -70,11 +70,11 @@ function Locations.getLocationSecurity(activity, locationId)
 end
 
 --What is adrift has no security of its own. The encounter that leads to it decides how hard it is.
-function Locations.difficultyAt(activity, location)
-	local record = activity.registry.locations[location];
-	local adrift = record and activity.registry.locationKinds[record.kind].adrift;
+function Locations.difficultyAt(activity, locationId)
+	local location = activity.registry.presets.Location[locationId];
+	local adrift = location and activity.registry.presets.LocationKind[location.Kind].Adrift;
 
-	return activity.missionBoard.normalizeDifficulty(activity, adrift and tonumber(activity.GS["LocationDifficulty"]) or not adrift and Locations.getLocationSecurity(activity, location) / 10 or 1);
+	return activity.missionBoard.normalizeDifficulty(activity, adrift and tonumber(activity.GS["LocationDifficulty"]) or not adrift and Locations.getLocationSecurity(activity, locationId) / 10 or 1);
 end
 
 function Locations.setLocationSecurity(activity, location, securityLevel)
@@ -90,77 +90,72 @@ function Locations.supportPath(activity, moduleName, sceneName)
 	return activity.sceneAreas.supportDirectory(moduleName) .. sceneName .. ".lua";
 end
 
-function Locations.quote(value)
-	return (("%q"):format(value):gsub("\\\n", "\\n"));
+--The properties that define a location. Those at their defaults are left out.
+function Locations.properties(activity, presetName, location)
+	local properties = { { PresetName = presetName } };
+
+	if location.FriendlyName ~= "" and location.FriendlyName ~= presetName then
+		table.insert(properties, { FriendlyName = location.FriendlyName });
+	end
+
+	for _, name in ipairs({ "Kind", "Class", "Planet" }) do
+		if location[name] then
+			table.insert(properties, { [name] = location[name] });
+		end
+	end
+
+	if location.Planet then
+		table.insert(properties, { Position = location.Position });
+	end
+
+	if location.Description ~= "" then
+		table.insert(properties, { Description = location.Description });
+	end
+
+	if location.Security and location.Security ~= 0 then
+		table.insert(properties, { Security = location.Security });
+	end
+
+	if location.Playable == false then
+		table.insert(properties, { Playable = false });
+	end
+
+	if not location.Bombable and not activity.registry.presets.LocationKind[location.Kind].Adrift then
+		table.insert(properties, { Bombable = false });
+	end
+
+	if location.SceneScriptPath then
+		table.insert(properties, { SceneScriptPath = location.SceneScriptPath });
+	end
+
+	for _, mission in ipairs(location.Missions) do
+		table.insert(properties, { AddMission = mission });
+	end
+
+	return properties;
 end
 
-function Locations.quoteList(values)
-	local quoted = {};
-
-	for _, value in ipairs(values) do
-		table.insert(quoted, Locations.quote(value));
+function Locations.formatValue(value)
+	if type(value) == "string" then
+		return (("%q"):format(value):gsub("\\\n", "\\n"));
+	elseif type(value) == "userdata" then
+		return "Vector(" .. value.X .. ", " .. value.Y .. ")";
 	end
 
-	return #quoted > 0 and "{ " .. table.concat(quoted, ", ") .. " }" or "{}";
+	return tostring(value);
 end
 
---Fields at their defaults are left out.
-function Locations.format(activity, id, location)
-	local lines = { "return {" };
-
-	local function add(field, value)
-		table.insert(lines, "\t" .. field .. " = " .. value .. ",");
-	end
-
-	if location.name and location.name ~= "" and location.name ~= id:match("[^/]+$") then
-		add("name", Locations.quote(location.name));
-	end
-
-	add("kind", Locations.quote(location.kind));
-
-	if location.class then
-		add("class", Locations.quote(location.class));
-	end
-
-	if location.planet then
-		add("planet", Locations.quote(location.planet));
-		add("position", "Vector(" .. location.position.X .. ", " .. location.position.Y .. ")");
-	end
-
-	if location.description and location.description ~= "" then
-		add("description", Locations.quote(location.description));
-	end
-
-	if location.security and location.security ~= 0 then
-		add("security", tostring(location.security));
-	end
-
-	if location.playable == false then
-		add("playable", "false");
-	end
-
-	add("missions", Locations.quoteList(location.missions));
-
-	if not location.bombable and not activity.registry.locationKinds[location.kind].adrift then
-		add("bombable", "false");
-	end
-
-	if location.sceneScript then
-		add("sceneScript", Locations.quote(location.sceneScript));
-	end
-
-	table.insert(lines, "};");
-	return lines;
-end
-
-function Locations.writeFile(activity, path, id, location)
+function Locations.writeFile(path, properties)
 	LuaMan:DirectoryCreate(path:match("^(.*/)"), true);
 	local file = LuaMan:FileOpen(path, "w");
+	LuaMan:FileWriteLine(file, "Location {\n");
 
-	for _, line in ipairs(Locations.format(activity, id, location)) do
-		LuaMan:FileWriteLine(file, line .. "\n");
+	for _, property in ipairs(properties) do
+		local name, value = next(property);
+		LuaMan:FileWriteLine(file, "\t{ " .. name .. " = " .. Locations.formatValue(value) .. " },\n");
 	end
 
+	LuaMan:FileWriteLine(file, "};\n");
 	LuaMan:FileClose(file);
 end
 

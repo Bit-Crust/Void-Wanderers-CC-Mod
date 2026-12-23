@@ -7,8 +7,8 @@ function Bombing:Initialize(activity)
 end
 
 function Bombing:IsPossible()
-	local location = self.activity.registry.locations[self.activity.GS["Location"]];
-	return location ~= nil and location.bombable;
+	local location = self.activity.registry.presets.Location[self.activity.GS["Location"]];
+	return location ~= nil and location.Bombable;
 end
 
 function Bombing:Capacity()

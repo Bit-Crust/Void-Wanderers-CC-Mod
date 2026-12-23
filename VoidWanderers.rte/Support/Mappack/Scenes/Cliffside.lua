@@ -1,7 +1,17 @@
-return {
-	kind = "Site",
-	planet = "CC-23R",
-	position = Vector(21, 31),
-	security = 10,
-	missions = { "Assault", "Assassinate", "Dropships", "Mine", "Zombies", "Defend", "Destroy", "Squad", "Evacuate", "Skirmish" },
+Location {
+	{ PresetName = "Cliffside" },
+	{ Kind = "Site" },
+	{ Planet = "CC-23R" },
+	{ Position = Vector(21, 31) },
+	{ Security = 10 },
+	{ AddMission = "Assault" },
+	{ AddMission = "Assassinate" },
+	{ AddMission = "Dropships" },
+	{ AddMission = "Mine" },
+	{ AddMission = "Zombies" },
+	{ AddMission = "Defend" },
+	{ AddMission = "Destroy" },
+	{ AddMission = "Squad" },
+	{ AddMission = "Evacuate" },
+	{ AddMission = "Skirmish" },
 };

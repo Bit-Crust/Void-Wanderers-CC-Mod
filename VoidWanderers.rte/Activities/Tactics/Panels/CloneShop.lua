@@ -254,7 +254,7 @@ function CloneShopPanel:Update()
 				activity.drawing.drawString(text, pos + Vector(90, lineOffset), 175, 11, false, nil, 1);
 				lineOffset = lineOffset + 14;
 
-				local text = "Manufacturer: " .. (activity.registry.factions[clone.Faction] and activity.registry.factions[clone.Faction].name or "Unknown");
+				local text = "Manufacturer: " .. (activity.registry.presets.Faction[clone.Faction] and activity.registry.presets.Faction[clone.Faction].FriendlyName or "Unknown");
 				activity.drawing.drawString(text, pos + Vector(90, lineOffset), 175, 11, true, nil, 1);
 				lineOffset = lineOffset + 8;
 

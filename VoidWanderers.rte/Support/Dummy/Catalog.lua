@@ -1,175 +1,175 @@
 Catalog {
-	{ "PresetName", "Dummy Arms" },
-	{ "Faction", "Dummy" },
-	{ "AddOffer", Offer {
-		{ "Actor", "Dummy.rte/Dummy" },
-		{ "MinReputation", 0 },
-		{ "Type", "LIGHT" },
-		{ "Power", 5 },
+	{ PresetName = "Dummy Arms" },
+	{ Faction = "Dummy" },
+	{ AddOffer = Offer {
+		{ Actor = "Dummy.rte/Dummy" },
+		{ MinReputation = 0 },
+		{ Type = "LIGHT" },
+		{ Power = 5 },
 	} },
-	{ "AddOffer", Offer {
-		{ "Actor", "Dummy.rte/Dreadnought" },
-		{ "Price", 150 },
-		{ "MinReputation", 2000 },
-		{ "Power", 8 },
+	{ AddOffer = Offer {
+		{ Actor = "Dummy.rte/Dreadnought" },
+		{ Price = 150 },
+		{ MinReputation = 2000 },
+		{ Power = 8 },
 	} },
-	{ "AddOffer", Offer {
-		{ "Actor", "Dummy.rte/Small Turret" },
-		{ "Price", 250 },
-		{ "MinReputation", 3000 },
-		{ "Power", 9 },
-		{ "Offset", Vector(0, 0) },
+	{ AddOffer = Offer {
+		{ Actor = "Dummy.rte/Small Turret" },
+		{ Price = 250 },
+		{ MinReputation = 3000 },
+		{ Power = 9 },
+		{ Offset = Vector(0, 0) },
 	} },
-	{ "AddOffer", Offer {
-		{ "Actor", "Base.rte/Medic Drone" },
-		{ "MinReputation", 1000 },
-		{ "Power", 0 },
+	{ AddOffer = Offer {
+		{ Actor = "Base.rte/Medic Drone" },
+		{ MinReputation = 1000 },
+		{ Power = 0 },
 	} },
-	{ "AddOffer", Offer {
-		{ "Device", "Dummy.rte/Nailgun" },
-		{ "Price", 20 },
-		{ "MinReputation", 0 },
-		{ "Power", 2 },
+	{ AddOffer = Offer {
+		{ Device = "Dummy.rte/Nailgun" },
+		{ Price = 20 },
+		{ MinReputation = 0 },
+		{ Power = 2 },
 	} },
-	{ "AddOffer", Offer {
-		{ "Device", "Dummy.rte/Rail Pistol" },
-		{ "Price", 25 },
-		{ "MinReputation", 1100 },
+	{ AddOffer = Offer {
+		{ Device = "Dummy.rte/Rail Pistol" },
+		{ Price = 25 },
+		{ MinReputation = 1100 },
 	} },
-	{ "AddOffer", Offer {
-		{ "Device", "Dummy.rte/Blaster" },
-		{ "Price", 70 },
-		{ "MinReputation", 0 },
-		{ "Power", 3 },
+	{ AddOffer = Offer {
+		{ Device = "Dummy.rte/Blaster" },
+		{ Price = 70 },
+		{ MinReputation = 0 },
+		{ Power = 3 },
 	} },
-	{ "AddOffer", Offer {
-		{ "Device", "Dummy.rte/Repeater" },
-		{ "Price", 150 },
-		{ "MinReputation", 700 },
-		{ "Power", 7 },
+	{ AddOffer = Offer {
+		{ Device = "Dummy.rte/Repeater" },
+		{ Price = 150 },
+		{ MinReputation = 700 },
+		{ Power = 7 },
 	} },
-	{ "AddOffer", Offer {
-		{ "Device", "Dummy.rte/Scouting Rifle" },
-		{ "Price", 120 },
-		{ "MinReputation", 800 },
+	{ AddOffer = Offer {
+		{ Device = "Dummy.rte/Scouting Rifle" },
+		{ Price = 120 },
+		{ MinReputation = 800 },
 	} },
-	{ "AddOffer", Offer {
-		{ "Device", "Dummy.rte/Lancer" },
-		{ "Price", 160 },
-		{ "MinReputation", 1400 },
-		{ "Power", 5 },
+	{ AddOffer = Offer {
+		{ Device = "Dummy.rte/Lancer" },
+		{ Price = 160 },
+		{ MinReputation = 1400 },
+		{ Power = 5 },
 	} },
-	{ "AddOffer", Offer {
-		{ "Device", "Dummy.rte/Frag Nailer" },
-		{ "Price", 150 },
-		{ "Type", "SHOTGUN" },
-		{ "Power", 3 },
+	{ AddOffer = Offer {
+		{ Device = "Dummy.rte/Frag Nailer" },
+		{ Price = 150 },
+		{ Type = "SHOTGUN" },
+		{ Power = 3 },
 	} },
-	{ "AddOffer", Offer {
-		{ "Device", "Dummy.rte/Nailer Machinegun" },
-		{ "Price", 190 },
-		{ "MinReputation", 2500 },
-		{ "Power", 6 },
+	{ AddOffer = Offer {
+		{ Device = "Dummy.rte/Nailer Machinegun" },
+		{ Price = 190 },
+		{ MinReputation = 2500 },
+		{ Power = 6 },
 	} },
-	{ "AddOffer", Offer {
-		{ "Device", "Dummy.rte/Impulse Grenade Launcher" },
-		{ "Price", 230 },
-		{ "MinReputation", 3000 },
-		{ "Type", "HEAVY" },
-		{ "Power", 6 },
+	{ AddOffer = Offer {
+		{ Device = "Dummy.rte/Impulse Grenade Launcher" },
+		{ Price = 230 },
+		{ MinReputation = 3000 },
+		{ Type = "HEAVY" },
+		{ Power = 6 },
 	} },
-	{ "AddOffer", Offer {
-		{ "Device", "Dummy.rte/Annihiliator" },
-		{ "Price", 300 },
-		{ "MinReputation", 4000 },
-		{ "Power", 4 },
+	{ AddOffer = Offer {
+		{ Device = "Dummy.rte/Annihiliator" },
+		{ Price = 300 },
+		{ MinReputation = 4000 },
+		{ Power = 4 },
 	} },
-	{ "AddOffer", Offer {
-		{ "Device", "Dummy.rte/Destroyer Cannon" },
-		{ "Price", 250 },
-		{ "MinReputation", 3700 },
-		{ "Power", 8 },
+	{ AddOffer = Offer {
+		{ Device = "Dummy.rte/Destroyer Cannon" },
+		{ Price = 250 },
+		{ MinReputation = 3700 },
+		{ Power = 8 },
 	} },
-	{ "AddOffer", Offer {
-		{ "Device", "Dummy.rte/Disruptor Grenade" },
-		{ "MinReputation", 700 },
-		{ "Power", 2 },
+	{ AddOffer = Offer {
+		{ Device = "Dummy.rte/Disruptor Grenade" },
+		{ MinReputation = 700 },
+		{ Power = 2 },
 	} },
-	{ "AddOffer", Offer {
-		{ "Device", "Dummy.rte/Impulse Grenade" },
-		{ "Price", 20 },
-		{ "MinReputation", 700 },
+	{ AddOffer = Offer {
+		{ Device = "Dummy.rte/Impulse Grenade" },
+		{ Price = 20 },
+		{ MinReputation = 700 },
 	} },
-	{ "AddOffer", Offer {
-		{ "Device", "Dummy.rte/Turbo Digger" },
-		{ "Price", 30 },
-		{ "MinReputation", 1000 },
-		{ "Power", 2 },
+	{ AddOffer = Offer {
+		{ Device = "Dummy.rte/Turbo Digger" },
+		{ Price = 30 },
+		{ MinReputation = 1000 },
+		{ Power = 2 },
 	} },
-	{ "AddOffer", Offer {
-		{ "Device", "Dummy.rte/Shielder" },
-		{ "Price", 30 },
-		{ "MinReputation", 500 },
-		{ "Power", 6 },
+	{ AddOffer = Offer {
+		{ Device = "Dummy.rte/Shielder" },
+		{ Price = 30 },
+		{ MinReputation = 500 },
+		{ Power = 6 },
 	} },
-	{ "AddOffer", Offer {
-		{ "Device", "Base.rte/Remote Explosive" },
-		{ "MinReputation", 500 },
-		{ "Power", 0 },
+	{ AddOffer = Offer {
+		{ Device = "Base.rte/Remote Explosive" },
+		{ MinReputation = 500 },
+		{ Power = 0 },
 	} },
-	{ "AddOffer", Offer {
-		{ "Device", "Base.rte/Anti Personnel Mine" },
-		{ "MinReputation", 900 },
-		{ "Power", 0 },
+	{ AddOffer = Offer {
+		{ Device = "Base.rte/Anti Personnel Mine" },
+		{ MinReputation = 900 },
+		{ Power = 0 },
 	} },
-	{ "AddOffer", Offer {
-		{ "Device", "Base.rte/Light Digger" },
-		{ "MinReputation", 0 },
+	{ AddOffer = Offer {
+		{ Device = "Base.rte/Light Digger" },
+		{ MinReputation = 0 },
 	} },
-	{ "AddOffer", Offer {
-		{ "Device", "Base.rte/Medium Digger" },
-		{ "MinReputation", 1200 },
-		{ "Power", 3 },
+	{ AddOffer = Offer {
+		{ Device = "Base.rte/Medium Digger" },
+		{ MinReputation = 1200 },
+		{ Power = 3 },
 	} },
-	{ "AddOffer", Offer {
-		{ "Device", "Base.rte/Heavy Digger" },
-		{ "MinReputation", 2400 },
-		{ "Power", 5 },
+	{ AddOffer = Offer {
+		{ Device = "Base.rte/Heavy Digger" },
+		{ MinReputation = 2400 },
+		{ Power = 5 },
 	} },
-	{ "AddOffer", Offer {
-		{ "Device", "Base.rte/Detonator" },
-		{ "MinReputation", 500 },
-		{ "Type", "TOOL" },
-		{ "Power", 0 },
+	{ AddOffer = Offer {
+		{ Device = "Base.rte/Detonator" },
+		{ MinReputation = 500 },
+		{ Type = "TOOL" },
+		{ Power = 0 },
 	} },
-	{ "AddOffer", Offer {
-		{ "Device", "Base.rte/Grapple Gun" },
-		{ "MinReputation", 1100 },
-		{ "Power", 0 },
+	{ AddOffer = Offer {
+		{ Device = "Base.rte/Grapple Gun" },
+		{ MinReputation = 1100 },
+		{ Power = 0 },
 	} },
-	{ "AddOffer", Offer {
-		{ "Device", "Base.rte/Medikit" },
-		{ "MinReputation", 700 },
+	{ AddOffer = Offer {
+		{ Device = "Base.rte/Medikit" },
+		{ MinReputation = 700 },
 	} },
-	{ "AddOffer", Offer {
-		{ "Device", "Base.rte/Disarmer" },
-		{ "MinReputation", 900 },
-		{ "Power", 0 },
+	{ AddOffer = Offer {
+		{ Device = "Base.rte/Disarmer" },
+		{ MinReputation = 900 },
+		{ Power = 0 },
 	} },
-	{ "AddOffer", Offer {
-		{ "Device", "Base.rte/Constructor" },
-		{ "MinReputation", 1000 },
-		{ "Type", "TOOL" },
-		{ "Power", 0 },
+	{ AddOffer = Offer {
+		{ Device = "Base.rte/Constructor" },
+		{ MinReputation = 1000 },
+		{ Type = "TOOL" },
+		{ Power = 0 },
 	} },
-	{ "AddOffer", Offer {
-		{ "Device", "Base.rte/Scanner" },
-		{ "MinReputation", 600 },
-		{ "Power", 0 },
+	{ AddOffer = Offer {
+		{ Device = "Base.rte/Scanner" },
+		{ MinReputation = 600 },
+		{ Power = 0 },
 	} },
-	{ "AddOffer", Offer {
-		{ "Device", "Base.rte/Riot Shield" },
-		{ "MinReputation", 500 },
-		{ "Power", 0 },
+	{ AddOffer = Offer {
+		{ Device = "Base.rte/Riot Shield" },
+		{ MinReputation = 500 },
+		{ Power = 0 },
 	} },
 };

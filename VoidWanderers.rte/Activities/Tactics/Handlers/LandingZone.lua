@@ -147,7 +147,7 @@ function LandingZone:Return(survey)
 	activity.missionBoard.saveMissionReport(activity, activity.reportData);
 
 	activity.GS["Mode"] = "Vessel";
-	activity.GS["Scene"] = activity.registry.vessels[activity.GS["PlayerVessel"]].scene;
+	activity.GS["Scene"] = activity.registry.presets.Vessel[activity.GS["PlayerVessel"]].Scene;
 
 	activity.sceneToLaunch = activity.GS["Scene"];
 	activity.modeToLaunch = "Tactics";

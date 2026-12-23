@@ -1,7 +1,7 @@
 local encounter = {};
 
 function encounter.isEligible(activity)
-	return activity.GS["Planet"] ~= "TradeStar" and #activity.registry.pirateBands > 0;
+	return activity.GS["Planet"] ~= "TradeStar" and #activity.registry.presets.PirateBand > 0;
 end
 
 -----------------------------------------------------------------------
@@ -17,14 +17,14 @@ function encounter:create(activity)
 	activity.vessel.flightDisabled = true;
 	activity.vessel.beamEnabled = false;
 
-	local bandEncountered = activity.registry.pirateBands[math.random(#activity.registry.pirateBands)];
-	local feeKey = "RandomEncounter_" .. self.encounterName .. "_" .. bandEncountered.organization .. "_" .. "Fee";
-	self.bandEncountered = bandEncountered;
+	local bandEncountered = activity.registry.presets.PirateBand[math.random(#activity.registry.presets.PirateBand)];
+	local feeKey = "RandomEncounter_" .. self.encounterName .. "_" .. bandEncountered.id .. "_" .. "Fee";
+	self.bandName = bandEncountered.id;
 	self.feeKey = feeKey;
-	local fee = tonumber(activity.GS[feeKey]) or bandEncountered.fee;
+	local fee = tonumber(activity.GS[feeKey]) or bandEncountered.Fee;
 
 	if fee == -1 then
-		local gold = math.random(bandEncountered.fee);
+		local gold = math.random(bandEncountered.Fee);
 		activity.reportData = {};
 		activity.reportData[#activity.reportData + 1] = "Dead pirate vessel floats nearby. It seems to have been raided countless times, but you managed to scavenge " .. gold .. "oz of gold from it.";
 		activity.missionBoard.saveMissionReport(activity, activity.reportData);
@@ -33,16 +33,16 @@ function encounter:create(activity)
 		self.encounterConcluded = true;
 	else
 		self.askingFee = fee;
-		self.unitsWithheld = bandEncountered.units;
-		local message = bandEncountered.messages.greeting;
+		self.unitsWithheld = bandEncountered.Units;
+		local message = bandEncountered.GreetingMessage;
 
 		if not message then
 			message = "This is captain "
-				.. bandEncountered.captain
+				.. bandEncountered.Captain
 				.. " of "
-				.. bandEncountered.ship
+				.. bandEncountered.Ship
 				.. " speaking. You are in the vicinity of "
-				.. bandEncountered.organization
+				.. bandEncountered.id
 				.. " and have to pay a small fee of "
 				.. fee
 				.. "oz of gold to pass. Comply at once and no one will get hurt.";
@@ -52,7 +52,7 @@ function encounter:create(activity)
 		activity.panels.ship:CallToBridge();
 		activity.soundHandler:StartMusic(activity.constants.MusicTypes.SHIP_INTENSE);
 
-		activity.GS[feeKey] = fee + bandEncountered.fee;
+		activity.GS[feeKey] = fee + bandEncountered.Fee;
 	end
 
 	self.attackLaunched = false;
@@ -62,7 +62,7 @@ end
 function encounter:update(activity)
 	local concludeEncounter = false;
 	local conclusionMessage = "";
-	local bandEncountered = self.bandEncountered;
+	local bandEncountered = activity.registry.presets.PirateBand[self.bandName];
 
 	if not self.attackLaunched then
 		local variant = self.transmission.chosen;
@@ -76,9 +76,9 @@ function encounter:update(activity)
 
 				if gold >= self.askingFee * 0.5 then
 					activity.economy.setPlayerGold(activity, 0);
-					message = "Thank you for your payment. My troops will come by to collect the rest. " .. bandEncountered.captain .. " out.";
+					message = "Thank you for your payment. My troops will come by to collect the rest. " .. bandEncountered.Captain .. " out.";
 				else
-					message = bandEncountered.messages.broke or "In that case, we take your ship. " .. bandEncountered.captain .. " out.";
+					message = bandEncountered.BrokeMessage or "In that case, we take your ship. " .. bandEncountered.Captain .. " out.";
 				end
 
 				activity.panels.ship:Transmit(self, message, {});
@@ -89,9 +89,9 @@ function encounter:update(activity)
 
 				if gold < 0 then
 					gold = 0;
-					conclusionMessage = bandEncountered.messages.debt or "Consider yourself lucky, punk. Next time we take your ship. " .. bandEncountered.captain .. " out.";
+					conclusionMessage = bandEncountered.DebtMessage or "Consider yourself lucky, punk. Next time we take your ship. " .. bandEncountered.Captain .. " out.";
 				else
-					conclusionMessage = bandEncountered.messages.bribe or bandEncountered.organization .. " is always at your service. " .. bandEncountered.captain .. " out.";
+					conclusionMessage = bandEncountered.BribeMessage or bandEncountered.id .. " is always at your service. " .. bandEncountered.Captain .. " out.";
 				end
 				
 				activity.economy.setPlayerGold(activity, gold);
@@ -100,7 +100,7 @@ function encounter:update(activity)
 		end
 
 		if variant == 2 then
-			local message = bandEncountered.messages.hostile or "Prepare to be punished! " .. bandEncountered.captain .. " out.";
+			local message = bandEncountered.HostileMessage or "Prepare to be punished! " .. bandEncountered.Captain .. " out.";
 			activity.panels.ship:Transmit(self, message, {});
 			activity.panels.ship:CallToBridge();
 			launchAttack = true;
@@ -109,7 +109,7 @@ function encounter:update(activity)
 		if launchAttack then
 			activity.GS[self.feeKey] = -1;
 			self.attackLaunched = true;
-			self.attackNextSpawnTime = tonumber(activity.GS["Time"]) + bandEncountered.interval;
+			self.attackNextSpawnTime = tonumber(activity.GS["Time"]) + bandEncountered.Interval;
 			self.attackNextSpawnPos = activity.spawning.findFreePoint(activity.vessel.base, activity.constants.UnitClearance);
 
 			activity.vessel:deployTurrets(activity);
@@ -132,43 +132,43 @@ function encounter:update(activity)
 		if self.unitsWithheld == 0 then
 			if enemyCount == 0 then
 				activity.experienceHandler:GiveRandomExperienceReward();
-				conclusionMessage = bandEncountered.messages.defeat or "Fine, looks like you're a tough one. You can pass for free. " .. bandEncountered.captain .. " out.";
+				conclusionMessage = bandEncountered.DefeatMessage or "Fine, looks like you're a tough one. You can pass for free. " .. bandEncountered.Captain .. " out.";
 				concludeEncounter = true;
 			end
 		end
 
 		if self.attackNextSpawnTime == tonumber(activity.GS["Time"]) then
-			local cnt = math.random(math.ceil(bandEncountered.burst * 0.5), bandEncountered.burst);
+			local cnt = math.random(math.ceil(bandEncountered.Burst * 0.5), bandEncountered.Burst);
 
 			for i = 1, cnt do
 				if self.unitsWithheld > 0 then
 					self.unitsWithheld = self.unitsWithheld - 1;
 
-					local actorIndex = math.random(#bandEncountered.actors);
-					local actor = CreateAHuman(bandEncountered.actors[actorIndex]);
+					local actorEntry = bandEncountered.Actors[math.random(#bandEncountered.Actors)];
+					local actor = CreateAHuman(actorEntry.preset, actorEntry.module);
 
 					if actor then
 						local weapon;
 
-						if #bandEncountered.items > 0 then
-							local itemIndex = math.random(#bandEncountered.items);
-							weapon = CreateHDFirearm(bandEncountered.items[itemIndex]);
+						if #bandEncountered.Devices > 0 then
+							local weaponEntry = bandEncountered.Devices[math.random(#bandEncountered.Devices)];
+							weapon = activity.spawning.makeItem(weaponEntry.class, weaponEntry.preset, weaponEntry.module);
 
 							if weapon then
 								actor:AddInventoryItem(weapon);
 							end
 						end
 
-						if #bandEncountered.thrown > 0 and (not weapon or math.random() < 0.5) then
-							local itemIndex = math.random(#bandEncountered.thrown);
-							local thrown = CreateTDExplosive(bandEncountered.thrown[itemIndex]);
+						if #bandEncountered.Grenades > 0 and (not weapon or math.random() < 0.5) then
+							local grenadeEntry = bandEncountered.Grenades[math.random(#bandEncountered.Grenades)];
+							local thrown = activity.spawning.makeItem(grenadeEntry.class, grenadeEntry.preset, grenadeEntry.module);
 
 							if thrown then
 								actor:AddInventoryItem(thrown);
 							end
 						end
 
-						if bandEncountered.captain == "Apone" then
+						if bandEncountered.Captain == "Apone" then
 							if math.random() < 0.3 then
 								if math.random() < 0.5 then
 									local arm = CreateArm("Base.rte/Brainbot Arm FG");
@@ -215,7 +215,7 @@ function encounter:update(activity)
 									actor.BGLeg = leg;
 								end
 							end
-						elseif bandEncountered.captain == "SHODAN" then
+						elseif bandEncountered.Captain == "SHODAN" then
 							if math.random() < 0.3 then
 								local head = CreateHeldDevice("Replacement Head");
 
@@ -244,7 +244,7 @@ function encounter:update(activity)
 			MovableMan:AddParticle(sfx);
 
 			self.attackNextSpawnPos = activity.spawning.findFreePoint(activity.vessel.base, activity.constants.UnitClearance);
-			self.attackNextSpawnTime = tonumber(activity.GS["Time"]) + bandEncountered.interval + math.random(0, 2);
+			self.attackNextSpawnTime = tonumber(activity.GS["Time"]) + bandEncountered.Interval + math.random(0, 2);
 		end
 
 		if tonumber(activity.GS["Time"]) % 10 == 0 and self.unitsWithheld > 0 then

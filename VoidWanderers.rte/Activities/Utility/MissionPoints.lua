@@ -3,17 +3,18 @@ local MissionPoints = {};
 function MissionPoints.readPtsData(activity, sceneData)
 	local points = {};
 
-	for groupName, group in pairs(activity.registry.pointGroups) do
+	for _, pointSetKind in ipairs(activity.registry.presets.PointSetKind) do
+		local groupName = pointSetKind.id;
 		points[groupName] = {};
 
 		for _, set in ipairs(activity.sceneAreas.setsOf(sceneData, groupName)) do
-			for _, pointType in ipairs(group.pointTypes) do
-				local name = activity.sceneAreas.pointAreaName(groupName, set, pointType.name);
-				local vectors = pointType.type == "Box" and activity.sceneAreas.corners(sceneData, name) or activity.sceneAreas.centers(sceneData, name);
+			for _, pointType in ipairs(pointSetKind.PointTypes) do
+				local name = activity.sceneAreas.pointAreaName(groupName, set, pointType.Name);
+				local vectors = pointType.IsBox and activity.sceneAreas.corners(sceneData, name) or activity.sceneAreas.centers(sceneData, name);
 
 				if #vectors > 0 then
 					points[groupName][set] = points[groupName][set] or {};
-					points[groupName][set][pointType.name] = vectors;
+					points[groupName][set][pointType.Name] = vectors;
 				end
 			end
 		end
@@ -40,13 +41,24 @@ function MissionPoints.completeSets(points, groupName, requiredPointTypes)
 	return sets;
 end
 
---Lists the point groups a mission or a kind of location requires for which the scene has no complete set, each with its required point types.
-function MissionPoints.unmetRequirements(points, record)
+--What a mission or a kind of location requires of the sets of a kind, if anything.
+function MissionPoints.requirementOf(preset, pointSetKind)
+	for _, requirement in ipairs(preset.Requirements) do
+		if requirement.PointSetKind == pointSetKind then
+			return requirement;
+		end
+	end
+end
+
+--Lists the kinds of point set a mission or a kind of location requires for which the scene has no complete set, each with its required point types.
+function MissionPoints.unmetRequirements(points, preset)
 	local unmet = {};
 
-	for groupName, pointTypes in pairs(record.requires) do
-		if #MissionPoints.completeSets(points, groupName, pointTypes) == 0 then
-			table.insert(unmet, groupName .. (#pointTypes > 0 and " (" .. table.concat(pointTypes, ", ") .. ")" or ""));
+	for _, requirement in ipairs(preset.Requirements) do
+		local pointTypes = requirement.PointTypes;
+
+		if #MissionPoints.completeSets(points, requirement.PointSetKind, pointTypes) == 0 then
+			table.insert(unmet, requirement.PointSetKind .. (#pointTypes > 0 and " (" .. table.concat(pointTypes, ", ") .. ")" or ""));
 		end
 	end
 

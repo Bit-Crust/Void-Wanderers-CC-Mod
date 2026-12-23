@@ -1,7 +1,14 @@
-return {
-	kind = "Site",
-	planet = "CC-11Y",
-	position = Vector(30, 0),
-	description = "A smaller mining outpost that utilizes the valley's natural protection to keep it safe from enemy bombardment.",
-	missions = { "Assault", "Assassinate", "Dropships", "Mine", "Defend", "Squad", "Evacuate" },
+Location {
+	{ PresetName = "Rock Valley Mining Outpost" },
+	{ Kind = "Site" },
+	{ Planet = "CC-11Y" },
+	{ Position = Vector(30, 0) },
+	{ Description = "A smaller mining outpost that utilizes the valley's natural protection to keep it safe from enemy bombardment." },
+	{ AddMission = "Assault" },
+	{ AddMission = "Assassinate" },
+	{ AddMission = "Dropships" },
+	{ AddMission = "Mine" },
+	{ AddMission = "Defend" },
+	{ AddMission = "Squad" },
+	{ AddMission = "Evacuate" },
 };

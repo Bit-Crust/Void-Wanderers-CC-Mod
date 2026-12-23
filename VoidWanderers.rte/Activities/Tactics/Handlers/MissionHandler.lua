@@ -31,7 +31,7 @@ function MissionHandler:Update()
 end
 
 function MissionHandler:AddPreEquippedItemsToRemovalQueue(actor)
-	for _, preset in ipairs(self.activity.registry.itemsToRemove[actor.PresetName] or {}) do
+	for _, preset in ipairs(self.activity.registry.removedItems[actor.PresetName] or {}) do
 		table.insert(self.itemRemoveQueue, { actor = actor, preset = preset });
 	end
 end
@@ -251,13 +251,13 @@ function MissionHandler:GiveMissionRewards(disablepenalties)
 		reportData[#reportData + 1] = "+"
 			.. mission.reputationReward
 			.. " "
-			.. activity.registry.factions[activity.factions.getPlayerFaction(activity, mission.missionContractor)].name
+			.. activity.registry.presets.Faction[activity.factions.getPlayerFaction(activity, mission.missionContractor)].FriendlyName
 			.. " reputation";
 		if not disablepenalties then
 			reportData[#reportData + 1] = "-"
 				.. math.ceil(mission.reputationReward * activity.constants.ReputationPenaltyRatio)
 				.. " "
-				.. activity.registry.factions[activity.factions.getPlayerFaction(activity, mission.missionTarget)].name
+				.. activity.registry.presets.Faction[activity.factions.getPlayerFaction(activity, mission.missionTarget)].FriendlyName
 				.. " reputation";
 		end
 		if activity.missionCombo > 1 then
@@ -301,12 +301,12 @@ function MissionHandler:GiveMissionPenalties()
 		reportData[#reportData + 1] = "-"
 			.. math.ceil(mission.reputationReward * activity.constants.MissionFailedReputationPenaltyRatio)
 			.. " "
-			.. activity.registry.factions[activity.factions.getPlayerFaction(activity, mission.missionContractor)].name
+			.. activity.registry.presets.Faction[activity.factions.getPlayerFaction(activity, mission.missionContractor)].FriendlyName
 			.. " reputation";
 		reportData[#reportData + 1] = "-"
 			.. math.ceil(mission.reputationReward * activity.constants.MissionFailedReputationPenaltyRatio)
 			.. " "
-			.. activity.registry.factions[activity.factions.getPlayerFaction(activity, mission.missionTarget)].name
+			.. activity.registry.presets.Faction[activity.factions.getPlayerFaction(activity, mission.missionTarget)].FriendlyName
 			.. " reputation";
 	end
 end

@@ -1,6 +1,15 @@
-return {
-	kind = "Site",
-	planet = "CC-11Y I",
-	position = Vector(-50, 50),
-	missions = { "Assault", "Assassinate", "Dropships", "Mine", "Zombies", "Defend", "Destroy", "Evacuate", "Skirmish" },
+Location {
+	{ PresetName = "Asteroids" },
+	{ Kind = "Site" },
+	{ Planet = "CC-11Y I" },
+	{ Position = Vector(-50, 50) },
+	{ AddMission = "Assault" },
+	{ AddMission = "Assassinate" },
+	{ AddMission = "Dropships" },
+	{ AddMission = "Mine" },
+	{ AddMission = "Zombies" },
+	{ AddMission = "Defend" },
+	{ AddMission = "Destroy" },
+	{ AddMission = "Evacuate" },
+	{ AddMission = "Skirmish" },
 };

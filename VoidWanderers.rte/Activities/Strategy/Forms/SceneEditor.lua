@@ -61,7 +61,7 @@ end
 local function addSet(form, activity, groupName)
 	local set = {};
 
-	for pointType in ipairs(activity.registry.pointGroups[groupName].pointTypes) do
+	for pointType in ipairs(activity.registry.presets.PointSetKind[groupName].PointTypes) do
 		set[pointType] = {};
 	end
 
@@ -126,8 +126,8 @@ showGroup = function(form, activity, selectedSet)
 	left = left + columns * width;
 	width = math.min(form.pointTypeWidth, document.resolution.X / 2 - left);
 
-	for i, pointType in ipairs(registry.pointGroups[form.selectedGroup].pointTypes) do
-		addButton(document, activity, pointType.name, Vector(left + width / 2, -(i - 0.5) * height), width, height, pointTypeOnClick, i, nil, "selectedPointType");
+	for i, pointType in ipairs(registry.presets.PointSetKind[form.selectedGroup].PointTypes) do
+		addButton(document, activity, pointType.Name, Vector(left + width / 2, -(i - 0.5) * height), width, height, pointTypeOnClick, i, nil, "selectedPointType");
 	end
 end
 
@@ -142,17 +142,23 @@ local function gatherShownGroups(form, activity)
 	local registry = activity.registry;
 	form.requiredBy = {};
 	form.shownGroups = {};
+	local requirers = {};
 
-	for _, groupName in ipairs(registry.pointGroupIds) do
+	if form.location then
+		table.insert(requirers, registry.presets.LocationKind[form.location.Kind]);
+
+		for _, missionId in ipairs(form.location.Missions) do
+			table.insert(requirers, registry.presets.Mission[missionId]);
+		end
+	end
+
+	for _, pointSetKind in ipairs(registry.presets.PointSetKind) do
+		local groupName = pointSetKind.id;
 		local names = {};
 
-		if form.location and registry.locationKinds[form.location.kind].requires[groupName] then
-			table.insert(names, registry.locationKinds[form.location.kind].name);
-		end
-
-		for _, missionId in ipairs(form.location and form.location.missions or {}) do
-			if registry.missions[missionId] and registry.missions[missionId].requires[groupName] then
-				table.insert(names, registry.missions[missionId].name);
+		for _, requiring in ipairs(requirers) do
+			if form.missionPoints.requirementOf(requiring, groupName) then
+				table.insert(names, requiring.FriendlyName);
 			end
 		end
 
@@ -196,14 +202,14 @@ local function gatherAreas(form, activity)
 	for groupName, sets in pairs(form.points) do
 		for set, pointTypes in pairs(sets) do
 			for pointType, points in pairs(pointTypes) do
-				local requiredData = registry.pointGroups[groupName].pointTypes[pointType];
+				local requiredData = registry.presets.PointSetKind[groupName].PointTypes[pointType];
 				local boxes = {};
 
 				for i, point in ipairs(points) do
-					boxes[i] = requiredData.type == "Box" and point or sceneAreas.pointBox(SceneMan.Scene, point);
+					boxes[i] = requiredData.IsBox and point or sceneAreas.pointBox(SceneMan.Scene, point);
 				end
 
-				areas[sceneAreas.pointAreaName(groupName, set, requiredData.name)] = #boxes > 0 and boxes or nil;
+				areas[sceneAreas.pointAreaName(groupName, set, requiredData.Name)] = #boxes > 0 and boxes or nil;
 			end
 		end
 	end
@@ -242,6 +248,7 @@ end
 function SceneEditorForm:Load(document, activity)
 	local registry = activity.registry;
 
+	self.missionPoints = dofile("VoidWanderers.rte/Activities/Utility/MissionPoints.lua");
 	self.showOthers = true;
 	self.snapToGrid = true;
 	self.gridSize = 12;
@@ -263,10 +270,11 @@ function SceneEditorForm:Load(document, activity)
 	self.flowTimer = Timer();
 
 	--The location as saved decides which points the scene has.
-	self.location = registry.locations[activity.locations.idOfScene(activity, SceneMan.Scene.ModuleName, SceneMan.Scene.PresetName)];
+	self.location = registry.presets.Location[activity.locations.idOfScene(activity, SceneMan.Scene.ModuleName, SceneMan.Scene.PresetName)];
 	self.points = {};
 
-	for _, groupName in ipairs(registry.pointGroupIds) do
+	for _, pointSetKind in ipairs(registry.presets.PointSetKind) do
+		local groupName = pointSetKind.id;
 		self.points[groupName] = {};
 
 		local sets = activity.sceneAreas.setsOf(areas, groupName);
@@ -274,9 +282,9 @@ function SceneEditorForm:Load(document, activity)
 		for set = 1, sets[#sets] or 1 do
 			addSet(self, activity, groupName);
 
-			for pointType, requiredData in ipairs(registry.pointGroups[groupName].pointTypes) do
-				local name = activity.sceneAreas.pointAreaName(groupName, set, requiredData.name);
-				self.points[groupName][set][pointType] = requiredData.type == "Box" and { unpack(areas[name] or {}) } or activity.sceneAreas.centers(areas, name);
+			for pointType, requiredData in ipairs(pointSetKind.PointTypes) do
+				local name = activity.sceneAreas.pointAreaName(groupName, set, requiredData.Name);
+				self.points[groupName][set][pointType] = requiredData.IsBox and { unpack(areas[name] or {}) } or activity.sceneAreas.centers(areas, name);
 				areas[name] = nil;
 			end
 		end
@@ -404,20 +412,20 @@ function SceneEditorForm:UpdatePlacing(document, activity)
 	local position = placementPosition(self, document);
 
 	if not dragging then
-		local requiredData = activity.registry.pointGroups[self.selectedGroup].pointTypes[self.selectedPointType];
+		local requiredData = activity.registry.presets.PointSetKind[self.selectedGroup].PointTypes[self.selectedPointType];
 		local points = selectedPoints(self);
-		dragging = { points = points, isBox = requiredData.type == "Box", from = position };
+		dragging = { points = points, isBox = requiredData.IsBox, from = position };
 		dragging.index, dragging.anchor, dragging.held = self:FindGrabbed(document, dragging.isBox, points);
 
 		if not dragging.index then
-			dragging.index = requiredData.single and 1 or requiredData.ordered and self.selectedPoint + 1 or #points + 1;
+			dragging.index = requiredData.IsSingle and 1 or requiredData.IsOrdered and self.selectedPoint + 1 or #points + 1;
 			dragging.anchor = position;
 			dragging.held = position;
 
 			if not dragging.isBox then
 				self.history:change(self.points, dragging);
 
-				if requiredData.single then
+				if requiredData.IsSingle then
 					points[1] = position;
 				else
 					table.insert(points, dragging.index, position);
@@ -452,7 +460,7 @@ end
 
 --A box is removed by a corner, or else by its inside, the smallest first.
 function SceneEditorForm:RemoveUnderCursor(document, activity)
-	local isBox = activity.registry.pointGroups[self.selectedGroup].pointTypes[self.selectedPointType].type == "Box";
+	local isBox = activity.registry.presets.PointSetKind[self.selectedGroup].PointTypes[self.selectedPointType].IsBox;
 	local points = selectedPoints(self);
 	local index = self:FindGrabbed(document, isBox, points);
 	local smallest = math.huge;
@@ -553,10 +561,10 @@ function SceneEditorForm:DrawPoints(activity, requiredData, points, selected, co
 	local drawing = activity.drawing;
 
 	for i, point in ipairs(points) do
-		local label = requiredData.name .. (requiredData.ordered and " #" .. i or "") .. (set and " (set " .. set .. ")" or "");
+		local label = requiredData.Name .. (requiredData.IsOrdered and " #" .. i or "") .. (set and " (set " .. set .. ")" or "");
 		local position = point;
 
-		if requiredData.type == "Box" then
+		if requiredData.IsBox then
 			local corners = cornersOfBox(point);
 			position = (corners[1] + corners[3]) / 2;
 
@@ -571,15 +579,15 @@ function SceneEditorForm:DrawPoints(activity, requiredData, points, selected, co
 			PrimitiveMan:DrawCircleFillPrimitive(point, 2, color);
 		end
 
-		if requiredData.path and i > 1 then
+		if requiredData.IsPath and i > 1 then
 			self:DrawFlow(points[i - 1], point, color);
 		end
 
-		if selected and requiredData.type ~= "Box" then
-			local isNext = requiredData.ordered and i == self.selectedPoint;
+		if selected and not requiredData.IsBox then
+			local isNext = requiredData.IsOrdered and i == self.selectedPoint;
 			activity:AddObjectivePoint(label, point + Vector(0, isNext and 15 or -15), Activity.TEAM_1, isNext and GameActivity.ARROWUP or GameActivity.ARROWDOWN);
 		else
-			drawing.drawString(label, inScene(position + Vector(-drawing.getStringPixelWidth(label) / 2, requiredData.type == "Box" and -5 or -20)), 150, 20);
+			drawing.drawString(label, inScene(position + Vector(-drawing.getStringPixelWidth(label) / 2, requiredData.IsBox and -5 or -20)), 150, 20);
 		end
 	end
 end
@@ -618,7 +626,7 @@ function SceneEditorForm:Draw(document, activity)
 						for pointType, points in ipairs(pointTypes) do
 							local selected = inSelectedSet and pointType == self.selectedPointType;
 							local color = selected and colors.yellow or inSelectedSet and colors.green or colors.blue;
-							self:DrawPoints(activity, registry.pointGroups[groupName].pointTypes[pointType], points, selected, color, not inSelectedSet and #sets > 1 and set);
+							self:DrawPoints(activity, registry.presets.PointSetKind[groupName].PointTypes[pointType], points, selected, color, not inSelectedSet and #sets > 1 and set);
 						end
 					end
 				end
@@ -647,17 +655,17 @@ function SceneEditorForm:Draw(document, activity)
 	end
 
 	if self.selectedPointType then
-		local requiredData = registry.pointGroups[self.selectedGroup].pointTypes[self.selectedPointType];
-		status = status .. " - " .. requiredData.name .. "\n";
+		local requiredData = registry.presets.PointSetKind[self.selectedGroup].PointTypes[self.selectedPointType];
+		status = status .. " - " .. requiredData.Name .. "\n";
 
 		if self.menuShown then
 			status = status .. "Press Space to place";
-		elseif requiredData.type == "Box" then
-			status = status .. (requiredData.single and "Drag to draw it, or a corner to resize it" or "Drag to draw a box, or a corner to resize one") .. ". Middle click to remove";
-		elseif requiredData.ordered then
+		elseif requiredData.IsBox then
+			status = status .. (requiredData.IsSingle and "Drag to draw it, or a corner to resize it" or "Drag to draw a box, or a corner to resize one") .. ". Middle click to remove";
+		elseif requiredData.IsOrdered then
 			status = status .. "Click to add after " .. (self.selectedPoint == 0 and "none" or "#" .. self.selectedPoint) .. ", wheel to change that. Drag to move, middle click to remove";
 		else
-			status = status .. (requiredData.single and "Click to place it" or "Click to add one") .. ". Drag to move, middle click to remove";
+			status = status .. (requiredData.IsSingle and "Click to place it" or "Click to add one") .. ". Drag to move, middle click to remove";
 		end
 	end
 

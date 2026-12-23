@@ -74,7 +74,7 @@ end
 --Who is on the landing deck, and whether they can be beamed down to the location.
 function vessel:surveyBeam(activity)
 	local survey = { units = {}, brains = 0, limit = tonumber(activity.GS["PlayerVesselCommunication"]), canDeploy = false };
-	local location = activity.registry.locations[activity.GS["Location"]];
+	local location = activity.registry.presets.Location[activity.GS["Location"]];
 
 	for actor in MovableMan.Actors do
 		if (IsAHuman(actor) or IsACrab(actor)) and actor.Team == Activity.TEAM_1 and actor.GetsHitByMOs and self.beamArea:IsInside(actor.Pos) then
@@ -93,13 +93,13 @@ function vessel:surveyBeam(activity)
 	elseif not location then
 		survey.status = "CAN'T DEPLOY UNITS INTO SPACE";
 	elseif not activity.locations.canDeploy(activity, activity.GS["Location"]) then
-		survey.status = "CAN'T DEPLOY TO " .. location.name:upper();
+		survey.status = "CAN'T DEPLOY TO " .. location.FriendlyName:upper();
 	elseif survey.brains == 0 and #survey.units > survey.limit then
 		survey.status = "TOO MANY UNITS";
 	elseif #survey.units == 0 then
 		survey.status = "NO UNITS ON THE LANDING DECK";
 	else
-		survey.status = "DEPLOY AWAY TEAM ON " .. location.name:upper();
+		survey.status = "DEPLOY AWAY TEAM ON " .. location.FriendlyName:upper();
 		survey.canDeploy = true;
 	end
 

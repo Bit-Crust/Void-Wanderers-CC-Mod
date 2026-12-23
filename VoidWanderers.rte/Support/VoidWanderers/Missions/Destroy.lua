@@ -156,7 +156,7 @@ function mission:update(activity)
 
 			local count = 3;
 			local f = activity.factions.getPlayerFaction(activity, self.missionTarget);
-			local ship = activity.spawning.makeActor(activity, activity.registry.factions[f].craft.class, activity.registry.factions[f].craft.preset, activity.registry.factions[f].craft.module);
+			local ship = activity.spawning.makeActor(activity, activity.registry.presets.Faction[f].Craft.class, activity.registry.presets.Faction[f].Craft.preset, activity.registry.presets.Faction[f].Craft.module);
 			if ship then
 				for i = 1, count do
 					local actor = activity.spawning.makeUnit(activity, self.missionTarget);

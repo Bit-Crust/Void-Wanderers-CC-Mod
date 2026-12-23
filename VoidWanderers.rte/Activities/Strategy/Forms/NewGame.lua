@@ -158,11 +158,11 @@ function NewGameForm:Load(document, activity)
 	self.playableFactions = {};
 	self.factionsStatic = {};
 
-	for _, faction in ipairs(activity.registry.factionIds) do
-		if activity.registry.factions[faction].staticInvolvement then
-			table.insert(self.factionsStatic, faction);
-		elseif activity.registry.factions[faction].playable then
-			table.insert(self.playableFactions, faction);
+	for _, faction in ipairs(activity.registry.presets.Faction) do
+		if faction.StaticInvolvement then
+			table.insert(self.factionsStatic, faction.id);
+		elseif faction.Playable then
+			table.insert(self.playableFactions, faction.id);
 		end
 	end
 
@@ -183,14 +183,14 @@ function NewGameForm:Load(document, activity)
 	self.participantActorOffset = Vector(0, participantLabelHeight / 2);
 
 	for i, faction in ipairs(self.playableFactions) do
-		local record = activity.registry.factions[faction];
+		local preset = activity.registry.presets.Faction[faction];
 
 		local factionButton = {
 			Type = activity.drawing.elementTypes.BUTTON,
 			Text = "",
 			Backdrop = false,
 			Palettes = activity.drawing.menuNormalPalette,
-			Hint = string.upper(record.name) .. "\n" .. record.description,
+			Hint = string.upper(preset.FriendlyName) .. "\n" .. preset.Description,
 			OnClick = factionButtonOnClick,
 			Metadata = {
 				index = i,

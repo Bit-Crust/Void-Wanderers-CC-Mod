@@ -43,6 +43,7 @@ function SaveSalvage.salvage(activity, old)
 	end
 
 	local registry = activity.registry;
+	local marketTypes = activity.constants.MarketTypes;
 	local gameState = {};
 	local units = {};
 
@@ -86,13 +87,13 @@ function SaveSalvage.salvage(activity, old)
 	gameState["Planet"] = activity.legacyCF.renamedPlanets[gameState["Planet"]] or gameState["Planet"];
 
 	--Older releases saved neither turrets nor bombs.
-	local vessel = registry.vessels[gameState["PlayerVessel"]];
+	local vessel = registry.presets.Vessel[gameState["PlayerVessel"]];
 
 	if vessel then
-		gameState["PlayerVesselTurrets"] = gameState["PlayerVesselTurrets"] or tostring(vessel.turrets.start);
-		gameState["PlayerVesselTurretStorage"] = gameState["PlayerVesselTurretStorage"] or tostring(vessel.turretStorage.start);
-		gameState["PlayerVesselBombBays"] = gameState["PlayerVesselBombBays"] or tostring(vessel.bombBays.start);
-		gameState["PlayerVesselBombStorage"] = gameState["PlayerVesselBombStorage"] or tostring(vessel.bombStorage.start);
+		gameState["PlayerVesselTurrets"] = gameState["PlayerVesselTurrets"] or tostring(vessel.StartTurrets);
+		gameState["PlayerVesselTurretStorage"] = gameState["PlayerVesselTurretStorage"] or tostring(vessel.StartTurretStorage);
+		gameState["PlayerVesselBombBays"] = gameState["PlayerVesselBombBays"] or tostring(vessel.StartBombBays);
+		gameState["PlayerVesselBombStorage"] = gameState["PlayerVesselBombStorage"] or tostring(vessel.StartBombStorage);
 	end
 
 	local faction = gameState["PlayerFaction"];
@@ -118,7 +119,7 @@ function SaveSalvage.salvage(activity, old)
 			local brainPlayer = preset:match("^RPG Brain Robot LVL%d PLR(%d)$");
 
 			if brainPlayer then
-				local brain = registry.factions[faction] and registry.factions[faction].brain or {};
+				local brain = registry.presets.Faction[faction] and registry.presets.Faction[faction].Brain or {};
 				fields["Preset"] = brain.preset;
 				fields["Class"] = brain.class or "AHuman";
 				fields["Module"] = brain.module;
@@ -198,18 +199,18 @@ function SaveSalvage.salvage(activity, old)
 		local blueprintKind, printKind, preset = key:match("^Unlocked(%a%a%a)(%a+print)_(.+)$");
 
 		if printKind == "Blueprint" then
-			for _, f in ipairs(registry.factionIds) do
+			for _, offers in pairs(registry.factionOffers) do
 				if blueprintKind == "Act" then
-					unlockWherePresetIs("Blueprint", preset, registry.factions[f].actors);
+					unlockWherePresetIs("Blueprint", preset, offers.Actor);
 				else
-					unlockWherePresetIs("Blueprint", preset, registry.factions[f].items);
+					unlockWherePresetIs("Blueprint", preset, offers.Device);
 				end
 			end
 		elseif printKind == "Blackprint" then
 			if blueprintKind == "Act" then
-				unlockWherePresetIs("Blackprint", preset, registry.artifactActors);
+				unlockWherePresetIs("Blackprint", preset, registry.marketOffers[marketTypes.ARTIFACTS].Actor);
 			else
-				unlockWherePresetIs("Blackprint", preset, registry.artifactItems);
+				unlockWherePresetIs("Blackprint", preset, registry.marketOffers[marketTypes.ARTIFACTS].Device);
 			end
 		end
 
@@ -217,7 +218,7 @@ function SaveSalvage.salvage(activity, old)
 
 		--Quantum items were kept by an id of their old script's choosing, or by their preset name alone.
 		if quantumID and value == "True" then
-			for _, item in ipairs(registry.quantum) do
+			for _, item in ipairs(registry.marketOffers[marketTypes.QUANTUM].Device) do
 				if item.preset == quantumID or item.preset == quantumID:match("/(.*)$") then
 					gameState["UnlockedQuantum_" .. item.class .. "_" .. item.preset .. "_" .. item.module] = true;
 					break;

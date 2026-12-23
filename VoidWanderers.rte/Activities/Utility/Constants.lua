@@ -243,6 +243,18 @@ Constants.ActorGroups = {
 
 Constants.FactionNatureTypes = { NONE = -1, ORGANIC = 0, SYNTHETIC = 1 };
 
+Constants.OfficialModuleCount = 10;
+
+Constants.MarketTypes = { TRADE_STAR = 0, BLACK_MARKET = 1, QUANTUM = 2, ARTIFACTS = 3 };
+
+-- What each market can be offered.
+Constants.MarketKinds = {
+	[Constants.MarketTypes.TRADE_STAR] = { Bomb = true },
+	[Constants.MarketTypes.BLACK_MARKET] = { Device = true },
+	[Constants.MarketTypes.QUANTUM] = { Device = true },
+	[Constants.MarketTypes.ARTIFACTS] = { Actor = true, Device = true },
+};
+
 Constants.MusicTypes = { SHIP_CALM = 0, SHIP_INTENSE = 1, MISSION_CALM = 2, MISSION_INTENSE = 3, VICTORY = 4, DEFEAT = 5, COMMERCE = 6 };
 
 Constants.StartLocation = "TradeStar Pier #792";

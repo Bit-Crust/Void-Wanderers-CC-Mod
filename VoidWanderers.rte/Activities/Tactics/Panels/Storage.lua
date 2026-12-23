@@ -261,7 +261,7 @@ function StoragePanel:Update()
 								local f, i = activity.factions.findItemInFactions(activity, item.Preset, item.Class or "HDFirearm");
 
 								if f and i then
-									price = math.floor(activity.registry.factions[f].items[i].price * sellCoeff);
+									price = math.floor(activity.registry.factionOffers[f].Device[i].Price * sellCoeff);
 								else
 									price = math.floor(activity.constants.UnknownItemPrice * sellCoeff);
 								end
@@ -318,10 +318,10 @@ function StoragePanel:Update()
 					local f, i = activity.factions.findItemInFactions(activity, item.Preset, item.Class or "HDFirearm");
 
 					if f and i then
-						local entry = activity.registry.factions[f].items[i];
-						description = entry.description;
-						manufacturer = activity.registry.factions[f].name;
-						price = math.floor(entry.price * sellCoeff);
+						local entry = activity.registry.factionOffers[f].Device[i];
+						description = entry.Description;
+						manufacturer = activity.registry.presets.Faction[f].FriendlyName;
+						price = math.floor(entry.Price * sellCoeff);
 					else
 						description = displayPreset and displayPreset.Description ~= "" and displayPreset.Description or nil;
 						manufacturer = "Unknown";

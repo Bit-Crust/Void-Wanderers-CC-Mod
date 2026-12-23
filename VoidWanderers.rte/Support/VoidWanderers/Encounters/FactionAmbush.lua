@@ -52,7 +52,7 @@ function encounter:create(activity)
 	local byClass = {};
 
 	for _, id in ipairs(activity.locations.deployableOfKind(activity, "Vessel")) do
-		local class = activity.registry.locations[id].class;
+		local class = activity.registry.presets.Location[id].Class;
 		byClass[class] = byClass[class] or {};
 		table.insert(byClass[class], id);
 	end

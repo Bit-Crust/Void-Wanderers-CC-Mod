@@ -68,7 +68,7 @@ function SaveSlots.save(activity, name)
 	end
 
 	local summary = {
-		Name = activity.registry.factions[activity.GS["PlayerFaction"]].name,
+		Name = activity.registry.presets.Faction[activity.GS["PlayerFaction"]].FriendlyName,
 		Gold = activity.GS["PlayerGold"],
 		Time = activity.GS["Time"],
 		Planet = activity.GS["Planet"],
@@ -196,7 +196,7 @@ end
 
 function SaveSlots.describe(activity, saved, name, reason, planet, time, gold)
 	saved.text = name .. "\n" .. reason
-		.. "\n" .. (activity.registry.planets[planet] and activity.registry.planets[planet].name or planet or "N/A")
+		.. "\n" .. (activity.registry.presets.Planet[planet] and activity.registry.presets.Planet[planet].FriendlyName or planet or "N/A")
 		.. "\n" .. activity.formatting.convertTimeToString(tonumber(time) or 0)
 		.. "\n" .. "\198 " .. (gold or "NaN") .. " oz";
 	saved.palettes = (saved.isDangerous or saved.isOthers) and activity.drawing.menuDangerPalette or saved.isLegacy and activity.drawing.menuLegacyPalette or nil;
@@ -278,10 +278,10 @@ function SaveSlots.readLegacy(activity, slot)
 			if faction == nil then
 				isBroken = true;
 				break;
-			elseif activity.registry.factions[faction] == nil then
+			elseif activity.registry.presets.Faction[faction] == nil then
 				isBroken = true;
 				reason = "NO " .. faction;
-			elseif activity.registry.factions[faction].playable == false then
+			elseif activity.registry.presets.Faction[faction].Playable == false then
 				isBroken = true;
 				reason = faction .. " NOT PLAYABLE";
 			end
@@ -294,7 +294,7 @@ function SaveSlots.readLegacy(activity, slot)
 		reason = "LEGACY, FOR PLAYER" .. (#playerNumbers > 1 and "S " or " ") .. table.concat(playerNumbers, ", ");
 	end
 
-	local name = isBroken and ("Broken slot #" .. slot) or activity.registry.factions[gameState["PlayerFaction"]].name;
+	local name = isBroken and ("Broken slot #" .. slot) or activity.registry.presets.Faction[gameState["PlayerFaction"]].FriendlyName;
 	local saved = { gameState = gameState, isLegacy = true, isDangerous = isBroken, isOthers = not isPlayersOwn };
 
 	return SaveSlots.describe(activity, saved, name, reason, gameState["Planet"], gameState.Time, gameState["PlayerGold"]);

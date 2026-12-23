@@ -1,6 +1,16 @@
-return {
-	kind = "Site",
-	planet = "Chrysorrhoas",
-	position = Vector(-45, 19),
-	missions = { "Assault", "Assassinate", "Dropships", "Mine", "Zombies", "Defend", "Destroy", "Squad", "Evacuate", "Skirmish" },
+Location {
+	{ PresetName = "City Prison" },
+	{ Kind = "Site" },
+	{ Planet = "Chrysorrhoas" },
+	{ Position = Vector(-45, 19) },
+	{ AddMission = "Assault" },
+	{ AddMission = "Assassinate" },
+	{ AddMission = "Dropships" },
+	{ AddMission = "Mine" },
+	{ AddMission = "Zombies" },
+	{ AddMission = "Defend" },
+	{ AddMission = "Destroy" },
+	{ AddMission = "Squad" },
+	{ AddMission = "Evacuate" },
+	{ AddMission = "Skirmish" },
 };

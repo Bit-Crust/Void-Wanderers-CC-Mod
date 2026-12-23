@@ -1,5 +1,8 @@
-return {
-	kind = "Abandoned Vessel",
-	class = "battleship",
-	missions = { "Stragglers", "Infestation", "Standoff" },
+Location {
+	{ PresetName = "Abandoned Titan Vessel" },
+	{ Kind = "Abandoned Vessel" },
+	{ Class = "battleship" },
+	{ AddMission = "Stragglers" },
+	{ AddMission = "Infestation" },
+	{ AddMission = "Standoff" },
 };

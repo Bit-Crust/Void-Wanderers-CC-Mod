@@ -3,17 +3,18 @@
 	http://forums.datarealms.com/viewtopic.php?f=61&t=16238
 	Supported out of the box
 ]]
-return {
-	pirateBands = {
-		["Nova Mind Libertarians"] = {
-			captain = "p3lb0x",
-			ship = "NVS-1337",
-			fee = 650,
-			actors = { "NovaMind.rte/NovaMind Light", "NovaMind.rte/Nova Mind Medium" },
-			items = { "NovaMind.rte/Garrett LMG", "NovaMind.rte/Garrett LMG", "NovaMind.rte/Garrett LMG", "NovaMind.rte/SN-15" },
-			units = 5,
-			burst = 1,
-			interval = 16,
-		},
-	},
+PirateBand {
+	{ PresetName = "Nova Mind Libertarians" },
+	{ Captain = "p3lb0x" },
+	{ Ship = "NVS-1337" },
+	{ Fee = 650 },
+	{ AddActor = "NovaMind.rte/NovaMind Light" },
+	{ AddActor = "NovaMind.rte/Nova Mind Medium" },
+	{ AddDevice = "NovaMind.rte/Garrett LMG" },
+	{ AddDevice = "NovaMind.rte/Garrett LMG" },
+	{ AddDevice = "NovaMind.rte/Garrett LMG" },
+	{ AddDevice = "NovaMind.rte/SN-15" },
+	{ Units = 5 },
+	{ Burst = 1 },
+	{ Interval = 16 },
 };

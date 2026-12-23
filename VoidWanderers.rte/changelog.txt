@@ -125,20 +125,47 @@
 	- miranda zone reavers is now its own module, MirandaZoneReavers.rte, shipped alongside void wanderers, and so it is a selectable faction
 	- the reaver encounter moved into the reavers module and is skipped if that module is not installed
 	- black market lists more clones, so a game with only void wanderers installed generally shows at least two
-12/2026
+12/2026 - v1.7.0
+	saves
+	- games are now saved as proper engine saves, so the ship, its crew, items and gold come back as you left them
+	- save slots show the faction, gold, time and planet, and warn if modules the game was saved with are missing
+	- saves from older versions still load, for the same players who made them; they are read from VoidWanderers.rte/CampaignData, so keep that folder when updating
+	- added hardcore games, which keep one save and lose it when the last brain dies
+	brains
+	- brain death is now lasting, and the game ends once no player has a living brain; brains can no longer be docked
+	- a brain revived with a medikit goes back to its player
+	- the pda is now a pie menu, showing what each skill costs, what it is aimed at and whether it can be used
+	- healing others is now morale, and self-healing is now nanomedicine, which works on anyone near
+	- quantum synthesis is paged and remembers the last item made
+	- brains of crab-like bodies can use their skills, and enemy brains raise shields when threatened
+	command
+	- added a free camera, with pages for units, orders, turrets, and deploying from the ship or returning and bombing on a mission; it replaces the beam, bomb and landing zone panels
+	- added orders for your own and allied units, one at a time or by dragging a box
+	- allied units answer to their officers, and can be paid for and taken into the crew
+	- rank is now veterancy, and sets the hue of a unit's badge; prestige sets its shape, and claiming it no longer makes a unit weaker
+	- conscious units can now be carried if they weigh 100 kg or less with their gear, or if they wear no jetpack, and stay on their own team while held
+	the ship
+	- added the mule, a small ship
+	- units and corpses keep their wounds, gear and loaded magazines when moving between the ship and missions
+	- units are beamed down to free spots around the landing zone
+	missions and places
+	- added buskur field hq, croco's maw, eleann maze fortress, forest fortress, kyndal gold extractors and niylar communications array, and epicentre for those with zendzone.rte
+	- missions are now only offered where they make sense, such as assaults only where there is a base
+	- the number of defenders now depends on the size of a base
+	- there is an enemy commander for each player
+	- reinforcements in assassinate missions sweep the area instead of standing around
+	- abandoned vessels use their own wrecked scenes again
+	- enemies board from anywhere free inside the ship; an ambush can be let go, and ship turrets take part in it
+	- miranda zone reavers are no longer a playable faction, and bleed longer
+	menus
+	- menus fit any screen size and scroll when they don't
+	fixes
 	- fixed conscript, crate and case purchase options staying on a unit after leaving the scene, or after whatever offered them died or broke open
 	- fixed buying from one offer sometimes buying from another one nearby instead
 	- dead allies no longer offer to be conscripted
 	- fixed carrying erroring or moving some other object once the carried object was destroyed
-	- conscious units can now be carried if they weigh 100 kg or less with their gear, or if they wear no jetpack
-	- carried units stay on their own team while held
-	- the void wanderers scene editor activity works again, for placing mission points on scenes
-
-	- mission points are now areas on the scene itself; the scene editor saves a scene's points as areas ready to paste into its definition
-	- mission points now belong to point groups instead of to missions, and each mission lists the groups it requires; the scene editor offers every group on every scene
-	- a location is now a scene, and the scene editor can make any scene a location and set its planet, position, name, description, security, gold and missions
-	- the scene editor warns when a location offers a mission but lacks the points it requires
-	- the scene editor shows the direction waypoints are followed in, and warns when one is missing from the sequence
-	- the scene editor opens on a scene's location, and goes on to its points once the location is saved; each has its own undo and redo, on the drop and pick up inputs of any control scheme
-	- abandoned vessel encounters use their own wrecked scenes again
-	- a module supports void wanderers with one index file, Support/VoidWanderers/Index.lua, which can declare any number of factions as plain records; old faction files still work
+	for modders
+	- old faction files still work
+	- a module supports void wanderers with one index file, Support/VoidWanderers/Index.lua, which defines factions, catalogs, locations, missions, vessels, encounters, music and more much as ini does; see SUPPORT.md at https://github.com/Bit-Crust/Void-Wanderers-CC-Mod
+	- the void wanderers scene editor activity works again, and makes any scene a location, with its planet, position, security, missions and mission points, each with undo and redo
+	- mission points are now areas on the scene, in sets which any mission needing that kind can use

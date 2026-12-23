@@ -268,8 +268,9 @@ function SaveSlots.readLegacy(activity, slot)
 		end
 	end
 
-	local isBroken = not gameState["PlayerGold"];
-	local reason = "";
+	local playerFaction = activity.registry.presets.Faction[gameState["PlayerFaction"] or ""];
+	local isBroken = not gameState["PlayerGold"] or not playerFaction;
+	local reason = playerFaction and "" or "NO " .. (gameState["PlayerFaction"] or "FACTION");
 
 	for j = 1, activity.constants.MaxCPUPlayers do
 		if gameState["Participant" .. j .. "Active"] == "True" then
@@ -294,7 +295,7 @@ function SaveSlots.readLegacy(activity, slot)
 		reason = "LEGACY, FOR PLAYER" .. (#playerNumbers > 1 and "S " or " ") .. table.concat(playerNumbers, ", ");
 	end
 
-	local name = isBroken and ("Broken slot #" .. slot) or activity.registry.presets.Faction[gameState["PlayerFaction"]].FriendlyName;
+	local name = isBroken and ("Broken slot #" .. slot) or playerFaction.FriendlyName;
 	local saved = { gameState = gameState, isLegacy = true, isDangerous = isBroken, isOthers = not isPlayersOwn };
 
 	return SaveSlots.describe(activity, saved, name, reason, gameState["Planet"], gameState.Time, gameState["PlayerGold"]);

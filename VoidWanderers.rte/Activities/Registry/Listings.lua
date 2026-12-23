@@ -176,8 +176,8 @@ function Listings.gather(presets, supplied)
 end
 
 --A record unlists the entries of its preset or writes its fields over theirs, and a preset listed where no entry is gets one,
---from the preset and defaults.
-function Listings.applyToEntries(entries, fields, records, presetsOfKind, isListed, defaults, convert)
+--from the preset and defaults. Entries that are kept are neither unlisted nor written over.
+function Listings.applyToEntries(entries, fields, records, presetsOfKind, isListed, defaults, convert, areKept)
 	local kept = {};
 	local present = {};
 
@@ -193,7 +193,7 @@ function Listings.applyToEntries(entries, fields, records, presetsOfKind, isList
 
 	for _, entry in ipairs(entries) do
 		local presetName = entry.module .. "/" .. entry.preset;
-		local record = records.byName[presetName];
+		local record = not areKept and records.byName[presetName];
 
 		if not (record and isListed(record) == false) then
 			table.insert(kept, entry);
@@ -318,7 +318,7 @@ function Listings.apply(activity, supplied, presets)
 		Listings.applyToEntries(faction.items, { "price", "description", "unlockData", "type", "power" }, records.rosters, presets.devices, listedByFaction, function(preset, record)
 			local unlockData = record.unlockData or preset:GetGoldValue(0, 1, 1) * 18;
 			return { unlockData = unlockData, type = Listings.weaponTypeOf(activity, preset), power = math.ceil((unlockData + 1) / 250) };
-		end, converter(constants.WeaponTypes));
+		end, converter(constants.WeaponTypes), faction.definedIn ~= nil);
 
 		Listings.applyToEntries(faction.actors, { "price", "description", "unlockData", "type", "power", "offset" }, records.rosters, presets.actors, listedByFaction, function(preset, record)
 			local unlockData = record.unlockData or preset:GetGoldValue(0, 1, 1) * 14;
@@ -328,7 +328,7 @@ function Listings.apply(activity, supplied, presets)
 				power = math.ceil((unlockData + 1) / 400),
 				offset = preset.ClassName == "ACrab" and Vector(0, 12) or Vector(),
 			};
-		end, converter(constants.ActorTypes));
+		end, converter(constants.ActorTypes), faction.definedIn ~= nil);
 	end
 
 	Listings.applyToEntries(registry.bombs, { "price", "description", "unlockData", "factions" }, records.bombs, presets.devices, listedByPresence, function()

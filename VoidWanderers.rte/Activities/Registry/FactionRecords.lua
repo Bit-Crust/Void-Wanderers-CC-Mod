@@ -61,6 +61,38 @@ function FactionRecords.newEntry(preset, values)
 	};
 end
 
+function FactionRecords.addItem(activity, faction, preset, values, listings)
+	local constants = activity.constants;
+	local unlockData = values.unlockData or (values.price or preset:GetGoldValue(0, 1, 1)) * 18;
+	local item = FactionRecords.newEntry(preset, {
+		price = values.price,
+		description = values.description,
+		unlockData = unlockData,
+		type = values.type and constants.WeaponTypes[values.type] or listings.weaponTypeOf(activity, preset),
+		power = values.power or math.ceil((unlockData + 1) / 250),
+	});
+	table.insert(faction.items, item);
+	return item;
+end
+
+function FactionRecords.addActor(activity, faction, preset, values, listings)
+	local constants = activity.constants;
+	local unlockData = values.unlockData or (values.price or preset:GetGoldValue(0, 1, 1)) * 14;
+	local actor = FactionRecords.newEntry(preset, {
+		price = values.price,
+		description = values.description,
+		unlockData = unlockData,
+		type = values.type and constants.ActorTypes[values.type] or listings.actorTypeOf(activity, preset),
+		power = values.power or math.ceil((unlockData + 1) / 400),
+	});
+	actor.offset = values.offset or (preset.ClassName == "ACrab" and Vector(0, 12) or Vector());
+	actor.equipment = values.equipment and constants.WeaponTypes[values.equipment];
+	activity.registry.itemsToRemove[preset.PresetName] = values.itemsToRemove or activity.registry.itemsToRemove[preset.PresetName];
+	activity.registry.discardableItems[preset.PresetName] = values.discardableItems or activity.registry.discardableItems[preset.PresetName];
+	table.insert(faction.actors, actor);
+	return actor;
+end
+
 function FactionRecords.build(activity, id, record, presets, listings)
 	local constants = activity.constants;
 	local faction = {
@@ -96,42 +128,12 @@ function FactionRecords.build(activity, id, record, presets, listings)
 	faction.brain = unitOf("Base.rte/Brain Robot", 500);
 	faction.craft = unitOf("Base.rte/Dropship MK1", 500);
 
-	local function addItem(preset, values)
-		local unlockData = values.unlockData or (values.price or preset:GetGoldValue(0, 1, 1)) * 18;
-		local item = FactionRecords.newEntry(preset, {
-			price = values.price,
-			description = values.description,
-			unlockData = unlockData,
-			type = values.type and constants.WeaponTypes[values.type] or listings.weaponTypeOf(activity, preset),
-			power = values.power or math.ceil((unlockData + 1) / 250),
-		});
-		table.insert(faction.items, item);
-		return item;
-	end
-
-	local function addActor(preset, values)
-		local unlockData = values.unlockData or (values.price or preset:GetGoldValue(0, 1, 1)) * 14;
-		local actor = FactionRecords.newEntry(preset, {
-			price = values.price,
-			description = values.description,
-			unlockData = unlockData,
-			type = values.type and constants.ActorTypes[values.type] or listings.actorTypeOf(activity, preset),
-			power = values.power or math.ceil((unlockData + 1) / 400),
-		});
-		actor.offset = values.offset or (preset.ClassName == "ACrab" and Vector(0, 12) or Vector());
-		actor.equipment = values.equipment and constants.WeaponTypes[values.equipment];
-		activity.registry.itemsToRemove[preset.PresetName] = values.itemsToRemove or activity.registry.itemsToRemove[preset.PresetName];
-		activity.registry.discardableItems[preset.PresetName] = values.discardableItems or activity.registry.discardableItems[preset.PresetName];
-		table.insert(faction.actors, actor);
-		return actor;
-	end
-
 	if record.items or record.actors then
 		for _, entry in ipairs(record.items or {}) do
 			local name, values = FactionRecords.entryOf(entry);
 
 			if presets.devices[name] then
-				addItem(presets.devices[name], values);
+				FactionRecords.addItem(activity, faction, presets.devices[name], values, listings);
 			end
 		end
 
@@ -139,11 +141,11 @@ function FactionRecords.build(activity, id, record, presets, listings)
 			local name, values = FactionRecords.entryOf(entry);
 
 			if presets.actors[name] then
-				addActor(presets.actors[name], values);
+				FactionRecords.addActor(activity, faction, presets.actors[name], values, listings);
 			end
 		end
 	else
-		FactionRecords.derive(activity, faction, record, presets, addItem, addActor);
+		FactionRecords.derive(activity, faction, record, presets, listings);
 	end
 
 	if record.nature then
@@ -156,7 +158,7 @@ function FactionRecords.build(activity, id, record, presets, listings)
 	return faction;
 end
 
-function FactionRecords.derive(activity, faction, record, presets, addItem, addActor)
+function FactionRecords.derive(activity, faction, record, presets, listings)
 	local registry = activity.registry;
 	local constants = activity.constants;
 	local weaponTypes = constants.WeaponTypes;
@@ -168,7 +170,7 @@ function FactionRecords.derive(activity, faction, record, presets, addItem, addA
 		local preset = presets.actors["Base.rte/" .. base.presetName];
 
 		if preset then
-			addActor(preset, base);
+			FactionRecords.addActor(activity, faction, preset, base, listings);
 		end
 	end
 
@@ -176,7 +178,7 @@ function FactionRecords.derive(activity, faction, record, presets, addItem, addA
 		local preset = presets.devices["Base.rte/" .. base.presetName];
 
 		if preset then
-			local item = addItem(preset, base);
+			local item = FactionRecords.addItem(activity, faction, preset, base, listings);
 			item.type = base.type and weaponTypes[base.type]
 				or preset.ClassName == "TDExplosive" and weaponTypes.GRENADE
 				or preset.ClassName == "HDFirearm" and weaponTypes.TOOL
@@ -326,10 +328,25 @@ end
 
 --A module whose faction nothing else gives is given the default record, which takes the supplied fields for its id.
 --A faction is built in the order its id was first declared, and only when all its modules are loaded and its units exist.
-function FactionRecords.apply(activity, supplied, defaults, order, presets, listings)
+function FactionRecords.apply(activity, supplied, defaults, order, presets, listings, definitions)
 	local registry = activity.registry;
 	local records = FactionRecords.gather(supplied);
 	local covered = {};
+	local definedIn = {};
+
+	for _, faction in ipairs(definitions.factions) do
+		if records[faction.id] then
+			print("Void Wanderers faction " .. faction.id .. " is defined by " .. faction.path .. ", so what else was supplied for it was passed over.");
+		end
+
+		records[faction.id] = definitions:recordOf(faction, presets);
+		definedIn[faction.id] = faction.module;
+		covered[faction.module] = true;
+	end
+
+	for _, catalog in ipairs(definitions.catalogs) do
+		covered[catalog.module] = true;
+	end
 
 	for _, record in pairs(records) do
 		for _, moduleName in ipairs(record.modules or {}) do
@@ -368,6 +385,7 @@ function FactionRecords.apply(activity, supplied, defaults, order, presets, list
 				local faction = FactionRecords.build(activity, id, record, presets, listings);
 
 				if faction.brain and faction.craft then
+					faction.definedIn = definedIn[id];
 					table.insert(registry.factionIds, id);
 					registry.factions[id] = faction;
 				else
@@ -376,6 +394,8 @@ function FactionRecords.apply(activity, supplied, defaults, order, presets, list
 			end
 		end
 	end
+
+	definitions:supply(activity, presets, listings, FactionRecords);
 end
 
 return FactionRecords;

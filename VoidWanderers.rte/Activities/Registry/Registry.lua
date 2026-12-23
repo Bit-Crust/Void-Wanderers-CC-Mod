@@ -19,6 +19,7 @@ function Registry.load(activity)
 		local defaults = {};
 		local factionOrder = {};
 		local legacyFactionsSeen = 0;
+		local definitions = dofile("VoidWanderers.rte/Activities/Registry/Definitions.lua").create();
 
 		local function reserve(id)
 			for _, faction in ipairs(factionOrder) do
@@ -61,7 +62,32 @@ function Registry.load(activity)
 			end
 		end
 
-		local function runIndex(supplier, path)
+		--Definitions belong to the module they support, whoever supplies them.
+		local function read(supplier, moduleName, path, data)
+			if definitions.isPropertyList(data) then
+				reserveLegacyFactions();
+
+				for _, property in ipairs(data) do
+					if type(property) == "table" and property[1] == "IncludeFile" then
+						read(supplier, moduleName, property[2], dofile(property[2]));
+					else
+						local id = definitions:define(activity, moduleName, path, property);
+
+						if id then
+							reserve(id);
+						end
+					end
+				end
+			else
+				supply(supplier, data);
+
+				for i = 1, type(data) == "table" and #data or 0 do
+					read(supplier, moduleName, data[i], dofile(data[i]));
+				end
+			end
+		end
+
+		local function runIndex(supplier, moduleName, path)
 			print("Void Wanderers index " .. path);
 			local chunk, message = loadfile(path);
 
@@ -70,12 +96,7 @@ function Registry.load(activity)
 				return;
 			end
 
-			local data = chunk();
-			supply(supplier, data);
-
-			for i = 1, type(data) == "table" and #data or 0 do
-				supply(supplier, dofile(data[i]));
-			end
+			read(supplier, moduleName, path, chunk());
 		end
 
 		local modules = { PresetMan:GetDataModule(PresetMan:GetModuleID("VoidWanderers.rte")) };
@@ -93,7 +114,7 @@ function Registry.load(activity)
 			local factionFile = module.FileName .. "/FactionFiles/" .. name .. ".lua";
 
 			if LuaMan:FileExists(ownIndex) then
-				runIndex(module.FileName, ownIndex);
+				runIndex(module.FileName, module.FileName, ownIndex);
 			else
 				if LuaMan:FileExists(factionFile) then
 					print("Loading native faction file: " .. module.FriendlyName);
@@ -102,7 +123,7 @@ function Registry.load(activity)
 				end
 
 				if LuaMan:FileExists(supportIndex) then
-					runIndex("VoidWanderers.rte", supportIndex);
+					runIndex("VoidWanderers.rte", module.FileName, supportIndex);
 				end
 			end
 
@@ -167,7 +188,7 @@ function Registry.load(activity)
 		records.buildLocations(activity, supplied, sceneLocations);
 		records.buildVessels(activity, supplied);
 
-		dofile("VoidWanderers.rte/Activities/Registry/FactionRecords.lua").apply(activity, supplied, defaults, factionOrder, presets, listings);
+		dofile("VoidWanderers.rte/Activities/Registry/FactionRecords.lua").apply(activity, supplied, defaults, factionOrder, presets, listings, definitions);
 		listings.apply(activity, supplied, presets);
 	end);
 

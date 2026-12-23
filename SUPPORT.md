@@ -24,6 +24,7 @@ return {
 ```
 
 - **Numbered entries** are files to run, in order, like `IncludeFile`. A file that returns a table supplies data as the index does.
+- **An index or a file it lists can be a list of definitions instead**, described below.
 - **Named entries** are data: `factions`; the listings `rosters`, `bombs`, `blackMarket`, `quantum` and `artifacts`; and `planets`, `locationKinds`, `locations`, `vessels`, `pointGroups`, `missions`, `encounters`, `pirateBands` and `music`.
 - **Void Wanderers' own support** for a module is `VoidWanderers.rte/Support/<Module>/Index.lua`, without the `.rte`. It is read only when the module has no index of its own, and only when the module is loaded. It ranks as supplied by `VoidWanderers.rte`.
 - **Void Wanderers' own content** is listed by `VoidWanderers.rte/Support/VoidWanderers/Index.lua`. Both rules name that same file.
@@ -34,6 +35,48 @@ return {
 - A table's entries are taken in the order of their ids, since Lua doesn't keep the order of a table's keys.
 - A preset's listing values come first from its owner's INI, then from supplied tables, then from old scripts, then from defaults.
 - An entry naming a preset that isn't loaded is skipped. A faction is skipped when any of its modules isn't loaded. One index can therefore cover mods that may be absent.
+
+## Definitions
+
+A faction and what it sells are two things. A `Faction` is defined once, by the module it belongs to. A `Catalog` offers actors and devices on a faction's behalf, and any module can define any number of them for any faction. So a module that expands a faction never touches it: it defines a catalog.
+
+A file of definitions is a list of properties, as an INI file is. A property is `{ name, value }`, and one whose value is an object goes on with that object's properties:
+
+```lua
+return {
+	{ "IncludeFile", "MyMod.rte/Support/VoidWanderers/Music.lua" },
+	{ "AddFaction", "Faction",
+		{ "PresetName", "My Faction" },
+		{ "Description", "..." },
+		{ "Brain", "MyMod.rte/My Brain" },
+	},
+	{ "AddCatalog", "Catalog",
+		{ "PresetName", "My Arms" },
+		{ "Faction", "MyMod.rte/My Faction" },
+		{ "AddOffer", "Offer", { "Device", "MyMod.rte/My Rifle" }, { "Price", 60 }, { "MinReputation", 900 } },
+	},
+};
+```
+
+An index can be such a file, and so can any file it lists. Only factions and catalogs are defined this way so far. Everything else is still supplied by the tables described below, in files of their own.
+
+| Object | Properties |
+|---|---|
+| `Faction` | `PresetName`; `Description`; `Playable`; `Nature`; `Brain` and `Craft`, each the name of an actor; `BrainHuntRatio`; `AddPreferredBrainWeapon` |
+| `Catalog` | `PresetName`; `Faction`, the name of the faction it supplies; `AddOffer` |
+| `Offer` | either `Actor` or `Device`, the name of what is offered; `Price`; `Description`; `MinReputation`, which the tables below call `unlockData`; `Type`; `Power`; for actors, `Offset`, a `Vector` of `X` and `Y` |
+
+Their meanings and defaults are those of the fields of the same name under Factions, below.
+
+- **A definition belongs to the module it supports.** Void Wanderers' own support for `Dummy.rte` defines `Dummy.rte/Dummy`.
+- **A later definition replaces an earlier one** of the same class and name in the same module, whole. Nothing is merged. Factions of the same name in different modules are different factions.
+- **Names are looked up once every module has been read**, so load order doesn't matter to them. Without a module, a name is looked for in the definition's own module and then in the others in load order.
+- **What isn't loaded is no error.** An offer from a module that isn't loaded is left out, and so is a catalog for a faction that doesn't exist. A name that is missing from a module that is loaded is an error.
+- **A mistake leaves out the object it is in**, and is reported with its file.
+- **A faction is supplied by its own module's catalogs first**, then by others in load order. If it already offers something, a later offer of it is passed over. A catalog can't remove or change what others offer.
+- **A faction with no catalog of its own module's** has a derived roster, to which other modules' catalogs add.
+- **A module marked `IsFaction`** gets no faction by default if it defines a faction or a catalog.
+- **`rosters` and INI values** can add a preset to a defined faction, but they don't change or unlist what its catalogs offer.
 
 ## Factions
 

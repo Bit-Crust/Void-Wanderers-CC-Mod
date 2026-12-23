@@ -141,8 +141,9 @@ function PresetRegistry:readFile(path, moduleName)
 
 		for className in pairs(self.classes.classes) do
 			environment[className] = function(properties)
-				local caller = debug.getinfo(2, "Sl");
-				return self:read(className, properties, moduleName, caller.source:gsub("^@", "") .. ":" .. caller.currentline);
+				--Multiplayer takes debug.getinfo away, but an error still names the line of its caller.
+				local _, position = pcall(error, "", 3);
+				return self:read(className, properties, moduleName, path .. ":" .. position:match(":(%d+):"));
 			end;
 		end
 

@@ -329,6 +329,17 @@ function Drawing.showScreenText(text, centered)
 	end
 end
 
+function Drawing.highlightObject(object)
+	local radius = IsActor(object) and object.IndividualRadius or object.Radius;
+	local part = CreateMOSParticle("Tiny Blue Glow", "VoidWanderers.rte");
+	part.Pos = object.Pos + Vector(radius * RangeRand(0, 1.25), 0):RadRotate(RangeRand(-math.pi, math.pi));
+	MovableMan:AddParticle(part);
+
+	if IsActor(object) and math.floor(object.Age / TimerMan.DeltaTimeMS) % 60 == 0 then
+		object:FlashWhite(50);
+	end
+end
+
 function Drawing.drawMenuBox(player, x1, y1, x2, y2, palette)
 	player = player or Activity.PLAYER_NONE;
 	palette = palette or Drawing.menuNormalIdle;

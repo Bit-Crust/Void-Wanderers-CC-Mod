@@ -407,7 +407,7 @@ function tactics.start(self, isNewGame)
 		self.bombing:Initialize(self);
 
 		if tonumber(self.GS["Deployed#"]) ~= 0 then
-			self.GS["MissionDeployedTroops"] = 1;
+			self.GS["MissionDeployedTroops"] = 0;
 
 			for i = 1, tonumber(self.GS["Deployed#"]) or self.constants.MaxSavedActors do
 				if self.deployedActors and self.deployedActors[i] then

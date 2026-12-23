@@ -372,7 +372,7 @@ end
 --Returns the lines to show, or nothing once the away team has been beamed down.
 function FreeCam:UpdateDeploy(player, survey)
 	local activity = self.activity;
-	local lines = { "AWAY TEAM: " .. #survey.units .. (survey.brains == 0 and " / " .. survey.limit or ""), survey.status };
+	local lines = { "AWAY TEAM: " .. survey.living .. (survey.brains == 0 and " / " .. survey.limit or ""), survey.status };
 
 	if survey.canDeploy then
 		if activity.firePressState[player] == activity.pressStates.FRESH then

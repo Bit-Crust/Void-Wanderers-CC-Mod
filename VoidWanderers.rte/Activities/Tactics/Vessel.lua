@@ -71,20 +71,31 @@ function vessel:updatePanels(activity)
 	end
 end
 
---Who is on the landing deck, and whether they can be beamed down to the location.
+--Who would go down with a deployment now, the living and dead of the crew on the landing deck, who would stay aboard, and whether
+--they can be beamed down to the location.
 function vessel:surveyBeam(activity)
-	local survey = { units = {}, brains = 0, limit = tonumber(activity.GS["PlayerVesselCommunication"]), canDeploy = false };
+	local survey = { units = {}, onboard = {}, living = 0, brains = 0, limit = tonumber(activity.GS["PlayerVesselCommunication"]), canDeploy = false };
 	local location = activity.registry.presets.Location[activity.GS["Location"]];
 
-	for actor in MovableMan.Actors do
-		if (IsAHuman(actor) or IsACrab(actor)) and actor.Team == Activity.TEAM_1 and actor.GetsHitByMOs and self.beamArea:IsInside(actor.Pos) then
-			table.insert(survey.units, actor);
+	for _, set in ipairs{ MovableMan.Actors, MovableMan.Particles } do for object in set do
+		if (IsAHuman(object) or IsACrab(object)) and object.Team == Activity.TEAM_1 and not activity.units.isAlly(object) then
+			local actor = ToActor(object);
 
-			if activity.units.isPlayerBrain(actor) then
-				survey.brains = survey.brains + 1;
+			if not self.beamArea:IsInside(actor.Pos) then
+				table.insert(survey.onboard, actor);
+			else
+				table.insert(survey.units, actor);
+
+				if not actor:IsDead() then
+					survey.living = survey.living + 1;
+
+					if activity.units.isPlayerBrain(actor) then
+						survey.brains = survey.brains + 1;
+					end
+				end
 			end
 		end
-	end
+	end end
 
 	if not self.beamEnabled then
 		survey.status = "THE BEAM IS DOWN";
@@ -94,9 +105,9 @@ function vessel:surveyBeam(activity)
 		survey.status = "CAN'T DEPLOY UNITS INTO SPACE";
 	elseif not activity.locations.canDeploy(activity, activity.GS["Location"]) then
 		survey.status = "CAN'T DEPLOY TO " .. location.FriendlyName:upper();
-	elseif survey.brains == 0 and #survey.units > survey.limit then
+	elseif survey.brains == 0 and survey.living > survey.limit then
 		survey.status = "TOO MANY UNITS";
-	elseif #survey.units == 0 then
+	elseif survey.living == 0 then
 		survey.status = "NO UNITS ON THE LANDING DECK";
 	else
 		survey.status = "DEPLOY AWAY TEAM ON " .. location.FriendlyName:upper();
@@ -108,9 +119,7 @@ end
 
 function vessel:highlightBeam(activity, survey)
 	for _, actor in ipairs(survey.units) do
-		local part = CreateMOSParticle("Tiny Blue Glow", activity.ModuleName);
-		part.Pos = actor.Pos + Vector(0, actor.IndividualRadius * 0.5) + Vector(actor.IndividualRadius * RangeRand(0, 1.25), 0):RadRotate(RangeRand(-math.pi, math.pi));
-		MovableMan:AddParticle(part);
+		activity.drawing.highlightObject(actor);
 	end
 
 	local part = CreateMOSParticle("Tiny Blue Glow", activity.ModuleName);
@@ -121,7 +130,7 @@ function vessel:highlightBeam(activity, survey)
 	activity:AddObjectivePoint("LANDING DECK", self.beamArea:GetCenterPoint(), Activity.TEAM_1, GameActivity.ARROWDOWN);
 end
 
---Stores what items fit, and sends whoever is on the landing deck down, the living and the dead, leaving the rest aboard.
+--Stores what items fit, and sends the surveyed units down, leaving the rest aboard.
 function vessel:beamDown(activity, survey)
 	local storageCapacity = tonumber(activity.GS["PlayerVesselStorageCapacity"]);
 	local items = {};
@@ -144,17 +153,8 @@ function vessel:beamDown(activity, survey)
 	activity.storage.clearDeployed(activity);
 	activity.storage.clearOnboard(activity);
 
-	local deployed = {};
-	local onboard = {};
-
-	for _, set in ipairs{ MovableMan.Actors, MovableMan.Particles } do for actor in set do
-		if actor.GetsHitByMOs and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") and actor.Team == Activity.TEAM_1 then
-			table.insert(self.beamArea:IsInside(actor.Pos) and deployed or onboard, ToActor(actor));
-		end
-	end end
-
-	activity.deploymentToSerialize = deployed;
-	activity.onboardToSerialize = onboard;
+	activity.deploymentToSerialize = survey.units;
+	activity.onboardToSerialize = survey.onboard;
 
 	activity.GS["BrainsOnMission"] = survey.brains == activity.units.countLivingPlayers(activity) and "True" or "False";
 	activity.GS["Mode"] = "Mission";

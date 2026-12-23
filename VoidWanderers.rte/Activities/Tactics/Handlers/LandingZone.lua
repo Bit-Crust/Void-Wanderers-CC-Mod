@@ -81,14 +81,7 @@ function LandingZone:Highlight(survey)
 
 	for _, objects in ipairs(glowing) do
 		for _, object in ipairs(objects) do
-			local radius = IsActor(object) and object.IndividualRadius or object.Radius;
-			local part = CreateMOSParticle("Tiny Blue Glow", activity.ModuleName);
-			part.Pos = object.Pos + Vector(radius * RangeRand(0, 1.25), 0):RadRotate(RangeRand(-math.pi, math.pi));
-			MovableMan:AddParticle(part);
-
-			if IsActor(object) and math.floor(object.Age / TimerMan.DeltaTimeMS) % 60 == 0 then
-				object:FlashWhite(50);
-			end
+			activity.drawing.highlightObject(object);
 		end
 	end
 
@@ -144,8 +137,6 @@ function LandingZone:Return(survey)
 		activity.economy.changePlayerGold(activity, totalGoldCarried);
 	end
 
-	activity.missionBoard.saveMissionReport(activity, activity.reportData);
-
 	activity.GS["Mode"] = "Vessel";
 	activity.GS["Scene"] = activity.registry.presets.Vessel[activity.GS["PlayerVessel"]].Scene;
 
@@ -178,6 +169,8 @@ function LandingZone:Return(survey)
 	else
 		activity.reportData[#activity.reportData + 1] = "NO CASUALTIES";
 	end
+
+	activity.missionBoard.saveMissionReport(activity, activity.reportData);
 
 	if activity.sceneScript and activity.sceneScript.destroy then
 		activity.sceneScript:destroy(activity);

@@ -99,10 +99,10 @@ local function factionButtonOnClick(element, form, activity)
 
 	if not removing then
 		local slot = form.participantSlots[relevantIndex];
-		slot.Metadata.actor = form:spawnDisplayActor(activity, faction, slot, form.participantActorOffset);
+		slot.Metadata.actor = form:spawnDisplayActor(activity, faction, slot, Vector());
 
 		form.selectedParticipants[relevantIndex] = factionIndex;
-		form.factionButtons[factionIndex].Palettes = activity.drawing.menuDangerPalette;
+		form.factionButtons[factionIndex].Palettes = relevantIndex == 1 and activity.drawing.menuPlatePlayerPalette or activity.drawing.menuPlateTakenPalette;
 
 		form.addSoundContainer:Play();
 	else
@@ -116,11 +116,13 @@ local function factionButtonOnClick(element, form, activity)
 		end
 		
 		form.selectedParticipants[relevantIndex] = 0;
-		form.factionButtons[factionIndex].Palettes = activity.drawing.menuNormalPalette;
+		form.factionButtons[factionIndex].Palettes = activity.drawing.menuPlatePalette;
 
 		form.removeSoundContainer:Play();
 	end
-	
+
+	form:placeSlots(activity);
+
 	local validParticipants = 0;
 	local firstHole = 0;
 
@@ -137,11 +139,11 @@ local function factionButtonOnClick(element, form, activity)
 	local playerSelected = firstHole ~= 1;
 
 	if firstHole == 0 then
-		form.phaseLabel.Text = "ALL FACTIONS SELECTED, REARRANGE OR CONTINUE";
+		form.phaseLabel.Text = "START NEW GAME\nALL FACTIONS SELECTED, REARRANGE OR CONTINUE";
 	elseif playerSelected then
-		form.phaseLabel.Text = "SELECT CPU " .. (firstHole - 1) .. " FACTION";
+		form.phaseLabel.Text = "START NEW GAME\nSELECT CPU " .. (firstHole - 1) .. " FACTION";
 	else
-		form.phaseLabel.Text = "SELECT PLAYER FACTION";
+		form.phaseLabel.Text = "START NEW GAME\nSELECT PLAYER FACTION";
 	end
 
 	form.okButton.Visible = validParticipants >= 5 and playerSelected;
@@ -175,26 +177,33 @@ function NewGameForm:Load(document, activity)
 	
 	self.factionButtons = {};
 	self.participantSlots = {};
+	self.participantCaptions = {};
 
+	self.factionTileWidth = 60;
 	self.factionTileHeight = 70;
-	local factionTileWidth = 60;
-	local participantLabelHeight = 14;
-	local participantSlotHeight = self.factionTileHeight + participantLabelHeight;
-	self.participantActorOffset = Vector(0, participantLabelHeight / 2);
+	self.captionHeight = 14;
+	self.slotHeight = self.factionTileHeight + self.captionHeight;
+	self.minimumSlotCount = 9;
+
+	local blockWidth = self.factionTileWidth * 10;
+	local descriptionWidth = math.min(document.resolution.X - 20, blockWidth);
+	local descriptionLineCount = 1;
 
 	for i, faction in ipairs(self.playableFactions) do
 		local preset = activity.registry.presets.Faction[faction];
+		local description = activity.drawing.splitStringToFitWidth(preset.Description, descriptionWidth);
+		local _, breaks = description:gsub("\n", "");
+		descriptionLineCount = math.max(descriptionLineCount, breaks + 1);
 
 		local factionButton = {
 			Type = activity.drawing.elementTypes.BUTTON,
-			Text = "",
-			Backdrop = false,
-			Palettes = activity.drawing.menuNormalPalette,
-			Hint = string.upper(preset.FriendlyName) .. "\n" .. preset.Description,
+			Palettes = activity.drawing.menuPlatePalette,
 			OnClick = factionButtonOnClick,
 			Metadata = {
 				index = i,
 				factionId = faction,
+				name = string.upper(preset.FriendlyName),
+				description = description,
 			},
 		};
 
@@ -203,40 +212,24 @@ function NewGameForm:Load(document, activity)
 
 		table.insert(self.participantSlots, {
 			Type = activity.drawing.elementTypes.LABEL,
+			Backdrop = true,
+			Palettes = activity.drawing.menuPlatePalette,
 			Metadata = {
 				actor = nil,
 			},
 		});
-	end
 
-	local factionsEnd = activity.mode.addGrid(activity, ui, self.factionButtons, 0, factionTileWidth, factionTileWidth, self.factionTileHeight);
-	activity.mode.addGrid(activity, ui, self.participantSlots, factionsEnd + 10, factionTileWidth, factionTileWidth, participantSlotHeight);
-
-	for i, slot in ipairs(self.participantSlots) do
-		table.insert(ui, {
+		table.insert(self.participantCaptions, {
 			Type = activity.drawing.elementTypes.LABEL,
-			RelPos = slot.RelPos - Vector(0, self.factionTileHeight / 2),
-			Text = i == 1 and "PLAYER" or ("FACTION " .. i),
+			Text = i == 1 and "PLAYER" or ("FACTION " .. (i - 1)),
 			Centered = true,
-			Width = factionTileWidth,
-			Height = participantLabelHeight,
-			Backdrop = true,
-			Palettes = i == 1 and activity.drawing.menuHighlightPalette or activity.drawing.menuNormalPalette,
-			State = i == 1 and activity.drawing.elementStates.IDLE or activity.drawing.elementStates.MOUSE_OVER,
 		});
 	end
 
 	self.phaseLabel = {
 		Type = activity.drawing.elementTypes.LABEL,
-		Text = "SELECT PLAYER FACTION",
+		Text = "START NEW GAME\nSELECT PLAYER FACTION",
 		Centered = true,
-	};
-
-	self.okButton = {
-		Type = activity.drawing.elementTypes.BUTTON,
-		Text = "OK",
-		Visible = false,
-		OnClick = okButtonOnClick,
 	};
 
 	activity.mode.addBar(activity, ui, {
@@ -246,7 +239,6 @@ function NewGameForm:Load(document, activity)
 			OnClick = backButtonOnClick,
 		},
 		self.phaseLabel,
-		self.okButton,
 		{
 			Type = activity.drawing.elementTypes.BUTTON,
 			Text = "Hardcore: OFF",
@@ -255,13 +247,117 @@ function NewGameForm:Load(document, activity)
 		},
 	});
 
+	self.okButton = {
+		Type = activity.drawing.elementTypes.BUTTON,
+		Text = "OK",
+		Visible = false,
+		OnClick = okButtonOnClick,
+	};
+
+	activity.mode.addBar(activity, ui, { self.okButton }, true);
+
+	local lineHeight = 11;
+	local nameTop = document.headerHeight - document.resolution.Y / 2;
+	local descriptionHeight = descriptionLineCount * lineHeight;
+
+	self.factionNameLabel = {
+		Type = activity.drawing.elementTypes.LABEL,
+		Pinned = true,
+		RelPos = Vector(0, nameTop + lineHeight / 2),
+		Text = "",
+		Centered = true,
+		Width = descriptionWidth,
+		Height = lineHeight,
+	};
+
+	--Text that isn't centered is drawn from its position, rather than around it.
+	self.factionDescriptionLabel = {
+		Type = activity.drawing.elementTypes.LABEL,
+		Pinned = true,
+		RelPos = Vector(-descriptionWidth / 2, nameTop + lineHeight + 2),
+		Text = "",
+		Width = descriptionWidth,
+		Height = descriptionHeight,
+	};
+
+	table.insert(ui, self.factionNameLabel);
+	table.insert(ui, self.factionDescriptionLabel);
+	document.headerHeight = document.headerHeight + lineHeight + descriptionHeight + 8;
+
+	--The factions are a block of ten columns, widened only where the screen is too short for it.
+	local slotsMargin = 8;
+	local availableHeight = document.resolution.Y - document.headerHeight - document.footerHeight - self.slotHeight - slotsMargin;
+	local maxColumns = math.floor(document.resolution.X / self.factionTileWidth);
+	self.columns = math.min(10, maxColumns);
+
+	while self.columns < maxColumns and math.ceil(self.playableFactionCount / self.columns) * self.factionTileHeight > availableHeight do
+		self.columns = self.columns + 1;
+	end
+
+	self.slotsTop = activity.mode.addGrid(activity, ui, self.factionButtons, 0, self.factionTileWidth, self.factionTileWidth, self.factionTileHeight, self.columns) + slotsMargin;
+
+	for i, slot in ipairs(self.participantSlots) do
+		table.insert(ui, slot);
+		table.insert(ui, self.participantCaptions[i]);
+	end
+
+	self:placeSlots(activity);
+
 	return ui;
+end
+
+--There is always a slot to fill next, for as long as there are factions to fill it with.
+function NewGameForm:placeSlots(activity)
+	local lastFilled = 0;
+
+	for i, factionIndex in ipairs(self.selectedParticipants) do
+		if factionIndex ~= 0 then
+			lastFilled = i;
+		end
+	end
+
+	local slotCount = math.min(math.max(self.minimumSlotCount, lastFilled + 1), self.playableFactionCount);
+	local shownSlots = {};
+
+	for i, slot in ipairs(self.participantSlots) do
+		slot.Visible = i <= slotCount;
+		self.participantCaptions[i].Visible = slot.Visible;
+		slot.RelPos = Vector();
+
+		if slot.Visible then
+			table.insert(shownSlots, slot);
+		end
+	end
+
+	activity.mode.placeGrid(activity, shownSlots, self.slotsTop, self.factionTileWidth, self.factionTileWidth, self.slotHeight, self.columns);
+
+	for i, slot in ipairs(self.participantSlots) do
+		local caption = self.participantCaptions[i];
+		caption.RelPos = slot.RelPos - Vector(0, self.factionTileHeight / 2);
+		caption.Width = self.factionTileWidth;
+		caption.Height = self.captionHeight;
+
+		slot.RelPos = slot.RelPos + Vector(0, self.captionHeight / 2);
+		slot.Width = self.factionTileWidth;
+		slot.Height = self.factionTileHeight;
+	end
 end
 
 function NewGameForm:Click()
 end
 
-function NewGameForm:Update()
+function NewGameForm:Update(document)
+	local hoverOverIndex = document.hoverOverIndex;
+
+	--Nothing is hovered over while a press is held.
+	if not hoverOverIndex then
+		return;
+	end
+
+	local hovered = document.ui[hoverOverIndex];
+	local meta = hovered and hovered.Metadata;
+	self.factionNameLabel.Text = meta and meta.name or "";
+	self.factionDescriptionLabel.Text = meta and meta.description or "";
 end
 
 function NewGameForm:Draw(document)

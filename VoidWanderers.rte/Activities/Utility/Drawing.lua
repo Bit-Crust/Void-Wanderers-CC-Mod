@@ -48,6 +48,25 @@ Drawing.menuLegacyPalette = {
 	[Drawing.elementStates.PRESSED] = Drawing.menuLegacyPressed,
 };
 
+--Plates light up under the cursor, and keep the border of a plain one whatever they are filled with.
+Drawing.menuPlatePalette = {
+	[Drawing.elementStates.IDLE] = { 228, 227, 189 },
+	[Drawing.elementStates.MOUSE_OVER] = { 228, 50, 191 },
+	[Drawing.elementStates.PRESSED] = { 228, 191, 224 },
+};
+
+Drawing.menuPlatePlayerPalette = {
+	[Drawing.elementStates.IDLE] = { 228, 227, 192 },
+	[Drawing.elementStates.MOUSE_OVER] = { 228, 50, 193 },
+	[Drawing.elementStates.PRESSED] = { 228, 191, 192 },
+};
+
+Drawing.menuPlateTakenPalette = {
+	[Drawing.elementStates.IDLE] = { 228, 227, 6 },
+	[Drawing.elementStates.MOUSE_OVER] = { 228, 50, 240 },
+	[Drawing.elementStates.PRESSED] = { 228, 191, 6 },
+};
+
 Drawing.fontIcons = {
 	[242] = "VoidWanderers.rte/GUIs/Glyphs/242.png",
 	[243] = "VoidWanderers.rte/GUIs/Glyphs/243.png",

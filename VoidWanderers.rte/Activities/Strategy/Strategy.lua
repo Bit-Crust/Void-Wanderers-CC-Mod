@@ -123,6 +123,14 @@ end
 
 --Elements in as many columns as the screen has room for, from the given height down. Returns the height at which they end.
 function strategy.addGrid(self, ui, elements, top, minWidth, maxWidth, height, maxColumns)
+	for _, element in ipairs(elements) do
+		table.insert(ui, element);
+	end
+
+	return strategy.placeGrid(self, elements, top, minWidth, maxWidth, height, maxColumns);
+end
+
+function strategy.placeGrid(self, elements, top, minWidth, maxWidth, height, maxColumns)
 	local available = self.document.resolution.X;
 	local columns = math.max(1, math.min(math.floor(available / minWidth), maxColumns or math.huge));
 	local width = math.min(math.floor(available / columns), maxWidth);
@@ -134,7 +142,6 @@ function strategy.addGrid(self, ui, elements, top, minWidth, maxWidth, height, m
 		element.RelPos = Vector((column - (columnsThisRow - 1) / 2) * width, top + (row + 0.5) * height);
 		element.Width = width;
 		element.Height = height;
-		table.insert(ui, element);
 	end
 
 	return top + math.ceil(#elements / columns) * height;

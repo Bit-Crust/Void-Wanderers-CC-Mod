@@ -1,7 +1,9 @@
-return {
-	kind = "Site",
-	planet = "MapPack-Space",
-	position = Vector(50, -50),
-	security = 10,
-	missions = { "Squad", "Skirmish" },
+Location {
+	{ PresetName = "In-Flight" },
+	{ Kind = "Site" },
+	{ Planet = "CC-11Y I" },
+	{ Position = Vector(50, -50) },
+	{ Security = 10 },
+	{ AddMission = "Squad" },
+	{ AddMission = "Skirmish" },
 };

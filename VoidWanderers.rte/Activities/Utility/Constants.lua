@@ -65,11 +65,15 @@ Constants.TeamReturnDelay = 2;
 Constants.CratesRate = 0.25; -- Percentage of cases among available case spawn points
 Constants.ActorCratesRate = 0.1; -- Percentage of actor-cases among all deployed cases
 Constants.CrateRandomLocationsRate = 0.5;
-Constants.AmbientEnemyRate = 0.5;
+
 Constants.ArtifactItemRate = 0.1;
 Constants.ArtifactActorRate = 0.1;
+
 Constants.AmbientEnemyDoubleSpawn = 0.25;
+Constants.AmbientEnemyRate = 0.5;
 Constants.AmbientReinforcementsInterval = 80; -- In ticks
+
+Constants.ModuleSize = 96; -- pixels across one bunker module
 
 Constants.MaxMissionReportLines = 10;
 
@@ -238,6 +242,18 @@ Constants.ActorGroups = {
 };
 
 Constants.FactionNatureTypes = { NONE = -1, ORGANIC = 0, SYNTHETIC = 1 };
+
+Constants.OfficialModuleCount = 10;
+
+Constants.MarketTypes = { TRADE_STAR = 0, BLACK_MARKET = 1, QUANTUM = 2, ARTIFACTS = 3 };
+
+-- What each market can be offered.
+Constants.MarketKinds = {
+	[Constants.MarketTypes.TRADE_STAR] = { Bomb = true },
+	[Constants.MarketTypes.BLACK_MARKET] = { Device = true },
+	[Constants.MarketTypes.QUANTUM] = { Device = true },
+	[Constants.MarketTypes.ARTIFACTS] = { Actor = true, Device = true },
+};
 
 Constants.MusicTypes = { SHIP_CALM = 0, SHIP_INTENSE = 1, MISSION_CALM = 2, MISSION_INTENSE = 3, VICTORY = 4, DEFEAT = 5, COMMERCE = 6 };
 

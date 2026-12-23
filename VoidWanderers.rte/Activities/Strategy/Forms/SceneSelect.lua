@@ -8,14 +8,14 @@ local function sceneButtonOnClick(element, form, activity)
 	end
 
 	activity.sceneToLaunch = scene;
-	activity.formToLoad = "SceneEditor.lua";
+	activity.formToLoad = "LocationEditor.lua";
 end
 
 --Whether a scene is a location, and whether it has the points its missions need.
 local function describeScene(activity, missionPoints, scene, module)
 	local registry = activity.registry;
 	local drawing = activity.drawing;
-	local location = registry.locations[activity.locations.idOfScene(activity, module, scene.PresetName)];
+	local location = registry.presets.Location[activity.locations.idOfScene(activity, module, scene.PresetName)];
 	local areas = activity.sceneAreas.read(activity, ToScene(scene), module);
 
 	if not location then
@@ -29,17 +29,17 @@ local function describeScene(activity, missionPoints, scene, module)
 	local points = missionPoints.readPtsData(activity, areas);
 	local names = {};
 	local problems = {};
-	local kind = registry.locationKinds[location.kind];
+	local kind = registry.presets.LocationKind[location.Kind];
 	local lacking = missionPoints.unmetRequirements(points, kind);
 
 	if #lacking > 0 then
-		table.insert(problems, "\n" .. kind.name .. " needs points for " .. table.concat(lacking, "; "));
+		table.insert(problems, "\n" .. kind.FriendlyName .. " needs points for " .. table.concat(lacking, "; "));
 	end
 
-	for _, missionId in ipairs(location.missions) do
-		local mission = registry.missions[missionId];
-		local unmet = mission and missionPoints.unmetRequirements(points, mission) or { "a mission declaration" };
-		table.insert(names, mission and mission.name or missionId);
+	for _, missionId in ipairs(location.Missions) do
+		local mission = registry.presets.Mission[missionId];
+		local unmet = mission and missionPoints.unmetRequirements(points, mission) or { "a mission definition" };
+		table.insert(names, mission and mission.FriendlyName or missionId);
 
 		if #unmet > 0 then
 			table.insert(problems, "\n" .. names[#names] .. " needs " .. (mission and "points for " or "") .. table.concat(unmet, "; "));
@@ -49,14 +49,14 @@ local function describeScene(activity, missionPoints, scene, module)
 	return {
 		glyph = #problems > 0 and "\197" or "\194",
 		palettes = #problems > 0 and drawing.menuWarningPalette or drawing.menuNormalPalette,
-		hint = scene.PresetName .. "\n" .. registry.locationKinds[location.kind].name .. ". " .. activity.locations.describeAccess(activity, location) .. "\nMissions: " .. (#names > 0 and table.concat(names, ", ") or "none") .. table.concat(problems),
+		hint = scene.PresetName .. "\n" .. kind.FriendlyName .. ". " .. activity.locations.describeAccess(activity, location) .. "\nMissions: " .. (#names > 0 and table.concat(names, ", ") or "none") .. table.concat(problems),
 	};
 end
 
 function SceneSelectForm:Load(document, activity)
 	local ui = {};
 	local drawing = activity.drawing;
-	local missionPoints = dofile("VoidWanderers.rte/Activities/Tactics/MissionPoints.lua");
+	local missionPoints = dofile("VoidWanderers.rte/Activities/Utility/MissionPoints.lua");
 
 	local headingHeight = 30;
 	local y = 0;

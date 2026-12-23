@@ -1,7 +1,16 @@
-return {
-	kind = "Site",
-	planet = "CC-11Y",
-	position = Vector(-54, -1),
-	description = "There's generally no shade to be found in the massive Burraki Desert, except for a few bunkers and other structures. This area is home to a missile silo.",
-	missions = { "Assault", "Assassinate", "Dropships", "Mine", "Zombies", "Defend", "Destroy", "Squad", "Evacuate", "Skirmish" },
+Location {
+	{ PresetName = "Burraki Desert Silo" },
+	{ Kind = "Site" },
+	{ Planet = "CC-11Y" },
+	{ Position = Vector(-54, -1) },
+	{ Description = "There's generally no shade to be found in the massive Burraki Desert, except for a few bunkers and other structures. This area is home to a missile silo." },
+	{ AddMission = "Assault" },
+	{ AddMission = "Assassinate" },
+	{ AddMission = "Dropships" },
+	{ AddMission = "Mine" },
+	{ AddMission = "Zombies" },
+	{ AddMission = "Defend" },
+	{ AddMission = "Destroy" },
+	{ AddMission = "Squad" },
+	{ AddMission = "Evacuate" },
 };

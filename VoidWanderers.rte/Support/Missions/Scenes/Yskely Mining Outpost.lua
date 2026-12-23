@@ -1,7 +1,15 @@
-return {
-	kind = "Site",
-	planet = "CC-11Y",
-	position = Vector(11, 17),
-	description = "A small mining outpost located in the Yskely Mountains.",
-	missions = { "Assault", "Assassinate", "Dropships", "Mine", "Zombies", "Defend", "Destroy", "Evacuate", "Skirmish" },
+Location {
+	{ PresetName = "Yskely Mining Outpost" },
+	{ Kind = "Site" },
+	{ Planet = "CC-11Y" },
+	{ Position = Vector(11, 17) },
+	{ Description = "A small mining outpost located in the Yskely Mountains." },
+	{ AddMission = "Assault" },
+	{ AddMission = "Assassinate" },
+	{ AddMission = "Dropships" },
+	{ AddMission = "Mine" },
+	{ AddMission = "Zombies" },
+	{ AddMission = "Defend" },
+	{ AddMission = "Destroy" },
+	{ AddMission = "Evacuate" },
 };

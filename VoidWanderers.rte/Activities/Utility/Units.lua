@@ -156,7 +156,7 @@ function Units.attemptReplaceLimb(actor, limb)
 		j = not actor.FGArm and 1 or (not actor.BGArm and 2 or j);
 	elseif isLeg then
 		j = not actor.FGLeg and 3 or (not actor.BGLeg and 4 or j);
-	elseif isHead and actor.Head == nil and not Units.isAnyBrain(actor) then
+	elseif isHead and actor.Head == nil and not Units.isBrain(actor) then
 		-- A brain's head is the brain, so losing it is the end. No replacing that.
 		j = 5;
 	end
@@ -416,9 +416,9 @@ function Units.getInventory(activity, actor)
 				if item then
 					local skip = false;
 
-					if activity.registry.discardableItems[actor.PresetName] ~= nil then
-						for i = 1, #activity.registry.discardableItems[actor.PresetName] do
-							if activity.registry.discardableItems[actor.PresetName][i] == item.PresetName then
+					if activity.registry.discardedItems[actor.PresetName] ~= nil then
+						for i = 1, #activity.registry.discardedItems[actor.PresetName] do
+							if activity.registry.discardedItems[actor.PresetName][i] == item.PresetName then
 								skip = true;
 								break;
 							end
@@ -438,9 +438,9 @@ function Units.getInventory(activity, actor)
 			for item in actor.Inventory do
 				local skip = false;
 
-				if activity.registry.discardableItems[actor.PresetName] ~= nil then
-					for i = 1, #activity.registry.discardableItems[actor.PresetName] do
-						if activity.registry.discardableItems[actor.PresetName][i] == item.PresetName then
+				if activity.registry.discardedItems[actor.PresetName] ~= nil then
+					for i = 1, #activity.registry.discardedItems[actor.PresetName] do
+						if activity.registry.discardedItems[actor.PresetName][i] == item.PresetName then
 							skip = true;
 							break;
 						end
@@ -500,7 +500,9 @@ function Units.setAlly(actor, yes, employer)
 		actor.PlayerControllable = false;
 		actor.CanRevealUnseen = false;
 
-		if actor:HasScript("VoidWanderers.rte/Actors/Shared/Conscript.lua") then
+		if Units.isBrain(actor) then
+			actor:DisableScript("VoidWanderers.rte/Actors/Shared/Conscript.lua");
+		elseif actor:HasScript("VoidWanderers.rte/Actors/Shared/Conscript.lua") then
 			actor:EnableScript("VoidWanderers.rte/Actors/Shared/Conscript.lua");
 		else
 			actor:AddScript("VoidWanderers.rte/Actors/Shared/Conscript.lua");
@@ -508,17 +510,12 @@ function Units.setAlly(actor, yes, employer)
 	else
 		actor:RemoveNumberValue("VW_Ally");
 		actor:RemoveNumberValue("VW_Employer");
-		actor:RemoveNumberValue("VW_Officer");
 		actor:RemoveNumberValue("VW_SuperiorID");
 		actor:RemoveNumberValue("VW_Subordinates");
 		actor.PlayerControllable = true;
 		actor.CanRevealUnseen = true;
 		actor:FlashWhite(50);
 
-		actor:DisableScript("VoidWanderers.rte/Actors/Shared/Conscript.lua");
-	end
-
-	if Units.isBrain(actor) then
 		actor:DisableScript("VoidWanderers.rte/Actors/Shared/Conscript.lua");
 	end
 end
@@ -606,8 +603,8 @@ function Units.isBrain(actor)
 	return actor:NumberValueExists("VW_Brain");
 end
 
-function Units.isAnyBrain(actor)
-	return Units.isBrain(actor) or actor:IsInGroup("MissionBrain");
+function Units.isPlayerBrain(actor)
+	return actor:GetNumberValue("VW_BrainOfPlayer") > 0;
 end
 
 function Units.isCommander(actor)
@@ -616,7 +613,7 @@ end
 
 --Returns 0 for whoever is no officer, and more the more others would answer to them.
 function Units.officerStanding(actor)
-	if Units.isAnyBrain(actor) or actor:NumberValueExists("VW_Officer") then
+	if Units.isBrain(actor) then
 		return math.huge;
 	end
 
@@ -629,8 +626,18 @@ function Units.nameOf(actor)
 	return name and name ~= "" and name or actor.PresetName;
 end
 
+--TODO: For the next release, a craft should open its hatch for whoever is moving to board it, and close it behind them, by itself.
+function Units.openHatchFor(craft, passenger)
+	local hatchPos = craft.Pos + Vector(0, craft.Radius * 0.5);
+	local distance = SceneMan:ShortestDistance(hatchPos, passenger.Pos, SceneMan.SceneWrapsX);
+
+	if craft.HatchState == ACraft.CLOSED and distance:MagnitudeIsLessThan(craft.Radius + passenger.Radius) then
+		craft:OpenHatch();
+	end
+end
+
 function Units.isCommonUnit(actor)
-	return (IsAHuman(actor) or IsACrab(actor)) and not (Units.isAnyBrain(actor) or Units.isAlly(actor));
+	return (IsAHuman(actor) or IsACrab(actor)) and not (Units.isBrain(actor) or Units.isAlly(actor));
 end
 
 return Units;

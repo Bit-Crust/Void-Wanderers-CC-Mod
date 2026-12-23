@@ -1,11 +1,10 @@
-return {
-	music = {
-		SHIP_CALM = { "VoidWanderers.rte/Void Wanderers Ship Calm" },
-		SHIP_INTENSE = { "VoidWanderers.rte/Void Wanderers Ship Intense" },
-		MISSION_CALM = { "VoidWanderers.rte/Void Wanderers Mission Calm" },
-		MISSION_INTENSE = { "VoidWanderers.rte/Void Wanderers Mission Intense" },
-		VICTORY = { "VoidWanderers.rte/Void Wanderers Victory" },
-		DEFEAT = { "VoidWanderers.rte/Void Wanderers Defeat" },
-		COMMERCE = { "VoidWanderers.rte/Void Wanderers Commerce" },
-	},
+Soundtrack {
+	{ PresetName = "VoidWanderers Music" },
+	{ AddTrack = Track { { Type = "SHIP_CALM" }, { Song = "VoidWanderers.rte/Void Wanderers Ship Calm" } } },
+	{ AddTrack = Track { { Type = "SHIP_INTENSE" }, { Song = "VoidWanderers.rte/Void Wanderers Ship Intense" } } },
+	{ AddTrack = Track { { Type = "MISSION_CALM" }, { Song = "VoidWanderers.rte/Void Wanderers Mission Calm" } } },
+	{ AddTrack = Track { { Type = "MISSION_INTENSE" }, { Song = "VoidWanderers.rte/Void Wanderers Mission Intense" } } },
+	{ AddTrack = Track { { Type = "VICTORY" }, { Song = "VoidWanderers.rte/Void Wanderers Victory" } } },
+	{ AddTrack = Track { { Type = "DEFEAT" }, { Song = "VoidWanderers.rte/Void Wanderers Defeat" } } },
+	{ AddTrack = Track { { Type = "COMMERCE" }, { Song = "VoidWanderers.rte/Void Wanderers Commerce" } } },
 };

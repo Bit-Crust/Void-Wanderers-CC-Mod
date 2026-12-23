@@ -1,7 +1,16 @@
-return {
-	kind = "Site",
-	planet = "CC-11Y",
-	position = Vector(25, 10),
-	description = "This bunker is fairly well hidden and the surrounding area is hard to navigate, making large invasions very costly for the attacker.",
-	missions = { "Assault", "Assassinate", "Dropships", "Mine", "Zombies", "Defend", "Destroy", "Squad", "Evacuate", "Skirmish" },
+Location {
+	{ PresetName = "Alezer Canyon Bunker" },
+	{ Kind = "Site" },
+	{ Planet = "CC-11Y" },
+	{ Position = Vector(25, 10) },
+	{ Description = "This bunker is fairly well hidden and the surrounding area is hard to navigate, making large invasions very costly for the attacker." },
+	{ AddMission = "Assault" },
+	{ AddMission = "Assassinate" },
+	{ AddMission = "Dropships" },
+	{ AddMission = "Mine" },
+	{ AddMission = "Zombies" },
+	{ AddMission = "Defend" },
+	{ AddMission = "Destroy" },
+	{ AddMission = "Squad" },
+	{ AddMission = "Evacuate" },
 };

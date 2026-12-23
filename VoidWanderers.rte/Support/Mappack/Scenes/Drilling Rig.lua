@@ -1,7 +1,17 @@
-return {
-	kind = "Site",
-	planet = "MapPack-Snow",
-	position = Vector(14, -29),
-	security = 10,
-	missions = { "Assault", "Assassinate", "Dropships", "Mine", "Zombies", "Defend", "Destroy", "Squad", "Evacuate", "Skirmish" },
+Location {
+	{ PresetName = "Drilling Rig" },
+	{ Kind = "Site" },
+	{ Planet = "CC-23R" },
+	{ Position = Vector(14, -29) },
+	{ Security = 10 },
+	{ AddMission = "Assault" },
+	{ AddMission = "Assassinate" },
+	{ AddMission = "Dropships" },
+	{ AddMission = "Mine" },
+	{ AddMission = "Zombies" },
+	{ AddMission = "Defend" },
+	{ AddMission = "Destroy" },
+	{ AddMission = "Squad" },
+	{ AddMission = "Evacuate" },
+	{ AddMission = "Skirmish" },
 };

@@ -24,7 +24,7 @@ function Update(self)
 					if IsAHuman(rootParent) then
 						local human = ToAHuman(rootParent);
 
-						if self.units.isAnyBrain(human) then
+						if self.units.isBrain(human) then
 							local effect = self.spawning.createTextEffect("Are you crazy?");
 							effect.Pos = parent.AboveHUDPos + Vector(0, -8);
 							MovableMan:AddParticle(effect);

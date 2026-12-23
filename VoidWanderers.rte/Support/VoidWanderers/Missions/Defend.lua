@@ -1,0 +1,189 @@
+local mission = {};
+
+-----------------------------------------------------------------------
+--	Objective:	Keep a team 1 actor inside the Base boxes until the enemy's 2-4 dropships
+--				are spent and its units are dead. Fails if the boxes are emptied after
+--				being entered.
+--	Points:		Garrison<n>: unit points for the contractor's allied garrison, Base, LZ.
+--	Events:		Dropships of the target's units land at Garrison LZs from 10 seconds after the
+--				boxes are first entered, slower the more enemies outnumber the defenders.
+--				Every enemy hunts the player.
+-----------------------------------------------------------------------
+function mission:create(activity)
+	print("DEFEND CREATE");
+	
+	local diff = self.difficulty;
+	
+	if diff == 1 then
+		self.spawnRate = 0.40;
+		self.enemyDropShips = 3;
+		self.interval = 28;
+		self.troopCount = 2;
+	elseif diff == 2 then
+		self.spawnRate = 0.40;
+		self.enemyDropShips = 3;
+		self.interval = 26;
+		self.troopCount = 2;
+	elseif diff == 3 then
+		self.spawnRate = 0.35;
+		self.enemyDropShips = 4;
+		self.interval = 24;
+		self.troopCount = 2;
+	elseif diff == 4 then
+		self.spawnRate = 0.35;
+		self.enemyDropShips = 4;
+		self.interval = 22;
+		self.troopCount = 3;
+	elseif diff == 5 then
+		self.spawnRate = 0.30;
+		self.enemyDropShips = 4;
+		self.interval = 21;
+		self.troopCount = 3;
+	elseif diff == 6 then
+		self.spawnRate = 0.30;
+		self.enemyDropShips = 5;
+		self.interval = 20;
+		self.troopCount = 3;
+	end
+	
+	for actor in MovableMan.AddedActors do
+		if actor.ClassName == "ADoor" then
+			actor.Team = Activity.TEAM_1;
+		end
+	end
+
+	local set = self.pointSets.Garrison;
+
+	self.landingZones = activity.missionPoints.getPointsArray(activity.Pts, "Garrison", set, "LZ");
+
+	self.baseSet = set;
+	self.missionBase = activity.sceneAreas.area(activity.sceneData, activity.sceneAreas.pointAreaName("Garrison", self.baseSet, "Base"));
+
+	activity.missionHandler:DeployGenericMissionEnemies(set, "Garrison", self.missionContractor, Activity.TEAM_1, self.spawnRate);
+
+	self.reinforcementsTriggered = false;
+	self.reinforcementsNext = tonumber(activity.GS["Time"]) + math.ceil(self.interval * 0.5);
+
+	self.baseEffectTimer = Timer();
+	self.baseEffectTimer:Reset();
+end
+
+function mission:update(activity)
+	if self.stage == activity.constants.MissionStages.ACTIVE then
+		local friends = 0;
+		local enemies = 0;
+		
+		local actorList = {};
+		for actor in MovableMan.Actors do
+			table.insert(actorList, actor);
+		end
+		for actor in MovableMan.AddedActors do
+			table.insert(actorList, actor);
+		end
+		for _, actor in ipairs(actorList) do
+			if IsAHuman(actor) or IsACrab(actor) or IsACraft(actor) then
+				if actor.Team == Activity.TEAM_1 then
+					local inside = self.missionBase:IsInside(actor.Pos);
+					friends = friends + (inside and 1 or 0);
+
+					if inside and tonumber(activity.GS["Time"]) % 5 == 0 then
+						activity:AddObjectivePoint("HOLD POSITION", actor.AboveHUDPos, Activity.TEAM_1, GameActivity.ARROWDOWN);
+					end
+				elseif actor.Team == Activity.TEAM_2 then
+					enemies = enemies + 1;
+					activity.units.huntForActors(actor, Activity.TEAM_1);
+				end
+			end
+		end
+
+		if friends > 0 and self.reinforcementsTriggered == false then
+			self.reinforcementsTriggered = true;
+			self.reinforcementsNext = tonumber(activity.GS["Time"]) + 10;
+		end
+
+		if not self.reinforcementsTriggered or friends < 2 then
+			for box in self.missionBase.Boxes do
+				activity:AddObjectivePoint("DEFEND BASE", box.Center, Activity.TEAM_1, GameActivity.ARROWDOWN);
+			end
+
+			if self.baseEffectTimer:IsPastSimMS(25) then
+				for box in self.missionBase.Boxes do
+					local p = CreateMOSParticle("Tiny Static Blue Glow", activity.ModuleName);
+					local position = box:GetRandomPoint();
+					SceneMan:WrapPosition(position);
+					p.Pos = position;
+					MovableMan:AddParticle(p);
+				end
+				self.baseEffectTimer:Reset();
+			end
+		end
+
+		self.status = "Dropships: " .. math.ceil(self.enemyDropShips);
+
+		if friends == 0 and self.reinforcementsTriggered then
+			self.stage = activity.constants.MissionStages.FAILED;
+			self.statusShowStart = tonumber(activity.GS["Time"]);
+		end
+
+		if enemies == 0 and self.enemyDropShips <= 0 then
+			activity.missionHandler:GiveMissionRewards();
+			self.stage = activity.constants.MissionStages.COMPLETED;
+			self.statusShowStart = tonumber(activity.GS["Time"]);
+		end
+
+		if
+			self.reinforcementsTriggered
+			and #self.landingZones > 0
+			and self.enemyDropShips > 0
+			and tonumber(activity.GS["Time"]) >= self.reinforcementsNext
+		then
+			local count = math.random(
+				math.ceil(self.troopCount * 0.5),
+				self.troopCount
+			);
+			local f = activity.factions.getPlayerFaction(activity, self.missionTarget);
+			local ship = activity.spawning.makeActor(activity, activity.registry.presets.Faction[f].Craft.class, activity.registry.presets.Faction[f].Craft.preset, activity.registry.presets.Faction[f].Craft.module);
+			if ship then
+				for i = 1, count do
+					local actor = activity.spawning.makeUnit(activity, self.missionTarget);
+					if actor then
+						actor.Team = Activity.TEAM_2;
+						actor.AIMode = Actor.AIMODE_SENTRY;
+						ship:AddInventoryItem(actor);
+					end
+				end
+				ship.Team = Activity.TEAM_2;
+				ship.Pos = Vector(self.landingZones[math.random(#self.landingZones)].X, -10);
+				ship.AIMode = Actor.AIMODE_DELIVER;
+				MovableMan:AddActor(ship);
+			end
+			-- Remove one and a half drop ships on every spawn so that the enemy eventually runs out
+			self.enemyDropShips = self.enemyDropShips - 1.5;
+			self.reinforcementsNext = tonumber(activity.GS["Time"])
+				+ self.interval
+				+ math.ceil(enemies / math.sqrt(math.max(friends, 1)));
+		end
+	elseif self.stage == activity.constants.MissionStages.FAILED then
+		self.status = "MISSION FAILED";
+		if not self.endMusicPlayed then
+			activity.soundHandler:StartMusic(activity.constants.MusicTypes.DEFEAT);
+			self.endMusicPlayed = true;
+		end
+
+		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
+			activity.drawing.showScreenText(self.status);
+		end
+	elseif self.stage == activity.constants.MissionStages.COMPLETED then
+		self.status = "MISSION COMPLETED";
+		if not self.endMusicPlayed then
+			activity.soundHandler:StartMusic(activity.constants.MusicTypes.VICTORY);
+			self.endMusicPlayed = true;
+		end
+
+		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
+			activity.drawing.showScreenText(self.status);
+		end
+	end
+end
+
+return mission;

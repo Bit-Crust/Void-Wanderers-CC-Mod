@@ -1,7 +1,16 @@
-return {
-	kind = "Site",
-	planet = "CC-11Y",
-	position = Vector(-46, 10),
-	description = "A missile silo, seemingly wedged between several of Oshqi's pillars, makes this area an important asset to have.",
-	missions = { "Assault", "Assassinate", "Dropships", "Mine", "Zombies", "Defend", "Destroy", "Squad", "Evacuate", "Skirmish" },
+Location {
+	{ PresetName = "Oshqi Pillars Silo" },
+	{ Kind = "Site" },
+	{ Planet = "CC-11Y" },
+	{ Position = Vector(-46, 10) },
+	{ Description = "A missile silo, seemingly wedged between several of Oshqi's pillars, makes this area an important asset to have." },
+	{ AddMission = "Assault" },
+	{ AddMission = "Assassinate" },
+	{ AddMission = "Dropships" },
+	{ AddMission = "Mine" },
+	{ AddMission = "Zombies" },
+	{ AddMission = "Defend" },
+	{ AddMission = "Destroy" },
+	{ AddMission = "Squad" },
+	{ AddMission = "Evacuate" },
 };

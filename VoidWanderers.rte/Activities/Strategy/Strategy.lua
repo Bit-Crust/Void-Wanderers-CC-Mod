@@ -88,6 +88,39 @@ function strategy.addBar(self, ui, elements, isFooter)
 	document[isFooter and "footerHeight" or "headerHeight"] = document.barHeight;
 end
 
+--Without the menu the camera is free over the whole scene, so the editor can look around it.
+function strategy.setMenuShown(self, shown)
+	local document = self.document;
+	document.footerHeight = shown and document.barHeight or 0;
+
+	if shown then
+		document.bound.Corner = document.scroll * 1;
+		document.bound.Width = 0;
+		document.bound.Height = 0;
+	else
+		local scene = SceneMan.Scene;
+		local half = document.resolution / 2;
+		document.bound.Corner = Vector(math.min(half.X, scene.Width / 2), math.min(half.Y, scene.Height / 2));
+		document.bound.Width = math.max(scene.Width - document.resolution.X, 0);
+		document.bound.Height = math.max(scene.Height - document.resolution.Y, 0);
+
+		--Along a wrapping axis the view is unbounded; the scroll is wrapped back into the scene each update.
+		if SceneMan.SceneWrapsX then
+			document.bound.Corner = Vector(-math.huge, document.bound.Corner.Y);
+			document.bound.Width = math.huge;
+		end
+
+		if SceneMan.SceneWrapsY then
+			document.bound.Corner = Vector(document.bound.Corner.X, -math.huge);
+			document.bound.Height = math.huge;
+		end
+	end
+
+	for _, element in ipairs(document.ui) do
+		element.Visible = shown;
+	end
+end
+
 --Elements in as many columns as the screen has room for, from the given height down. Returns the height at which they end.
 function strategy.addGrid(self, ui, elements, top, minWidth, maxWidth, height, maxColumns)
 	local available = self.document.resolution.X;
@@ -242,8 +275,8 @@ function strategy.update(self)
 	document.scroll = document.bound:GetWithinBox(document.scroll + screenPull);
 	SceneMan:WrapPosition(document.scroll);
 	document.contentScroll = document.contentScroll + screenPull.Y;
+	--The cursor is where the screen shows it, as the elements are, which along an axis the scene wraps may be past its edge.
 	document.cursor = document.mouse + document.scroll;
-	SceneMan:WrapPosition(document.cursor);
 
 	local hoverOverIndex = 0;
 	local isOverContent = document.contentTop and document.mouse.Y >= document.contentTop and document.mouse.Y < document.contentBottom;

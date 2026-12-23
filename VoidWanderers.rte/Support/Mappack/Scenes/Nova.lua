@@ -1,7 +1,15 @@
-return {
-	kind = "Site",
-	planet = "MapPack-Space",
-	position = Vector(25, 3),
-	security = 10,
-	missions = { "Assault", "Assassinate", "Zombies", "Defend", "Destroy", "Squad", "Evacuate", "Skirmish" },
+Location {
+	{ PresetName = "Nova" },
+	{ Kind = "Site" },
+	{ Planet = "CC-11Y I" },
+	{ Position = Vector(25, 3) },
+	{ Security = 10 },
+	{ AddMission = "Assault" },
+	{ AddMission = "Assassinate" },
+	{ AddMission = "Zombies" },
+	{ AddMission = "Defend" },
+	{ AddMission = "Destroy" },
+	{ AddMission = "Squad" },
+	{ AddMission = "Evacuate" },
+	{ AddMission = "Skirmish" },
 };

@@ -1,6 +1,7 @@
-return {
-	name = "Lynx",
-	kind = "Vessel",
-	class = "corvette",
-	missions = { "Boarding" },
+Location {
+	{ PresetName = "Vessel Lynx" },
+	{ FriendlyName = "Lynx" },
+	{ Kind = "Vessel" },
+	{ Class = "corvette" },
+	{ AddMission = "Boarding" },
 };

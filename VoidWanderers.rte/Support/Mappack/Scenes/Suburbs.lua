@@ -1,7 +1,15 @@
-return {
-	kind = "Site",
-	planet = "MapPack-City",
-	position = Vector(27, 22),
-	security = 10,
-	missions = { "Assault", "Assassinate", "Zombies", "Defend", "Destroy", "Squad", "Evacuate", "Skirmish" },
+Location {
+	{ PresetName = "Suburbs" },
+	{ Kind = "Site" },
+	{ Planet = "Chrysorrhoas" },
+	{ Position = Vector(27, 22) },
+	{ Security = 10 },
+	{ AddMission = "Assault" },
+	{ AddMission = "Assassinate" },
+	{ AddMission = "Zombies" },
+	{ AddMission = "Defend" },
+	{ AddMission = "Destroy" },
+	{ AddMission = "Squad" },
+	{ AddMission = "Evacuate" },
+	{ AddMission = "Skirmish" },
 };

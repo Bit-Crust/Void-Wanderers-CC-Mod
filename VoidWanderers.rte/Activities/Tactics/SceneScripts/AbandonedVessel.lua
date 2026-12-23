@@ -179,18 +179,4 @@ function sceneScript:destroy(activity)
 	end
 end
 
-function sceneScript:save(activity, saved)
-	saved.smokeEmitters = {};
-
-	for i, emitter in pairs(self.smokeEmitters) do
-		saved.smokeEmitters[i] = emitter.tag;
-	end
-end
-
-function sceneScript:hydrate(activity)
-	for i, tag in pairs(self.smokeEmitters) do
-		self.smokeEmitters[i] = MOHandle(tag);
-	end
-end
-
 return sceneScript;

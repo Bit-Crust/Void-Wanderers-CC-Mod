@@ -1,7 +1,17 @@
-return {
-	kind = "Site",
-	planet = "MapPack-City",
-	position = Vector(-7, 44),
-	security = 10,
-	missions = { "Assault", "Assassinate", "Dropships", "Mine", "Zombies", "Defend", "Destroy", "Squad", "Evacuate", "Skirmish" },
+Location {
+	{ PresetName = "Sewers" },
+	{ Kind = "Site" },
+	{ Planet = "Chrysorrhoas" },
+	{ Position = Vector(-7, 44) },
+	{ Security = 10 },
+	{ AddMission = "Assault" },
+	{ AddMission = "Assassinate" },
+	{ AddMission = "Dropships" },
+	{ AddMission = "Mine" },
+	{ AddMission = "Zombies" },
+	{ AddMission = "Defend" },
+	{ AddMission = "Destroy" },
+	{ AddMission = "Squad" },
+	{ AddMission = "Evacuate" },
+	{ AddMission = "Skirmish" },
 };

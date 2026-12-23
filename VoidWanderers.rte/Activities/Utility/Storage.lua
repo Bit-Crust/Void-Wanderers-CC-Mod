@@ -48,7 +48,7 @@ function Storage.getStorageArray(activity, makefilters)
 			arr2[-3][indx] = itm;
 
 			if f and i then
-				local itemType = activity.registry.factions[f].items[i].type;
+				local itemType = activity.registry.factionOffers[f].Device[i].Type;
 				arr2[itemType][#arr2[itemType] + 1] = itm;
 			else
 				local indx = #arr2[-2] + 1;
@@ -201,12 +201,12 @@ function Storage.getItemShopArray(activity, makefilters)
 	for i = 1, tonumber(activity.GS["ActiveCPUs"]) do
 		local f = activity.factions.getPlayerFaction(activity, i);
 
-		for itm, item in ipairs(activity.registry.factions[f].items) do
+		for itm, item in ipairs(activity.registry.factionOffers[f].Device) do
 			local applicable = false;
 
 			if
 				tonumber(activity.GS["Participant" .. i .. "Reputation"]) > 0
-				and tonumber(activity.GS["Participant" .. i .. "Reputation"]) >= item.unlockData
+				and tonumber(activity.GS["Participant" .. i .. "Reputation"]) >= item.MinReputation
 			then
 				applicable = true;
 			end
@@ -219,7 +219,7 @@ function Storage.getItemShopArray(activity, makefilters)
 
 			for j = 1, #arr do
 				if
-					item.description == arr[j]["Description"]
+					item.Description == arr[j]["Description"]
 					and item.preset == arr[j]["Preset"]
 				then
 					applicable = false;
@@ -235,10 +235,10 @@ function Storage.getItemShopArray(activity, makefilters)
 				arr[ii]["Class"] = item.class;
 				arr[ii]["Faction"] = f;
 				arr[ii]["Index"] = itm;
-				arr[ii]["Description"] = item.description;
+				arr[ii]["Description"] = item.Description;
 				local price = math.floor(
-					item.price
-							* (tonumber(activity.GS["Participant" .. i .. "Reputation"]) >= item.unlockData and 1 or activity.constants.TechPriceMultiplier)
+					item.Price
+							* (tonumber(activity.GS["Participant" .. i .. "Reputation"]) >= item.MinReputation and 1 or activity.constants.TechPriceMultiplier)
 						+ 0.5
 				);
 				if price >= 1000 then
@@ -250,45 +250,44 @@ function Storage.getItemShopArray(activity, makefilters)
 				end
 
 				arr[ii]["Price"] = math.floor(price);
-				arr[ii]["Type"] = item.type;
+				arr[ii]["Type"] = item.Type;
 
 			end
 		end
 
-		for itm, bomb in ipairs(activity.registry.bombs) do
-			local allowed = true;
-			local owner = "";
+		--A faction sells its own bombs to those it trusts, and what the Trade Star has is sold by nobody in particular.
+		local bombs = {};
 
-			if #bomb.factions > 0 then
-				allowed = false;
-				for _, owningFaction in ipairs(bomb.factions) do
-					if owningFaction == f then
-						if tonumber(activity.GS["Participant" .. i .. "Reputation"]) >= bomb.unlockData then
-							allowed = true;
-							owner = f;
-						end
-					end
-				end
+		for itm, bomb in ipairs(activity.registry.factionOffers[f].Bomb) do
+			if tonumber(activity.GS["Participant" .. i .. "Reputation"]) >= bomb.MinReputation then
+				table.insert(bombs, { offer = bomb, owner = f, index = itm });
 			end
+		end
 
+		for itm, bomb in ipairs(activity.registry.marketOffers[activity.constants.MarketTypes.TRADE_STAR].Bomb) do
+			table.insert(bombs, { offer = bomb, owner = "", index = itm });
+		end
+
+		for _, entry in ipairs(bombs) do
+			local bomb = entry.offer;
 			local isduplicate = false;
 
 			for j = 1, #arr do
-				if bomb.description == arr[j]["Description"] and bomb.preset == arr[j]["Preset"] then
+				if bomb.Description == arr[j]["Description"] and bomb.preset == arr[j]["Preset"] then
 					isduplicate = true;
 				end
 			end
 
-			if allowed and not isduplicate then
+			if not isduplicate then
 				local ii = #arr + 1;
 				arr[ii] = {};
 				arr[ii]["Preset"] = bomb.preset;
 				arr[ii]["Module"] = bomb.module;
 				arr[ii]["Class"] = bomb.class;
-				arr[ii]["Faction"] = owner;
-				arr[ii]["Index"] = itm;
-				arr[ii]["Description"] = bomb.description;
-				local price = bomb.price;
+				arr[ii]["Faction"] = entry.owner;
+				arr[ii]["Index"] = entry.index;
+				arr[ii]["Description"] = bomb.Description;
+				local price = bomb.Price;
 				if price >= 1000 then
 					if price >= 10000 then
 						price = math.floor(price * 0.001) * 1000;
@@ -349,13 +348,13 @@ function Storage.getCloneShopArray(activity, makefilters)
 	for i = 1, tonumber(activity.GS["ActiveCPUs"]) do
 		local faction = activity.factions.getPlayerFaction(activity, i);
 
-		for index, actor in ipairs(activity.registry.factions[faction].actors) do
+		for index, actor in ipairs(activity.registry.factionOffers[faction].Actor) do
 			local applicable = false;
 
 			if not applicable then
 				if
 					tonumber(activity.GS["Participant" .. i .. "Reputation"]) > 0
-					and tonumber(activity.GS["Participant" .. i .. "Reputation"]) >= actor.unlockData
+					and tonumber(activity.GS["Participant" .. i .. "Reputation"]) >= actor.MinReputation
 				then
 					applicable = true;
 				end
@@ -369,7 +368,7 @@ function Storage.getCloneShopArray(activity, makefilters)
 
 			for j = 1, #clones do
 				if
-					actor.description == clones[j].Description
+					actor.Description == clones[j].Description
 					and actor.preset == clones[j].Preset
 				then
 					applicable = false;
@@ -385,10 +384,10 @@ function Storage.getCloneShopArray(activity, makefilters)
 
 				clones[ii].Faction = faction;
 				clones[ii].Index = index;
-				clones[ii].Description = actor.description;
+				clones[ii].Description = actor.Description;
 				local price = math.floor(
-					actor.price
-							* (tonumber(activity.GS["Participant" .. i .. "Reputation"]) >= actor.unlockData and 1 or activity.constants.TechPriceMultiplier)
+					actor.Price
+							* (tonumber(activity.GS["Participant" .. i .. "Reputation"]) >= actor.MinReputation and 1 or activity.constants.TechPriceMultiplier)
 						+ 0.5
 				);
 				if price >= 100 then
@@ -403,7 +402,7 @@ function Storage.getCloneShopArray(activity, makefilters)
 					end
 				end
 				clones[ii].Price = math.floor(price);
-				clones[ii].Type = actor.type;
+				clones[ii].Type = actor.Type;
 			end
 		end
 	end
@@ -453,10 +452,13 @@ function Storage.refreshBlackMarketItems(activity, location)
 		activity.GS["BlackMarket" .. location .. "Item" .. i .. "Index"] = nil;
 	end
 
-	if #activity.registry.blackMarket > 0 then
-		for i = 1, math.random(math.floor(math.sqrt(#activity.registry.blackMarket))) do
-			local index = math.random(#activity.registry.blackMarket);
-			local entry = activity.registry.blackMarket[index];
+	local blackMarket = activity.registry.marketOffers[activity.constants.MarketTypes.BLACK_MARKET].Device;
+	local artifacts = activity.registry.marketOffers[activity.constants.MarketTypes.ARTIFACTS].Device;
+
+	if #blackMarket > 0 then
+		for i = 1, math.random(math.floor(math.sqrt(#blackMarket))) do
+			local index = math.random(#blackMarket);
+			local entry = blackMarket[index];
 			local class, preset, module = entry.class, entry.preset, entry.module;
 			local characteristic = class .. "_" .. preset .. "_" .. module;
 
@@ -477,8 +479,8 @@ function Storage.refreshBlackMarketItems(activity, location)
 	end
 
 	-- Store artifacts precisely, they are not stable between loads
-	if #activity.registry.artifactItems > 0 then
-		for _, item in ipairs(activity.registry.artifactItems) do
+	if #artifacts > 0 then
+		for _, item in ipairs(artifacts) do
 			local class, preset, module = item.class, item.preset, item.module;
 
 			if activity.factions.isEntityUnlocked(activity, "Blackprint", class, preset, module) then
@@ -490,9 +492,9 @@ function Storage.refreshBlackMarketItems(activity, location)
 			end
 		end
 
-		for i = 1, math.random(math.floor(math.sqrt(#activity.registry.artifactItems))) do
-			local index = math.random(#activity.registry.artifactItems);
-			local entry = activity.registry.artifactItems[index];
+		for i = 1, math.random(math.floor(math.sqrt(#artifacts))) do
+			local index = math.random(#artifacts);
+			local entry = artifacts[index];
 			local class, preset, module = entry.class, entry.preset, entry.module;
 			local characteristic = class .. "_" .. preset .. "_" .. module;
 
@@ -517,7 +519,7 @@ function Storage.refreshBlackMarketItems(activity, location)
 	for i = 1, tonumber(activity.GS["ActiveCPUs"]) do
 		local faction = activity.factions.getPlayerFaction(activity, i);
 
-		for index, entry in ipairs(activity.registry.factions[faction].items) do
+		for index, entry in ipairs(activity.registry.factionOffers[faction].Device) do
 			local class, preset, module = entry.class, entry.preset, entry.module;
 			local characteristic = class .. "_" .. preset .. "_" .. module;
 
@@ -529,7 +531,7 @@ function Storage.refreshBlackMarketItems(activity, location)
 				end
 			end
 
-			local power = entry.power;
+			local power = entry.Power;
 
 			if not isduplicate and preset and (power == 0 or power > math.random(4, 6)) and math.random() < (activity.constants.BlackMarketItemVariety / count) then
 				activity.GS["BlackMarket" .. location .. "Item" .. count .. "Faction"] = faction;
@@ -556,9 +558,11 @@ function Storage.refreshBlackMarketActors(activity, location)
 		activity.GS["BlackMarket" .. location .. "Actor" .. i .. "Index"] = nil;
 	end
 
+	local artifacts = activity.registry.marketOffers[activity.constants.MarketTypes.ARTIFACTS].Actor;
+
 	-- Store artifacts precisely, they are not stable between loads
-	if #activity.registry.artifactActors > 0 then
-		for _, actor in ipairs(activity.registry.artifactActors) do
+	if #artifacts > 0 then
+		for _, actor in ipairs(artifacts) do
 			local class, preset, module = actor.class, actor.preset, actor.module;
 
 			if activity.factions.isEntityUnlocked(activity, "Blackprint", class, preset, module) then
@@ -570,9 +574,9 @@ function Storage.refreshBlackMarketActors(activity, location)
 			end
 		end
 
-		for i = 1, math.random(math.floor(math.sqrt(#activity.registry.artifactActors))) do
-			local index = math.random(#activity.registry.artifactActors);
-			local entry = activity.registry.artifactActors[index];
+		for i = 1, math.random(math.floor(math.sqrt(#artifacts))) do
+			local index = math.random(#artifacts);
+			local entry = artifacts[index];
 			local class, preset, module = entry.class, entry.preset, entry.module;
 			local characteristic = class .. "_" .. preset .. "_" .. module;
 
@@ -597,7 +601,7 @@ function Storage.refreshBlackMarketActors(activity, location)
 	for i = 1, tonumber(activity.GS["ActiveCPUs"]) do
 		local faction = activity.factions.getPlayerFaction(activity, i);
 
-		for index, entry in ipairs(activity.registry.factions[faction].actors) do
+		for index, entry in ipairs(activity.registry.factionOffers[faction].Actor) do
 			local class, preset, module = entry.class, entry.preset, entry.module;
 			local characteristic = class .. "_" .. preset .. "_" .. module;
 
@@ -612,8 +616,8 @@ function Storage.refreshBlackMarketActors(activity, location)
 			if
 				not isduplicate
 				and preset
-				and entry.type ~= activity.constants.ActorTypes.TURRET
-				and entry.power > math.random(4, 6)
+				and entry.Type ~= activity.constants.ActorTypes.TURRET
+				and entry.Power > math.random(4, 6)
 				and math.random() < (activity.constants.BlackMarketCloneVariety / count)
 			then
 				activity.GS["BlackMarket" .. location .. "Actor" .. count .. "Faction"] = faction;
@@ -649,27 +653,27 @@ function Storage.getItemBlackMarketArray(activity, makefilters)
 
 		-- A typical item has a faction associated, a black market item is referenced by index alone, an artifact is referenced only be preset info
 		if faction then
-			local entry = activity.registry.factions[faction].items[index];
-			item.Faction = activity.registry.factions[faction].name;
+			local entry = activity.registry.factionOffers[faction].Device[index];
+			item.Faction = activity.registry.presets.Faction[faction].FriendlyName;
 
 			item.Class = entry.class;
 			item.Preset = entry.preset;
 			item.Module = entry.module;
-			item.Description = entry.description;
-			item.Price = math.max(activity.formatting.truncateNumber(entry.price * activity.constants.BlackMarketPriceMultiplier + fundFactor, 1), activity.constants.UnknownItemPrice);
-			item.Type = entry.type;
+			item.Description = entry.Description;
+			item.Price = math.max(activity.formatting.truncateNumber(entry.Price * activity.constants.BlackMarketPriceMultiplier + fundFactor, 1), activity.constants.UnknownItemPrice);
+			item.Type = entry.Type;
 
 			table.insert(items, item);
 		elseif index then
 			item.Faction = "[[Black Market]]";
 
-			local entry = activity.registry.blackMarket[index];
+			local entry = activity.registry.marketOffers[activity.constants.MarketTypes.BLACK_MARKET].Device[index];
 			item.Class = entry.class;
 			item.Preset = entry.preset;
 			item.Module = entry.module;
-			item.Description = entry.description;
-			item.Price = math.max(activity.formatting.truncateNumber(entry.price * activity.constants.BlackMarketPriceMultiplier + fundFactor, 1), activity.constants.UnknownItemPrice);
-			item.Type = entry.type;
+			item.Description = entry.Description;
+			item.Price = math.max(activity.formatting.truncateNumber(entry.Price * activity.constants.BlackMarketPriceMultiplier + fundFactor, 1), activity.constants.UnknownItemPrice);
+			item.Type = entry.Type;
 
 			table.insert(items, item);
 		else
@@ -766,15 +770,15 @@ function Storage.getCloneBlackMarketArray(activity, makefilters)
 		local fundFactor = math.sqrt(activity.economy.getPlayerGold(activity, 0)) * RangeRand(0.75, 1.0) * activity.constants.BlackMarketPriceMultiplier;
 
 		if faction then
-			local entry = activity.registry.factions[faction].actors[index];
-			actor["Faction"] = activity.registry.factions[faction].name;
+			local entry = activity.registry.factionOffers[faction].Actor[index];
+			actor["Faction"] = activity.registry.presets.Faction[faction].FriendlyName;
 
 			actor["Class"] = entry.class;
 			actor["Preset"] = entry.preset;
 			actor["Module"] = entry.module;
-			actor["Description"] = entry.description;
-			actor["Price"] = math.max(activity.formatting.truncateNumber(entry.price * activity.constants.BlackMarketPriceMultiplier + fundFactor, 1), activity.constants.UnknownActorPrice);
-			actor["Type"] = entry.type;
+			actor["Description"] = entry.Description;
+			actor["Price"] = math.max(activity.formatting.truncateNumber(entry.Price * activity.constants.BlackMarketPriceMultiplier + fundFactor, 1), activity.constants.UnknownActorPrice);
+			actor["Type"] = entry.Type;
 
 			table.insert(actors, actor);
 		elseif index then
@@ -921,7 +925,7 @@ function Storage.getClonesArray(activity)
 end
 
 -----------------------------------------------------------------------
---	Makes a clone off-scene from a record. Its preset's scripts will give it their items when it first enters a scene.
+--	Makes a clone off-scene from its saved data. Its preset's scripts will give it their items when it first enters a scene.
 -----------------------------------------------------------------------
 function Storage.makeClone(activity, clone)
 	local limbData = {};

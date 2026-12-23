@@ -1,6 +1,16 @@
-return {
-	kind = "Site",
-	planet = "MapPack-Snow",
-	position = Vector(-2, -46),
-	missions = { "Assault", "Assassinate", "Dropships", "Mine", "Zombies", "Defend", "Destroy", "Squad", "Evacuate", "Skirmish" },
+Location {
+	{ PresetName = "Snow Cave" },
+	{ Kind = "Site" },
+	{ Planet = "CC-23R" },
+	{ Position = Vector(-2, -46) },
+	{ AddMission = "Assault" },
+	{ AddMission = "Assassinate" },
+	{ AddMission = "Dropships" },
+	{ AddMission = "Mine" },
+	{ AddMission = "Zombies" },
+	{ AddMission = "Defend" },
+	{ AddMission = "Destroy" },
+	{ AddMission = "Squad" },
+	{ AddMission = "Evacuate" },
+	{ AddMission = "Skirmish" },
 };

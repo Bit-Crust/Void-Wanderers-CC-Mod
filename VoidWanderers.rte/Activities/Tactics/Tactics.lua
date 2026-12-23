@@ -56,18 +56,18 @@ function tactics.start(self, isNewGame)
 
 	isNewGame = (isNewGame == nil) and true or isNewGame;
 	
-	self.selection = dofile("VoidWanderers.rte/Activities/Tactics/Selection.lua");
-	self.missionPoints = dofile("VoidWanderers.rte/Activities/Tactics/MissionPoints.lua");
+	self.selection = dofile("VoidWanderers.rte/Activities/Utility/Selection.lua");
+	self.missionPoints = dofile("VoidWanderers.rte/Activities/Utility/MissionPoints.lua");
 
-	self.missionHandler = dofile("VoidWanderers.rte/Activities/Tactics/MissionHandler.lua");
+	self.missionHandler = dofile("VoidWanderers.rte/Activities/Tactics/Handlers/MissionHandler.lua");
 	self.missionHandler:Initialize(self);
-	self.experienceHandler = dofile("VoidWanderers.rte/Activities/Tactics/ExperienceHandler.lua");
+	self.experienceHandler = dofile("VoidWanderers.rte/Activities/Tactics/Handlers/ExperienceHandler.lua");
 	self.experienceHandler:Initialize(self);
-	self.soundHandler = dofile("VoidWanderers.rte/Activities/Tactics/SoundHandler.lua");
+	self.soundHandler = dofile("VoidWanderers.rte/Activities/Tactics/Handlers/SoundHandler.lua");
 	self.soundHandler:Initialize(self);
-	self.command = dofile("VoidWanderers.rte/Activities/Tactics/Command.lua");
+	self.command = dofile("VoidWanderers.rte/Activities/Tactics/Handlers/Command.lua");
 	self.command:Initialize(self);
-	self.freeCam = dofile("VoidWanderers.rte/Activities/Tactics/FreeCam.lua");
+	self.freeCam = dofile("VoidWanderers.rte/Activities/Tactics/Handlers/FreeCam.lua");
 
 	if self.GS["Mode"] == "Vessel" then
 		self.freeCam:Initialize(self, { "UNITS", "ORDERS", "TURRETS", "DEPLOY" }, "ORDERS");
@@ -126,9 +126,9 @@ function tactics.start(self, isNewGame)
 		self.vessel = self:loadObject("vesselData");
 	else
 		--A vessel on the ground has none of what keeps one in space alive, so a site's vessels are only places.
-		local location = self.registry.locations[self.GS["Location"]];
+		local location = self.registry.presets.Location[self.GS["Location"]];
 		local isPlayers = self.GS["Mode"] == "Vessel";
-		local inSpace = isPlayers or location and self.registry.locationKinds[location.kind].adrift;
+		local inSpace = isPlayers or location and self.registry.presets.LocationKind[location.Kind].Adrift;
 		local set = inSpace and self.sceneAreas.setsWith(self.sceneData, "Garrison", "Base")[1];
 
 		if set then
@@ -160,7 +160,7 @@ function tactics.start(self, isNewGame)
 		if self.GS["Location"] ~= "Station Ypsilon-2" then
 			local newLoc = Vector(48, 48):DegRotate(tonumber(self.GS["Time"]) * 0.01);
 			newLoc = Vector(math.floor(newLoc.X), math.floor(newLoc.Y));
-			self.registry.locations["Station Ypsilon-2"].position = newLoc;
+			self.registry.presets.Location["Station Ypsilon-2"].Position = newLoc;
 		end
 
 		self.soundHandler:StartMusic(self.constants.MusicTypes.SHIP_CALM);
@@ -329,9 +329,9 @@ function tactics.start(self, isNewGame)
 
 		self.Turrets = self.storage.getTurretsArray(self);
 
-		local location = self.registry.locations[self.GS["Location"]];
+		local location = self.registry.presets.Location[self.GS["Location"]];
 
-		if isNewGame and location and not location.planet then
+		if isNewGame and location and not location.Planet then
 			self.GS["Location"] = nil;
 		end
 	end
@@ -353,18 +353,19 @@ function tactics.start(self, isNewGame)
 		end
 
 		local contract = self.missionBoard.contractAt(self, self.GS["Location"]);
-		local missionRecord = nil;
+		local missionPreset = nil;
 
 		if isNewGame then
-			local uncontracted = self.locations.uncontractedMissions(self, self.registry.locations[self.GS["Location"]]);
-			missionRecord = self.registry.missions[contract and self.GS["Mission" .. contract .. "Type"] or uncontracted[math.random(#uncontracted)]];
+			local uncontracted = self.locations.uncontractedMissions(self, self.registry.presets.Location[self.GS["Location"]]);
+			missionPreset = self.registry.presets.Mission[contract and self.GS["Mission" .. contract .. "Type"] or uncontracted[math.random(#uncontracted)]];
 		end
 
-		self.MissionDeploySet = self.mission and self.mission.deploySet or self.missionPoints.getRandomMissionPointsSet(self.Pts, "Deployment", missionRecord and missionRecord.requires.Deployment);
+		local deploymentRequirement = missionPreset and self.missionPoints.requirementOf(missionPreset, "Deployment");
+		self.MissionDeploySet = self.mission and self.mission.deploySet or self.missionPoints.getRandomMissionPointsSet(self.Pts, "Deployment", deploymentRequirement and deploymentRequirement.PointTypes);
 
-		self.landingZone = dofile("VoidWanderers.rte/Activities/Tactics/LandingZone.lua");
+		self.landingZone = dofile("VoidWanderers.rte/Activities/Tactics/Handlers/LandingZone.lua");
 		self.landingZone:Initialize(self);
-		self.bombing = dofile("VoidWanderers.rte/Activities/Tactics/Bombing.lua");
+		self.bombing = dofile("VoidWanderers.rte/Activities/Tactics/Handlers/Bombing.lua");
 		self.bombing:Initialize(self);
 
 		if tonumber(self.GS["Deployed#"]) ~= 0 then
@@ -468,22 +469,27 @@ function tactics.start(self, isNewGame)
 			mission.missionStartTime = tonumber(self.GS["Time"]);
 			mission.stage = self.constants.MissionStages.ACTIVE;
 			mission.advanceMissions = true;
-			mission.missionStatus = "";
+			mission.status = "";
 			mission.difficulty = self.locations.difficultyAt(self, self.GS["Location"]);
 			mission.reputationReward = 0;
 			mission.goldReward = 0;
 
-			mission.scriptPath = missionRecord.script;
+			mission.scriptPath = missionPreset.ScriptPath;
 			mission.pointSets = {};
 
-			for group, pointTypes in pairs(missionRecord.requires) do
-				mission.pointSets[group] = group == "Deployment" and self.MissionDeploySet or self.missionPoints.getRandomMissionPointsSet(self.Pts, group, pointTypes);
+			for _, requirement in ipairs(missionPreset.Requirements) do
+				local kind = requirement.PointSetKind;
+				mission.pointSets[kind] = kind == "Deployment" and self.MissionDeploySet or self.missionPoints.getRandomMissionPointsSet(self.Pts, kind, requirement.PointTypes);
 			end
 
+			local securityIncrement = self.constants.SecurityIncrementPerDeployment;
+
 			if contract then
+				securityIncrement = securityIncrement + self.constants.SecurityIncrementPerMission;
+
 				mission.difficulty = self.missionBoard.getFullMissionDifficulty(self, self.GS["Location"], contract);
-				mission.goldReward = self.missionBoard.calculateReward(self, missionRecord.goldRewardPerDifficulty, mission.difficulty);
-				mission.reputationReward = self.missionBoard.calculateReward(self, missionRecord.reputationRewardPerDifficulty, mission.difficulty);
+				mission.goldReward = self.missionBoard.calculateReward(self, missionPreset.GoldRewardPerDifficulty, mission.difficulty);
+				mission.reputationReward = self.missionBoard.calculateReward(self, missionPreset.ReputationRewardPerDifficulty, mission.difficulty);
 
 				mission.missionContractor = tonumber(self.GS["Mission" .. contract .. "SourcePlayer"]);
 				local contractorFaction = self.factions.getPlayerFaction(self, mission.missionContractor);
@@ -496,12 +502,15 @@ function tactics.start(self, isNewGame)
 				self.spawning.createAIUnitPresets(self, mission.missionTarget, targetTech);
 			end
 
-			if self.registry.locations[self.GS["Location"]].security then
-				self.locations.setLocationSecurity(self, self.GS["Location"], self.locations.getLocationSecurity(self, self.GS["Location"]) + self.constants.SecurityIncrementPerDeployment);
+			local isLocationSecurityTracking = self.registry.presets.Location[self.GS["Location"]].Security ~= nil;
+			local security = self.locations.getLocationSecurity(self, self.GS["Location"]);
+			
+			if isLocationSecurityTracking then
+				self.locations.setLocationSecurity(self, self.GS["Location"], security + securityIncrement);
 			end
 
-			local location = self.registry.locations[self.GS["Location"]];
-			local sceneScriptPath = location.sceneScript or self.registry.locationKinds[location.kind].sceneScript;
+			local location = self.registry.presets.Location[self.GS["Location"]];
+			local sceneScriptPath = location.SceneScriptPath or self.registry.presets.LocationKind[location.Kind].SceneScriptPath;
 
 			self.mission = setmetatable(mission, { __index = dofile(mission.scriptPath) });
 			self.mission:create(self);
@@ -730,7 +739,6 @@ function tactics.start(self, isNewGame)
 	self.freeCam:AssignUnits();
 
 	self.loadoutIcons = {
-		{ path = "VoidWanderers.rte/GUIs/Icons/Brain.png", groups = { "MissionBrain" } },
 		{ path = "VoidWanderers.rte/GUIs/Icons/Elite.png", groups = { "Artifacts" } },
 		{ path = "VoidWanderers.rte/GUIs/Icons/Breacher.png", groups = { "Tools - Breaching" } },
 		{ path = "VoidWanderers.rte/GUIs/Icons/Digger.png", groups = { "Tools - Diggers" } },
@@ -881,7 +889,7 @@ function tactics.update(self)
 				local sharedGain = math.ceil(hit.Value / #killerCandidates / powerDampingFactor * riskFactor);
 				
 				if sharedGain > 0 then
-					if killer:GetNumberValue("VW_BrainOfPlayer") - 1 > Activity.PLAYER_NONE then
+					if self.units.isPlayerBrain(killer) then
 						local levelUp = self.experienceHandler:AwardBrainExperience(sharedGain, killer:GetNumberValue("VW_BrainOfPlayer") - 1);
 						local effect = self.spawning.createTextEffect("+" .. sharedGain .. " exp" .. (levelUp and "\nLEVEL UP!" or ""));
 
@@ -889,7 +897,7 @@ function tactics.update(self)
 							effect.Pos = killer.AboveHUDPos + Vector(math.random(-5, 5), -math.random(5));
 							MovableMan:AddParticle(effect);
 						end
-					else
+					elseif not self.units.isBrain(killer) then
 						self.experienceHandler:GiveXP(killer, sharedGain);
 					end
 				end
@@ -997,8 +1005,8 @@ function tactics.update(self)
 				if isFriendly and not pieMenuOpen then
 					local iconPos = (actor.Pos + velOffset + Vector(-8, -math.ceil(actor.Height * 0.5) + 8)).Floored;
 
-					if self.units.isAlly(actor) then
-						local path = self.units.isAnyBrain(actor) and "VoidWanderers.rte/GUIs/Icons/Brain.png" or "VoidWanderers.rte/GUIs/Icons/Ally.png";
+					if self.units.isAlly(actor) or self.units.isBrain(actor) and not self.units.isPlayerBrain(actor) then
+						local path = self.units.isBrain(actor) and "VoidWanderers.rte/GUIs/Icons/Brain.png" or "VoidWanderers.rte/GUIs/Icons/Ally.png";
 						PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, iconPos, path, 0, false, false);
 					else
 						iconPos = iconPos + Vector(-13, 0);
@@ -1044,7 +1052,7 @@ function tactics.update(self)
 									local postfix = prestige > 0 and ("+" .. prestige) or "";
 									local pos;
 
-									pos = camOff + Vector(27, 24);
+									pos = camOff + Vector(27, self.units.isBrain(actor) and 35 or 24);
 									PrimitiveMan:DrawTextPrimitive(screen, pos, name, false, 0);
 
 									if badgeToDisplay then
@@ -1252,8 +1260,8 @@ function tactics.update(self)
 				self.GS["Location"] = self.GS["Destination"];
 				self.GS["Destination"] = nil;
 
-				local location = self.registry.locations[self.GS["Location"]];
-				local locpos = location and location.position or Vector();
+				local location = self.registry.presets.Location[self.GS["Location"]];
+				local locpos = location and location.Position or Vector();
 
 				self.GS["ShipX"] = locpos.X;
 				self.GS["ShipY"] = locpos.Y;
@@ -1261,11 +1269,9 @@ function tactics.update(self)
 				if self.constants.RandomEncountersEnabled then
 					local potentialEncounters = {};
 
-					for _, name in ipairs(self.registry.encounterIds) do
-						local isEligible = self.registry.encounters[name].isEligible;
-
-						if not isEligible or isEligible(self) == true then
-							table.insert(potentialEncounters, name);
+					for _, preset in ipairs(self.registry.presets.Encounter) do
+						if not preset.isEligible or preset.isEligible(self) == true then
+							table.insert(potentialEncounters, preset.id);
 						end
 					end
 
@@ -1274,7 +1280,7 @@ function tactics.update(self)
 						local encounter = {};
 						encounter.encounterName = name;
 						encounter.encounterStartTime = tonumber(self.GS["Time"]);
-						encounter.scriptPath = self.registry.encounters[name].script;
+						encounter.scriptPath = self.registry.presets.Encounter[name].ScriptPath;
 						encounter.encounterConcluded = false;
 
 						self.encounter = setmetatable(encounter, { __index = dofile(encounter.scriptPath) });

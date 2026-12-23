@@ -1,6 +1,15 @@
-return {
-	kind = "Site",
-	planet = "MapPack-Earth",
-	position = Vector(-8, -45),
-	missions = { "Assault", "Assassinate", "Dropships", "Mine", "Zombies", "Defend", "Destroy", "Squad", "Skirmish" },
+Location {
+	{ PresetName = "Dry Flats" },
+	{ Kind = "Site" },
+	{ Planet = "Earth" },
+	{ Position = Vector(-8, -45) },
+	{ AddMission = "Assault" },
+	{ AddMission = "Assassinate" },
+	{ AddMission = "Dropships" },
+	{ AddMission = "Mine" },
+	{ AddMission = "Zombies" },
+	{ AddMission = "Defend" },
+	{ AddMission = "Destroy" },
+	{ AddMission = "Squad" },
+	{ AddMission = "Skirmish" },
 };

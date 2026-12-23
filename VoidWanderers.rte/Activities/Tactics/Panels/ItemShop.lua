@@ -264,9 +264,9 @@ function ItemShopPanel:Update()
 				local f, i = activity.factions.findItemInFactions(activity, item.Preset, item.Class or "HDFirearm");
 
 				if f and i then
-					description = activity.registry.factions[f].items[i].description;
-					manufacturer = activity.registry.factions[f].name;
-					price = math.floor(activity.registry.factions[f].items[i].price * sellCoeff);
+					description = activity.registry.factionOffers[f].Device[i].Description;
+					manufacturer = activity.registry.presets.Faction[f].FriendlyName;
+					price = math.floor(activity.registry.factionOffers[f].Device[i].Price * sellCoeff);
 				else
 					description = displayPreset.Description;
 					manufacturer = "Unknown";

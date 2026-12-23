@@ -1,6 +1,7 @@
-return {
-	name = "Mule",
-	kind = "Vessel",
-	class = "scout",
-	missions = { "Boarding" },
+Location {
+	{ PresetName = "Vessel Mule" },
+	{ FriendlyName = "Mule" },
+	{ Kind = "Vessel" },
+	{ Class = "scout" },
+	{ AddMission = "Boarding" },
 };

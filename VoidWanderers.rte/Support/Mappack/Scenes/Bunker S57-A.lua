@@ -1,7 +1,17 @@
-return {
-	kind = "Site",
-	planet = "MapPack-Earth",
-	position = Vector(-18, -29),
-	security = 10,
-	missions = { "Assault", "Assassinate", "Dropships", "Mine", "Zombies", "Defend", "Destroy", "Squad", "Evacuate", "Skirmish" },
+Location {
+	{ PresetName = "Bunker S57-A" },
+	{ Kind = "Site" },
+	{ Planet = "Earth" },
+	{ Position = Vector(-18, -29) },
+	{ Security = 10 },
+	{ AddMission = "Assault" },
+	{ AddMission = "Assassinate" },
+	{ AddMission = "Dropships" },
+	{ AddMission = "Mine" },
+	{ AddMission = "Zombies" },
+	{ AddMission = "Defend" },
+	{ AddMission = "Destroy" },
+	{ AddMission = "Squad" },
+	{ AddMission = "Evacuate" },
+	{ AddMission = "Skirmish" },
 };

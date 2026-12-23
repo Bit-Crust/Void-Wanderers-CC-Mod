@@ -1,20 +1,17 @@
-return {
-	pirateBands = {
-		["the Mushroom Kingdom"] = {
-			captain = "Miyamoto-san",
-			ship = "Nintendo",
-			fee = 320,
-			actors = { "Mario.rte/Mario", "Mario.rte/Luigi" },
-			items = { "Base.rte/SMG" },
-			thrown = { "Mario.rte/Hammer", "Mario.rte/Bob-omb" },
-			units = 64,
-			burst = 1,
-			interval = 5,
-			messages = {
-				bribe = "Thank you so much for to playing my game!",
-				defeat = "Mama mia!",
-				hostile = "So long, eh Bowser?",
-			},
-		},
-	},
+PirateBand {
+	{ PresetName = "the Mushroom Kingdom" },
+	{ Captain = "Miyamoto-san" },
+	{ Ship = "Nintendo" },
+	{ Fee = 320 },
+	{ AddActor = "Mario.rte/Mario" },
+	{ AddActor = "Mario.rte/Luigi" },
+	{ AddDevice = "Base.rte/SMG" },
+	{ AddGrenade = "Mario.rte/Hammer" },
+	{ AddGrenade = "Mario.rte/Bob-omb" },
+	{ Units = 64 },
+	{ Burst = 1 },
+	{ Interval = 5 },
+	{ BribeMessage = "Thank you so much for to playing my game!" },
+	{ HostileMessage = "So long, eh Bowser?" },
+	{ DefeatMessage = "Mama mia!" },
 };

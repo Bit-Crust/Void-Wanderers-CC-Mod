@@ -1,23 +1,31 @@
-return {
-	locationKinds = {
-		["Site"] = {
-			allows = { "Vessel" },
-		},
-		["Abandoned Vessel"] = {
-			adrift = true,
-			requires = { Garrison = { "Base" } },
-			sceneScript = "VoidWanderers.rte/Activities/Tactics/SceneScripts/AbandonedVessel.lua",
-		},
-		["Vessel"] = {
-			adrift = true,
-			classed = true,
-			requires = {
-				Garrison = { "Base", "Commander" },
-				Systems = { "Ship Control Panel", "Beam Box" },
-			},
-		},
-		["Trade Star"] = {},
-		["Black Market"] = {},
-		["Shipyard"] = {},
-	},
+LocationKind {
+	{ PresetName = "Site" },
+};
+
+LocationKind {
+	{ PresetName = "Abandoned Vessel" },
+	{ Adrift = true },
+	{ Classed = true },
+	{ AddRequirement = Requirement { { PointSetKind = "Garrison" }, { AddPointType = "Base" } } },
+	{ SceneScriptPath = "VoidWanderers.rte/Activities/Tactics/SceneScripts/AbandonedVessel.lua" },
+};
+
+LocationKind {
+	{ PresetName = "Vessel" },
+	{ Adrift = true },
+	{ Classed = true },
+	{ AddRequirement = Requirement { { PointSetKind = "Garrison" }, { AddPointType = "Base" }, { AddPointType = "Commander" } } },
+	{ AddRequirement = Requirement { { PointSetKind = "Systems" }, { AddPointType = "Ship Control Panel" }, { AddPointType = "Beam Box" } } },
+};
+
+LocationKind {
+	{ PresetName = "Trade Star" },
+};
+
+LocationKind {
+	{ PresetName = "Black Market" },
+};
+
+LocationKind {
+	{ PresetName = "Shipyard" },
 };

@@ -1,3 +1,1 @@
-return {
-	"VoidWanderers.rte/Support/utl/Bombs.lua",
-};
+IncludeFile("VoidWanderers.rte/Support/utl/Bombs.lua");

@@ -1,6 +1,16 @@
-return {
-	kind = "Site",
-	planet = "MapPack-Space",
-	position = Vector(6, -16),
-	missions = { "Assault", "Assassinate", "Dropships", "Mine", "Zombies", "Defend", "Destroy", "Squad", "Evacuate", "Skirmish" },
+Location {
+	{ PresetName = "Outpost" },
+	{ Kind = "Site" },
+	{ Planet = "CC-11Y I" },
+	{ Position = Vector(6, -16) },
+	{ AddMission = "Assault" },
+	{ AddMission = "Assassinate" },
+	{ AddMission = "Dropships" },
+	{ AddMission = "Mine" },
+	{ AddMission = "Zombies" },
+	{ AddMission = "Defend" },
+	{ AddMission = "Destroy" },
+	{ AddMission = "Squad" },
+	{ AddMission = "Evacuate" },
+	{ AddMission = "Skirmish" },
 };

@@ -3,17 +3,15 @@
 	http://forums.datarealms.com/viewtopic.php?f=61&p=495858
 	Supported out of the box
 ]]
-return {
-	pirateBands = {
-		["The Continent-Republic of Khandastar"] = {
-			captain = "Major",
-			ship = "Jizzrah",
-			fee = 650,
-			actors = { "Khandari.rte/Khandastar Medium Infantry" },
-			items = { "Khandari.rte/RAM T98", "Khandari.rte/Talon KV" },
-			units = 5,
-			burst = 1,
-			interval = 16,
-		},
-	},
+PirateBand {
+	{ PresetName = "The Continent-Republic of Khandastar" },
+	{ Captain = "Major" },
+	{ Ship = "Jizzrah" },
+	{ Fee = 650 },
+	{ AddActor = "Khandari.rte/Khandastar Medium Infantry" },
+	{ AddDevice = "Khandari.rte/RAM T98" },
+	{ AddDevice = "Khandari.rte/Talon KV" },
+	{ Units = 5 },
+	{ Burst = 1 },
+	{ Interval = 16 },
 };

@@ -1,0 +1,194 @@
+local mission = {};
+
+-----------------------------------------------------------------------
+--	Objective:	Destroy 3-8 data relays.
+--	Points:		Deployment<n>: Ambient Enemy for the target's units, Enemy LZ.
+--				Devices<n>: Device for the relays, doubling up if there are too few.
+--	Events:		A damaged relay sends enemies within 450 hunting the player and, from
+--				difficulty 4, starts 1-3 dropships of 3 units to Enemy LZs. With one relay
+--				left every enemy hunts.
+-----------------------------------------------------------------------
+function mission:create(activity)
+	print("DESTROY CREATE");
+	
+	local diff = self.difficulty;
+
+	if diff == 1 then
+		self.deviceCount = 3;
+		self.spawnRate = 0.50;
+		self.reinforcements = 0;
+		self.interval = 0;
+	elseif diff == 2 then
+		self.deviceCount = 4;
+		self.spawnRate = 0.60;
+		self.reinforcements = 0;
+		self.interval = 0;
+	elseif diff == 3 then
+		self.deviceCount = 5;
+		self.spawnRate = 0.70;
+		self.reinforcements = 0;
+		self.interval = 0;
+	elseif diff == 4 then
+		self.deviceCount = 6;
+		self.spawnRate = 0.80;
+		self.reinforcements = 1;
+		self.interval = 30;
+	elseif diff == 5 then
+		self.deviceCount = 7;
+		self.spawnRate = 0.90;
+		self.reinforcements = 2;
+		self.interval = 30;
+	elseif diff == 6 then
+		self.deviceCount = 8;
+		self.spawnRate = 1;
+		self.reinforcements = 3;
+		self.interval = 30;
+	end
+
+	for actor in MovableMan.AddedActors do
+		if actor.ClassName == "ADoor" then
+			actor.Team = Activity.TEAM_2;
+		end
+	end
+
+	local enmset = self.pointSets.Deployment;
+	local enm = activity.missionPoints.getPointsArray(activity.Pts, "Deployment", enmset, "Ambient Enemy");
+	local enmpos = activity.selection.randomSampleOfList(enm, math.floor(self.spawnRate * #enm));
+	self.enemyLandingZones = activity.missionPoints.getPointsArray(activity.Pts, "Deployment", enmset, "Enemy LZ");
+
+	for i = 1, #enmpos do
+		local pre = math.random(activity.constants.PresetTypes.ENGINEER);
+		local nw = {};
+		nw["Preset"] = pre;
+		nw["Team"] = Activity.TEAM_2;
+		nw["Player"] = self.missionTarget;
+		nw["AIMode"] = Actor.AIMODE_SENTRY;
+		nw["Pos"] = enmpos[i];
+
+		activity.missionHandler:SpawnViaTable(nw);
+	end
+
+	local set = self.pointSets.Devices;
+
+	local missionDevicePos = activity.missionPoints.getPointsArray(activity.Pts, "Devices", set, "Device");
+	missionDevicePos = activity.selection.randomSampleOfList(missionDevicePos, self.deviceCount);
+
+	self.devices = {};
+	self.alertsTrigged = {};
+
+	for i = 1, self.deviceCount do
+		local device = CreateActor("Computer Actor", activity.ModuleName);
+		device.Pos = missionDevicePos[i] + Vector(0, 30);
+		device.Team = Activity.TEAM_2;
+		MovableMan:AddActor(device);
+		self.devices[i] = MOHandle(device);
+		self.alertsTrigged[i] = false;
+	end
+
+	self.reinforcementsTriggered = false;
+	self.reinforcementsLast = 0;
+
+	self.alertRange = 450;
+	self.alertTriggered = false;
+end
+
+function mission:update(activity)
+	if self.stage == activity.constants.MissionStages.ACTIVE then
+		local vats = 0;
+
+		for i = 1, self.deviceCount do
+			local device = self.devices[i] and self.devices[i]:actor();
+
+			if device then
+				vats = vats + 1;
+
+				if not SceneMan:IsUnseen(device.Pos.X, device.Pos.Y, Activity.TEAM_1) then
+					activity:AddObjectivePoint(
+						"DESTROY",
+						device.Pos + Vector(0, -10),
+						Activity.TEAM_1,
+						GameActivity.ARROWDOWN
+					);
+				end
+
+				if device.Health < 100 and self.alertsTrigged[i] == false then
+					self.alertsTrigged[i] = true;
+					if not self.reinforcementsTriggered then
+						self.reinforcementsTriggered = true;
+						self.reinforcementsLast = tonumber(activity.GS["Time"]);
+					end
+
+					for actor in MovableMan.Actors do
+						if
+							actor.Team == Activity.TEAM_2
+							and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab")
+							and SceneMan:ShortestDistance(device.Pos, actor.Pos, true).Magnitude < self.alertRange
+						then
+							activity.units.huntForActors(actor, Activity.TEAM_1);
+						end
+					end
+				end
+			else
+				self.devices[i] = nil;
+			end
+		end
+
+		if self.alertTriggered == false and vats == 1 then
+			self.alertTriggered = true;
+
+			for actor in MovableMan.Actors do
+				if actor.Team == Activity.TEAM_2 and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
+					activity.units.huntForActors(actor);
+				end
+			end
+		end
+
+		self.status = "DEVICES: " .. vats;
+
+		if
+			self.reinforcementsTriggered
+			and #self.enemyLandingZones > 0
+			and self.reinforcements > 0
+			and tonumber(activity.GS["Time"]) >= self.reinforcementsLast + self.interval
+		then
+			self.reinforcementsLast = tonumber(activity.GS["Time"]);
+			self.reinforcements = self.reinforcements - 1;
+
+			local count = 3;
+			local f = activity.factions.getPlayerFaction(activity, self.missionTarget);
+			local ship = activity.spawning.makeActor(activity, activity.registry.presets.Faction[f].Craft.class, activity.registry.presets.Faction[f].Craft.preset, activity.registry.presets.Faction[f].Craft.module);
+			if ship then
+				for i = 1, count do
+					local actor = activity.spawning.makeUnit(activity, self.missionTarget);
+					if actor then
+						actor.Team = Activity.TEAM_2;
+						ship:AddInventoryItem(actor);
+					end
+				end
+				ship.Team = Activity.TEAM_2;
+				ship.Pos = Vector(self.enemyLandingZones[math.random(#self.enemyLandingZones)].X, -10);
+				ship.AIMode = Actor.AIMODE_DELIVER;
+				MovableMan:AddActor(ship);
+			end
+		end
+
+		if vats == 0 then
+			activity.missionHandler:GiveMissionRewards();
+			self.stage = activity.constants.MissionStages.COMPLETED;
+
+			self.statusShowStart = tonumber(activity.GS["Time"]);
+		end
+	elseif self.stage == activity.constants.MissionStages.COMPLETED then
+		self.status = "MISSION COMPLETED";
+		if not self.endMusicPlayed then
+			activity.soundHandler:StartMusic(activity.constants.MusicTypes.VICTORY);
+			self.endMusicPlayed = true;
+		end
+
+		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
+			activity.drawing.showScreenText(self.status);
+		end
+	end
+end
+
+return mission;

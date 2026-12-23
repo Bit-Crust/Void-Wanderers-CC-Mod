@@ -1,0 +1,15 @@
+Location {
+	{ PresetName = "Kyndal Gold Extractors" },
+	{ Kind = "Site" },
+	{ Planet = "CC-11Y" },
+	{ Position = Vector(2, 12) },
+	{ Description = "These three colosal gold extractors share a monolithic control room that connects them from above. Be careful while traversing the drills, it's a long way to the bottom, and it tends to be fatal." },
+	{ Security = 70 },
+	{ AddMission = "Squad" },
+	{ AddMission = "Zombies" },
+	{ AddMission = "Destroy" },
+	{ AddMission = "Assassinate" },
+	{ AddMission = "Assault" },
+	{ AddMission = "Defend" },
+	{ AddMission = "Evacuate" },
+};

@@ -46,28 +46,39 @@ function SceneAreas.setsWith(areas, groupName, pointType)
 	return sets;
 end
 
-local function makeArea(boxes, fullName)
-	local area = Area(fullName);
+function SceneAreas.area(areas, name)
+	if not areas[name] then
+		return nil;
+	end
 
-	for _, box in ipairs(boxes) do
+	local area = Area(SceneAreas.prefix .. name);
+
+	for _, box in ipairs(areas[name]) do
 		area:AddBox(Box(Vector(box.x, box.y), box.width, box.height));
 	end
 
 	return area;
 end
 
---An area that isn't put on the scene, so it can't be saved; nil if the scene has none by that name.
-function SceneAreas.unsavedArea(areas, name)
-	return areas[name] and makeArea(areas[name], SceneAreas.prefix .. name) or nil;
+--A box from one corner to another, kept as the engine keeps one: its size isn't negative, and along an axis the scene wraps its corner is within the scene, so that one crossing the seam runs past the far edge.
+--Along such an axis it runs on from the first corner across the seam to the second, as old scene data has a box whose second corner is before its first.
+function SceneAreas.cornerBox(scene, first, second)
+	local function span(from, to, length, wraps)
+		if not wraps then
+			return math.min(from, to), math.abs(to - from);
+		end
+
+		return from % length, to - from >= length and length or (to - from) % length;
+	end
+
+	local x, width = span(first.X, second.X, scene.Width, scene.WrapsX);
+	local y, height = span(first.Y, second.Y, scene.Height, scene.WrapsY);
+	return { x = x, y = y, width = width, height = height };
 end
 
-function SceneAreas.pointBox(point)
-	return { x = point.X - SceneAreas.pointSize / 2, y = point.Y - SceneAreas.pointSize / 2, width = SceneAreas.pointSize, height = SceneAreas.pointSize };
-end
-
---A box between two corners keeps their order, so that a box whose second corner is left of or above its first still crosses the seam of a wrapping scene.
-function SceneAreas.cornerBox(first, second)
-	return { x = first.X, y = first.Y, width = second.X - first.X, height = second.Y - first.Y };
+function SceneAreas.pointBox(scene, point)
+	local half = Vector(SceneAreas.pointSize, SceneAreas.pointSize) / 2;
+	return SceneAreas.cornerBox(scene, point - half, point + half);
 end
 
 function SceneAreas.centers(areas, name)
@@ -91,29 +102,16 @@ function SceneAreas.corners(areas, name)
 	return corners;
 end
 
-function SceneAreas.boxesOf(area)
+--The engine flips a box of negative size, and keeps a box read from a scene's file as it was written.
+function SceneAreas.boxesOf(area, scene)
 	local boxes = {};
 
 	for box in area.Boxes do
-		table.insert(boxes, { x = box.Corner.X, y = box.Corner.Y, width = box.Width, height = box.Height });
+		local unflipped = Box(box);
+		table.insert(boxes, SceneAreas.cornerBox(scene, unflipped.Corner, unflipped.Corner + Vector(unflipped.Width, unflipped.Height)));
 	end
 
 	return boxes;
-end
-
---The area itself, to ask what is inside it. It is put on the running scene if it isn't the scene's own, since a save keeps an area by its name there.
-function SceneAreas.area(areas, name)
-	if not areas[name] then
-		return nil;
-	end
-
-	local fullName = SceneAreas.prefix .. name;
-
-	if not SceneMan.Scene:HasArea(fullName) then
-		SceneMan.Scene:SetArea(makeArea(areas[name], fullName));
-	end
-
-	return SceneMan.Scene:GetArea(fullName);
 end
 
 function SceneAreas.ofScene(scene)
@@ -123,14 +121,14 @@ function SceneAreas.ofScene(scene)
 		local name = area.Name:sub(1, #SceneAreas.prefix) == SceneAreas.prefix and area.Name:sub(#SceneAreas.prefix + 1);
 
 		if name then
-			areas[name] = SceneAreas.boxesOf(area);
+			areas[name] = SceneAreas.boxesOf(area, scene);
 		end
 	end
 
 	return areas;
 end
 
-function SceneAreas.parse(lines)
+function SceneAreas.parse(scene, lines)
 	local areas = {};
 	local boxes = {};
 	local box = nil;
@@ -147,6 +145,10 @@ function SceneAreas.parse(lines)
 		elseif box and (key == "X" or key == "Y" or key == "Width" or key == "Height") then
 			box[key == "X" and "x" or key == "Y" and "y" or key:lower()] = tonumber(value);
 		elseif key == "Name" and value:sub(1, #SceneAreas.prefix) == SceneAreas.prefix then
+			for i, written in ipairs(boxes) do
+				boxes[i] = SceneAreas.cornerBox(scene, Vector(written.x, written.y), Vector(written.x + written.width, written.y + written.height));
+			end
+
 			areas[value:sub(#SceneAreas.prefix + 1)] = boxes;
 		end
 	end
@@ -194,7 +196,7 @@ function SceneAreas.writeFile(path, areas)
 	LuaMan:FileClose(file);
 end
 
-function SceneAreas.fromDataFile(activity, config)
+function SceneAreas.fromDataFile(activity, scene, config)
 	local registry = activity.registry;
 	local areas = {};
 	local used = {};
@@ -219,18 +221,19 @@ function SceneAreas.fromDataFile(activity, config)
 	end
 
 	--A box is read only if both its corners are given.
-	for _, groupName in ipairs(registry.pointGroupIds) do
-		local pointTypes = { unpack(registry.pointGroups[groupName].pointTypes) };
+	for _, pointSetKind in ipairs(registry.presets.PointSetKind) do
+		local groupName = pointSetKind.id;
+		local pointTypes = { unpack(pointSetKind.PointTypes) };
 
 		for _, name in ipairs(activity.legacyCF.retiredPointTypes[groupName] or {}) do
-			table.insert(pointTypes, { name = name, type = "Vector" });
+			table.insert(pointTypes, { Name = name });
 		end
 
 		for set = 1, activity.legacyCF.setMax do
 			for _, pointType in ipairs(pointTypes) do
-				local slotsPerEntry = pointType.type == "Box" and 2 or 1;
+				local slotsPerEntry = pointType.IsBox and 2 or 1;
 
-				for _, stem in ipairs(activity.legacyCF.pointKeyStems(groupName, set, pointType.name)) do
+				for _, stem in ipairs(activity.legacyCF.pointKeyStems(groupName, set, pointType.Name)) do
 					local boxes = {};
 
 					for entry = 1, lastEntries[stem] or 0, slotsPerEntry do
@@ -238,14 +241,14 @@ function SceneAreas.fromDataFile(activity, config)
 						local second = slotsPerEntry == 2 and point(stem .. (entry + 1));
 
 						if slotsPerEntry == 1 and first then
-							table.insert(boxes, SceneAreas.pointBox(first));
+							table.insert(boxes, SceneAreas.pointBox(scene, first));
 						elseif first and second then
-							table.insert(boxes, SceneAreas.cornerBox(first, second));
+							table.insert(boxes, SceneAreas.cornerBox(scene, first, second));
 						end
 					end
 
 					if #boxes > 0 then
-						areas[SceneAreas.pointAreaName(groupName, set, pointType.name)] = boxes;
+						areas[SceneAreas.pointAreaName(groupName, set, pointType.Name)] = boxes;
 					end
 				end
 			end
@@ -273,7 +276,7 @@ function SceneAreas.fromDataFile(activity, config)
 			local position = point(stem .. 1);
 
 			while position do
-				table.insert(boxes, SceneAreas.pointBox(position));
+				table.insert(boxes, SceneAreas.pointBox(scene, position));
 				position = point(stem .. (#boxes + 1));
 			end
 
@@ -287,7 +290,7 @@ function SceneAreas.fromDataFile(activity, config)
 
 			if x1 and y1 and x2 and y2 then
 				used[stem .. "X1"], used[stem .. "Y1"], used[stem .. "X2"], used[stem .. "Y2"] = true, true, true, true;
-				areas[areaName(stem)] = { SceneAreas.cornerBox(Vector(x1, y1), Vector(x2, y2)) };
+				areas[areaName(stem)] = { SceneAreas.cornerBox(scene, Vector(x1, y1), Vector(x2, y2)) };
 			end
 		end
 
@@ -298,7 +301,7 @@ function SceneAreas.fromDataFile(activity, config)
 
 			if left and top and right and bottom then
 				used[stem .. "Left"], used[stem .. "Top"], used[stem .. "Right"], used[stem .. "Bottom"] = true, true, true, true;
-				areas[areaName(stem)] = { SceneAreas.cornerBox(Vector(left, top), Vector(right, bottom)) };
+				areas[areaName(stem)] = { SceneAreas.cornerBox(scene, Vector(left, top), Vector(right, bottom)) };
 			end
 		end
 	end
@@ -310,7 +313,7 @@ function SceneAreas.fromDataFile(activity, config)
 			local position = point(stem);
 
 			if position then
-				areas[areaName(stem)] = { SceneAreas.pointBox(position) };
+				areas[areaName(stem)] = { SceneAreas.pointBox(scene, position) };
 			end
 		end
 	end
@@ -335,7 +338,7 @@ function SceneAreas.read(activity, scene, moduleName)
 	if LuaMan:FileExists(supportPath) then
 		local file = LuaMan:FileOpen(supportPath, "r");
 
-		supported = SceneAreas.parse(function()
+		supported = SceneAreas.parse(scene, function()
 			if not LuaMan:FileEOF(file) then
 				return LuaMan:FileReadLine(file);
 			end
@@ -343,7 +346,7 @@ function SceneAreas.read(activity, scene, moduleName)
 
 		LuaMan:FileClose(file);
 	elseif LuaMan:FileExists(legacyPath) then
-		supported = SceneAreas.fromDataFile(activity, activity.dataFiles.readDataFile(legacyPath));
+		supported = SceneAreas.fromDataFile(activity, scene, activity.dataFiles.readDataFile(legacyPath));
 	end
 
 	for name, boxes in pairs(supported) do

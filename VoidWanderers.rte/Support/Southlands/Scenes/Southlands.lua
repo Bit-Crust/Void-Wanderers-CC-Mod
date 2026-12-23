@@ -1,7 +1,12 @@
-return {
-	kind = "Site",
-	planet = "Miranda",
-	position = Vector(-12, 52),
-	security = 15,
-	missions = { "Assault", "Assassinate", "Defend", "Squad", "Skirmish" },
+Location {
+	{ PresetName = "Southlands" },
+	{ Kind = "Site" },
+	{ Planet = "Miranda" },
+	{ Position = Vector(-12, 52) },
+	{ Security = 15 },
+	{ AddMission = "Assault" },
+	{ AddMission = "Assassinate" },
+	{ AddMission = "Defend" },
+	{ AddMission = "Squad" },
+	{ AddMission = "Skirmish" },
 };

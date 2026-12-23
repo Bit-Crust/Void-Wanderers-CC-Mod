@@ -336,7 +336,7 @@ function FactionRecords.apply(activity, supplied, defaults, order, presets, list
 
 	for _, faction in ipairs(definitions.factions) do
 		if records[faction.id] then
-			print("Void Wanderers faction " .. faction.id .. " is defined by " .. faction.path .. ", so what else was supplied for it was passed over.");
+			print("Void Wanderers faction " .. faction.id .. " is defined by " .. faction.origin .. ", so what else was supplied for it was passed over.");
 		end
 
 		records[faction.id] = definitions:recordOf(faction, presets);

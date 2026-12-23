@@ -27,130 +27,119 @@ Definitions.classes = {
 		Power = "number",
 		Offset = "Vector",
 	},
-	Vector = {
-		X = "number",
-		Y = "number",
-	},
 };
 
-Definitions.definable = { AddFaction = "Faction", AddCatalog = "Catalog" };
-
---A file of definitions is a list of properties, as an INI file is. A property is its name, its value and, if the value is
---an object, that object's properties.
-function Definitions.isPropertyList(data)
-	return type(data) == "table" and type(data[1]) == "table";
-end
-
-function Definitions.create()
-	return setmetatable({ factions = {}, catalogs = {} }, { __index = Definitions });
+function Definitions.create(activity, onFactionDefined)
+	return setmetatable({ activity = activity, onFactionDefined = onFactionDefined, factions = {}, catalogs = {} }, { __index = Definitions });
 end
 
 function Definitions.report(origin, message)
-	print("ERROR: Void Wanderers definition in " .. origin .. ": " .. message);
+	print("ERROR: Void Wanderers definition at " .. origin .. ": " .. message);
+end
+
+--What a support file sees: the game's globals, a constructor for each class, and IncludeFile.
+function Definitions:environment(moduleName, includeFile)
+	local environment = { IncludeFile = includeFile };
+
+	for className in pairs(Definitions.classes) do
+		environment[className] = function(properties)
+			local caller = debug.getinfo(2, "Sl");
+			return self:construct(className, properties, moduleName, caller.source:gsub("^@", "") .. ":" .. caller.currentline);
+		end;
+	end
+
+	return setmetatable(environment, { __index = _G, __newindex = _G });
+end
+
+function Definitions.classOf(value)
+	if type(value) == "table" and value.className then
+		return value.className;
+	end
+
+	return type(value) == "userdata" and value.ClassName or type(value);
 end
 
 --An object with anything wrong in it is left out whole, rather than read as something its author didn't write.
-function Definitions.readObject(activity, className, property, origin)
-	local class = Definitions.classes[className];
-	local object = {};
-	local isSound = true;
+function Definitions:construct(className, properties, moduleName, origin)
+	local constants = self.activity.constants;
+	local object = { className = className, module = moduleName, origin = origin };
 
 	local function reject(message)
 		Definitions.report(origin, message);
-		isSound = false;
+		object.isBroken = true;
 	end
 
-	for i = 3, #property do
-		local inner = property[i];
-		local name = type(inner) == "table" and inner[1];
-		local value = type(inner) == "table" and inner[2];
-		local expected = class[name or ""];
+	if type(properties) ~= "table" then
+		reject(className .. " must be given a list of properties.");
+		properties = {};
+	end
 
-		if not expected then
-			reject(className .. " has no property " .. tostring(name or inner) .. ".");
-		elseif Definitions.classes[expected] then
-			if value == expected then
-				local first = type(inner[3]) == "table" and inner[3][2] or "";
-				value = Definitions.readObject(activity, expected, inner, origin .. ", " .. name .. " " .. tostring(first));
-			else
-				reject(name .. " must be a " .. expected .. ", not " .. tostring(value) .. ".");
-				value = nil;
-			end
-		elseif #inner > 2 then
-			reject(name .. " is a value, so it can have no properties.");
-		elseif activity.constants[expected] then
-			if activity.constants[expected][value] == nil then
-				reject(name .. " can't be " .. tostring(value) .. ".");
-			end
-		elseif type(value) ~= expected then
-			reject(name .. " must be a " .. expected .. ", not " .. tostring(value) .. ".");
-		end
+	for _, property in ipairs(properties) do
+		local name = type(property) == "table" and property[1];
+		local value = type(property) == "table" and property[2];
+		local expected = Definitions.classes[className][name or ""];
 
-		if expected and name:sub(1, 3) == "Add" then
+		if type(property) ~= "table" then
+			reject(className .. " has " .. tostring(property) .. " where a property should be.");
+		elseif not expected then
+			reject(className .. " has no property " .. tostring(name) .. ".");
+		elseif #property ~= 2 then
+			reject(name .. " must have one value.");
+		elseif constants[expected] and constants[expected][value] == nil then
+			reject(name .. " can't be " .. tostring(value) .. ".");
+		elseif not constants[expected] and Definitions.classOf(value) ~= expected then
+			reject(name .. " must be of type " .. expected .. ", not " .. Definitions.classOf(value) .. ".");
+		elseif name:sub(1, 3) == "Add" then
 			object[name] = object[name] or {};
-			table.insert(object[name], value);
-		elseif expected then
+
+			if type(value) ~= "table" or not value.isBroken then
+				table.insert(object[name], value);
+			end
+		else
 			object[name] = value;
 		end
 	end
 
-	if className == "Vector" then
-		object = Vector(object.X or 0, object.Y or 0);
-	elseif className == "Offer" and (object.Actor == nil) == (object.Device == nil) then
-		reject("Offer must be of either an Actor or a Device.");
+	if object.isBroken then
+		return object;
+	elseif className == "Offer" then
+		if (object.Actor == nil) == (object.Device == nil) then
+			reject("Offer must be of either an Actor or a Device.");
+		end
+	elseif not object.PresetName then
+		reject(className .. " must have a PresetName.");
+	elseif className == "Catalog" and not object.Faction then
+		reject("Catalog " .. object.PresetName .. " must have a Faction.");
+	else
+		self:define(object);
 	end
 
-	return isSound and object or nil;
+	return object;
 end
 
---Defines what a property of a module describes, over any definition of the same class and name in that module.
-function Definitions:define(activity, module, path, property)
-	local className = type(property) == "table" and Definitions.definable[property[1] or ""];
-
-	if type(property) ~= "table" then
-		Definitions.report(path, tostring(property) .. " is not a property.");
-		return;
-	elseif not className or property[2] ~= className then
-		Definitions.report(path, "nothing is defined by " .. tostring(property[1]) .. " = " .. tostring(property[2]) .. ".");
-		return;
-	end
-
-	local name = nil;
-
-	for i = 3, #property do
-		name = type(property[i]) == "table" and property[i][1] == "PresetName" and property[i][2] or name;
-	end
-
-	local definition = Definitions.readObject(activity, className, property, path .. ", " .. className .. " " .. tostring(name));
-
-	if not definition then
-		return;
-	elseif not definition.PresetName or className == "Catalog" and not definition.Faction then
-		Definitions.report(path, className .. " " .. tostring(name) .. " must have a " .. (definition.PresetName and "Faction" or "PresetName") .. ".");
-		return;
-	end
-
-	definition.module = module;
-	definition.path = path;
-
-	local definitions = className == "Faction" and self.factions or self.catalogs;
+--A definition replaces any earlier one of the same class and name in the same module, in its place.
+function Definitions:define(definition)
+	local definitions = definition.className == "Faction" and self.factions or self.catalogs;
 	local position = #definitions + 1;
 	definition.id = definition.PresetName;
 
 	for i, other in ipairs(definitions) do
 		if other.PresetName == definition.PresetName then
-			if other.module == module then
+			if other.module == definition.module then
 				position = i;
 				definition.id = other.id;
 				break;
 			end
 
-			definition.id = module .. "/" .. definition.PresetName;
+			definition.id = definition.module .. "/" .. definition.PresetName;
 		end
 	end
 
 	definitions[position] = definition;
-	return className == "Faction" and definition.id or nil;
+
+	if definition.className == "Faction" then
+		self.onFactionDefined(definition.id);
+	end
 end
 
 --A reference is a name, with or without its module, that is looked up only once every module has been read.
@@ -165,7 +154,7 @@ function Definitions.split(reference)
 	return id ~= -1 and PresetMan:GetDataModule(id).FileName or moduleName, name;
 end
 
-function Definitions.presetName(presetsOfKind, reference, definition)
+function Definitions.presetName(presetsOfKind, reference, object)
 	local moduleName, name = Definitions.split(reference);
 
 	if moduleName then
@@ -175,8 +164,8 @@ function Definitions.presetName(presetsOfKind, reference, definition)
 			return nil;
 		end
 	else
-		if presetsOfKind[definition.module .. "/" .. name] then
-			return definition.module .. "/" .. name;
+		if presetsOfKind[object.module .. "/" .. name] then
+			return object.module .. "/" .. name;
 		end
 
 		for module in PresetMan.Modules do
@@ -186,7 +175,7 @@ function Definitions.presetName(presetsOfKind, reference, definition)
 		end
 	end
 
-	Definitions.report(definition.path, definition.PresetName .. " names " .. reference .. ", which doesn't exist.");
+	Definitions.report(object.origin, reference .. " doesn't exist.");
 end
 
 function Definitions:factionOf(catalog)
@@ -273,12 +262,12 @@ end
 function Definitions.addOffer(activity, faction, catalog, offer, presets, listings, factionRecords)
 	local presetsOfKind = offer.Actor and presets.actors or presets.devices;
 	local types = offer.Actor and activity.constants.ActorTypes or activity.constants.WeaponTypes;
-	local presetName = Definitions.presetName(presetsOfKind, offer.Actor or offer.Device, catalog);
+	local presetName = Definitions.presetName(presetsOfKind, offer.Actor or offer.Device, offer);
 
 	if not presetName then
 		return;
 	elseif offer.Type and not types[offer.Type] then
-		Definitions.report(catalog.path, catalog.PresetName .. " offers " .. presetName .. " as an unknown Type " .. offer.Type .. ".");
+		Definitions.report(offer.origin, "Type can't be " .. offer.Type .. ".");
 		return;
 	end
 

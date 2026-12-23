@@ -19,7 +19,6 @@ function Registry.load(activity)
 		local defaults = {};
 		local factionOrder = {};
 		local legacyFactionsSeen = 0;
-		local definitions = dofile("VoidWanderers.rte/Activities/Registry/Definitions.lua").create();
 
 		local function reserve(id)
 			for _, faction in ipairs(factionOrder) do
@@ -62,41 +61,38 @@ function Registry.load(activity)
 			end
 		end
 
-		--Definitions belong to the module they support, whoever supplies them.
-		local function read(supplier, moduleName, path, data)
-			if definitions.isPropertyList(data) then
-				reserveLegacyFactions();
+		local definitions = dofile("VoidWanderers.rte/Activities/Registry/Definitions.lua").create(activity, function(id)
+			reserveLegacyFactions();
+			reserve(id);
+		end);
 
-				for _, property in ipairs(data) do
-					if type(property) == "table" and property[1] == "IncludeFile" then
-						read(supplier, moduleName, property[2], dofile(property[2]));
-					else
-						local id = definitions:define(activity, moduleName, path, property);
+		--What a file defines belongs to the module it supports, whoever supplies the file.
+		local function runFile(supplier, moduleName, path)
+			local chunk, message = loadfile(path);
+			local isRead, data = chunk ~= nil, message;
 
-						if id then
-							reserve(id);
-						end
-					end
-				end
-			else
-				supply(supplier, data);
+			if chunk then
+				setfenv(chunk, definitions:environment(moduleName, function(includedPath)
+					runFile(supplier, moduleName, includedPath);
+				end));
+				isRead, data = pcall(chunk);
+			end
 
-				for i = 1, type(data) == "table" and #data or 0 do
-					read(supplier, moduleName, data[i], dofile(data[i]));
-				end
+			if not isRead then
+				print("ERROR: Void Wanderers support " .. path .. " could not be read past this: " .. tostring(data));
+				return;
+			end
+
+			supply(supplier, data);
+
+			for i = 1, type(data) == "table" and #data or 0 do
+				runFile(supplier, moduleName, data[i]);
 			end
 		end
 
 		local function runIndex(supplier, moduleName, path)
 			print("Void Wanderers index " .. path);
-			local chunk, message = loadfile(path);
-
-			if not chunk then
-				print("ERROR: Void Wanderers index " .. path .. " could not be read, so it was skipped: " .. tostring(message));
-				return;
-			end
-
-			read(supplier, moduleName, path, chunk());
+			runFile(supplier, moduleName, path);
 		end
 
 		local modules = { PresetMan:GetDataModule(PresetMan:GetModuleID("VoidWanderers.rte")) };

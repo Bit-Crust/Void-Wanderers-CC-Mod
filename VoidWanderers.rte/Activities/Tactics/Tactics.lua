@@ -1,12 +1,50 @@
 local tactics = {};
 
+local function givePlayerBrain(self, actor, player, takeControl)
+	self:SetPlayerBrain(actor, player);
+	self.playerBrains[player + 1] = MOHandle(actor);
+
+	if takeControl then
+		self:SwitchToActor(actor, player, self:GetTeamOfPlayer(player));
+	end
+
+	self.units.setPlayerBrainSkills(self, actor, player);
+	self.units.restoreBrainStateBackup(self, actor, player);
+	self.units.setBrain(actor, true);
+	self:GetBanner(GUIBanner.RED, player):ClearText();
+end
+
+--A medikit revives the dead as a living copy. A dead actor just loaded is not marked as dead until its health is looked at.
+local function findRevivedBrain(self, player)
+	for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
+		if
+			actor:GetNumberValue("VW_BrainOfPlayer") - 1 == player
+			and actor.Team == self:GetTeamOfPlayer(player)
+			and actor.Health > 0
+			and not actor:IsDead()
+			and not actor.ToDelete
+		then
+			return actor;
+		end
+	end end
+
+	return nil;
+end
+
 --Only a brain that was in this scene can have died in it; one left aboard is not looked for on the ground. One carried off to
 --orbit is gone with its craft.
 local function trackBrains(self)
 	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 		local handle = self.playerBrains[player + 1];
 
-		if self.units.isPlayerAlive(self, player) and handle then
+		if self:PlayerActive(player) and self:PlayerHuman(player) and self.GS["Brain" .. player .. "Dead"] then
+			local brain = findRevivedBrain(self, player);
+
+			if brain then
+				self.GS["Brain" .. player .. "Dead"] = nil;
+				givePlayerBrain(self, brain, player, true);
+			end
+		elseif self.units.isPlayerAlive(self, player) and handle then
 			local brain = handle();
 			local team = self:GetTeamOfPlayer(player);
 
@@ -686,17 +724,7 @@ function tactics.start(self, isNewGame)
 			for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors, MovableMan.Particles, MovableMan.AddedParticles } do for object in set do
 				if IsActor(object) and object:GetNumberValue("VW_BrainOfPlayer") - 1 == player then
 					local actor = ToActor(object);
-					self:SetPlayerBrain(actor, player);
-					self.playerBrains[player + 1] = MOHandle(actor);
-
-					if isNewGame and not actor:IsDead() then
-						self:SwitchToActor(actor, player, Activity.TEAM_1);
-					end
-
-					self.units.setPlayerBrainSkills(self, actor, player);
-					self.units.restoreBrainStateBackup(self, actor, player);
-					self.units.setBrain(actor, true);
-					self:GetBanner(GUIBanner.RED, player):ClearText();
+					givePlayerBrain(self, actor, player, isNewGame and not actor:IsDead());
 				end
 			end end
 		end
@@ -1198,19 +1226,17 @@ function tactics.update(self)
 	end
 	tracy.ZoneEnd();
 
-	if self.GS["Mode"] == "Vessel" or self.GS["BrainsOnMission"] == "True" then
-		trackBrains(self);
+	trackBrains(self);
 
-		if self.ActivityState ~= Activity.OVER and self.units.countLivingPlayers(self) == 0 then
-			self.WinnerTeam = Activity.TEAM_2;
-			ActivityMan:EndActivity();
+	if self.ActivityState ~= Activity.OVER and self.units.countLivingPlayers(self) == 0 then
+		self.WinnerTeam = Activity.TEAM_2;
+		ActivityMan:EndActivity();
 
-			if self.GS["Hardcore"] then
-				self.saveSlots.removeHardcore(self);
-			end
-
-			self.soundHandler:StartMusic(self.constants.MusicTypes.DEFEAT);
+		if self.GS["Hardcore"] then
+			self.saveSlots.removeHardcore(self);
 		end
+
+		self.soundHandler:StartMusic(self.constants.MusicTypes.DEFEAT);
 	end
 
 	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT do

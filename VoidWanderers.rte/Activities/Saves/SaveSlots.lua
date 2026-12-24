@@ -57,6 +57,20 @@ function SaveSlots.rename(name, newName)
 	end
 end
 
+--Multiplayer leaves Lua unable to write for the rest of the process, which only trying to tells. Appending nothing to a file
+--that is there leaves it as it was.
+function SaveSlots.isMultiplayer()
+	local isCalled, file = pcall(LuaMan.FileOpen, LuaMan, "VoidWanderers.rte/Index.ini", "a");
+
+	if not isCalled or file < 0 then
+		return true;
+	end
+
+	LuaMan:FileClose(file);
+
+	return false;
+end
+
 --The engine makes no folder of a save's path.
 function SaveSlots.save(activity, name)
 	if not LuaMan:DirectoryExists(SaveSlots.directory) then
@@ -65,6 +79,10 @@ function SaveSlots.save(activity, name)
 
 	if not ActivityMan:SaveGame("../" .. SaveSlots.directory .. "/" .. name) then
 		return false;
+	end
+
+	if SaveSlots.isMultiplayer() then
+		return true;
 	end
 
 	local summary = {
@@ -190,7 +208,7 @@ function SaveSlots.readSave(activity, name)
 	local summary = activity.dataFiles.readDataFile(SaveSlots.summaryPath(name));
 
 	if not summary then
-		return nil;
+		return SaveSlots.exists(name) and { name = name, text = "MULTIPLAYER GAME" } or nil;
 	end
 
 	local loaded = {};
@@ -294,7 +312,7 @@ function SaveSlots.readPending(activity)
 		return nil;
 	end
 
-	return SaveSlots.readSave(activity, SaveSlots.pendingName) or { name = SaveSlots.pendingName, isDangerous = true, text = "No summary" };
+	return SaveSlots.readSave(activity, SaveSlots.pendingName);
 end
 
 return SaveSlots;

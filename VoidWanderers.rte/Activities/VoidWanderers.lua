@@ -636,7 +636,7 @@ function VoidWanderers:takeFromInventory(actor, accepts)
 	return nil;
 end
 
-function VoidWanderers:launchMode(name, isNewGame)
+function VoidWanderers:launchMode(name, isNewScene)
 	print("VoidWanderers:launchMode: " .. name);
 
 	if self.mode and self.mode.close then
@@ -644,7 +644,7 @@ function VoidWanderers:launchMode(name, isNewGame)
 	end
 
 	self.mode = dofile(self.basePath .. name .. "/" .. name .. ".lua");
-	self.mode.start(self, isNewGame);
+	self.mode.start(self, isNewScene);
 end
 
 function VoidWanderers:updateGameState()

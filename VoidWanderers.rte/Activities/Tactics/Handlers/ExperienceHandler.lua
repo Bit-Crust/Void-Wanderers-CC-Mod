@@ -154,17 +154,16 @@ end
 
 function ExperienceHandler:AwardBrainExperience(experience, player)
 	local activity = self.activity;
-	local gameState = activity.GS;
 	local expPerLevel = activity.constants.ExpPerLevel;
 	local levelUp = false;
 
 	for player = player or Activity.PLAYER_1, player or (Activity.MAXPLAYERCOUNT - 1) do
-		if activity:PlayerActive(player) and activity:PlayerHuman(player) then
-			local curexp = tonumber(gameState["Brain" .. player .. "Exp"]);
-			local cursklpts = tonumber(gameState["Brain" .. player .. "SkillPoints"]);
-			local curlvl = tonumber(gameState["Brain" .. player .. "Level"]);
+		local brain = activity.units.getPlayerBrain(activity, player);
 
-			curexp = curexp + experience;
+		if brain then
+			local curexp = brain:GetNumberValue("VW_BrainExperience") + experience;
+			local cursklpts = brain:GetNumberValue("VW_SkillPoints");
+			local curlvl = brain:GetNumberValue("VW_BrainLevel");
 
 			while math.floor(curexp / expPerLevel) > 0 do
 				if curlvl < activity.constants.MaxLevel then
@@ -178,9 +177,9 @@ function ExperienceHandler:AwardBrainExperience(experience, player)
 				end
 			end
 
-			gameState["Brain" .. player .. "SkillPoints"] = cursklpts;
-			gameState["Brain" .. player .. "Exp"] = curexp;
-			gameState["Brain" .. player .. "Level"] = curlvl;
+			brain:SetNumberValue("VW_BrainExperience", curexp);
+			brain:SetNumberValue("VW_SkillPoints", cursklpts);
+			brain:SetNumberValue("VW_BrainLevel", curlvl);
 		end
 	end
 

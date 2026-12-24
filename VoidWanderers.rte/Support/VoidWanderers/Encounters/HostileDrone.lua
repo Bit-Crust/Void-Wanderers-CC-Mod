@@ -15,7 +15,8 @@ function encounter:create(activity)
 	self.droneSourcePos = Vector(SceneMan.SceneWidth / 2 + math.random(-200, 200), SceneMan.SceneHeight / 2 + 1000 * (1 - 2 * math.random(0, 1)));
 	self.droneInitialVelocity = Vector(1 / 3, math.random() * 1 / 2 / 3);
 	self.droneTargetPos = nil;
-	self.droneNextShot = 0;
+	self.droneShotTimer = Timer();
+	self.droneWarningPeriod = 2;
 	self.droneAimError = 0;
 	self.droneSwingPhase = math.random() * 1000;
 	self.droneSwingRate = 0;
@@ -46,8 +47,9 @@ function encounter:update(activity)
 			activity.panels.ship:Transmit(self, message, {});
 
 			self.droneAlerted = true;
-			self.droneNextShot = tonumber(activity.GS["Time"]) + 18;
-			self.droneAimError = math.min(tonumber(activity.GS["PlayerVesselSpeed"]) / 50, 1);
+			self.droneShotTimer:SetSimTimeLimitS(18);
+			self.droneShotTimer:Reset();
+			self.droneAimError = math.min(activity.playerVessel.speed / 50, 1);
 			self.droneSwingRate = 2.5;
 			self.escapeRate = 0.5;
 		else
@@ -69,7 +71,8 @@ function encounter:update(activity)
 			activity.panels.ship:Transmit(self, message, {});
 
 			self.droneAlerted = true;
-			self.droneNextShot = tonumber(activity.GS["Time"]) + 18;
+			self.droneShotTimer:SetSimTimeLimitS(18);
+			self.droneShotTimer:Reset();
 			self.droneAimError = 0.03;
 			self.droneSwingRate = 0.5;
 			self.escapeRate = 1;
@@ -92,7 +95,8 @@ function encounter:update(activity)
 
 			self.scanLaunched = false;
 			self.droneAlerted = true;
-			self.droneNextShot = tonumber(activity.GS["Time"]) + 6;
+			self.droneShotTimer:SetSimTimeLimitS(6);
+			self.droneShotTimer:Reset();
 		elseif self.scanProgress >= self.scanTime then
 			concludeEncounter = true;
 			conclusionMessage = "Looks like it could not detect us. Phew...";
@@ -129,7 +133,7 @@ function encounter:update(activity)
 		local fireOrigin = Vector(aimPos.X, aimPos.Y);
 		local fireDirection = Vector();
 
-		if tonumber(activity.GS["Time"]) > self.droneNextShot - self.droneChargeInterval then
+		if self.droneShotTimer:LeftTillSimTimeLimitS() < self.droneWarningPeriod then
 			local swing = math.sin(self.droneSwingPhase + 3 * math.sin(self.droneSwingPhase * 0.618));
 			fireDirection = (aimPos - self.droneSourcePos).Normalized;
 			aimPos.X = math.max(math.min(aimPos.X + SceneMan.SceneWidth * swing * self.droneAimError, SceneMan.SceneWidth - 20), 20);
@@ -155,7 +159,7 @@ function encounter:update(activity)
 			end
 		end
 		
-		if tonumber(activity.GS["Time"]) >= self.droneNextShot then
+		if self.droneShotTimer:IsPastSimTimeLimit() then
 			for i = 1, 25 do
 				local expl = CreateAEmitter("Destroyer Cannon Shot");
 				expl.Pos = fireOrigin + fireDirection * (i * 10);
@@ -165,7 +169,8 @@ function encounter:update(activity)
 			end
 			
 			self.droneNoTarget = true;
-			self.droneNextShot = tonumber(activity.GS["Time"]) + self.droneChargeInterval;
+			self.droneShotTimer:SetSimTimeLimitS(self.droneChargeInterval);
+			self.droneShotTimer:Reset();
 			self.droneCharges = self.droneCharges - 1;
 
 			if self.droneCharges == 0 then
@@ -176,7 +181,7 @@ function encounter:update(activity)
 		end
 
 		if self.escapeRate > 0 and not concludeEncounter then
-			self.distance = self.distance + tonumber(activity.GS["PlayerVesselSpeed"]) * self.escapeRate * TimerMan.DeltaTimeSecs;
+			self.distance = self.distance + activity.playerVessel.speed * self.escapeRate * TimerMan.DeltaTimeSecs;
 			activity.drawing.showScreenText("\nDistance: " .. math.floor(self.distance) .. "km\nDrone's range: " .. self.droneRange .. "km");
 
 			if self.distance > self.droneRange then

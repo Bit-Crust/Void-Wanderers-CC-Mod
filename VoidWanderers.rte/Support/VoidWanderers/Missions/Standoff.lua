@@ -18,8 +18,8 @@ function mission:create(activity)
 	
 	self.difficulty = activity.missionBoard.normalizeDifficulty(activity, math.random(1, 3) + 3);
 
-	local participant1 = math.random(tonumber(activity.GS["ActiveCPUs"]));
-	local participant2 = math.random(tonumber(activity.GS["ActiveCPUs"]) - 1);
+	local participant1 = math.random(#activity.participants);
+	local participant2 = math.random(#activity.participants - 1);
 	
 	if participant1 <= participant2 then
 		participant2 = participant2 + 1;
@@ -40,8 +40,8 @@ function mission:create(activity)
 	self.allyPlayer[1] = false;
 	self.allyPlayer[2] = false;
 
-	local p1Rep = tonumber(activity.GS["Participant" .. participant1 .. "Reputation"]);
-	local p2Rep = tonumber(activity.GS["Participant" .. participant2 .. "Reputation"]);
+	local p1Rep = activity.participants[participant1].reputation;
+	local p2Rep = activity.participants[participant2].reputation;
 
 	if p1Rep >=	 p2Rep then
 		if p1Rep >= 500 then
@@ -51,20 +51,18 @@ function mission:create(activity)
 		self.allyPlayer[2] = true;
 	end
 
-	self.groupBrains = {};
-
 	for group = 1, 2 do
 		local groupHasBrain = math.random() <= self.difficulty / activity.constants.MaxDifficulty / 2;
 		local team = self.allyPlayer[group] and Activity.TEAM_1 or group;
 		local unitCount = 0;
 
-		local groupUnitSpawns = activity.missionPoints.getPointsArray(activity.Pts, "Firefight", set, "Team " .. group);
+		local groupUnitSpawns = activity.missionPoints.getPointsArray(activity.pts, "Firefight", set, "Team " .. group);
 		groupUnitSpawns = activity.selection.randomSampleOfList(groupUnitSpawns, #groupUnitSpawns * self.difficulty / activity.constants.MaxDifficulty);
 
-		local waypoints = activity.missionPoints.getPointsArray(activity.Pts, "Firefight", set, "Waypoint " .. group);
+		local waypoints = activity.missionPoints.getPointsArray(activity.pts, "Firefight", set, "Waypoint " .. group);
 
 		for i = 1, #groupUnitSpawns do
-			if not self.groupBrains[group] and groupHasBrain then
+			if i == 1 and groupHasBrain then
 				local brain = activity.spawning.makeCommander(activity, self.groupFactions[group], true, math.floor((self.difficulty + math.random()) * 2));
 				brain.Team = team;
 				brain.AIMode = Actor.AIMODE_SENTRY;
@@ -76,7 +74,6 @@ function mission:create(activity)
 				end
 
 				MovableMan:AddActor(brain);
-				self.groupBrains[group] = MOHandle(brain);
 			else
 				local actor = activity.spawning.makeUnitWithPreset(activity, self.groupParticipants[group], math.random(activity.constants.PresetTypes.HEAVY2));
 				actor.Team = team;
@@ -104,11 +101,8 @@ function mission:create(activity)
 
 	activity.missionHandler:WreckDoors(0.25);
 
-	self.showObjectiveTime = -100;
-
-	if self.allyPlayer[1] or self.allyPlayer[2] then
-		self.showObjectiveTime = tonumber(activity.GS["Time"]) + 10;
-	end
+	self.objectiveTimer = Timer();
+	self.objectiveTimer:SetSimTimeLimitS(10);
 
 	activity.missionHandler:InitExplorationPoints();
 end
@@ -116,7 +110,7 @@ end
 function mission:update(activity)
 	activity.missionHandler:ProcessExplorationPoints();
 
-	if tonumber(activity.GS["Time"]) < self.showObjectiveTime then
+	if (self.allyPlayer[1] or self.allyPlayer[2]) and not self.objectiveTimer:IsPastSimTimeLimit() then
 		activity.drawing.showScreenText("TRY TO SAVE AS MANY ALLIED UNITS AS POSSIBLE!");
 	end
 end

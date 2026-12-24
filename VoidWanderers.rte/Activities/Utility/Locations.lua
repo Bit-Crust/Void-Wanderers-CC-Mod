@@ -4,6 +4,11 @@ function Locations.isOfKind(activity, location, kind)
 	return activity.registry.presets.Location[location] ~= nil and activity.registry.presets.Location[location].Kind == kind;
 end
 
+function Locations.positionOf(activity, locationId)
+	local location = activity.registry.presets.Location[locationId];
+	return location and location.Position or Vector();
+end
+
 --The missions of a location that are run when a team deploys there without a contract.
 function Locations.uncontractedMissions(activity, location)
 	local missions = {};
@@ -56,14 +61,8 @@ function Locations.getLocationSecurity(activity, locationId)
 	local securityLevel = 0;
 
 	if locationId then
-		local savedSecurity = activity.GS["Security_" .. locationId];
-
-		if savedSecurity ~= nil then
-			securityLevel = tonumber(savedSecurity);
-		else
-			local location = activity.registry.presets.Location[locationId];
-			securityLevel = location and location.Security or 0;
-		end
+		local location = activity.registry.presets.Location[locationId];
+		securityLevel = activity.locationSecurity[locationId] or location and location.Security or 0;
 	end
 
 	return securityLevel;
@@ -74,11 +73,11 @@ function Locations.difficultyAt(activity, locationId)
 	local location = activity.registry.presets.Location[locationId];
 	local adrift = location and activity.registry.presets.LocationKind[location.Kind].Adrift;
 
-	return activity.missionBoard.normalizeDifficulty(activity, adrift and tonumber(activity.GS["LocationDifficulty"]) or not adrift and Locations.getLocationSecurity(activity, locationId) / 10 or 1);
+	return activity.missionBoard.normalizeDifficulty(activity, adrift and activity.locationDifficulty or not adrift and Locations.getLocationSecurity(activity, locationId) / 10 or 1);
 end
 
 function Locations.setLocationSecurity(activity, location, securityLevel)
-	activity.GS["Security_" .. location] = securityLevel;
+	activity.locationSecurity[location] = securityLevel;
 end
 
 --A location is a scene, and its id is what the scene is loaded by: its preset name, qualified only if another module's scene of that name is found first.

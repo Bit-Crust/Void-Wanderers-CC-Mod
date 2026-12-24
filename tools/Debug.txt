@@ -1,4 +1,4 @@
 Here will be a list of commands you can enter into your console to conveniently test some simple things. Or cheat.
 
 do local actor = ActivityMan:GetActivity():GetControlledActor(Activity.PLAYER_1); actor:SetNumberValue("VW_Prestige", (actor:GetNumberValue("VW_Prestige") + 1) % 8) end
-for i = 1, VoidWanderers.constants.MaxCPUPlayers do if VoidWanderers.GS["Participant" .. i .. "Faction"] == "Ronin" then VoidWanderers.GS["Participant" .. i .. "Reputation"] = 99999; end end
+for _, participant in ipairs(VoidWanderers.participants) do if participant.faction == "Ronin" then participant.reputation = 99999; end end

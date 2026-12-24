@@ -2,7 +2,7 @@ local LandingZone = {};
 
 function LandingZone:Initialize(activity)
 	self.activity = activity;
-	self.area = activity.sceneAreas.area(activity.sceneData, activity.sceneAreas.pointAreaName("Deployment", activity.MissionDeploySet, "Beam Target")) or Area();
+	self.area = activity.sceneAreas.area(activity.sceneData, activity.sceneAreas.pointAreaName("Deployment", activity.missionDeploySet, "Beam Target")) or Area();
 	self.center = self.area:GetCenterPoint();
 
 	--A box across the seam of a wrapping scene has its center past the scene's edge.
@@ -59,7 +59,7 @@ function LandingZone:Survey()
 	survey.canReturn = survey.unsafeBrains == 0 or survey.isSafe;
 
 	if survey.isSafe then
-		local room = tonumber(activity.GS["PlayerVesselStorageCapacity"]) - activity.storage.countUsedStorageInArray(activity.storage.getStorageArray(activity, false));
+		local room = activity.playerVessel.storageCapacity - activity.storage.countUsedStorageInArray(activity.storage.getStorageArray(activity, false));
 
 		for item in MovableMan.Items do
 			if #survey.items >= room then
@@ -81,21 +81,14 @@ function LandingZone:Highlight(survey)
 
 	for _, objects in ipairs(glowing) do
 		for _, object in ipairs(objects) do
-			local radius = IsActor(object) and object.IndividualRadius or object.Radius;
-			local part = CreateMOSParticle("Tiny Blue Glow", activity.ModuleName);
-			part.Pos = object.Pos + Vector(radius * RangeRand(0, 1.25), 0):RadRotate(RangeRand(-math.pi, math.pi));
-			MovableMan:AddParticle(part);
-
-			if IsActor(object) and math.floor(object.Age / TimerMan.DeltaTimeMS) % 60 == 0 then
-				object:FlashWhite(50);
-			end
+			activity.drawing.highlightObject(object);
 		end
 	end
 
 	activity:AddObjectivePoint("LANDING ZONE", self.center, Activity.TEAM_1, GameActivity.ARROWDOWN);
 
 	if not survey.isSafe then
-		if tonumber(activity.GS["Time"]) % 2 == 0 then
+		if activity.sceneTimer:AlternateSim(1000) then
 			for _, pos in ipairs(survey.enemyPositions) do
 				activity:AddObjectivePoint("HOSTILE", pos + Vector(0, -30), Activity.TEAM_1, GameActivity.ARROWDOWN);
 			end
@@ -144,15 +137,13 @@ function LandingZone:Return(survey)
 		activity.economy.changePlayerGold(activity, totalGoldCarried);
 	end
 
-	activity.missionBoard.saveMissionReport(activity, activity.reportData);
+	activity.isOnMission = false;
+	activity.areBrainsOnMission = false;
 
-	activity.GS["Mode"] = "Vessel";
-	activity.GS["Scene"] = activity.registry.presets.Vessel[activity.GS["PlayerVessel"]].Scene;
-
-	activity.sceneToLaunch = activity.GS["Scene"];
+	activity.sceneToLaunch = activity.playerVessel:sceneName(activity);
 	activity.modeToLaunch = "Tactics";
-	activity.deploymentToSerialize = actors;
-	activity.onboardToSerialize = nil;
+	activity.actorsToDeploy = actors;
+	activity.actorsToLeaveAboard = nil;
 
 	if activity.mission.stage and activity.mission.stage ~= activity.constants.MissionStages.COMPLETED then
 		activity.missionHandler:GiveMissionPenalties();
@@ -162,7 +153,7 @@ function LandingZone:Return(survey)
 		activity.missionBoard.generateRandomMissions(activity);
 	end
 
-	local deployedTroops = tonumber(activity.GS["MissionDeployedTroops"]) or 0;
+	local deployedTroops = activity.deployedTroops or 0;
 
 	if deployedTroops > #actors then
 		local lost = deployedTroops - #actors;
@@ -178,6 +169,8 @@ function LandingZone:Return(survey)
 	else
 		activity.reportData[#activity.reportData + 1] = "NO CASUALTIES";
 	end
+
+	activity.missionBoard.saveMissionReport(activity, activity.reportData);
 
 	if activity.sceneScript and activity.sceneScript.destroy then
 		activity.sceneScript:destroy(activity);

@@ -1,9 +1,10 @@
 local strategy = {};
 
-function strategy.start(self, isNewGame)
+function strategy.start(self)
 	print "Start Strategy Screen";
 
 	self.AllowsUserSaving = false;
+	self:SetTeamFunds(0, Activity.TEAM_1);
 
 	self.menuNavigationSchemes = { KEYBOARD = 0, MOUSE = 1, GAMEPAD = 2 };
 
@@ -77,11 +78,11 @@ function strategy.addBar(self, ui, elements, isFooter)
 	local y = (document.resolution.Y - document.barHeight) / 2;
 
 	for i, element in ipairs(elements) do
-		local isButton = element.Type == self.drawing.elementTypes.BUTTON;
+		local isPressable = self.drawing.pressableTypes[element.Type];
 		element.Pinned = true;
 		element.RelPos = Vector((i - (#elements + 1) / 2) * cellWidth, isFooter and y or -y);
-		element.Width = isButton and math.min(cellWidth, document.barButtonWidth) or cellWidth;
-		element.Height = isButton and document.barHeight - 10 or document.barHeight;
+		element.Width = isPressable and math.min(cellWidth, document.barButtonWidth) or cellWidth;
+		element.Height = isPressable and document.barHeight - 10 or document.barHeight;
 		table.insert(ui, element);
 	end
 
@@ -123,6 +124,14 @@ end
 
 --Elements in as many columns as the screen has room for, from the given height down. Returns the height at which they end.
 function strategy.addGrid(self, ui, elements, top, minWidth, maxWidth, height, maxColumns)
+	for _, element in ipairs(elements) do
+		table.insert(ui, element);
+	end
+
+	return strategy.placeGrid(self, elements, top, minWidth, maxWidth, height, maxColumns);
+end
+
+function strategy.placeGrid(self, elements, top, minWidth, maxWidth, height, maxColumns)
 	local available = self.document.resolution.X;
 	local columns = math.max(1, math.min(math.floor(available / minWidth), maxColumns or math.huge));
 	local width = math.min(math.floor(available / columns), maxWidth);
@@ -134,7 +143,6 @@ function strategy.addGrid(self, ui, elements, top, minWidth, maxWidth, height, m
 		element.RelPos = Vector((column - (columnsThisRow - 1) / 2) * width, top + (row + 0.5) * height);
 		element.Width = width;
 		element.Height = height;
-		table.insert(ui, element);
 	end
 
 	return top + math.ceil(#elements / columns) * height;
@@ -186,6 +194,8 @@ function strategy.drawElements(self, arePinned)
 				self.drawing.drawButton(element);
 			elseif element.Type == self.drawing.elementTypes.LABEL then
 				self.drawing.drawLabel(element);
+			elseif element.Type == self.drawing.elementTypes.SLIDER then
+				self.drawing.drawSlider(element);
 			end
 		end
 	end
@@ -216,7 +226,7 @@ function strategy.drawHint(self, hint)
 	size.Y = (breaks + 1) * 11 + document.hintPadding * 2;
 	local corner = document.scroll - document.resolution / 2;
 
-	corner.Y = corner.Y + document.resolution.Y - size.Y;
+	corner.Y = corner.Y + document.resolution.Y - document.footerHeight - size.Y;
 
 	PrimitiveMan:DrawBoxFillPrimitive(corner, corner + size, drawing.menuNormalIdle[1]);
 	drawing.drawString(text, corner + Vector(size.X / 2, document.hintPadding - 4), nil, nil, nil, nil, 1);
@@ -284,7 +294,7 @@ function strategy.update(self)
 	for i = 1, #document.ui do
 		local element = document.ui[i];
 
-		if element.Type == self.drawing.elementTypes.BUTTON and element.OnScreen and element.Visible ~= false and (element.Pinned or isOverContent) then
+		if self.drawing.pressableTypes[element.Type] and element.OnScreen and element.Visible ~= false and (element.Pinned or isOverContent) then
 			local mouseOffset = document.cursor - element.Pos;
 			local withinX = math.abs(mouseOffset.X) < element.Width / 2;
 			local withinY = math.abs(mouseOffset.Y) < element.Height / 2;
@@ -335,7 +345,7 @@ function strategy.update(self)
 	for i = 1, #document.ui do
 		local element = document.ui[i];
 
-		if element.Type == self.drawing.elementTypes.BUTTON then
+		if self.drawing.pressableTypes[element.Type] then
 			element.State = self.drawing.elementStates.IDLE;
 		end
 	end
@@ -344,8 +354,14 @@ function strategy.update(self)
 		local element = document.ui[pressStartIndex];
 		
 		if element ~= nil then
-			if element.Type == self.drawing.elementTypes.BUTTON then
+			if self.drawing.pressableTypes[element.Type] then
 				element.State = self.drawing.elementStates.PRESSED;
+			end
+
+			if element.Type == self.drawing.elementTypes.SLIDER then
+				local progress = (document.cursor.X - element.Pos.X) / (element.Width - self.drawing.sliderMargin * 2) + 0.5;
+				progress = math.max(0, math.min(progress, 1));
+				element.Value = math.floor(element.Minimum + progress * (element.Maximum - element.Minimum) + 0.5);
 			end
 		end
 	end
@@ -354,7 +370,7 @@ function strategy.update(self)
 		local element = document.ui[hoverOverIndex];
 
 		if element ~= nil then
-			if element.Type == self.drawing.elementTypes.BUTTON then
+			if self.drawing.pressableTypes[element.Type] then
 				element.State = self.drawing.elementStates.MOUSE_OVER;
 			end
 		end

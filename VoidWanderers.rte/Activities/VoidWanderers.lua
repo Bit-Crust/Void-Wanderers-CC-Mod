@@ -50,6 +50,18 @@ function VoidWanderers:StartActivity(isNewGame)
 	self.legacyCF.install(self);
 	dofile("VoidWanderers.rte/Activities/Registry/PresetRegistry.lua").load(self);
 	
+	--What a campaign is, apart from the player's vessel and the units, clones and items, which are saved as themselves.
+	self.campaignProperties = {
+		"playTimer", "blackMarketTimer",
+		"playerSkill", "cpuSkill", "fogOfWarEnabled", "hardcoreId",
+		"playerGold", "playerFaction", "deadPlayers",
+		"planet", "location", "destination",
+		"locationDifficulty", "locationInhabitants", "locationSecurity",
+		"isOnMission", "areBrainsOnMission", "deployedTroops",
+		"participants", "contracts", "contractDifficultyBonus", "missionReport",
+		"pirateFees", "blackMarkets", "unlocks",
+	};
+
 	--A loaded game is a new activity, which has of the one that loaded it only the master Lua state's globals, so the slot it is
 	--to be saved in is handed over in one.
 	self.saveSlotChoice = not isNewGame and VoidWanderersSaveSlotChoice or nil;
@@ -64,11 +76,9 @@ function VoidWanderers:StartActivity(isNewGame)
 		self.modeToLaunch = "Strategy";
 	else
 		print("VoidWanderers:StartActivity: Detected load game");
-		local gameState = self.saveLoadHandler:ReadSavedStringAsTable("gameState");
 
-		if next(gameState) ~= nil then
-			self.GS = gameState;
-			self:updateGameState();
+		for name, value in pairs(self.saveLoadHandler:ReadSavedStringAsTable("campaign")) do
+			self[name] = value;
 		end
 
 		self.offSceneHolderInScene = true;
@@ -80,6 +90,16 @@ end
 
 function VoidWanderers:PauseActivity(pause)
 	print("PAUSE! -- VoidWanderers:PauseActivity()!");
+
+	--Real time goes on while the game is paused.
+	if self.playTimer then
+		if pause then
+			self.playTimeAtPause = self.playTimer.ElapsedRealTimeS;
+		elseif self.playTimeAtPause then
+			self.playTimer.ElapsedRealTimeS = self.playTimeAtPause;
+			self.playTimeAtPause = nil;
+		end
+	end
 end
 
 function VoidWanderers:EndActivity()
@@ -149,85 +169,32 @@ function VoidWanderers:UpdateActivity()
 		end
 	end
 
-	local deploymentToSerialize = self.deploymentToSerialize;
-	
-	if deploymentToSerialize then
-		self.storage.clearDeployed(self);
+	local function canLeaveScene(actor)
+		return MovableMan:ValidMO(actor) and actor.Team == Activity.TEAM_1 and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab");
+	end
+
+	if self.actorsToDeploy then
 		self.deployedActors = {};
-		local returningUnits = 0;
 
-		for _, actor in ipairs(deploymentToSerialize) do
-			if MovableMan:ValidMO(actor) and actor.Team == Activity.TEAM_1 and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
-				returningUnits = returningUnits + 1;
-				self.GS["Deployed" .. returningUnits .. "Preset"] = actor.PresetName;
-				self.GS["Deployed" .. returningUnits .. "Class"] = actor.ClassName;
-				self.GS["Deployed" .. returningUnits .. "Module"] = actor.ModuleName;
-				self.GS["Deployed" .. returningUnits .. "XP"] = actor:GetNumberValue("VW_XP");
-				self.GS["Deployed" .. returningUnits .. "Identity"] = actor:GetNumberValue("Identity");
-				self.GS["Deployed" .. returningUnits .. "Player"] = actor:GetNumberValue("VW_BrainOfPlayer");
-				self.GS["Deployed" .. returningUnits .. "Prestige"] = actor:GetNumberValue("VW_Prestige");
-				self.GS["Deployed" .. returningUnits .. "Name"] = actor:GetStringValue("VW_Name");
-				
-				for _, limbName in ipairs(self.units.limbIDs[actor.ClassName]) do
-					self.GS["Deployed" .. returningUnits .. limbName] = self.units.getLimbData(actor, limbName);
-				end
-
-				local pre, cls, mdl = self.units.getInventory(self, actor);
-				self.GS["Deployed" .. returningUnits .. "Item#"] = #pre;
-
-				for j = 1, #pre do
-					self.GS["Deployed" .. returningUnits .. "Item" .. j .. "Preset"] = pre[j];
-					self.GS["Deployed" .. returningUnits .. "Item" .. j .. "Class"] = cls[j];
-					self.GS["Deployed" .. returningUnits .. "Item" .. j .. "Module"] = mdl[j];
-				end
-
-				self.deployedActors[returningUnits] = self:takeOutOfScene(actor);
+		for _, actor in ipairs(self.actorsToDeploy) do
+			if canLeaveScene(actor) then
+				table.insert(self.deployedActors, self:takeOutOfScene(actor));
 			end
 		end
 
-		self.GS["Deployed#"] = returningUnits;
-		self.deploymentToSerialize = nil;
+		self.actorsToDeploy = nil;
 	end
 
-	local onboardToSerialize = self.onboardToSerialize;
-
-	if onboardToSerialize then
-		self.storage.clearOnboard(self);
-		local returningUnits = 0;
-
-		for _, actor in ipairs(onboardToSerialize) do
-			if MovableMan:ValidMO(actor) and actor.Team == Activity.TEAM_1 and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
-				returningUnits = returningUnits + 1;
-				self.GS["Onboard" .. returningUnits .. "Preset"] = actor.PresetName;
-				self.GS["Onboard" .. returningUnits .. "Class"] = actor.ClassName;
-				self.GS["Onboard" .. returningUnits .. "Module"] = actor.ModuleName;
-				self.GS["Onboard" .. returningUnits .. "XP"] = actor:GetNumberValue("VW_XP");
-				self.GS["Onboard" .. returningUnits .. "Identity"] = actor:GetNumberValue("Identity");
-				self.GS["Onboard" .. returningUnits .. "Player"] = actor:GetNumberValue("VW_BrainOfPlayer");
-				self.GS["Onboard" .. returningUnits .. "Prestige"] = actor:GetNumberValue("VW_Prestige");
-				self.GS["Onboard" .. returningUnits .. "Name"] = actor:GetStringValue("VW_Name");
-				self.GS["Onboard" .. returningUnits .. "X"] = actor.Pos.X;
-				self.GS["Onboard" .. returningUnits .. "Y"] = actor.Pos.Y;
-				
-				for _, limbName in ipairs(self.units.limbIDs[actor.ClassName]) do
-					self.GS["Onboard" .. returningUnits .. limbName] = self.units.getLimbData(actor, limbName);
-				end
-
-				local pre, cls, mdl = self.units.getInventory(self, actor);
-				self.GS["Onboard" .. returningUnits .. "Item#"] = #pre;
-
-				for j = 1, #pre do
-					self.GS["Onboard" .. returningUnits .. "Item" .. j .. "Preset"] = pre[j];
-					self.GS["Onboard" .. returningUnits .. "Item" .. j .. "Class"] = cls[j];
-					self.GS["Onboard" .. returningUnits .. "Item" .. j .. "Module"] = mdl[j];
-				end
-
+	if self.actorsToLeaveAboard then
+		for _, actor in ipairs(self.actorsToLeaveAboard) do
+			if canLeaveScene(actor) then
+				actor:SetNumberValue("VW_AboardX", actor.Pos.X);
+				actor:SetNumberValue("VW_AboardY", actor.Pos.Y);
 				self:holdOffScene(self:takeOutOfScene(actor));
 			end
 		end
 
-		self.GS["Onboard#"] = returningUnits;
-		self.onboardToSerialize = nil;
+		self.actorsToLeaveAboard = nil;
 	end
 
 	if self.sceneToLaunch then
@@ -313,16 +280,19 @@ end
 function VoidWanderers:OnSave()
 	print("SAVE! -- VoidWanderers:OnSave()!");
 
-	if self.GS then
-		self.storage.writeBackups(self);
-		self.saveLoadHandler:SaveTableAsString("gameState", self.GS);
+	local campaign = {};
+
+	for _, name in ipairs(self.campaignProperties) do
+		campaign[name] = self[name];
 	end
 
+	self.saveLoadHandler:SaveTableAsString("campaign", campaign);
+	self:saveObject("playerVesselData", self.playerVessel);
 	self:saveObject("missionData", self.mission);
 	self:saveObject("sceneScriptData", self.sceneScript);
 	self:saveObject(self.legacyCF.renamedSaveKeys.sceneScriptData, nil);
 	self:saveObject("encounterData", self.encounter);
-	self:saveObject("vesselData", self.vessel);
+	self:saveObject("vesselData", self.vessel ~= self.playerVessel and self.vessel or nil);
 
 	if self.reportData then
 		self.saveLoadHandler:SaveTableAsString("reportData", self.reportData);
@@ -383,7 +353,7 @@ function VoidWanderers:savedActors()
 	return actors;
 end
 -----------------------------------------------------------------------
--- The activity and GS bridges serve scripts in other Lua states; the rest is the mode's.
+-- The bridges to the activity serve scripts in other Lua states; the rest is the mode's.
 -----------------------------------------------------------------------
 function VoidWanderers:OnMessage(message, context)
 	if message == "read_from_activity" then
@@ -402,37 +372,6 @@ function VoidWanderers:OnMessage(message, context)
 		end
 
 		ToMOSRotating(context[1]):SendMessage("return_from_activity", value);
-	elseif message == "read_from_GS" then
-		ToMOSRotating(context[1]):SendMessage("return_from_activity", self.GS[context[2]]);
-	elseif message == "write_to_GS" then
-		local flag = false;
-		local keyType = type(context[1]);
-		local valueType = type(context[2]);
-
-		if keyType ~= "string" then
-			flag = -1;
-		elseif valueType == "function" then
-			flag = -2;
-		elseif valueType == "table" or valueType == "userdata" then
-			flag = -3;
-		end
-
-		if flag then
-			local message = "Default GS write error, this shouldn't be possible to encounter.";
-
-			if flag == -1 then
-				message = "A key to the GS must be a string, as it is a key-value registry for save game data.";
-			elseif flag == -2 then
-				message = "Do not try to transfer functions, which you have evidently attempted to do.";
-			elseif flag == -3 then
-				message = "Do not try to write tables or userdata to the GS. The GS is a registry for stringifiable values.";
-			end
-
-			error(message);
-			return;
-		end
-		
-		self.GS[context[1]] = context[2];
 	elseif message == "call_in_activity" then
 		local callee = self;
 
@@ -636,7 +575,7 @@ function VoidWanderers:takeFromInventory(actor, accepts)
 	return nil;
 end
 
-function VoidWanderers:launchMode(name, isNewGame)
+function VoidWanderers:launchMode(name, isNewScene)
 	print("VoidWanderers:launchMode: " .. name);
 
 	if self.mode and self.mode.close then
@@ -644,165 +583,98 @@ function VoidWanderers:launchMode(name, isNewGame)
 	end
 
 	self.mode = dofile(self.basePath .. name .. "/" .. name .. ".lua");
-	self.mode.start(self, isNewGame);
+	self.mode.start(self, isNewScene);
 end
 
-function VoidWanderers:updateGameState()
-	local gameState = self.GS;
-	local registry = self.registry;
+function VoidWanderers:makeVessel(vessel)
+	vessel.scriptPath = "VoidWanderers.rte/Activities/Tactics/Vessel.lua";
 
-	for _, key in ipairs{ "Location", "Destination" } do
-		if registry.presets.Location[gameState[key]] == nil then
-			gameState[key] = nil;
-		end
-	end
-
-	if registry.presets.Planet[gameState["Planet"]] == nil then
-		gameState["Planet"] = registry.presets.Planet[1].id;
-		gameState["Location"] = nil;
-	end
-
-	--A board can hold fewer missions than the maximum when locations run out, so only an empty board or an unknown location is outdated.
-	local missionsOutdated = gameState["Mission1Location"] == nil;
-
-	for i = 1, self.constants.MaxMissions do
-		local location = gameState["Mission" .. i .. "Location"];
-
-		if location ~= nil and registry.presets.Location[location] == nil then
-			missionsOutdated = true;
-			break;
-		end
-	end
-
-	if missionsOutdated then
-		self.missionBoard.generateRandomMissions(self);
-	end
-
-	if #self.economy.getAvailableQuantumItems(self) == 0 then
-		self.economy.unlockRandomQuantumItems(self);
-	end
-
-	for i = 1, self.constants.MaxMissionReportLines do
-		local report = gameState["MissionReport" .. i];
-
-		if not report then
-			break;
-		end
-
-		if string.find(report, "Completion streak") then
-			gameState["MissionReport" .. i] = "Completion streak: 0";
-			break;
-		end
-	end
+	return setmetatable(vessel, { __index = dofile(vessel.scriptPath) });
 end
 
-function VoidWanderers:makeFreshGameState(playerFaction, cpus)
-	local gameState = {};
-	self.GS = gameState;
+function VoidWanderers:makePlayerVessel(presetId, position)
+	local vessel = self:makeVessel({
+		team = Activity.TEAM_1,
+		presetId = presetId,
+		position = position,
+		mounts = {},
+		storedTurrets = {},
+		storedBombs = {},
+	});
 
-	gameState["Time"] = tostring(0);
-	gameState["Difficulty"] = self.Difficulty;
-	gameState["FogOfWar"] = self:GetFogOfWarEnabled() and "True" or "False";
-	gameState["AISkillPlayer"] = tostring(self:GetTeamAISkill(Activity.TEAM_1));
-	gameState["AISkillCPU"] = tostring(self:GetTeamAISkill(Activity.TEAM_2));
-	gameState["PlayerGold"] = tostring(math.floor(self:GetStartingGold()));
-	gameState["PlayerFaction"] = playerFaction;
-	gameState["Location"] = self.registry.presets.Location[self.constants.StartLocation] and self.constants.StartLocation or self.registry.presets.Location[1].id;
-	gameState["Planet"] = self.registry.presets.Location[gameState["Location"]].Planet;
-
-	local brainDataIndices = {
-		"SkillPoints", "Level", "Toughness",
-		"Field", "Telekinesis", "Scanner",
-		"Heal", "SelfHeal", "Fix",
-		"Splitter", "QuantumStorage", "QuantumCapacity",
-		"Exp",
-	};
-
-	for player = Activity.PLAYER_NONE + 1, Activity.MAXPLAYERCOUNT - 1 do
-		for index, brainDataName in ipairs(brainDataIndices) do
-			local dataName = "Brain" .. player .. brainDataName;
-			gameState[dataName] = gameState[dataName] or 0;
-		end
+	for property, stat in pairs(vessel.stats) do
+		vessel[property] = self.registry.presets.Vessel[presetId]["Start" .. stat];
 	end
 
-	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-		if self:PlayerActive(player) and self:PlayerHuman(player) then
-			gameState["Brain" .. player .. "Unmade"] = "True";
-		end
-	end
+	return vessel;
+end
+
+--The first faction is the player's own.
+function VoidWanderers:startCampaign(factions, difficulty, playerSkill, cpuSkill)
+	local playerFaction = factions[1];
+	local locations = self.registry.presets.Location;
+
+	self.playTimer = Timer();
+	self.blackMarketTimer = Timer();
+	self.Difficulty = difficulty;
+	self.playerSkill = playerSkill;
+	self.cpuSkill = cpuSkill;
+	self.playerGold = difficulty <= GameActivity.CAKEDIFFICULTY and 1000 or difficulty <= GameActivity.EASYDIFFICULTY and 750 or 500;
+	self.playerFaction = playerFaction;
+	self.deadPlayers = {};
+	self.location = locations[self.constants.StartLocation] and self.constants.StartLocation or locations[1].id;
+	self.planet = locations[self.location].Planet;
+	self.locationSecurity = {};
+	self.isOnMission = false;
+	self.areBrainsOnMission = false;
+	self.missionReport = {};
+	self.pirateFees = {};
+	self.blackMarkets = {};
+	self.unlocks = { Blueprint = {}, Blackprint = {}, Quantum = {} };
+	self.playerVessel = self:makePlayerVessel(difficulty == GameActivity.MAXDIFFICULTY and "Mule" or "Lynx", self.locations.positionOf(self, self.location).Floored);
 
 	self.economy.unlockRandomQuantumItems(self, 1);
 
-	local locpos = self.registry.presets.Location[gameState["Location"]].Position;
-	gameState["ShipX"] = tostring(locpos.X);
-	gameState["ShipY"] = tostring(locpos.Y);
-
-	gameState["PlayerVessel"] = self.Difficulty == GameActivity.MAXDIFFICULTY and "Mule" or "Lynx";
-	local vessel = self.registry.presets.Vessel[gameState["PlayerVessel"]];
-	gameState["PlayerVesselStorageCapacity"] = tostring(vessel.StartStorageCapacity);
-	gameState["PlayerVesselClonesCapacity"] = tostring(vessel.StartClonesCapacity);
-	gameState["PlayerVesselLifeSupport"] = tostring(vessel.StartLifeSupport);
-	gameState["PlayerVesselCommunication"] = tostring(vessel.StartCommunication);
-	gameState["PlayerVesselSpeed"] = tostring(vessel.StartSpeed);
-	gameState["PlayerVesselTurrets"] = tostring(vessel.StartTurrets);
-	gameState["PlayerVesselTurretStorage"] = tostring(vessel.StartTurretStorage);
-	gameState["PlayerVesselBombBays"] = tostring(vessel.StartBombBays);
-	gameState["PlayerVesselBombStorage"] = tostring(vessel.StartBombStorage);
-
-	gameState["Scene"] = vessel.Scene;
-	gameState["Mode"] = "Vessel";
-
-	if self.Difficulty <= GameActivity.CAKEDIFFICULTY then
-		gameState["MissionDifficultyBonus"] = -2;
-	elseif self.Difficulty <= GameActivity.EASYDIFFICULTY then
-		gameState["MissionDifficultyBonus"] = -1;
-	elseif self.Difficulty <= GameActivity.MEDIUMDIFFICULTY then
-		gameState["MissionDifficultyBonus"] = -0;
-	elseif self.Difficulty <= GameActivity.HARDDIFFICULTY then
-		gameState["MissionDifficultyBonus"] = 1;
-	elseif self.Difficulty <= GameActivity.NUTSDIFFICULTY then
-		gameState["MissionDifficultyBonus"] = 2;
+	if difficulty <= GameActivity.CAKEDIFFICULTY then
+		self.contractDifficultyBonus = -2;
+	elseif difficulty <= GameActivity.EASYDIFFICULTY then
+		self.contractDifficultyBonus = -1;
+	elseif difficulty <= GameActivity.MEDIUMDIFFICULTY then
+		self.contractDifficultyBonus = 0;
+	elseif difficulty <= GameActivity.HARDDIFFICULTY then
+		self.contractDifficultyBonus = 1;
+	elseif difficulty <= GameActivity.NUTSDIFFICULTY then
+		self.contractDifficultyBonus = 2;
 	else
-		gameState["MissionDifficultyBonus"] = 3;
+		self.contractDifficultyBonus = 3;
 	end
 
-	local activecpus = 0;
+	self.participants = {};
 
-	for i = 1, self.constants.MaxCPUPlayers do
-		local cpu = cpus[i];
-		
-		if cpu then
-			gameState["Participant" .. i .. "Faction"] = cpu;
-			gameState["Participant" .. i .. "Active"] = "True";
-			gameState["Participant" .. i .. "Type"] = "CPU";
+	for i, faction in ipairs(factions) do
+		local reputation = 500;
 
-			if cpu == playerFaction then
-				gameState["Participant" .. i .. "Reputation"] = 500;
-			else
-				local computedReputation = 0;
+		if faction ~= playerFaction then
+			local preset = self.registry.presets.Faction[faction];
+			local hostility = 0;
 
-				if self.registry.presets.Faction[playerFaction].Nature ~= self.registry.presets.Faction[cpu].Nature then
-					computedReputation = computedReputation + self.constants.ReputationHuntThreshold * (self.Difficulty / 100);
-				end
-
-				if self.registry.presets.Faction[cpu].IngroupPreference then
-					computedReputation = computedReputation + self.constants.ReputationHuntThreshold * (self.Difficulty / 100) * 2;
-				end
-
-				gameState["Participant" .. i .. "Reputation"] = math.floor(computedReputation * (0.9 + 0.2 * math.random()));
+			if self.registry.presets.Faction[playerFaction].Nature ~= preset.Nature then
+				hostility = hostility + 1;
 			end
 
-			activecpus = activecpus + 1;
-		end
-	end
+			if preset.IngroupPreference then
+				hostility = hostility + 2;
+			end
 
-	gameState["ActiveCPUs"] = activecpus;
+			reputation = math.floor(self.constants.ReputationHuntThreshold * (difficulty / 100) * hostility * (0.9 + 0.2 * math.random()));
+		end
+
+		self.participants[i] = { faction = faction, reputation = reputation };
+	end
 
 	self.missionBoard.generateRandomMissions(self);
 
 	local repBudget = 800;
-	local playerFaction = self.factions.getPlayerFaction(self, 1);
-
 	local pistols = self.factions.makeListOfMostPowerfulWeapons(self, playerFaction, self.constants.WeaponTypes.PISTOL, repBudget);
 	local rifles = self.factions.makeListOfMostPowerfulWeapons(self, playerFaction, self.constants.WeaponTypes.RIFLE, repBudget * 2);
 	local shotguns = self.factions.makeListOfMostPowerfulWeapons(self, playerFaction, self.constants.WeaponTypes.SHOTGUN, repBudget * 2);
@@ -811,134 +683,58 @@ function VoidWanderers:makeFreshGameState(playerFaction, cpus)
 	local diggers = self.factions.makeListOfMostPowerfulWeapons(self, playerFaction, self.constants.WeaponTypes.DIGGER, repBudget * 0);
 	local grenades = self.factions.makeListOfMostPowerfulWeapons(self, playerFaction, self.constants.WeaponTypes.GRENADE, repBudget);
 
-	local actors = self.factions.makeListOfMostPowerfulActorsOfClass(self, playerFaction, self.constants.ActorTypes.ANY, "AHuman", repBudget * 2);
+	local actors = self.factions.makeListOfMostPowerfulActorsOfClass(self, playerFaction, self.constants.ActorTypes.ANY, "AHuman", repBudget * 2)
+		or self.factions.makeListOfMostPowerfulActorsOfClass(self, playerFaction, self.constants.ActorTypes.ANY, "AHuman", math.huge)
+		or self.factions.makeListOfMostPowerfulActorsOfClass(self, playerFaction, self.constants.ActorTypes.ANY, "ACrab", math.huge)
+		or self.factions.makeListOfMostPowerfulActorsOfClass(self, playerFaction, self.constants.ActorTypes.ANY, "Any", math.huge);
 
-	if not actors then
-		actors = self.factions.makeListOfMostPowerfulActorsOfClass(self, playerFaction, self.constants.ActorTypes.ANY, "AHuman", math.huge);
+	local offers = self.registry.factionOffers[playerFaction];
 
-		if not actors then
-			actors = self.factions.makeListOfMostPowerfulActorsOfClass(self, playerFaction, self.constants.ActorTypes.ANY, "ACrab", math.huge);
-
-			if not actors then
-				actors = self.factions.makeListOfMostPowerfulActorsOfClass(self, playerFaction, self.constants.ActorTypes.ANY, "Any", math.huge);
-			end
-		end
+	local function describeItem(choice)
+		local offer = offers.Device[choice.Item];
+		return { Preset = offer.preset, Class = offer.class, Module = offer.module };
 	end
 
-	local cloneCapacity = tonumber(gameState["PlayerVesselClonesCapacity"]);
-	local actorPrefix = "ClonesStorage";
+	local units = {};
 
-	if cloneCapacity <= 0 then
-		actorPrefix = "Onboard";
+	for i = 1, math.max(4, self.playerVessel.clonesCapacity) do
+		local offer = offers.Actor[actors[math.random(#actors)].Actor];
+		local unit = { Preset = offer.preset, Class = offer.class, Module = offer.module, Identity = i - 1, Items = {} };
+
+		local primary = rifles and (math.random(2) == 1 or i == 1 or i == 2 and not shotguns) and rifles
+			or shotguns and (math.random(2) == 1 or i == 2) and shotguns
+			or snipers and math.random(2) == 1 and snipers
+			or pistols;
+		local secondary = pistols and (primary ~= pistols or math.random(2) == 1) and pistols or shields;
+		local tool = diggers and (math.random(2) == 1 or i == 4) and diggers or grenades;
+
+		for _, choices in pairs{ primary or false, secondary or false, tool or false, grenades or false } do
+			if choices then
+				table.insert(unit.Items, describeItem(choices[math.random(#choices)]));
+			end
+		end
+
+		table.insert(units, unit);
 	end
 
-	if actorPrefix == "Onboard" or cloneCapacity < 4 then
-		cloneCapacity = 4;
-	end
-
-	for i = 1, cloneCapacity do
-		local chosenActor = self.registry.factionOffers[playerFaction].Actor[actors[math.random(#actors)].Actor];
-		gameState[actorPrefix .. i .. "Preset"] = chosenActor.preset;
-		gameState[actorPrefix .. i .. "Class"] = chosenActor.class;
-		gameState[actorPrefix .. i .. "Module"] = chosenActor.module;
-		gameState[actorPrefix .. i .. "Identity"] = i - 1;
-
-		local item = nil;
-		local slt = 1;
-		local list = nil;
-		local count = 1;
-
-		::insert::
-		if list then
-			if count <= 1 then
-				item = list[math.random(#list)];
-				local chosenItem = self.registry.factionOffers[playerFaction].Device[item.Item];
-				gameState[actorPrefix .. i .. "Item" .. slt .. "Preset"] = chosenItem.preset;
-				gameState[actorPrefix .. i .. "Item" .. slt .. "Class"] = chosenItem.class;
-				gameState[actorPrefix .. i .. "Item" .. slt .. "Module"] = chosenItem.module;
-				slt = slt + 1;
-			else
-				local chosenItem = self.registry.factionOffers[playerFaction].Device[item.Item];
-				gameState[actorPrefix .. i .. "Item" .. slt .. "Preset"] = chosenItem.preset;
-				gameState[actorPrefix .. i .. "Item" .. slt .. "Class"] = chosenItem.class;
-				gameState[actorPrefix .. i .. "Item" .. slt .. "Module"] = chosenItem.module;
-				count = count - 1;
-				goto insert;
-			end
-		end
-		
-		if slt == 1 then
-			if rifles and (math.random(2) == 1 or i == 1 or (i == 2 and not shotguns)) then
-				list = rifles;
-				goto insert;
-			elseif shotguns and (math.random(2) == 1 or i == 2) then
-				list = shotguns;
-				goto insert;
-			elseif snipers and (math.random(2) == 1) then
-				list = snipers;
-				goto insert;
-			elseif pistols then
-				list = pistols;
-				goto insert;
-			else
-				slt = 2;
-			end
-		end
-		if slt == 2 then
-			if pistols and (list ~= pistols or math.random(2) == 1) then
-				if list ~= pistols then
-					count = math.random(2);
-					list = pistols;
-					item = list[math.random(#list)];
-					goto insert;
-				else
-					list = pistols;
-					goto insert;
-				end
-			elseif shields then
-				list = shields;
-				goto insert;
-			else
-				slt = 3;
-			end
-		end
-		if slt == 3 then
-			if diggers and (math.random(2) == 1 or i == 4) then
-				list = diggers;
-				goto insert;
-			elseif grenades then
-				list = grenades;
-				goto insert;
-			else
-				slt = 4;
-			end
-		end
-		if slt == 4 then
-			if grenades then
-				count = math.random(2);
-				list = grenades;
-				item = list[math.random(#list)];
-				goto insert;
-			end
-		end
-	end
+	local brainItems = {};
 
 	if self.registry.presets.Faction[playerFaction].Brain.class ~= "ACrab" then
-		for i = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-			local list = { self.constants.WeaponTypes.PISTOL, self.constants.WeaponTypes.PISTOL, self.constants.WeaponTypes.TOOL };
+		for _, weaponType in ipairs{ self.constants.WeaponTypes.PISTOL, self.constants.WeaponTypes.PISTOL, self.constants.WeaponTypes.TOOL } do
+			local weapons = self.factions.makeListOfMostPowerfulWeapons(self, playerFaction, weaponType, math.huge);
 
-			for j = 1, #list do
-				local weapons = self.factions.makeListOfMostPowerfulWeapons(self, playerFaction, list[j], math.huge);
-
-				if weapons ~= nil then
-					local weapon = self.registry.factionOffers[playerFaction].Device[weapons[#weapons].Item];
-					gameState["Brain" .. i .. "Item" .. j .. "Preset"] = weapon.preset;
-					gameState["Brain" .. i .. "Item" .. j .. "Class"] = weapon.class;
-					gameState["Brain" .. i .. "Item" .. j .. "Module"] = weapon.module;
-				end
+			if weapons then
+				table.insert(brainItems, describeItem(weapons[#weapons]));
 			end
 		end
 	end
 
-	return gameState;
+	local hasCloneStorage = self.playerVessel.clonesCapacity > 0;
+	self.arrivals = { crew = hasCloneStorage and {} or units, clones = hasCloneStorage and units or {}, items = {}, brains = {} };
+
+	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
+		if self:PlayerActive(player) and self:PlayerHuman(player) then
+			self.arrivals.brains[player + 1] = { Items = brainItems };
+		end
+	end
 end

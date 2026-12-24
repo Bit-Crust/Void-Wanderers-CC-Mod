@@ -10,241 +10,161 @@ local mission = {};
 -----------------------------------------------------------------------
 function mission:create(activity)
 	print("DROPSHIPS CREATE");
-	
-	local diff = self.difficulty;
-	
-	if diff == 1 then
-		self.spawnRate = 0.20;
-		self.enemyDropShips = 2;
-		self.interval = 26;
-		self.enemyBudget = 1000;
-		self.targetGold = 5000;
-	elseif diff == 2 then
-		self.spawnRate = 0.40;
-		self.enemyDropShips = 3;
-		self.interval = 26;
-		self.enemyBudget = 1500;
-		self.targetGold = 5500;
-	elseif diff == 3 then
-		self.spawnRate = 0.60;
-		self.enemyDropShips = 4;
-		self.interval = 26;
-		self.enemyBudget = 2000;
-		self.targetGold = 6000;
-	elseif diff == 4 then
-		self.spawnRate = 0.80;
-		self.enemyDropShips = 5;
-		self.interval = 24;
-		self.enemyBudget = 2500;
-		self.targetGold = 6500;
-	elseif diff == 5 then
-		self.spawnRate = 1;
-		self.enemyDropShips = 5;
-		self.interval = 24;
-		self.enemyBudget = 3000;
-		self.targetGold = 7000;
-	elseif diff == 6 then
-		self.spawnRate = 1;
-		self.enemyDropShips = 6;
-		self.interval = 22;
-		self.enemyBudget = 3500;
-		self.targetGold = 7500;
+
+	local difficulty = self.difficulty;
+	local miningIndex = self.pointSets["Mining"];
+	local garrisonIndex = self.pointSets["Garrison"];
+	local spawnRate = math.min(1, difficulty / 5);
+
+	local minerPosts = activity.missionPoints.getPointsArray(activity.pts, "Mining", miningIndex, "Miner");
+	minerPosts = activity.selection.randomSampleOfList(minerPosts, math.max(1, math.ceil(#minerPosts * spawnRate * 2)));
+
+	for _, post in ipairs(minerPosts) do
+		activity.missionHandler:SpawnViaTable{
+			Preset = activity.constants.PresetTypes.ENGINEER,
+			Team = Activity.TEAM_2,
+			Player = self.missionTarget,
+			AIMode = Actor.AIMODE_GOLDDIG,
+			Pos = post,
+		};
 	end
+
+	local sentryPosts = activity.missionPoints.getPointsArray(activity.pts, "Mining", miningIndex, "Miner Sentry");
+	sentryPosts = activity.selection.randomSampleOfList(sentryPosts, math.max(1, math.ceil(#sentryPosts * spawnRate)));
+
+	for _, post in ipairs(sentryPosts) do
+		activity.missionHandler:SpawnViaTable{
+			Preset = math.random(activity.constants.PresetTypes.HEAVY2),
+			Team = Activity.TEAM_2,
+			Player = self.missionTarget,
+			AIMode = Actor.AIMODE_SENTRY,
+			Pos = post,
+		};
+	end
+
+	local sniperPosts = activity.missionPoints.getPointsArray(activity.pts, "Garrison", garrisonIndex, "Sniper");
+	sniperPosts = activity.selection.randomSampleOfList(sniperPosts, math.max(1, math.ceil(#sniperPosts * spawnRate / 2)));
+
+	for _, post in ipairs(sniperPosts) do
+		activity.missionHandler:SpawnViaTable{
+			Preset = activity.constants.PresetTypes.SNIPER,
+			Team = Activity.TEAM_2,
+			Player = self.missionTarget,
+			AIMode = Actor.AIMODE_SENTRY,
+			Pos = post,
+		};
+	end
+
+	self.landingZones = activity.missionPoints.getPointsArray(activity.pts, "Mining", miningIndex, "Miner LZ");
+
+	self.dropshipsTimer = Timer();
+	self.dropshipsTimer:SetSimTimeLimitS(28 - difficulty);
+	self.dropshipsRemaining = 1 + math.ceil(0.8 * difficulty);
+
+	self.startingFunds = 500 + 500 * difficulty;
+	self.targetFunds = 4500 + 500 * difficulty;
+	activity:SetTeamFunds(self.startingFunds, Activity.TEAM_2);
+
+	self.nextWarningFunds = self.startingFunds + (self.targetFunds - self.startingFunds) * 0.2;
+	self.warningTimer = nil;
 
 	for actor in MovableMan.AddedActors do
 		if actor.ClassName == "ADoor" then
 			actor.Team = Activity.TEAM_2;
 		end
 	end
-
-	self.reinforcementsLast = tonumber(activity.GS["Time"]);
-	self.nextGoldWarning = self.enemyBudget + (self.targetGold - self.enemyBudget) * 0.20;
-	self.lastFailWarning = 0;
-
-	activity:SetTeamFunds(self.enemyBudget, Activity.TEAM_2);
-
-	local minerSet = self.pointSets.Mining;
-	local garrisonSet = self.pointSets.Garrison;
-
-	self.minerLandingZones = activity.missionPoints.getPointsArray(activity.Pts, "Mining", minerSet, "Miner LZ");
-
-	local count = nil;
-
-	local miners = activity.missionPoints.getPointsArray(activity.Pts, "Mining", minerSet, "Miner");
-	count = math.max(1, math.ceil(#miners * self.spawnRate * 2));
-	miners = activity.selection.randomSampleOfList(miners, count);
-
-	local security = activity.missionPoints.getPointsArray(activity.Pts, "Mining", minerSet, "Miner Sentry");
-	count = math.max(1, math.ceil(#security * self.spawnRate));
-	security = activity.selection.randomSampleOfList(security, count);
-
-	local snipers = activity.missionPoints.getPointsArray(activity.Pts, "Garrison", garrisonSet, "Sniper");
-	count = math.max(1, math.ceil(#snipers * self.spawnRate / 2));
-	snipers = activity.selection.randomSampleOfList(snipers, count);
-
-	for i = 1, #miners do
-		activity.missionHandler:SpawnViaTable{
-			Preset = activity.constants.PresetTypes.ENGINEER,
-			Team = Activity.TEAM_2,
-			Player = self.missionTarget,
-			AIMode = Actor.AIMODE_GOLDDIG,
-			Pos = miners[i],
-		};
-	end
-
-	for i = 1, #security do
-		activity.missionHandler:SpawnViaTable{
-			Preset = math.random(activity.constants.PresetTypes.HEAVY2),
-			Team = Activity.TEAM_2,
-			Player = self.missionTarget,
-			AIMode = Actor.AIMODE_SENTRY,
-			Pos = security[i],
-		};
-	end
-		
-	for i = 1, #snipers do
-		activity.missionHandler:SpawnViaTable{
-			Preset = activity.constants.PresetTypes.SNIPER,
-			Team = Activity.TEAM_2,
-			Player = self.missionTarget,
-			AIMode = Actor.AIMODE_SENTRY,
-			Pos = snipers[i],
-		};
-	end
 end
 
 function mission:update(activity)
 	if self.stage == activity.constants.MissionStages.ACTIVE then
-		local minerCount = 0;
-		local shipCount = 0;
 		local enemyFunds = activity:GetTeamFunds(Activity.TEAM_2);
-
-		if enemyFunds > 0 then
-			if enemyFunds > self.nextGoldWarning then
-				self.nextGoldWarning = self.nextGoldWarning + self.targetGold * 0.20;
-				self.lastFailWarning = tonumber(activity.GS["Time"]) + 5;
-			end
-
-			if enemyFunds > self.targetGold * 0.95 then
-				self.lastFailWarning = tonumber(activity.GS["Time"]) + 5;
-			end
-
-			if tonumber(activity.GS["Time"]) < self.lastFailWarning then
-				local text = "STOP ENEMY MINING OPERATION\n"
-						.. self.targetGold - math.ceil(enemyFunds)
-						.. "oz OF GOLD LEFT TO MINE";
-				activity.drawing.showScreenText(text);
-			end
-
-			if enemyFunds >= self.targetGold then
-				self.stage = activity.constants.MissionStages.FAILED;
-				self.statusShowStart = tonumber(activity.GS["Time"]);
-			end
-		end
+		local minerCount = 0;
+		local craftCount = 0;
 
 		for actor in MovableMan.Actors do
 			if actor.Team == Activity.TEAM_2 then
+				local isSeen = not SceneMan:IsUnseen(actor.Pos.X, actor.Pos.Y, Activity.TEAM_1);
+
 				if actor:HasObjectInGroup("Tools - Diggers") then
 					minerCount = minerCount + 1;
 
-					if actor.AIMode ~= Actor.AIMODE_GOLDDIG then
+					if not IsACraft(actor) then
 						actor.AIMode = Actor.AIMODE_GOLDDIG;
 					end
 
-					if not SceneMan:IsUnseen(actor.Pos.X, actor.Pos.Y, Activity.TEAM_1) then
+					if isSeen then
 						activity:AddObjectivePoint("KILL", actor.AboveHUDPos, Activity.TEAM_1, GameActivity.ARROWDOWN);
 					end
 				end
 
-				if actor.ClassName == "ACDropShip" or actor.ClassName == "ACRocket" then
-					if not SceneMan:IsUnseen(actor.Pos.X, actor.Pos.Y, Activity.TEAM_1) then
+				if IsACraft(actor) then
+					craftCount = craftCount + 1;
+
+					if isSeen then
 						activity:AddObjectivePoint("TAKE DOWN\nDROP SHIP", actor.AboveHUDPos, Activity.TEAM_1, GameActivity.ARROWDOWN);
 					end
-
-					shipCount = shipCount + 1;
 				end
 			end
 		end
 
-		if self.enemyDropShips > 0 then
-			self.status = "DROP SHIPS: " .. self.enemyDropShips;
-		else
-			self.status = "MINERS REMAINING: " .. minerCount;
+		local enemyIsSpent = self.dropshipsRemaining == 0 or enemyFunds < 0;
+		local operationIsDisrupted = enemyIsSpent and minerCount == 0 and craftCount == 0;
+
+		self.status = self.dropshipsRemaining > 0 and "DROP SHIPS: " .. self.dropshipsRemaining or "MINERS REMAINING: " .. minerCount;
+
+		if enemyFunds > self.nextWarningFunds or enemyFunds > self.targetFunds * 0.95 then
+			self.warningTimer = Timer();
+			self.warningTimer:SetSimTimeLimitS(5);
 		end
 
-		if (self.enemyDropShips == 0 or enemyFunds < 0) and minerCount + shipCount == 0 then
-			activity.missionHandler:GiveMissionRewards();
-			self.stage = activity.constants.MissionStages.COMPLETED;
-			self.statusShowStart = tonumber(activity.GS["Time"]);
+		if enemyFunds > self.nextWarningFunds then
+			self.nextWarningFunds = self.nextWarningFunds + self.targetFunds * 0.2;
 		end
 
-		if
-			#self.minerLandingZones > 0
-			and self.enemyDropShips > 0
-			and minerCount < 3
-			and tonumber(activity.GS["Time"]) >= self.reinforcementsLast + self.interval
-		then
-			self.reinforcementsLast = tonumber(activity.GS["Time"]);
-			self.enemyDropShips = self.enemyDropShips - 1;
+		if self.warningTimer and not self.warningTimer:IsPastSimTimeLimit() then
+			local fundsLeft = self.targetFunds - math.ceil(enemyFunds);
+			activity.drawing.showScreenText("STOP ENEMY MINING OPERATION\n" .. fundsLeft .. "oz OF GOLD LEFT TO MINE");
+		end
 
-			local presets = {};
-			presets[1] = activity.constants.PresetTypes.ENGINEER;
-			presets[2] = math.random(activity.constants.PresetTypes.SHOTGUN);
-			presets[3] = math.random(activity.constants.PresetTypes.HEAVY2);
+		if minerCount < 3 and self.dropshipsRemaining > 0 and self.dropshipsTimer:IsPastSimTimeLimit() then
+			self.dropshipsTimer:Reset();
+			self.dropshipsRemaining = self.dropshipsRemaining - 1;
 
-			local modes = {};
-			modes[1] = Actor.AIMODE_GOLDDIG;
-			modes[2] = Actor.AIMODE_SENTRY;
-			modes[3] = Actor.AIMODE_PATROL;
+			local roles = {
+				{ preset = activity.constants.PresetTypes.ENGINEER, aiMode = Actor.AIMODE_GOLDDIG },
+				{ preset = math.random(activity.constants.PresetTypes.SHOTGUN), aiMode = Actor.AIMODE_SENTRY },
+				{ preset = math.random(activity.constants.PresetTypes.HEAVY2), aiMode = Actor.AIMODE_PATROL },
+			};
+			local count = enemyFunds > (self.startingFunds + self.targetFunds) * 0.5 and 2 or 1;
+			local landingZone = self.landingZones[math.random(#self.landingZones)];
+			local faction = activity.factions.getPlayerFaction(activity, self.missionTarget);
+			local craftEntry = activity.registry.presets.Faction[faction].Craft;
+			local craft = activity.spawning.makeActor(activity, craftEntry.class, craftEntry.preset, craftEntry.module);
 
-			local f = activity.factions.getPlayerFaction(activity, self.missionTarget);
-			local ship = activity.spawning.makeActor(activity, activity.registry.presets.Faction[f].Craft.class, activity.registry.presets.Faction[f].Craft.preset, activity.registry.presets.Faction[f].Craft.module);
-
-			if ship then
-				local unitCount = enemyFunds
-							> (self.enemyBudget + self.targetGold) * 0.5
-						and 2
-					or 1;
-
-				for i = 1, unitCount do
-					local pre = math.random(#presets);
-					local actor = activity.spawning.makeUnitWithPreset(activity, self.missionTarget, presets[pre]);
+			if craft then
+				for i = 1, count do
+					local role = roles[math.random(#roles)];
+					local actor = activity.spawning.makeUnitWithPreset(activity, self.missionTarget, role.preset);
 
 					if actor then
 						actor.Team = Activity.TEAM_2;
-						actor.AIMode = modes[pre];
-						ship:AddInventoryItem(actor);
+						actor.AIMode = role.aiMode;
+						craft:AddInventoryItem(actor);
 					end
 				end
 
-				ship.Team = Activity.TEAM_2;
-				ship.Pos = Vector(self.minerLandingZones[math.random(#self.minerLandingZones)].X, -10);
-				ship.AIMode = Actor.AIMODE_DELIVER;
-				activity:SetTeamFunds(enemyFunds - ship:GetTotalValue(0, 1), Activity.TEAM_2);
-				MovableMan:AddActor(ship);
+				craft.Pos = Vector(landingZone.X, -10);
+				craft.Team = Activity.TEAM_2;
+				craft.AIMode = Actor.AIMODE_DELIVER;
+				activity:SetTeamFunds(enemyFunds - craft:GetTotalValue(0, 1), Activity.TEAM_2);
+				MovableMan:AddActor(craft);
 			end
 		end
-	elseif self.stage == activity.constants.MissionStages.COMPLETED then
-		self.status = "MISSION COMPLETED";
-		
-		if not self.endMusicPlayed then
-			activity.soundHandler:StartMusic(activity.constants.MusicTypes.VICTORY);
-			self.endMusicPlayed = true;
-		end
 
-		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
-			activity.drawing.showScreenText(self.status);
-		end
-	elseif self.stage == activity.constants.MissionStages.FAILED then
-		self.status = "MISSION FAILED";
-
-		if not self.endMusicPlayed then
-			activity.soundHandler:StartMusic(activity.constants.MusicTypes.DEFEAT);
-			self.endMusicPlayed = true;
-		end
-
-		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
-			activity.drawing.showScreenText(self.status);
+		if operationIsDisrupted then
+			self.stage = activity.constants.MissionStages.COMPLETED;
+		elseif enemyFunds >= self.targetFunds then
+			self.stage = activity.constants.MissionStages.FAILED;
 		end
 	end
 end

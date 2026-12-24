@@ -17,12 +17,12 @@ function mission:create(activity)
 
 	local set = self.pointSets.Deployment;
 
-	local enm = activity.missionPoints.getPointsArray(activity.Pts, "Deployment", set, "Ambient Enemy");
+	local enm = activity.missionPoints.getPointsArray(activity.pts, "Deployment", set, "Ambient Enemy");
 	local amount = math.ceil(activity.constants.AmbientEnemyRate * #enm);
 	local enmpos = activity.selection.randomSampleOfList(enm, amount);
 
-	local participant = math.random(tonumber(activity.GS["ActiveCPUs"]));
-	local standing = (tonumber(activity.GS["Participant" .. participant .. "Reputation"]) or 0) / -activity.constants.ReputationHuntThreshold;
+	local participant = math.random(#activity.participants);
+	local standing = activity.participants[participant].reputation / -activity.constants.ReputationHuntThreshold;
 	local officerSympathy = math.min(math.max(0.5 + standing * 0.45, 0.05), 0.95);
 	local officerCount = math.random(0, 4);
 
@@ -30,8 +30,8 @@ function mission:create(activity)
 	
 	local difficulty = self.difficulty;
 
-	self.fakePlayer = activity.constants.MaxCPUPlayers + 1;
-	activity.GS["Participant" .. self.fakePlayer .. "Faction"] = self.selectedFaction;
+	self.fakePlayer = "Stragglers";
+	activity.participants[self.fakePlayer] = { faction = self.selectedFaction };
 	activity.spawning.createAIUnitPresets(activity,
 		self.fakePlayer,
 		activity.factions.getTechLevelFromDifficulty(activity, activity.factions.getPlayerFaction(activity, self.fakePlayer), difficulty)

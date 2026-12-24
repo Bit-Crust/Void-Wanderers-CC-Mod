@@ -1,5 +1,23 @@
 local vessel = {};
 
+--What an upgrade can raise, by the name the presets' Start and Max of it end with.
+vessel.stats = {
+	storageCapacity = "StorageCapacity",
+	clonesCapacity = "ClonesCapacity",
+	lifeSupport = "LifeSupport",
+	communication = "Communication",
+	speed = "Speed",
+	turrets = "Turrets",
+	turretStorage = "TurretStorage",
+	bombBays = "BombBays",
+	bombStorage = "BombStorage",
+};
+
+--The scene of the player's own vessel, wherever it is.
+function vessel:sceneName(activity)
+	return activity.registry.presets.Vessel[self.presetId].Scene;
+end
+
 --Its own set of the scene's points, by which several vessels in one scene are told apart.
 function vessel:systemCenters(activity, pointType)
 	return activity.sceneAreas.centers(activity.sceneData, activity.sceneAreas.pointAreaName("Systems", self.set, pointType));
@@ -71,20 +89,31 @@ function vessel:updatePanels(activity)
 	end
 end
 
---Who is on the landing deck, and whether they can be beamed down to the location.
+--Who would go down with a deployment now, the living and dead of the crew on the landing deck, who would stay aboard, and whether
+--they can be beamed down to the location.
 function vessel:surveyBeam(activity)
-	local survey = { units = {}, brains = 0, limit = tonumber(activity.GS["PlayerVesselCommunication"]), canDeploy = false };
-	local location = activity.registry.presets.Location[activity.GS["Location"]];
+	local survey = { units = {}, onboard = {}, living = 0, brains = 0, limit = self.communication, canDeploy = false };
+	local location = activity.registry.presets.Location[activity.location];
 
-	for actor in MovableMan.Actors do
-		if (IsAHuman(actor) or IsACrab(actor)) and actor.Team == Activity.TEAM_1 and actor.GetsHitByMOs and self.beamArea:IsInside(actor.Pos) then
-			table.insert(survey.units, actor);
+	for _, set in ipairs{ MovableMan.Actors, MovableMan.Particles } do for object in set do
+		if (IsAHuman(object) or IsACrab(object)) and object.Team == Activity.TEAM_1 and not activity.units.isAlly(object) then
+			local actor = ToActor(object);
 
-			if activity.units.isPlayerBrain(actor) then
-				survey.brains = survey.brains + 1;
+			if not self.beamArea:IsInside(actor.Pos) then
+				table.insert(survey.onboard, actor);
+			else
+				table.insert(survey.units, actor);
+
+				if not actor:IsDead() then
+					survey.living = survey.living + 1;
+
+					if activity.units.isPlayerBrain(actor) then
+						survey.brains = survey.brains + 1;
+					end
+				end
 			end
 		end
-	end
+	end end
 
 	if not self.beamEnabled then
 		survey.status = "THE BEAM IS DOWN";
@@ -92,11 +121,11 @@ function vessel:surveyBeam(activity)
 		survey.status = "ALL BRAINS MUST BE ON THE LANDING DECK";
 	elseif not location then
 		survey.status = "CAN'T DEPLOY UNITS INTO SPACE";
-	elseif not activity.locations.canDeploy(activity, activity.GS["Location"]) then
+	elseif not activity.locations.canDeploy(activity, activity.location) then
 		survey.status = "CAN'T DEPLOY TO " .. location.FriendlyName:upper();
-	elseif survey.brains == 0 and #survey.units > survey.limit then
+	elseif survey.brains == 0 and survey.living > survey.limit then
 		survey.status = "TOO MANY UNITS";
-	elseif #survey.units == 0 then
+	elseif survey.living == 0 then
 		survey.status = "NO UNITS ON THE LANDING DECK";
 	else
 		survey.status = "DEPLOY AWAY TEAM ON " .. location.FriendlyName:upper();
@@ -108,9 +137,7 @@ end
 
 function vessel:highlightBeam(activity, survey)
 	for _, actor in ipairs(survey.units) do
-		local part = CreateMOSParticle("Tiny Blue Glow", activity.ModuleName);
-		part.Pos = actor.Pos + Vector(0, actor.IndividualRadius * 0.5) + Vector(actor.IndividualRadius * RangeRand(0, 1.25), 0):RadRotate(RangeRand(-math.pi, math.pi));
-		MovableMan:AddParticle(part);
+		activity.drawing.highlightObject(actor);
 	end
 
 	local part = CreateMOSParticle("Tiny Blue Glow", activity.ModuleName);
@@ -121,9 +148,9 @@ function vessel:highlightBeam(activity, survey)
 	activity:AddObjectivePoint("LANDING DECK", self.beamArea:GetCenterPoint(), Activity.TEAM_1, GameActivity.ARROWDOWN);
 end
 
---Stores what items fit, and sends whoever is on the landing deck down, the living and the dead, leaving the rest aboard.
+--Stores what items fit, and sends the surveyed units down, leaving the rest aboard.
 function vessel:beamDown(activity, survey)
-	local storageCapacity = tonumber(activity.GS["PlayerVesselStorageCapacity"]);
+	local storageCapacity = self.storageCapacity;
 	local items = {};
 
 	for item in MovableMan.Items do
@@ -133,90 +160,71 @@ function vessel:beamDown(activity, survey)
 	end
 
 	for _, item in ipairs(items) do
-		if activity.storage.countUsedStorageInArray(activity.StorageItems) < storageCapacity then
-			activity.storage.putItemToStorageArray(activity.StorageItems, item.PresetName, item.ClassName, item.ModuleName);
+		if activity.storage.countUsedStorageInArray(activity.storageItems) < storageCapacity then
+			activity.storage.putItemToStorageArray(activity.storageItems, item.PresetName, item.ClassName, item.ModuleName);
 			activity.storage.storeSceneItem(activity, item);
 		else
 			break;
 		end
 	end
 
-	activity.storage.clearDeployed(activity);
-	activity.storage.clearOnboard(activity);
+	activity.actorsToDeploy = survey.units;
+	activity.actorsToLeaveAboard = survey.onboard;
 
-	local deployed = {};
-	local onboard = {};
-
-	for _, set in ipairs{ MovableMan.Actors, MovableMan.Particles } do for actor in set do
-		if actor.GetsHitByMOs and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") and actor.Team == Activity.TEAM_1 then
-			table.insert(self.beamArea:IsInside(actor.Pos) and deployed or onboard, ToActor(actor));
-		end
-	end end
-
-	activity.deploymentToSerialize = deployed;
-	activity.onboardToSerialize = onboard;
-
-	activity.GS["BrainsOnMission"] = survey.brains == activity.units.countLivingPlayers(activity) and "True" or "False";
-	activity.GS["Mode"] = "Mission";
-	activity.GS["Scene"] = activity.GS["Location"];
+	activity.areBrainsOnMission = survey.brains == activity.units.countLivingPlayers(activity);
+	activity.isOnMission = true;
 
 	for _, panel in pairs(activity.panels) do
 		panel:Destroy();
 	end
 
-	activity.sceneToLaunch = activity.GS["Scene"];
+	activity.sceneToLaunch = activity.location;
 	activity.modeToLaunch = "Tactics";
 end
 
---The player's turret mounts are kept by the campaign, as the vessel is made anew with each scene. One without a place is given any.
-function vessel:turretMount(activity, mount)
-	local x = tonumber(activity.GS["Actors - Turret" .. mount .. "X"]);
-	local y = tonumber(activity.GS["Actors - Turret" .. mount .. "Y"]);
+function vessel:turretMount(mount)
+	self.mounts[mount] = self.mounts[mount] or {};
 
-	if x and y then
-		return Vector(x, y);
-	end
-
-	local pos = activity.spawning.findFreePoint(self.base, activity.constants.UnitClearance);
-	self:moveTurretMount(activity, mount, pos);
-
-	return pos;
+	return self.mounts[mount];
 end
 
-function vessel:moveTurretMount(activity, mount, pos)
-	activity.GS["Actors - Turret" .. mount .. "X"] = math.floor(pos.X);
-	activity.GS["Actors - Turret" .. mount .. "Y"] = math.floor(pos.Y);
+--A mount without a place is given any.
+function vessel:turretMountPosition(activity, mount)
+	local turretMount = self:turretMount(mount);
+	turretMount.position = turretMount.position or activity.spawning.findFreePoint(self.base, activity.constants.UnitClearance).Floored;
+
+	return turretMount.position;
+end
+
+function vessel:moveTurretMount(mount, pos)
+	self:turretMount(mount).position = pos.Floored;
 end
 
 --Puts the stored turret on the mount, or with none takes the mounted one back into storage if there is room for it.
 function vessel:mountTurret(activity, mount, turret)
-	local key = "DeployedTurret" .. mount;
-	local mounted = activity.GS[key .. "Preset"];
-	local stored = activity.Turrets;
+	local turretMount = self:turretMount(mount);
+	local mounted = turretMount.turret;
 
 	if turret and turret.Count == 0 then
 		return;
-	elseif not turret and (not mounted or activity.storage.sumCountsInArray(stored) >= tonumber(activity.GS["PlayerVesselTurretStorage"])) then
+	elseif not turret and (not mounted or activity.storage.sumCountsInArray(self.storedTurrets) >= self.turretStorage) then
 		return;
-	end
-
-	if mounted then
-		activity.storage.putTurretToStorageArray(stored, mounted, activity.GS[key .. "Class"], activity.GS[key .. "Module"]);
 	end
 
 	if turret then
 		turret.Count = turret.Count - 1;
 	end
 
-	activity.GS[key .. "Preset"] = turret and turret.Preset;
-	activity.GS[key .. "Class"] = turret and turret.Class;
-	activity.GS[key .. "Module"] = turret and turret.Module;
-	activity.storage.setTurretsArray(activity, stored);
+	if mounted then
+		activity.storage.putTurretToStorageArray(self.storedTurrets, mounted.Preset, mounted.Class, mounted.Module);
+	end
+
+	turretMount.turret = turret and { Preset = turret.Preset, Class = turret.Class, Module = turret.Module };
 end
 
-function vessel:turretsManned(activity)
-	for mount = 1, tonumber(activity.GS["PlayerVesselTurrets"]) do
-		if activity.GS["DeployedTurret" .. mount .. "Handle"] then
+function vessel:turretsManned()
+	for mount = 1, self.turrets do
+		if self:turretMount(mount).handle then
 			return true;
 		end
 	end
@@ -226,16 +234,16 @@ end
 
 --Mans the mounted turrets for a fight aboard, each facing the longer way it can see.
 function vessel:deployTurrets(activity)
-	for mount = 1, tonumber(activity.GS["PlayerVesselTurrets"]) do
-		local key = "DeployedTurret" .. mount;
-		local preset = activity.GS[key .. "Preset"];
+	for mount = 1, self.turrets do
+		local turretMount = self:turretMount(mount);
+		local turret = turretMount.turret;
 
-		if preset and not activity.GS[key .. "Handle"] then
-			local actor = activity.spawning.makeActor(activity, activity.GS[key .. "Class"], preset, activity.GS[key .. "Module"]);
+		if turret and not turretMount.handle then
+			local actor = activity.spawning.makeActor(activity, turret.Class, turret.Preset, turret.Module);
 
 			if actor then
 				actor.Team = Activity.TEAM_1;
-				actor.Pos = self:turretMount(activity, mount);
+				actor.Pos = self:turretMountPosition(activity, mount);
 				actor.AIMode = Actor.AIMODE_SENTRY;
 				activity.units.setAlly(actor, true);
 
@@ -250,46 +258,43 @@ function vessel:deployTurrets(activity)
 					actor.HFlipped = leftSpace > rightSpace;
 				end
 
-				activity.GS[key .. "Handle"] = MOHandle(actor).tag;
+				turretMount.handle = MOHandle(actor);
 				MovableMan:AddActor(actor);
 			else
-				print("Can't create turret " .. preset .. " of class " .. tostring(activity.GS[key .. "Class"]) .. " from module " .. tostring(activity.GS[key .. "Module"]));
+				print("Can't create turret " .. turret.Preset .. " of class " .. tostring(turret.Class) .. " from module " .. tostring(turret.Module));
 			end
 		end
 	end
 end
 
 --Takes the manned turrets back onto their mounts; those destroyed are lost.
-function vessel:stowTurrets(activity)
-	for mount = 1, tonumber(activity.GS["PlayerVesselTurrets"]) do
-		local key = "DeployedTurret" .. mount;
-		local tag = activity.GS[key .. "Handle"];
+function vessel:stowTurrets()
+	for mount = 1, self.turrets do
+		local turretMount = self:turretMount(mount);
 
-		if tag then
-			local actor = MOHandle(tag):actor();
+		if turretMount.handle then
+			local actor = turretMount.handle:actor();
 
 			if actor then
 				actor.ToDelete = true;
 			else
-				activity.GS[key .. "Preset"] = nil;
-				activity.GS[key .. "Class"] = nil;
-				activity.GS[key .. "Module"] = nil;
+				turretMount.turret = nil;
 			end
 
-			activity.GS[key .. "Handle"] = nil;
+			turretMount.handle = nil;
 		end
 	end
 end
 
 --How fast the vessel is going, which is nothing unless the player's ship is on its way somewhere.
-function vessel:speed(activity)
-	local underWay = self.team == Activity.TEAM_1 and activity.GS["Destination"] ~= nil and not self.flightDisabled;
+function vessel:currentSpeed(activity)
+	local underWay = self.team == Activity.TEAM_1 and activity.destination ~= nil and not self.flightDisabled;
 
-	return underWay and tonumber(activity.GS["PlayerVesselSpeed"]) or 0;
+	return underWay and self.speed or 0;
 end
 
 function vessel:updateEngines(activity)
-	local speed = self:speed(activity);
+	local speed = self:currentSpeed(activity);
 
 	for i, handle in ipairs(self.engines) do
 		local engine = handle();
@@ -310,9 +315,9 @@ end
 
 function vessel:updateLifeSupport(activity)
 	local isPlayers = self.team == Activity.TEAM_1;
-	local overCrowd = activity.units.countActors(Activity.TEAM_1) - tonumber(activity.GS["PlayerVesselLifeSupport"]);
+	local overCrowd = isPlayers and activity.units.countActors(Activity.TEAM_1) - self.lifeSupport or 0;
 
-	if isPlayers and overCrowd > 0 then
+	if overCrowd > 0 then
 		local text = "LIFE SUPPORT OVERLOADED\nSTORE OR DUMP " .. overCrowd .. (overCrowd == 1 and " BODY" or " BODIES");
 
 		activity.drawing.showScreenText(text);
@@ -327,7 +332,7 @@ function vessel:updateLifeSupport(activity)
 			local ourTeam = actor.Team == self.team;
 			local spaceWalking = not self.base:IsInside(actor.Pos) and not (self.deck and self.deck:IsInside(actor.Pos));
 
-			if (isPlayers and overCrowd > 0) or spaceWalking then
+			if overCrowd > 0 or spaceWalking then
 				actor.Health = actor.Health - 1 / math.sqrt(1 + math.abs(actor.Mass + actor.Material.StructuralIntegrity));
 			else
 				if actor.Health > 0 and actor.Health < actor.MaxHealth and ourTeam and isPlayers and self.lifeSupportEnabled then
@@ -339,7 +344,7 @@ function vessel:updateLifeSupport(activity)
 end
 
 function vessel:updateGravity(activity)
-	local speed = self:speed(activity);
+	local speed = self:currentSpeed(activity);
 	local coll = { MovableMan.Actors, MovableMan.Items };
 
 	for i = 1, #coll do

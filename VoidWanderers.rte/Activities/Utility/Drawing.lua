@@ -1,6 +1,7 @@
 local Drawing = {};
 
-Drawing.elementTypes = { BUTTON = 0, LABEL = 1, PLANET = 2 };
+Drawing.elementTypes = { BUTTON = 0, LABEL = 1, PLANET = 2, SLIDER = 3 };
+Drawing.pressableTypes = { [Drawing.elementTypes.BUTTON] = true, [Drawing.elementTypes.SLIDER] = true };
 Drawing.elementStates = { IDLE = 0, MOUSE_OVER = 1, PRESSED = 2 };
 
 Drawing.menuNormalIdle = { 228, 50, 191 };
@@ -46,6 +47,25 @@ Drawing.menuLegacyPalette = {
 	[Drawing.elementStates.IDLE] = Drawing.menuLegacyIdle,
 	[Drawing.elementStates.MOUSE_OVER] = Drawing.menuLegacyMouseOver,
 	[Drawing.elementStates.PRESSED] = Drawing.menuLegacyPressed,
+};
+
+--Plates light up under the cursor, and keep the border of a plain one whatever they are filled with.
+Drawing.menuPlatePalette = {
+	[Drawing.elementStates.IDLE] = { 228, 227, 189 },
+	[Drawing.elementStates.MOUSE_OVER] = { 228, 50, 191 },
+	[Drawing.elementStates.PRESSED] = { 228, 191, 224 },
+};
+
+Drawing.menuPlatePlayerPalette = {
+	[Drawing.elementStates.IDLE] = { 228, 227, 192 },
+	[Drawing.elementStates.MOUSE_OVER] = { 228, 50, 193 },
+	[Drawing.elementStates.PRESSED] = { 228, 191, 192 },
+};
+
+Drawing.menuPlateTakenPalette = {
+	[Drawing.elementStates.IDLE] = { 228, 227, 6 },
+	[Drawing.elementStates.MOUSE_OVER] = { 228, 50, 240 },
+	[Drawing.elementStates.PRESSED] = { 228, 191, 6 },
 };
 
 Drawing.fontIcons = {
@@ -310,6 +330,17 @@ function Drawing.showScreenText(text, centered)
 	end
 end
 
+function Drawing.highlightObject(object)
+	local radius = IsActor(object) and object.IndividualRadius or object.Radius;
+	local part = CreateMOSParticle("Tiny Blue Glow", "VoidWanderers.rte");
+	part.Pos = object.Pos + Vector(radius * RangeRand(0, 1.25), 0):RadRotate(RangeRand(-math.pi, math.pi));
+	MovableMan:AddParticle(part);
+
+	if IsActor(object) and math.floor(object.Age / TimerMan.DeltaTimeMS) % 60 == 0 then
+		object:FlashWhite(50);
+	end
+end
+
 function Drawing.drawMenuBox(player, x1, y1, x2, y2, palette)
 	player = player or Activity.PLAYER_NONE;
 	palette = palette or Drawing.menuNormalIdle;
@@ -411,6 +442,36 @@ function Drawing.drawLabel(el, player)
 	if el.Text then
 		Drawing.drawString(Drawing.splitStringToFitWidth(el.Text, w, el.SmallFont), el.Pos - Vector(0, 1), w, h, el.SmallFont, nil, el.Centered and 1 or 0, el.Centered and 1 or 0, nil, player);
 	end
+end
+
+Drawing.sliderMargin = 5;
+
+function Drawing.drawSlider(el, player)
+	player = player or Activity.PLAYER_NONE;
+
+	local left = el.Pos.X - el.Width / 2;
+	local top = el.Pos.Y - el.Height / 2;
+	local right = left + el.Width - 1;
+	local bottom = top + el.Height - 1;
+	local palette = (el.Palettes or Drawing.menuNormalPalette)[el.State or Drawing.elementStates.IDLE];
+	local progress = (el.Value - el.Minimum) / (el.Maximum - el.Minimum);
+	local levelName;
+
+	for _, level in ipairs(el.Levels) do
+		levelName = level.name;
+
+		if el.Value <= level.maximum then
+			break;
+		end
+	end
+
+	Drawing.drawMenuBox(player, left, top, right, bottom, palette);
+	Drawing.drawString(el.Text .. "\n" .. levelName .. " " .. el.Value, Vector(el.Pos.X, top + 2), nil, nil, true, nil, 1, 0, nil, player);
+
+	local trackLeft = left + Drawing.sliderMargin;
+	local trackRight = right - Drawing.sliderMargin;
+	PrimitiveMan:DrawBoxPrimitive(player, Vector(trackLeft, bottom - 8), Vector(trackRight, bottom - 4), palette[2]);
+	PrimitiveMan:DrawBoxFillPrimitive(player, Vector(trackLeft, bottom - 8), Vector(trackLeft + (trackRight - trackLeft) * progress, bottom - 4), palette[2]);
 end
 
 function Drawing.drawButton(el, player)

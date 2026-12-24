@@ -1,12 +1,12 @@
 local SaveForm = {};
 
---A save that fails to load leaves the game stowed in the GS on the way here, which it goes back to.
+--A save that fails to load leaves the game as it was stowed on the way here, which it goes back to.
 local function resumeFromPending(activity, choice)
 	VoidWanderersSaveSlotChoice = choice;
 	activity.saveToLoad = {
 		name = activity.saveSlots.pendingName,
 		onFailure = function()
-			activity.sceneToLaunch = activity.GS["Scene"];
+			activity.sceneToLaunch = activity.playerVessel:sceneName(activity);
 			activity.modeToLaunch = "Tactics";
 		end,
 	};

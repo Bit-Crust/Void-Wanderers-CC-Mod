@@ -109,18 +109,11 @@ end
 function encounter:update(activity)
 	local vessel = self.vessel;
 
-	if self.encounterStartTime > tonumber(activity.GS["Time"]) then
-		if tonumber(activity.GS["Time"]) % 2 == 0 then
-			activity.soundHandler:MakeAlertSound(1 / math.max((self.encounterStartTime - tonumber(activity.GS["Time"])) / 3, 1));
-		end
-	end
-
 	local variant = self.transmission.chosen;
 	if variant == 1 then
 		activity.panels.ship:Transmit(self, "BATTLE STATIONS!!!", {});
 		self.fightSelected = true;
 		self.runLaunched = true;
-		self.runStarted = tonumber(activity.GS["Time"]);
 		self.chaseTimer = Timer();
 		
 		activity.vessel.flightDisabled = false;
@@ -135,7 +128,8 @@ function encounter:update(activity)
 		activity.panels.ship:Transmit(self, "Let's pray we're faster...", {});
 		self.boostTriggered = false;
 		self.runLaunched = true;
-		self.runStarted = tonumber(activity.GS["Time"]);
+		self.runTimer = Timer();
+		self.runTimer:SetSimTimeLimitS(40);
 		self.chaseTimer = Timer();
 		
 		activity.vessel.flightDisabled = false;
@@ -162,11 +156,8 @@ function encounter:update(activity)
 
 		if math.random() < 1 - (1 - prob / 100) ^ (TimerMan.DeltaTimeSecs / self.scanTime) then
 			activity.panels.ship:Transmit(self, "BATTLE STATIONS!!!", {});
-			self.Text = "BATTLE STATIONS!!!";
-			self.Variants = {};
 			self.runLaunched = true;
 			self.scanLaunched = false;
-			self.runStarted = tonumber(activity.GS["Time"]);
 			self.fightSelected = true;
 			self.chaseTimer = Timer();
 		elseif self.scanProgress >= self.scanTime then
@@ -188,7 +179,7 @@ function encounter:update(activity)
 			else
 				self.distance = self.distance
 					- vessel.speed
-					+ tonumber(activity.GS["PlayerVesselSpeed"]);
+					+ activity.playerVessel.speed;
 			end
 			self.chaseTimer:Reset();
 
@@ -196,14 +187,14 @@ function encounter:update(activity)
 			if not self.boostTriggered then
 				if
 					self.distance > self.triggerDistance
-					or vessel.speed == tonumber(activity.GS["PlayerVesselSpeed"])
+					or vessel.speed == activity.playerVessel.speed
 				then
 					self.boostTriggered = true;
 					vessel.speed = vessel.speed + math.floor(math.random(4) * self.playerGoldScalar);
-					self.Text = (math.random() < 0.5 and "Oh crap" or "O kurwa")
+					self.transmission.message = (math.random() < 0.5 and "Oh crap" or "O kurwa")
 						.. ", they overloaded their reactor to boost the engines!!!";
 
-					if vessel.speed <= tonumber(activity.GS["PlayerVesselSpeed"]) then
+					if vessel.speed <= activity.playerVessel.speed then
 						self.abortChase = true;
 					end
 				end
@@ -212,7 +203,7 @@ function encounter:update(activity)
 			-- Stop chasing if it's too long
 			if not self.fightSelected then
 				if
-					(tonumber(activity.GS["Time"]) > self.runStarted + 40 and self.distance > 150)
+					(self.runTimer:IsPastSimTimeLimit() and self.distance > 150)
 					or self.distance > self.triggerDistance + 100
 					or self.abortChase
 				then
@@ -227,7 +218,8 @@ function encounter:update(activity)
 			if self.distance <= 0 then
 				self.attackLaunched = true;
 				self.runLaunched = false;
-				self.NextAttackTime = tonumber(activity.GS["Time"]);
+				self.attackTimer = Timer();
+				self.attackTimer:SetSimTimeLimitS(0);
 
 				--Deploy turrets
 				activity.vessel:deployTurrets(activity);
@@ -240,18 +232,19 @@ function encounter:update(activity)
 	end
 
 	if self.attackLaunched then
-		if tonumber(activity.GS["Time"]) % 10 == 0 and vessel.onboard > 0 then
+		if vessel.onboard > 0 and activity.sceneTimer.ElapsedSimTimeS % 10 < 1 then
 			activity.drawing.showScreenText("Remaining Reavers: " .. vessel.onboard);
 		end
 		local centerGates = self.gates:GetCenterPoint();
-		if tonumber(activity.GS["Time"]) >= self.NextAttackTime then
-			self.NextAttackTime = tonumber(activity.GS["Time"]) + self.reaversInterval;
+		if self.attackTimer:IsPastSimTimeLimit() then
+			self.attackTimer:SetSimTimeLimitS(self.reaversInterval);
+			self.attackTimer:Reset();
 
 			-- Create assault bot
 			if vessel.onboard > 0 then
 				local rocket = CreateACRocket("Reaver Rocklet");
 				if rocket then
-					rocket.HFlipped = rocket.RandomEncounterDir == 1;
+					rocket.HFlipped = rocket.randomEncounterDir == 1;
 					rocket.Pos = Vector(
 						SceneMan.SceneWidth + 1,
 						centerGates.Y + math.random(rocket.Radius * RangeRand(-1, 1))

@@ -8,8 +8,7 @@ local function givePlayerBrain(self, actor, player, takeControl)
 		self:SwitchToActor(actor, player, self:GetTeamOfPlayer(player));
 	end
 
-	self.units.setPlayerBrainSkills(self, actor, player);
-	self.units.restoreBrainStateBackup(self, actor, player);
+	actor:SendMessage("VW_SkillsChanged");
 	self.units.setBrain(actor, true);
 	self:GetBanner(GUIBanner.RED, player):ClearText();
 end
@@ -37,11 +36,11 @@ local function trackBrains(self)
 	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 		local handle = self.playerBrains[player + 1];
 
-		if self:PlayerActive(player) and self:PlayerHuman(player) and self.GS["Brain" .. player .. "Dead"] then
+		if self:PlayerActive(player) and self:PlayerHuman(player) and self.deadPlayers[player + 1] then
 			local brain = findRevivedBrain(self, player);
 
 			if brain then
-				self.GS["Brain" .. player .. "Dead"] = nil;
+				self.deadPlayers[player + 1] = nil;
 				givePlayerBrain(self, brain, player, true);
 			end
 		elseif self.units.isPlayerAlive(self, player) and handle then
@@ -49,7 +48,7 @@ local function trackBrains(self)
 			local team = self:GetTeamOfPlayer(player);
 
 			if handle.dead or brain and brain:IsDead() then
-				self.GS["Brain" .. player .. "Dead"] = "True";
+				self.deadPlayers[player + 1] = true;
 				self.playerBrains[player + 1] = nil;
 				self:SetPlayerBrain(nil, player);
 			else
@@ -89,11 +88,62 @@ local function trackBrains(self)
 	end
 end
 
-function tactics.start(self, isNewGame)
+--Puts a new campaign's crew, clones and items where the vessel keeps them.
+local function boardArrivals(self)
+	for _, unit in ipairs(self.arrivals.crew) do
+		local actor = self.storage.makeClone(self, unit);
+
+		if actor then
+			actor:RemoveNumberValue("VW_PreEquippedItemsPending");
+			self.missionHandler:AddPreEquippedItemsToRemovalQueue(actor);
+			actor.Pos = unit.Position or self.spawning.findFreePoint(self.vessel.beamArea, self.constants.UnitClearance);
+			self:putIntoScene(actor);
+		end
+	end
+
+	for _, clone in ipairs(self.arrivals.clones) do
+		self.storage.storeClone(self, self.storage.makeClone(self, clone));
+	end
+
+	for _, item in ipairs(self.arrivals.items) do
+		for _ = 1, item.Count do
+			self.storage.storeItem(self, self.spawning.makeItem(item.Class, item.Preset, item.Module));
+		end
+	end
+end
+
+--Those who stayed aboard are put back where they stood, and those who come back from a scene onto the landing deck.
+local function boardCrew(self)
+	local function isUnit(object)
+		return object.ClassName == "AHuman" or object.ClassName == "ACrab";
+	end
+
+	local unit = self:takeFromOffScene(isUnit);
+
+	while unit do
+		if unit:NumberValueExists("VW_AboardX") then
+			unit.Pos = Vector(unit:GetNumberValue("VW_AboardX"), unit:GetNumberValue("VW_AboardY"));
+			unit:RemoveNumberValue("VW_AboardX");
+			unit:RemoveNumberValue("VW_AboardY");
+		else
+			unit.Pos = self.spawning.findFreePoint(self.vessel.beamArea, self.constants.UnitClearance);
+		end
+
+		self:putIntoScene(unit);
+		unit = self:takeFromOffScene(isUnit);
+	end
+
+	for _, actor in ipairs(self.deployedActors or {}) do
+		actor.Pos = self.spawning.findFreePoint(self.vessel.beamArea, self.constants.UnitClearance);
+		self:putIntoScene(actor);
+	end
+
+	self.deployedActors = nil;
+end
+
+function tactics.start(self, isNewScene)
 	print("VoidWanderers:Tactics:start");
 
-	isNewGame = (isNewGame == nil) and true or isNewGame;
-	
 	self.selection = dofile("VoidWanderers.rte/Activities/Utility/Selection.lua");
 	self.missionPoints = dofile("VoidWanderers.rte/Activities/Utility/MissionPoints.lua");
 
@@ -106,12 +156,7 @@ function tactics.start(self, isNewGame)
 	self.command = dofile("VoidWanderers.rte/Activities/Tactics/Handlers/Command.lua");
 	self.command:Initialize(self);
 	self.freeCam = dofile("VoidWanderers.rte/Activities/Tactics/Handlers/FreeCam.lua");
-
-	if self.GS["Mode"] == "Vessel" then
-		self.freeCam:Initialize(self, { "UNITS", "ORDERS", "TURRETS", "DEPLOY" }, "ORDERS");
-	else
-		self.freeCam:Initialize(self, { "UNITS", "ORDERS", "RETURN", "BOMBS" }, "RETURN");
-	end
+	self.freeCam:Initialize(self);
 
 	self.panels = {};
 
@@ -122,34 +167,23 @@ function tactics.start(self, isNewGame)
 
 	self.atShop = false;
 
-	self.vessel = nil;
-	self.mission = nil;
-	self.sceneScript = nil;
-	self.encounter = nil;
-
-	self.HoldTimer = {};
+	self.holdTimer = {};
 
 	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-		self.HoldTimer[player + 1] = Timer();
-		self.HoldTimer[player + 1]:Reset();
+		self.holdTimer[player + 1] = Timer();
 	end
 	
-	self.AllowsUserSaving = not self.GS["Hardcore"];
+	self.AllowsUserSaving = not self.hardcoreId;
 	self.BuyMenuEnabled = false;
-	self.ShopsCreated = false;
+	self.shopsCreated = false;
 
-	self.TickTimer = Timer();
-	self.TickTimer:Reset();
-	self.TickInterval = self.constants.TickInterval;
+	self.damageExperienceTimer = Timer();
+	self.damageExperienceTimer:SetSimTimeLimitS(self.constants.DamageExperienceInterval);
 
-	self.TeleportEffectTimer = Timer();
-	self.TeleportEffectTimer:Reset();
+	self.teleportEffectTimer = Timer();
 
-	self.SceneTimer = Timer();
-	self.SceneTimer:Reset();
+	self.sceneTimer = Timer();
 
-	self.PlayerFaction = self.GS["PlayerFaction"];
-	
 	local sceneModule = SceneMan.Scene.ModuleName;
 
 	--A scene resumed from a save is read into the save's module; its preset name is set back to the original's, which unqualified lookup finds first.
@@ -160,355 +194,116 @@ function tactics.start(self, isNewGame)
 
 	self.sceneData = self.sceneAreas.read(self, SceneMan.Scene, sceneModule);
 
-	if not isNewGame then
-		self.vessel = self:loadObject("vesselData");
-	else
+	if isNewScene then
+		self.vessel = nil;
+		self.mission = nil;
+		self.sceneScript = nil;
+		self.encounter = nil;
+		self.reportData = {};
+
 		--A vessel on the ground has none of what keeps one in space alive, so a site's vessels are only places.
-		local location = self.registry.presets.Location[self.GS["Location"]];
-		local isPlayers = self.GS["Mode"] == "Vessel";
+		local location = self.registry.presets.Location[self.location];
+		local isPlayers = not self.isOnMission;
 		local inSpace = isPlayers or location and self.registry.presets.LocationKind[location.Kind].Adrift;
 		local set = inSpace and self.sceneAreas.setsWith(self.sceneData, "Garrison", "Base")[1];
 
 		if set then
-			local scriptPath = "VoidWanderers.rte/Activities/Tactics/Vessel.lua";
-			local vessel = { scriptPath = scriptPath, set = set, team = isPlayers and Activity.TEAM_1 or Activity.TEAM_2 };
-
-			self.vessel = setmetatable(vessel, { __index = dofile(scriptPath) });
+			self.vessel = isPlayers and self.playerVessel or self:makeVessel({ team = Activity.TEAM_2 });
+			self.vessel.set = set;
 			self.vessel:create(self);
 		end
+	else
+		self.playerVessel = self:loadObject("playerVesselData");
+		self.vessel = self.isOnMission and self:loadObject("vesselData") or not self.isOnMission and self.playerVessel or nil;
+		self.mission = self:loadObject("missionData");
+		self.sceneScript = self:loadObject("sceneScriptData") or self:loadObject(self.legacyCF.renamedSaveKeys.sceneScriptData);
+		self.encounter = self:loadObject("encounterData");
+		self.reportData = self.saveLoadHandler:ReadSavedStringAsTable("reportData");
 	end
 
-	
 	-- Display gold like normal since the buy menu is disabled
 	self:SetTeamFunds(self.economy.getPlayerGold(self), Activity.TEAM_1);
 
-	self:SetTeamAISkill(Activity.TEAM_1, tonumber(self.GS["AISkillPlayer"]) or 50);
-	self.Difficulty = tonumber(self.GS["Difficulty"]) or 50;
-	
-	local cpuSkill = tonumber(self.GS["AISkillCPU"]);
-	if cpuSkill then
-		for team = Activity.TEAM_1 + 1, Activity.MAXTEAMCOUNT - 1 do
-			self:SetTeamAISkill(team, cpuSkill);
-		end
+	self:SetTeamAISkill(Activity.TEAM_1, self.playerSkill);
+
+	for team = Activity.TEAM_1 + 1, Activity.MAXTEAMCOUNT - 1 do
+		self:SetTeamAISkill(team, self.cpuSkill);
 	end
 
-	if self.GS["Mode"] == "Vessel" then
+	if not self.isOnMission then
 		print("VoidWanderers:Tactics:StartActivity:Vessel");
 
-		if self.GS["Location"] ~= "Station Ypsilon-2" then
-			local newLoc = Vector(48, 48):DegRotate(tonumber(self.GS["Time"]) * 0.01);
+		if self.location ~= "Station Ypsilon-2" then
+			local newLoc = Vector(48, 48):DegRotate(self.blackMarketTimer.ElapsedSimTimeS * 0.01);
 			newLoc = Vector(math.floor(newLoc.X), math.floor(newLoc.Y));
 			self.registry.presets.Location["Station Ypsilon-2"].Position = newLoc;
 		end
 
 		self.soundHandler:StartMusic(self.constants.MusicTypes.SHIP_CALM);
 
-		if tonumber(self.GS["Onboard#"]) ~= 0 then
-			for i = 1, tonumber(self.GS["Onboard#"]) or self.constants.MaxSavedActors do
-				local actor = self:takeFromOffScene(function(object)
-					return object.ClassName == "AHuman" or object.ClassName == "ACrab";
-				end);
-
-				if actor then
-					local x = self.GS["Onboard" .. i .. "X"];
-					local y = self.GS["Onboard" .. i .. "Y"];
-
-					if x and y then
-						actor.Pos = Vector(tonumber(x), tonumber(y));
-					else
-						actor.Pos = self.spawning.findFreePoint(self.vessel.beamArea, self.constants.UnitClearance);
-					end
-
-					self:putIntoScene(actor);
-				elseif self.GS["Onboard" .. i .. "Preset"] then
-					local limbData = {};
-
-					for _, limbName in ipairs(self.units.limbIDs[self.GS["Onboard" .. i .. "Class"]]) do
-						limbData[limbName] = self.GS["Onboard" .. i .. limbName];
-					end
-
-					local actor = self.spawning.makeActor(self,
-						self.GS["Onboard" .. i .. "Class"],
-						self.GS["Onboard" .. i .. "Preset"],
-						self.GS["Onboard" .. i .. "Module"],
-						self.GS["Onboard" .. i .. "XP"],
-						self.GS["Onboard" .. i .. "Identity"],
-						self.GS["Onboard" .. i .. "Player"],
-						self.GS["Onboard" .. i .. "Prestige"],
-						self.GS["Onboard" .. i .. "Name"],
-						limbData
-					);
-
-					if actor then
-						actor.AIMode = Actor.AIMODE_SENTRY;
-						actor:ClearAIWaypoints();
-						actor.Team = Activity.TEAM_1;
-
-						for j = 1, self.constants.MaxSavedItemsPerActor do
-							if self.GS["Onboard" .. i .. "Item" .. j .. "Preset"] then
-								local itm = self.spawning.makeItem(
-									self.GS["Onboard" .. i .. "Item" .. j .. "Class"],
-									self.GS["Onboard" .. i .. "Item" .. j .. "Preset"],
-									self.GS["Onboard" .. i .. "Item" .. j .. "Module"]
-								);
-								if itm then
-									actor:AddInventoryItem(itm);
-								end
-							end
-						end
-						
-						local x = self.GS["Onboard" .. i .. "X"];
-						local y = self.GS["Onboard" .. i .. "Y"];
-
-						if x and y then
-							actor.Pos = Vector(tonumber(x), tonumber(y));
-						else
-							actor.Pos = self.spawning.findFreePoint(self.vessel.beamArea, self.constants.UnitClearance);
-						end
-
-						if IsAHuman(actor) and ToAHuman(actor).Head == nil then
-							actor.DeathSound = nil;
-							actor.Status = Actor.DEAD;
-						end
-
-						MovableMan:AddActor(actor);
-						self.missionHandler:AddPreEquippedItemsToRemovalQueue(actor);
-					end
-				else
-					break;
-				end
+		if isNewScene then
+			if self.arrivals then
+				boardArrivals(self);
 			end
 
-			self.storage.clearOnboard(self);
-		end
-
-		if tonumber(self.GS["Deployed#"]) ~= 0 then
-			for i = 1, tonumber(self.GS["Deployed#"]) or self.constants.MaxSavedActors do
-				if self.deployedActors and self.deployedActors[i] then
-					local actor = self.deployedActors[i];
-					self.deployedActors[i] = nil;
-
-					local x = self.GS["Deployed" .. i .. "X"];
-					local y = self.GS["Deployed" .. i .. "Y"];
-
-					if x and y then
-						actor.Pos = Vector(tonumber(x), tonumber(y));
-					else
-						actor.Pos = self.spawning.findFreePoint(self.vessel.beamArea, self.constants.UnitClearance);
-					end
-
-					self:putIntoScene(actor);
-				elseif self.GS["Deployed" .. i .. "Preset"] then
-					local limbData = {};
-
-					for _, limbName in ipairs(self.units.limbIDs[self.GS["Deployed" .. i .. "Class"]]) do
-						limbData[limbName] = self.GS["Deployed" .. i .. limbName];
-					end
-
-					local actor = self.spawning.makeActor(self,
-						self.GS["Deployed" .. i .. "Class"],
-						self.GS["Deployed" .. i .. "Preset"],
-						self.GS["Deployed" .. i .. "Module"],
-						self.GS["Deployed" .. i .. "XP"],
-						self.GS["Deployed" .. i .. "Identity"],
-						self.GS["Deployed" .. i .. "Player"],
-						self.GS["Deployed" .. i .. "Prestige"],
-						self.GS["Deployed" .. i .. "Name"],
-						limbData
-					);
-
-					if actor then
-						actor.AIMode = Actor.AIMODE_SENTRY;
-						actor:ClearAIWaypoints();
-
-						actor.Team = Activity.TEAM_1;
-						for j = 1, self.constants.MaxSavedItemsPerActor do
-							if self.GS["Deployed" .. i .. "Item" .. j .. "Preset"] then
-								local itm = self.spawning.makeItem(
-									self.GS["Deployed" .. i .. "Item" .. j .. "Class"],
-									self.GS["Deployed" .. i .. "Item" .. j .. "Preset"],
-									self.GS["Deployed" .. i .. "Item" .. j .. "Module"]
-								);
-								if itm then
-									actor:AddInventoryItem(itm);
-								end
-							end
-						end
-						local x = self.GS["Deployed" .. i .. "X"];
-						local y = self.GS["Deployed" .. i .. "Y"];
-
-						if x and y then
-							actor.Pos = Vector(tonumber(x), tonumber(y));
-						else
-							actor.Pos = self.spawning.findFreePoint(self.vessel.beamArea, self.constants.UnitClearance);
-						end
-
-						if IsAHuman(actor) and ToAHuman(actor).Head == nil then
-							actor.DeathSound = nil;
-							actor.Status = Actor.DEAD;
-						end
-
-						if IsActor(actor) then
-							MovableMan:AddActor(actor);
-							self.missionHandler:AddPreEquippedItemsToRemovalQueue(actor);
-						end
-					end
-				else
-					break;
-				end
-			end
-
-			self.storage.clearDeployed(self);
+			boardCrew(self);
 		end
 
 		self.panels.ship:Create();
 		self.panels.storage:Create();
 		self.panels.clones:Create();
 
-		self.Turrets = self.storage.getTurretsArray(self);
+		local location = self.registry.presets.Location[self.location];
 
-		local location = self.registry.presets.Location[self.GS["Location"]];
-
-		if isNewGame and location and not location.Planet then
-			self.GS["Location"] = nil;
+		if isNewScene and location and not location.Planet then
+			self.location = nil;
 		end
 	end
 
-	if not isNewGame then
-		self.reportData = self.saveLoadHandler:ReadSavedStringAsTable("reportData");
-	else
-		self.reportData = {};
-	end
-	
-	if self.GS["Mode"] == "Mission" then
+	if self.isOnMission then
 		print("VoidWanderers:Tactics:StartActivity:Mission");
 		self.soundHandler:StartMusic(self.constants.MusicTypes.MISSION_CALM);
 
-		self.Pts = self.missionPoints.readPtsData(self, self.sceneData);
+		self.pts = self.missionPoints.readPtsData(self, self.sceneData);
 
-		if not isNewGame then
-			self.mission = self:loadObject("missionData");
-		end
-
-		local contract = self.missionBoard.contractAt(self, self.GS["Location"]);
+		local contract = self.missionBoard.contractAt(self, self.location);
 		local missionPreset = nil;
 
-		if isNewGame then
-			local uncontracted = self.locations.uncontractedMissions(self, self.registry.presets.Location[self.GS["Location"]]);
-			missionPreset = self.registry.presets.Mission[contract and self.GS["Mission" .. contract .. "Type"] or uncontracted[math.random(#uncontracted)]];
+		if isNewScene then
+			local uncontracted = self.locations.uncontractedMissions(self, self.registry.presets.Location[self.location]);
+			missionPreset = self.registry.presets.Mission[contract and contract.mission or uncontracted[math.random(#uncontracted)]];
 		end
 
 		local deploymentRequirement = missionPreset and self.missionPoints.requirementOf(missionPreset, "Deployment");
-		self.MissionDeploySet = self.mission and self.mission.deploySet or self.missionPoints.getRandomMissionPointsSet(self.Pts, "Deployment", deploymentRequirement and deploymentRequirement.PointTypes);
+		self.missionDeploySet = self.mission and self.mission.deploySet or self.missionPoints.getRandomMissionPointsSet(self.pts, "Deployment", deploymentRequirement and deploymentRequirement.PointTypes);
 
 		self.landingZone = dofile("VoidWanderers.rte/Activities/Tactics/Handlers/LandingZone.lua");
 		self.landingZone:Initialize(self);
 		self.bombing = dofile("VoidWanderers.rte/Activities/Tactics/Handlers/Bombing.lua");
 		self.bombing:Initialize(self);
 
-		if tonumber(self.GS["Deployed#"]) ~= 0 then
-			self.GS["MissionDeployedTroops"] = 1;
+		if isNewScene then
+			self.deployedTroops = #self.deployedActors;
 
-			for i = 1, tonumber(self.GS["Deployed#"]) or self.constants.MaxSavedActors do
-				if self.deployedActors and self.deployedActors[i] then
-					local actor = self.deployedActors[i];
-					self.deployedActors[i] = nil;
-
-					local x = self.GS["Deployed" .. i .. "X"];
-					local y = self.GS["Deployed" .. i .. "Y"];
-
-					if x and y then
-						actor.Pos = Vector(tonumber(x), tonumber(y));
-					else
-						actor.Pos = self.landingZone:FindUnitPoint();
-					end
-
-					self:putIntoScene(actor);
-					self.GS["MissionDeployedTroops"] = tonumber(self.GS["MissionDeployedTroops"]) + 1;
-				elseif self.GS["Deployed" .. i .. "Preset"] then
-					local limbData = {};
-
-					for _, limbName in ipairs(self.units.limbIDs[self.GS["Deployed" .. i .. "Class"]]) do
-						limbData[limbName] = self.GS["Deployed" .. i .. limbName];
-					end
-
-					local actor = self.spawning.makeActor(self,
-						self.GS["Deployed" .. i .. "Class"],
-						self.GS["Deployed" .. i .. "Preset"],
-						self.GS["Deployed" .. i .. "Module"],
-						self.GS["Deployed" .. i .. "XP"],
-						self.GS["Deployed" .. i .. "Identity"],
-						self.GS["Deployed" .. i .. "Player"],
-						self.GS["Deployed" .. i .. "Prestige"],
-						self.GS["Deployed" .. i .. "Name"],
-						limbData
-					);
-
-					if actor then
-						actor.AIMode = Actor.AIMODE_SENTRY;
-						actor:ClearAIWaypoints();
-						actor.Team = Activity.TEAM_1;
-
-						for j = 1, self.constants.MaxSavedItemsPerActor do
-							if self.GS["Deployed" .. i .. "Item" .. j .. "Preset"] then
-								local itm = self.spawning.makeItem(
-									self.GS["Deployed" .. i .. "Item" .. j .. "Class"],
-									self.GS["Deployed" .. i .. "Item" .. j .. "Preset"],
-									self.GS["Deployed" .. i .. "Item" .. j .. "Module"]
-								);
-
-								if itm then
-									actor:AddInventoryItem(itm);
-								end
-							end
-						end
-
-						local x = self.GS["Deployed" .. i .. "X"];
-						local y = self.GS["Deployed" .. i .. "Y"];
-
-						if x and y then
-							actor.Pos = Vector(tonumber(x), tonumber(y));
-						else
-							actor.Pos = self.landingZone:FindUnitPoint();
-						end
-
-						if IsAHuman(actor) and ToAHuman(actor).Head == nil then
-							actor.DeathSound = nil;
-							actor.Status = Actor.DEAD;
-						end
-
-						MovableMan:AddActor(actor);
-						self.missionHandler:AddPreEquippedItemsToRemovalQueue(actor);
-					end
-
-					self.GS["MissionDeployedTroops"] = tonumber(self.GS["MissionDeployedTroops"]) + 1;
-				else
-					break;
-				end
+			for _, actor in ipairs(self.deployedActors) do
+				actor.Pos = self.landingZone:FindUnitPoint();
+				self:putIntoScene(actor);
 			end
 
-			self.storage.clearDeployed(self);
-		end
+			self.deployedActors = nil;
 
-		if isNewGame then
 			for actor in MovableMan.Actors do
 				if actor.ClassName == "ADoor" then
 					actor.Team = Activity.TEAM_2;
 				end
 			end
-		end
 
-		if not isNewGame then
-			self.sceneScript = self:loadObject("sceneScriptData") or self:loadObject(self.legacyCF.renamedSaveKeys.sceneScriptData);
-		else
 			local mission = {};
-			mission.deploySet = self.MissionDeploySet;
-			mission.endMusicPlayed = false;
-			mission.missionStartTime = tonumber(self.GS["Time"]);
+			mission.deploySet = self.missionDeploySet;
 			mission.stage = self.constants.MissionStages.ACTIVE;
 			mission.advanceMissions = true;
 			mission.status = "";
-			mission.difficulty = self.locations.difficultyAt(self, self.GS["Location"]);
+			mission.difficulty = self.locations.difficultyAt(self, self.location);
 			mission.reputationReward = 0;
 			mission.goldReward = 0;
 
@@ -517,7 +312,7 @@ function tactics.start(self, isNewGame)
 
 			for _, requirement in ipairs(missionPreset.Requirements) do
 				local kind = requirement.PointSetKind;
-				mission.pointSets[kind] = kind == "Deployment" and self.MissionDeploySet or self.missionPoints.getRandomMissionPointsSet(self.Pts, kind, requirement.PointTypes);
+				mission.pointSets[kind] = kind == "Deployment" and self.missionDeploySet or self.missionPoints.getRandomMissionPointsSet(self.pts, kind, requirement.PointTypes);
 			end
 
 			local securityIncrement = self.constants.SecurityIncrementPerDeployment;
@@ -525,29 +320,29 @@ function tactics.start(self, isNewGame)
 			if contract then
 				securityIncrement = securityIncrement + self.constants.SecurityIncrementPerMission;
 
-				mission.difficulty = self.missionBoard.getFullMissionDifficulty(self, self.GS["Location"], contract);
+				mission.difficulty = self.missionBoard.getFullMissionDifficulty(self, contract);
 				mission.goldReward = self.missionBoard.calculateReward(self, missionPreset.GoldRewardPerDifficulty, mission.difficulty);
 				mission.reputationReward = self.missionBoard.calculateReward(self, missionPreset.ReputationRewardPerDifficulty, mission.difficulty);
 
-				mission.missionContractor = tonumber(self.GS["Mission" .. contract .. "SourcePlayer"]);
+				mission.missionContractor = contract.contractor;
 				local contractorFaction = self.factions.getPlayerFaction(self, mission.missionContractor);
 				local contractorTech = self.factions.getTechLevelFromDifficulty(self, contractorFaction, mission.difficulty);
 				self.spawning.createAIUnitPresets(self, mission.missionContractor, contractorTech);
 
-				mission.missionTarget = tonumber(self.GS["Mission" .. contract .. "TargetPlayer"]);
+				mission.missionTarget = contract.target;
 				local targetFaction = self.factions.getPlayerFaction(self, mission.missionTarget);
 				local targetTech = self.factions.getTechLevelFromDifficulty(self, targetFaction, mission.difficulty);
 				self.spawning.createAIUnitPresets(self, mission.missionTarget, targetTech);
 			end
 
-			local isLocationSecurityTracking = self.registry.presets.Location[self.GS["Location"]].Security ~= nil;
-			local security = self.locations.getLocationSecurity(self, self.GS["Location"]);
+			local isLocationSecurityTracking = self.registry.presets.Location[self.location].Security ~= nil;
+			local security = self.locations.getLocationSecurity(self, self.location);
 			
 			if isLocationSecurityTracking then
-				self.locations.setLocationSecurity(self, self.GS["Location"], security + securityIncrement);
+				self.locations.setLocationSecurity(self, self.location, security + securityIncrement);
 			end
 
-			local location = self.registry.presets.Location[self.GS["Location"]];
+			local location = self.registry.presets.Location[self.location];
 			local sceneScriptPath = location.SceneScriptPath or self.registry.presets.LocationKind[location.Kind].SceneScriptPath;
 
 			self.mission = setmetatable(mission, { __index = dofile(mission.scriptPath) });
@@ -557,10 +352,8 @@ function tactics.start(self, isNewGame)
 				self.sceneScript = setmetatable({ scriptPath = sceneScriptPath }, { __index = dofile(sceneScriptPath) });
 				self.sceneScript:create(self);
 			end
-		end
 
-		if isNewGame then
-			local crts = self.missionPoints.getPointsArray(self.Pts, "Deployment", self.MissionDeploySet, "Crate");
+			local crts = self.missionPoints.getPointsArray(self.pts, "Deployment", self.missionDeploySet, "Crate");
 			local amount = math.min(math.ceil(self.constants.CratesRate * #crts), #crts);
 			local crtspos = self.selection.randomSampleOfList(crts, amount);
 
@@ -625,7 +418,7 @@ function tactics.start(self, isNewGame)
 				end
 			end
 
-			if self:GetFogOfWarEnabled() then
+			if self.fogOfWarEnabled then
 				SceneMan:MakeAllUnseen(Vector(self.constants.FogOfWarResolution, self.constants.FogOfWarResolution), Activity.TEAM_2);
 				SceneMan:MakeAllUnseen(Vector(self.constants.FogOfWarResolution, self.constants.FogOfWarResolution), Activity.TEAM_1);
 
@@ -683,34 +476,31 @@ function tactics.start(self, isNewGame)
 	self.playerBrains = {};
 
 	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-		if self.GS["Brain" .. player .. "Dead"] then
+		if self.deadPlayers[player + 1] then
 			--A loaded game forgets who had a brain, and the engine gives actors to whoever never did.
 			self:SetPlayerBrain(nil, player);
 			self:SetPlayerHadBrain(player, true);
 		elseif self.units.isPlayerAlive(self, player) then
-			if self.vessel and self.GS["Brain" .. player .. "Unmade"] then
-				self.GS["Brain" .. player .. "Unmade"] = nil;
+			local arrival = self.arrivals and self.arrivals.brains[player + 1];
 
-				local brain = self.spawning.makeBrain(self, self.GS["PlayerFaction"], false);
+			if arrival then
+				local brain = self.spawning.makeBrain(self, self.playerFaction, false);
 				local commanderPoints = self.sceneAreas.centers(self.sceneData, self.sceneAreas.pointAreaName("Garrison", self.vessel.set, "Commander"));
 				brain.Pos = commanderPoints[player % #commanderPoints + 1] + Vector(0, 20);
 				brain.Team = Activity.TEAM_1;
 				brain.AIMode = Actor.AIMODE_SENTRY;
 				brain:SetNumberValue("VW_BrainOfPlayer", player + 1);
+				brain:SetNumberValue("VW_ShieldEnabled", 1);
 
-				for i = 1, self.constants.MaxSavedItemsPerActor do
-					local prefix = "Brain" .. player .. "Item" .. i;
+				for name, value in pairs(arrival.Values or {}) do
+					brain:SetNumberValue(name, value);
+				end
 
-					if self.GS[prefix .. "Preset"] then
-						local item = self.spawning.makeItem(self.GS[prefix .. "Class"], self.GS[prefix .. "Preset"], self.GS[prefix .. "Module"]);
+				for _, item in ipairs(arrival.Items) do
+					local object = self.spawning.makeItem(item.Class, item.Preset, item.Module);
 
-						if item then
-							brain:AddInventoryItem(item);
-						end
-
-						self.GS[prefix .. "Class"] = nil;
-						self.GS[prefix .. "Preset"] = nil;
-						self.GS[prefix .. "Module"] = nil;
+					if object then
+						brain:AddInventoryItem(object);
 					end
 				end
 
@@ -724,17 +514,21 @@ function tactics.start(self, isNewGame)
 			for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors, MovableMan.Particles, MovableMan.AddedParticles } do for object in set do
 				if IsActor(object) and object:GetNumberValue("VW_BrainOfPlayer") - 1 == player then
 					local actor = ToActor(object);
-					givePlayerBrain(self, actor, player, isNewGame and not actor:IsDead());
+					givePlayerBrain(self, actor, player, isNewScene and not actor:IsDead());
 				end
 			end end
 		end
 	end
 
-	if not isNewGame then
-		self.encounter = self:loadObject("encounterData");
-	end
+	self.arrivals = nil;
 
-	if not isNewGame then
+	if not isNewScene then
+		for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
+			-- Game forgets many important things, have to reaffirm
+			self.units.setBrain(actor, self.units.isBrain(actor));
+			self.units.setAlly(actor, self.units.isAlly(actor));
+		end end
+
 		local previouslyControlledActors = self.saveLoadHandler:ReadSavedStringAsTable("controlledActors");
 
 		for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
@@ -853,14 +647,6 @@ function tactics.start(self, isNewGame)
 	self.nameString = {};
 	self.actorList = {};
 	self.killClaimRange = 50 + (FrameMan.PlayerScreenWidth + FrameMan.PlayerScreenHeight) * 0.3;
-
-	if not isNewGame then
-		for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
-			-- Game forgets many important things, have to reaffirm
-			self.units.setBrain(actor, self.units.isBrain(actor));
-			self.units.setAlly(actor, self.units.isAlly(actor));
-		end end
-	end
 end
 
 function tactics.update(self)
@@ -988,7 +774,7 @@ function tactics.update(self)
 				if text == "" or alreadyUnlocked then
 					text = "Nothing of value was found." .. (alreadyUnlocked and ("\\n" .. preset .. " already unlocked.") or "");
 				else
-					self.GS["Unlocked" .. kind .. "_" .. class .. "_" .. preset .. "_" .. module] = 1;
+					self.factions.unlockEntity(self, kind, class, preset, module);
 					human:FlashWhite(50);
 				end
 
@@ -1157,7 +943,7 @@ function tactics.update(self)
 		if self.encounter.encounterConcluded then
 			self.encounter = nil;
 			self.vessel:restoreSystems();
-			self.vessel:stowTurrets(self);
+			self.vessel:stowTurrets();
 		end
 	end
 	tracy.ZoneEnd();
@@ -1177,12 +963,33 @@ function tactics.update(self)
 
 	tracy.ZoneBeginN("Mission");
 	if self.mission then
-		self.mission:update(self);
+		local mission = self.mission;
+		mission:update(self);
+
+		if mission.missionContractor and mission.stage ~= self.constants.MissionStages.ACTIVE then
+			if not mission.resultTimer then
+				mission.resultTimer = Timer();
+				mission.resultTimer:SetSimTimeLimitS(self.constants.MissionResultShowInterval);
+
+				if mission.stage == self.constants.MissionStages.COMPLETED then
+					mission.status = "MISSION COMPLETED";
+					self.soundHandler:StartMusic(self.constants.MusicTypes.VICTORY);
+					self.missionHandler:GiveMissionRewards();
+				else
+					mission.status = "MISSION FAILED";
+					self.soundHandler:StartMusic(self.constants.MusicTypes.DEFEAT);
+				end
+			end
+
+			if not mission.resultTimer:IsPastSimTimeLimit() then
+				self.drawing.showScreenText(mission.status);
+			end
+		end
 	end
 	tracy.ZoneEnd();
 
 	tracy.ZoneBeginN("Connection Glitches");
-	if self.GS["Mode"] ~= "Vessel" then
+	if self.isOnMission then
 		local count = 0;
 
 		for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
@@ -1190,7 +997,7 @@ function tactics.update(self)
 				if self.units.isCommonUnit(actor) then
 					count = count + 1;
 
-					if self.GS["BrainsOnMission"] ~= "True" and actor:GetNumberValue("VW_Prestige") == 0 and count > tonumber(self.GS["PlayerVesselCommunication"]) and tonumber(self.GS["Time"]) % 4 == 0 then
+					if not self.areBrainsOnMission and actor:GetNumberValue("VW_Prestige") == 0 and count > self.playerVessel.communication and self.sceneTimer.ElapsedSimTimeS % 4 < 1 then
 						local cont = actor:GetController();
 
 						if cont:IsState(Controller.BODY_JUMP) then
@@ -1232,7 +1039,7 @@ function tactics.update(self)
 		self.WinnerTeam = Activity.TEAM_2;
 		ActivityMan:EndActivity();
 
-		if self.GS["Hardcore"] then
+		if self.hardcoreId then
 			self.saveSlots.removeHardcore(self);
 		end
 
@@ -1248,8 +1055,8 @@ function tactics.update(self)
 	if self.vessel then
 		self.vessel:update(self);
 
-		local isTradeStar = self.locations.isOfKind(self, self.GS["Location"], "Trade Star");
-		local isBlackMarket = self.locations.isOfKind(self, self.GS["Location"], "Black Market");
+		local isTradeStar = self.locations.isOfKind(self, self.location, "Trade Star");
+		local isBlackMarket = self.locations.isOfKind(self, self.location, "Black Market");
 		local isShopLocation = isTradeStar or isBlackMarket;
 
 		if isShopLocation then
@@ -1271,26 +1078,15 @@ function tactics.update(self)
 			end
 		end
 
-		if self.vessel.team == Activity.TEAM_1 and self.GS["Destination"] ~= nil and not self.encounter and not self.vessel.flightDisabled then
-			local flightSpeed = tonumber(self.GS["PlayerVesselSpeed"]);
-			local dx = tonumber(self.GS["DestX"]);
-			local dy = tonumber(self.GS["DestY"]);
+		if self.vessel.team == Activity.TEAM_1 and self.destination ~= nil and not self.encounter and not self.vessel.flightDisabled then
+			local position = self.playerVessel.position;
+			local destination = self.locations.positionOf(self, self.destination);
+			local distance = SceneMan:ShortestDistance(position, destination, true).Magnitude;
 
-			local sx = tonumber(self.GS["ShipX"]);
-			local sy = tonumber(self.GS["ShipY"]);
-
-			local i = SceneMan:ShortestDistance(Vector(sx, sy), Vector(dx, dy), true).Magnitude;
-			self.GS["Distance"] = i;
-
-			if i <= 0.5 then
-				self.GS["Location"] = self.GS["Destination"];
-				self.GS["Destination"] = nil;
-
-				local location = self.registry.presets.Location[self.GS["Location"]];
-				local locpos = location and location.Position or Vector();
-
-				self.GS["ShipX"] = locpos.X;
-				self.GS["ShipY"] = locpos.Y;
+			if distance <= 0.5 then
+				self.location = self.destination;
+				self.destination = nil;
+				self.playerVessel.position = Vector(destination.X, destination.Y);
 			else
 				if self.constants.RandomEncountersEnabled then
 					local potentialEncounters = {};
@@ -1305,7 +1101,6 @@ function tactics.update(self)
 						local name = potentialEncounters[math.random(#potentialEncounters)];
 						local encounter = {};
 						encounter.encounterName = name;
-						encounter.encounterStartTime = tonumber(self.GS["Time"]);
 						encounter.scriptPath = self.registry.presets.Encounter[name].ScriptPath;
 						encounter.encounterConcluded = false;
 
@@ -1315,16 +1110,14 @@ function tactics.update(self)
 				end
 
 				if not self.encounter then
-					self.GS["ShipX"] = sx + (dx - sx) / i * (flightSpeed / self.constants.KmPerPixel);
-					self.GS["ShipY"] = sy + (dy - sy) / i * (flightSpeed / self.constants.KmPerPixel);
+					self.playerVessel.position = position + (destination - position) / distance * (self.playerVessel.speed / self.constants.KmPerPixel);
 				end
 			end
 		end
 	end
 
-	if self.TickTimer:IsPastRealMS(self.TickInterval) then
-		self.GS["Time"] = tostring(tonumber(self.GS["Time"]) + 1);
-		self.TickTimer:Reset();
+	if self.damageExperienceTimer:IsPastSimTimeLimit() then
+		self.damageExperienceTimer:Reset();
 
 		for actor in MovableMan.Actors do
 			if self.units.isCommonUnit(actor) and actor.Team == Activity.TEAM_1 then
@@ -1350,14 +1143,17 @@ function tactics.update(self)
 			screen
 		);
 		local controlledActor = self:GetControlledActor(namingPlayer);
-		local controller = controlledActor:GetController();
 
-		for i = 0, Controller.CONTROLSTATECOUNT - 1 do
-			controller:SetState(i, false);
+		if controlledActor then
+			local controller = controlledActor:GetController();
+
+			for i = 0, Controller.CONTROLSTATECOUNT - 1 do
+				controller:SetState(i, false);
+			end
 		end
 
-		if controlledActor.UniqueID ~= namingActor.UniqueID then
-			self:SwitchToActor(namingActor, controller.Player, controlledActor.Team);
+		if not controlledActor or controlledActor.UniqueID ~= namingActor.UniqueID then
+			self:SwitchToActor(namingActor, namingPlayer, namingActor.Team);
 		else
 			if UInputMan:AnyPress() then
 				for i = 1, #self.keyString do
@@ -1391,6 +1187,7 @@ function tactics.update(self)
 		FrameMan:ClearScreenText(screen);
 		FrameMan:SetScreenText("> NAME YOUR UNIT <\n" .. nameString, screen, 0, 1, true);
 	else
+		self.namingActor = nil;
 		self.nameString = {};
 	end
 

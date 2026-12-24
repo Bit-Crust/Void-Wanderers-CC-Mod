@@ -98,7 +98,7 @@ function MissionHandler:DeployGenericMissionEnemies(setnumber, setname, plr, tea
 	for i = 1, #deployments do
 		local deployment = deployments[i];
 
-		local usablePositions = self.activity.missionPoints.getPointsArray(self.activity.Pts, setname, setnumber, deployment.PointName);
+		local usablePositions = self.activity.missionPoints.getPointsArray(self.activity.pts, setname, setnumber, deployment.PointName);
 		local count = math.max(1, math.floor(unitsPerSpecialization * spawnrate));
 		local positions = self.activity.selection.randomSampleOfList(usablePositions, count);
 
@@ -163,31 +163,23 @@ function MissionHandler:DeployInfantryMines(team, rate)
 	end
 end
 
-function MissionHandler:GiveMissionRewards(disablepenalties)
+function MissionHandler:GiveMissionRewards()
 	local activity = self.activity;
-	local GS = activity.GS;
 	local mission = activity.mission;
 	local reportData = activity.reportData;
 
 	print("MISSION COMPLETED");
-	GS["Participant" .. mission.missionContractor .. "Reputation"] = tonumber(
-		GS["Participant" .. mission.missionContractor .. "Reputation"]
-	) + mission.reputationReward;
-	if not disablepenalties then
-		GS["Participant" .. mission.missionTarget .. "Reputation"] = tonumber(
-			GS["Participant" .. mission.missionTarget .. "Reputation"]
-		) - math.ceil(mission.reputationReward * activity.constants.ReputationPenaltyRatio);
+	activity.participants[mission.missionContractor].reputation = activity.participants[mission.missionContractor].reputation + mission.reputationReward;
+	if mission.missionTarget then
+		activity.participants[mission.missionTarget].reputation = activity.participants[mission.missionTarget].reputation - math.ceil(mission.reputationReward * activity.constants.ReputationPenaltyRatio);
 	end
 
 	activity.economy.changePlayerGold(activity, mission.goldReward);
 
-	GS["BlackMarket" .. "Station Ypsilon-2" .. "LastRefresh"] = nil;
+	local market = activity.blackMarkets["Station Ypsilon-2"];
 
-	if GS["BlackMarket" .. "Station Ypsilon-2" .. "ActorsLastRefresh"] ~= nil then
-		local last = tonumber(GS["BlackMarket" .. "Station Ypsilon-2" .. "ActorsLastRefresh"]);
-		if (last + activity.constants.BlackMarketRefreshInterval) * RangeRand(0.5, 0.75) < tonumber(GS["Time"]) then
-			GS["BlackMarket" .. "Station Ypsilon-2" .. "ActorsLastRefresh"] = nil;
-		end
+	if market and market.actorsRefreshTime and (market.actorsRefreshTime + activity.constants.BlackMarketRefreshInterval) * RangeRand(0.5, 0.75) < activity.blackMarketTimer.ElapsedSimTimeS then
+		market.actorsRefreshTime = nil;
 	end
 
 	reportData[#reportData + 1] = "MISSION COMPLETED";
@@ -199,7 +191,7 @@ function MissionHandler:GiveMissionRewards(disablepenalties)
 
 	local levelUp = false;
 
-	if GS["BrainsOnMission"] == "True" then
+	if activity.areBrainsOnMission then
 		levelUp = activity.experienceHandler:AwardBrainExperience(exppts);
 
 		for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
@@ -253,7 +245,7 @@ function MissionHandler:GiveMissionRewards(disablepenalties)
 			.. " "
 			.. activity.registry.presets.Faction[activity.factions.getPlayerFaction(activity, mission.missionContractor)].FriendlyName
 			.. " reputation";
-		if not disablepenalties then
+		if mission.missionTarget then
 			reportData[#reportData + 1] = "-"
 				.. math.ceil(mission.reputationReward * activity.constants.ReputationPenaltyRatio)
 				.. " "
@@ -272,20 +264,15 @@ end
 
 function MissionHandler:GiveMissionPenalties()
 	local activity = self.activity;
-	local GS = activity.GS;
 	local mission = activity.mission;
 	local reportData = activity.reportData;
 
 	print("MISSION FAILED");
 	if mission.missionContractor then
-		GS["Participant" .. mission.missionContractor .. "Reputation"] = tonumber(
-			GS["Participant" .. mission.missionContractor .. "Reputation"]
-		) - math.ceil(mission.reputationReward * activity.constants.MissionFailedReputationPenaltyRatio);
+		activity.participants[mission.missionContractor].reputation = activity.participants[mission.missionContractor].reputation - math.ceil(mission.reputationReward * activity.constants.MissionFailedReputationPenaltyRatio);
 	end
 	if mission.missionTarget then
-		GS["Participant" .. mission.missionTarget .. "Reputation"] = tonumber(
-			GS["Participant" .. mission.missionTarget .. "Reputation"]
-		) - math.ceil(mission.reputationReward * activity.constants.MissionFailedReputationPenaltyRatio);
+		activity.participants[mission.missionTarget].reputation = activity.participants[mission.missionTarget].reputation - math.ceil(mission.reputationReward * activity.constants.MissionFailedReputationPenaltyRatio);
 	end
 
 	reportData[#reportData + 1] = "MISSION FAILED";
@@ -350,7 +337,7 @@ end
 function MissionHandler:InitExplorationPoints()
 	local mission = self.activity.mission;
 	local set = mission.pointSets.Vessel;
-	local pts = self.activity.missionPoints.getPointsArray(self.activity.Pts, "Vessel", set, "Explore");
+	local pts = self.activity.missionPoints.getPointsArray(self.activity.pts, "Vessel", set, "Explore");
 	mission.explorationPoint = pts[math.random(#pts)];
 
 	mission.explorationRecovered = false;
@@ -360,9 +347,6 @@ function MissionHandler:InitExplorationPoints()
 	self:DecideHologramReward(hologram);
 	MovableMan:AddParticle(hologram);
 	mission.explorationHologram = MOHandle(hologram);
-
-	mission.explorationText = {};
-	mission.explorationTextStart = -100;
 end
 
 --Decided when the hologram is placed and saved with it, so that loading a save does not draw another.
@@ -378,7 +362,7 @@ function MissionHandler:DecideHologramReward(hologram)
 		hologram:SetNumberValue("VW_RewardAmount", math.floor(math.random(difficulty * 25, difficulty * 50)));
 	elseif reward == "Reputation" then
 		hologram:SetNumberValue("VW_RewardAmount", math.floor(math.random(difficulty * 50, difficulty * 100)));
-		hologram:SetNumberValue("VW_RewardParticipant", math.random(tonumber(activity.GS["ActiveCPUs"])));
+		hologram:SetNumberValue("VW_RewardParticipant", math.random(#activity.participants));
 	elseif reward == "Blueprint" then
 		local lockedItems = activity.economy.getLockedQuantumItems(activity);
 
@@ -397,7 +381,6 @@ end
 
 function MissionHandler:GrantHologramReward(hologram)
 	local activity = self.activity;
-	local GS = activity.GS;
 	local reward = hologram:GetStringValue("VW_Reward");
 	local amount = hologram:GetNumberValue("VW_RewardAmount");
 
@@ -418,8 +401,7 @@ function MissionHandler:GrantHologramReward(hologram)
 		};
 	elseif reward == "Reputation" then
 		local plr = hologram:GetNumberValue("VW_RewardParticipant");
-		local rep = tonumber(GS["Participant" .. plr .. "Reputation"]);
-		GS["Participant" .. plr .. "Reputation"] = rep + amount;
+		activity.participants[plr].reputation = activity.participants[plr].reputation + amount;
 
 		return {
 			"Intelligence data found.",
@@ -427,7 +409,7 @@ function MissionHandler:GrantHologramReward(hologram)
 		};
 	elseif reward == "Blueprint" then
 		local preset = hologram:GetStringValue("VW_RewardPreset");
-		activity.factions.setEntityUnlocked(activity, "Quantum", hologram:GetStringValue("VW_RewardClass"), preset, hologram:GetStringValue("VW_RewardModule"), true);
+		activity.factions.unlockEntity(activity, "Quantum", hologram:GetStringValue("VW_RewardClass"), preset, hologram:GetStringValue("VW_RewardModule"));
 
 		return {
 			"Quantum schematic found.",
@@ -438,7 +420,6 @@ end
 
 function MissionHandler:ProcessExplorationPoints()
 	local activity = self.activity;
-	local GS = activity.GS;
 	local mission = activity.mission;
 	local pos = mission.explorationPoint;
 
@@ -463,7 +444,8 @@ function MissionHandler:ProcessExplorationPoints()
 							MovableMan:RemoveParticle(hologram);
 						end
 
-						mission.explorationTextStart = tonumber(GS["Time"]);
+						mission.explorationTextTimer = Timer();
+						mission.explorationTextTimer:SetSimTimeLimitS(10);
 						mission.stage = activity.constants.MissionStages.COMPLETED;
 
 						break;
@@ -476,7 +458,7 @@ function MissionHandler:ProcessExplorationPoints()
 		end
 	end
 
-	if tonumber(GS["Time"]) > mission.explorationTextStart and tonumber(GS["Time"]) < mission.explorationTextStart + 10 then
+	if mission.explorationTextTimer and not mission.explorationTextTimer:IsPastSimTimeLimit() then
 		local text = "";
 
 		for i = 1, #mission.explorationText do

@@ -7,18 +7,18 @@ function Bombing:Initialize(activity)
 end
 
 function Bombing:IsPossible()
-	local location = self.activity.registry.presets.Location[self.activity.GS["Location"]];
+	local location = self.activity.registry.presets.Location[self.activity.location];
 	return location ~= nil and location.Bombable;
 end
 
 function Bombing:Capacity()
-	return tonumber(self.activity.GS["PlayerVesselBombBays"]) * self.activity.constants.BombsPerBay;
+	return self.activity.playerVessel.bombBays * self.activity.constants.BombsPerBay;
 end
 
 function Bombing:Stock()
 	local stock = {};
 
-	for _, bomb in ipairs(self.activity.storage.getBombsArray(self.activity)) do
+	for _, bomb in ipairs(self.activity.playerVessel.storedBombs) do
 		if bomb.Count > 0 then
 			table.insert(stock, bomb);
 		end
@@ -34,31 +34,31 @@ function Bombing:Load(bomb)
 		return;
 	end
 
-	local stock = activity.storage.getBombsArray(activity);
-
-	for _, stored in ipairs(stock) do
+	for _, stored in ipairs(activity.playerVessel.storedBombs) do
 		if stored.Preset == bomb.Preset and stored.Class == bomb.Class and stored.Module == bomb.Module and stored.Count > 0 then
 			stored.Count = stored.Count - 1;
 			table.insert(self.payload, { Preset = stored.Preset, Class = stored.Class, Module = stored.Module });
-			activity.storage.setBombsArray(activity, stock);
 			return;
 		end
+	end
+end
+
+function Bombing:TakeOut()
+	local bomb = table.remove(self.payload);
+
+	if bomb then
+		self.activity.storage.putBombToStorageArray(self.activity.playerVessel.storedBombs, bomb.Preset, bomb.Class, bomb.Module);
 	end
 end
 
 function Bombing:Unload()
 	local activity = self.activity;
 
-	if #self.payload > 0 then
-		local stock = activity.storage.getBombsArray(activity);
-
-		for _, bomb in ipairs(self.payload) do
-			activity.storage.putBombToStorageArray(stock, bomb.Preset, bomb.Class, bomb.Module);
-		end
-
-		activity.storage.setBombsArray(activity, stock);
-		self.payload = {};
+	for _, bomb in ipairs(self.payload) do
+		activity.storage.putBombToStorageArray(activity.playerVessel.storedBombs, bomb.Preset, bomb.Class, bomb.Module);
 	end
+
+	self.payload = {};
 end
 
 function Bombing:Ground(x)
@@ -75,31 +75,30 @@ end
 
 function Bombing:Launch(x)
 	local activity = self.activity;
-	local time = tonumber(activity.GS["Time"]);
+	local loadTime = math.ceil(#self.payload / activity.playerVessel.bombBays) * activity.constants.BombLoadInterval;
 
 	self.strike = {
 		target = self:Ground(x).X,
 		range = self:Range(x),
 		payload = self.payload,
-		startTime = time,
-		loadTime = math.ceil(#self.payload / tonumber(activity.GS["PlayerVesselBombBays"])) * activity.constants.BombLoadInterval,
-		lastBombShot = time,
+		releaseTimer = Timer(),
+		bombTimer = Timer(),
 		count = 1,
 	};
+
+	self.strike.releaseTimer:SetSimTimeLimitS(loadTime + activity.constants.BombFlightInterval);
+	self.strike.bombTimer:SetSimTimeLimitS(activity.constants.BombInterval);
 
 	self.payload = {};
 end
 
 function Bombing:Status()
-	local strike = self.strike;
-	local constants = self.activity.constants;
-	local time = tonumber(self.activity.GS["Time"]);
-	local release = strike.startTime + strike.loadTime + constants.BombFlightInterval;
+	local timeLeft = math.ceil(self.strike.releaseTimer:LeftTillSimTimeLimitS());
 
-	if time <= strike.startTime + strike.loadTime then
-		return "LOADING BOMBS\nT-" .. tostring(release - time);
-	elseif time <= release then
-		return "BOMBS RELEASED\nT-" .. tostring(release - time);
+	if timeLeft > self.activity.constants.BombFlightInterval then
+		return "LOADING BOMBS\nT-" .. timeLeft;
+	elseif timeLeft > 0 then
+		return "BOMBS RELEASED\nT-" .. timeLeft;
 	end
 
 	return "BOMBARDMENT";
@@ -113,15 +112,12 @@ function Bombing:Update()
 		return;
 	end
 
-	local constants = activity.constants;
-	local time = tonumber(activity.GS["Time"]);
-
 	activity:AddObjectivePoint(self:Status(), self:Ground(strike.target), Activity.TEAM_1, GameActivity.ARROWDOWN);
 
-	if time > strike.startTime + strike.loadTime + constants.BombFlightInterval and time > strike.lastBombShot + constants.BombInterval then
-		strike.lastBombShot = time;
+	if strike.releaseTimer:IsPastSimTimeLimit() and strike.bombTimer:IsPastSimTimeLimit() then
+		strike.bombTimer:Reset();
 
-		for _ = 1, tonumber(activity.GS["PlayerVesselBombBays"]) do
+		for _ = 1, activity.playerVessel.bombBays do
 			local bombData = strike.payload[strike.count];
 			local bomb = activity.spawning.makeItem(bombData.Class, bombData.Preset, bombData.Module);
 

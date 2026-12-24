@@ -22,15 +22,10 @@ function StoragePanel:Create()
 			end
 		end end
 
-		--A panel saved before storage was kept in its inventory is empty, and the stored items are only in the backup.
-		if panelActor and panelActor:IsInventoryEmpty() then
-			activity.storage.restoreItemStoreBackup(activity, panelActor);
-		end
-
 		if not panelActor then
 			panelActor = activity:takeFromOffScene(function(object)
 				return object.PresetName == "Storage Control Panel";
-			end) or activity.storage.makeStore(activity, "Storage Control Panel", activity.storage.restoreItemStoreBackup);
+			end) or CreateActor("Storage Control Panel", "VoidWanderers.rte");
 
 			panelActor.Pos = self.pos;
 			panelActor.Team = Activity.TEAM_1;
@@ -71,13 +66,13 @@ function StoragePanel:Create()
 	self.modeTexts[self.modes.GRENADE] = "Explosives";
 	self.modeTexts[self.modes.TOOL] = "Tools";
 	
-	self.messagePeriod = 3;
+	self.messageTimer = Timer();
+	self.messageTimer:SetSimTimeLimitS(3);
 
 	self.mode = self.modes.EVERYTHING;
 	self.selectedItem = 1;
 
-	activity.StorageItems, activity.StorageFilters = activity.storage.getStorageArray(activity, true);
-	activity.Bombs = activity.storage.getBombsArray(activity);
+	activity.storageItems, activity.storageFilters = activity.storage.getStorageArray(activity, true);
 end
 
 function StoragePanel:Destroy()
@@ -108,7 +103,7 @@ function StoragePanel:Update()
 		for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 			local act = activity:GetControlledActor(player);
 
-			if act and act.PresetName == "Storage Control Panel" then
+			if act and act.PresetName == "Storage Control Panel" and activity:GetViewState(player) == Activity.NORMAL then
 				showIdle = false;
 
 				local cont = activity:GetPlayerController(player);
@@ -116,17 +111,17 @@ function StoragePanel:Update()
 				local down = false;
 
 				if cont:IsState(Controller.PRESS_UP) then
-					activity.HoldTimer[player + 1]:Reset();
+					activity.holdTimer[player + 1]:Reset();
 					up = true;
 				end
 
 				if cont:IsState(Controller.PRESS_DOWN) then
-					activity.HoldTimer[player + 1]:Reset();
+					activity.holdTimer[player + 1]:Reset();
 					down = true;
 				end
 
-				if activity.HoldTimer[player + 1]:IsPastSimMS(activity.constants.KeyRepeatDelay) then
-					activity.HoldTimer[player + 1]:Reset();
+				if activity.holdTimer[player + 1]:IsPastSimMS(activity.constants.KeyRepeatDelay) then
+					activity.holdTimer[player + 1]:Reset();
 
 					if cont:IsState(Controller.HOLD_UP) then
 						up = true;
@@ -159,20 +154,20 @@ function StoragePanel:Update()
 				end
 
 				if up then
-					if #activity.StorageFilters[mode] > 0 then
+					if #activity.storageFilters[mode] > 0 then
 						itemSelected = itemSelected - 1;
 
 						if itemSelected < 1 then
-							itemSelected = #activity.StorageFilters[mode];
+							itemSelected = #activity.storageFilters[mode];
 						end
 					end
 				end
 
 				if down then
-					if #activity.StorageFilters[mode] > 0 then
+					if #activity.storageFilters[mode] > 0 then
 						itemSelected = itemSelected + 1;
 
-						if itemSelected > #activity.StorageFilters[mode] then
+						if itemSelected > #activity.storageFilters[mode] then
 							itemSelected = 1;
 						end
 					end
@@ -194,8 +189,8 @@ function StoragePanel:Update()
 				lowBarCenterText = "L/R - Change filter, U/D - Select, FIRE - Dispense";
 
 				local discarding = mode == self.modes.SELL;
-				local blackMarket = activity.locations.isOfKind(activity, activity.GS["Location"], "Black Market");
-				local tradeStar = activity.locations.isOfKind(activity, activity.GS["Location"], "Trade Star");
+				local blackMarket = activity.locations.isOfKind(activity, activity.location, "Black Market");
+				local tradeStar = activity.locations.isOfKind(activity, activity.location, "Trade Star");
 				local selling = tradeStar or blackMarket;
 				if discarding then
 					menuPalette = activity.drawing.menuDangerIdle;
@@ -216,14 +211,14 @@ function StoragePanel:Update()
 
 				activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 70, pos.X + 0, pos.Y + 70, menuPalette);
 
-				-- Because StorageFilters may change outside of this panel by other players always check for out-of-bounds
-				if itemSelected > #activity.StorageFilters[mode] and #activity.StorageFilters[mode] > 0 then
-					itemSelected = #activity.StorageFilters[mode];
+				-- Because storageFilters may change outside of this panel by other players always check for out-of-bounds
+				if itemSelected > #activity.storageFilters[mode] and #activity.storageFilters[mode] > 0 then
+					itemSelected = #activity.storageFilters[mode];
 				end
 
 				if activity.firePressState[player] == activity.pressStates.FRESH then
-					local index = activity.StorageFilters[mode][itemSelected];
-					local item = activity.StorageItems[index];
+					local index = activity.storageFilters[mode][itemSelected];
+					local item = activity.storageItems[index];
 
 					if item then
 						if not discarding then
@@ -275,17 +270,17 @@ function StoragePanel:Update()
 						item.Count = item.Count - 1;
 
 						if item.Count == 0 then
-							activity.StorageItems, activity.StorageFilters = activity.storage.getStorageArray(activity, true);
+							activity.storageItems, activity.storageFilters = activity.storage.getStorageArray(activity, true);
 						end
 					else
 						self.messageText = "No item to dispense.";
-						self.messageTime = tonumber(activity.GS["Time"]);
+						self.messageTimer:Reset();
 					end
 				end
 				
 				local lineOffset = topOfPage;
 
-				local text = "Capacity: " .. activity.storage.countUsedStorageInArray(activity.StorageItems) .. "/" .. activity.GS["PlayerVesselStorageCapacity"];
+				local text = "Capacity: " .. activity.storage.countUsedStorageInArray(activity.storageItems) .. "/" .. activity.playerVessel.storageCapacity;
 				activity.drawing.drawString(text, pos + Vector(-138, topOfPage), 135, 11);
 				lineOffset = lineOffset + 22;
 
@@ -293,11 +288,11 @@ function StoragePanel:Update()
 				local listStart = itemSelected - (itemSelected - 1) % itemsPerPage;
 
 				for i = listStart, listStart + itemsPerPage - 1 do
-					if i <= #activity.StorageFilters[mode] then
-						local index = activity.StorageFilters[mode][i];
+					if i <= #activity.storageFilters[mode] then
+						local index = activity.storageFilters[mode][i];
 						local loc = i - listStart;
-						local preset = activity.StorageItems[index].Preset;
-						local count = tostring(activity.StorageItems[index].Count);
+						local preset = activity.storageItems[index].Preset;
+						local count = tostring(activity.storageItems[index].Count);
 						local prefix = i == itemSelected and "> " or "";
 
 						activity.drawing.drawString(count, pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2);
@@ -306,8 +301,8 @@ function StoragePanel:Update()
 					end
 				end
 
-				local index = activity.StorageFilters[mode][itemSelected];
-				local item = activity.StorageItems[index];
+				local index = activity.storageFilters[mode][itemSelected];
+				local item = activity.storageItems[index];
 				local displayPreset = item and ToMOSprite(PresetMan:GetPreset(item.Class or "HDFirearm", item.Preset, item.Module));
 
 				activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X + 1, displayPreset and pos.Y - 22 or pos.Y - 70, pos.X + 180, pos.Y + 70, menuPalette);
@@ -360,11 +355,9 @@ function StoragePanel:Update()
 					activity.drawing.drawString(text, pos + Vector(92, (lineOffset - topOfPage) / 2), 175, 88, nil, nil, 1, 1);
 				end
 
-				if self.messageText then
-					if tonumber(activity.GS["Time"]) <= self.messageTime + self.messagePeriod then
-						lowBarPalette = activity.drawing.menuDangerIdle;
-						lowBarCenterText = self.messageText;
-					end
+				if self.messageText and not self.messageTimer:IsPastSimTimeLimit() then
+					lowBarPalette = activity.drawing.menuDangerIdle;
+					lowBarCenterText = self.messageText;
 				end
 
 				activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 77 - 7, pos.X + 180, pos.Y - 77 + 6, highBarPalette);
@@ -387,14 +380,14 @@ function StoragePanel:Update()
 		local pos = panelActor.Pos;
 		activity.drawing.drawPanelIcon(player, pos, "VoidWanderers.rte/Actors/ControlPanels/Storage/Icon.png");
 
-		local text = "Capacity: " .. activity.storage.countUsedStorageInArray(activity.StorageItems) .. " / " .. activity.GS["PlayerVesselStorageCapacity"];
+		local text = "Capacity: " .. activity.storage.countUsedStorageInArray(activity.storageItems) .. " / " .. activity.playerVessel.storageCapacity;
 		activity.drawing.drawString(text, pos + Vector(0, -40), 100, 11, nil, nil, 1);
 	end
 
 	if self.inputBox ~= nil and panelActor ~= nil then
-		local count = activity.storage.countUsedStorageInArray(activity.StorageItems);
+		local count = activity.storage.countUsedStorageInArray(activity.storageItems);
 
-		if count < tonumber(activity.GS["PlayerVesselStorageCapacity"]) then
+		if count < activity.playerVessel.storageCapacity then
 			local foundItem = nil;
 
 			for item in MovableMan.Items do
@@ -416,24 +409,23 @@ function StoragePanel:Update()
 			end
 
 			if foundItem then
-				if not self.lastDetectedItemTime then
-					self.lastDetectedItemTime = tonumber(activity.GS["Time"]);
+				if not self.inputTimer then
+					self.inputTimer = Timer();
+					self.inputTimer:SetSimTimeLimitS(self.inputDelay);
 				end
-				
-				local timeLeft = (self.lastDetectedItemTime + self.inputDelay - tonumber(activity.GS["Time"]));
 
 				if showIdle then
-					local text = "Store in " .. timeLeft;
+					local text = "Store in " .. math.ceil(self.inputTimer:LeftTillSimTimeLimitS());
 					activity:AddObjectivePoint(text, foundItem.Pos + Vector(0, -40), Activity.TEAM_1, GameActivity.ARROWDOWN);
 				end
 				
-				if timeLeft <= 0 then
+				if self.inputTimer:IsPastSimTimeLimit() then
 					activity.storage.storeSceneItem(activity, foundItem);
-					activity.StorageItems, activity.StorageFilters = activity.storage.getStorageArray(activity, true);
-					self.lastDetectedItemTime = nil;
+					activity.storageItems, activity.storageFilters = activity.storage.getStorageArray(activity, true);
+					self.inputTimer = nil;
 				end
 			else
-				self.lastDetectedItemTime = nil;
+				self.inputTimer = nil;
 			end
 		end
 	end

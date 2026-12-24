@@ -23,7 +23,7 @@ Constants.MaxMissions = 30;
 Constants.UniqueHolograms = 24;
 
 Constants.BombsPerBay = 5;
-Constants.BombInterval = 1;
+Constants.BombInterval = 2;
 Constants.BombLoadInterval = 2;
 Constants.BombFlightInterval = 10;
 Constants.BombSeenRange = 150;
@@ -71,7 +71,7 @@ Constants.ArtifactActorRate = 0.1;
 
 Constants.AmbientEnemyDoubleSpawn = 0.25;
 Constants.AmbientEnemyRate = 0.5;
-Constants.AmbientReinforcementsInterval = 80; -- In ticks
+Constants.AmbientReinforcementsInterval = 80;
 
 Constants.ModuleSize = 96; -- pixels across one bunker module
 
@@ -130,23 +130,17 @@ Constants.AssaultDifficultySpawnBurst[6] = 3;
 
 Constants.MaxDifficulty = 6;
 
-Constants.MaxCPUPlayers = 255;
 Constants.MaxSaveGames = 16;
 Constants.MaxStoredActorInventory = 32;
 Constants.MaxItemsPerPreset = 3;
 Constants.MaxStorageItems = 1000;
 Constants.MaxClones = 100;
-Constants.MaxTurrets = 1000;
-Constants.MaxBombs = 1000;
 Constants.MaxUnitsPerDropship = 3;
-
-Constants.MaxSavedActors = 40;
-Constants.MaxSavedItemsPerActor = 20;
 
 Constants.LaunchActivities = true;
 Constants.MissionReturnInterval = 2500;
 
-Constants.TickInterval = 1000;
+Constants.DamageExperienceInterval = 1;
 
 -- How much percents of price to add if player and ally factions natures are not the same
 Constants.SyntheticsToOrganicRatio = 0.70;

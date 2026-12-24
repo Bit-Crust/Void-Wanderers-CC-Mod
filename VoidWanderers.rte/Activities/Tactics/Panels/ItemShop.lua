@@ -58,13 +58,14 @@ function ItemShopPanel:Create()
 	texts[self.modes.BOMB] = "Bombs";
 	self.modeTexts = texts;
 
-	self.messagePeriod = 3;
+	self.messageTimer = Timer();
+	self.messageTimer:SetSimTimeLimitS(3);
 
 	self.mode = self.modes.EVERYTHING;
 	self.selectedItem = 1;
 
-	self.tradeStar = activity.locations.isOfKind(activity, activity.GS["Location"], "Trade Star");
-	self.blackMarket = activity.locations.isOfKind(activity, activity.GS["Location"], "Black Market");
+	self.tradeStar = activity.locations.isOfKind(activity, activity.location, "Trade Star");
+	self.blackMarket = activity.locations.isOfKind(activity, activity.location, "Black Market");
 
 	if self.tradeStar then
 		self.items, self.filters = activity.storage.getItemShopArray(activity, true);
@@ -94,7 +95,7 @@ function ItemShopPanel:Update()
 	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 		local act = activity:GetControlledActor(player);
 
-		if act and MovableMan:IsActor(act) and act.PresetName == "Item Shop Control Panel" then
+		if act and MovableMan:IsActor(act) and act.PresetName == "Item Shop Control Panel" and activity:GetViewState(player) == Activity.NORMAL then
 			showIdle = false;
 			local pos = act.Pos;
 
@@ -103,17 +104,17 @@ function ItemShopPanel:Update()
 			local down = false;
 
 			if cont:IsState(Controller.PRESS_UP) then
-				activity.HoldTimer[player + 1]:Reset();
+				activity.holdTimer[player + 1]:Reset();
 				up = true;
 			end
 
 			if cont:IsState(Controller.PRESS_DOWN) then
-				activity.HoldTimer[player + 1]:Reset();
+				activity.holdTimer[player + 1]:Reset();
 				down = true;
 			end
 
-			if activity.HoldTimer[player + 1]:IsPastSimMS(activity.constants.KeyRepeatDelay) then
-				activity.HoldTimer[player + 1]:Reset();
+			if activity.holdTimer[player + 1]:IsPastSimMS(activity.constants.KeyRepeatDelay) then
+				activity.holdTimer[player + 1]:Reset();
 
 				if cont:IsState(Controller.HOLD_UP) then
 					up = true;
@@ -193,12 +194,12 @@ function ItemShopPanel:Update()
 
 			if isBomb or mode == self.modes.BOMB then
 				category = "Bombs storage: ";
-				usage = activity.storage.sumCountsInArray(activity.Bombs);
-				capacity = tonumber(activity.GS["PlayerVesselBombStorage"]);
+				usage = activity.storage.sumCountsInArray(activity.playerVessel.storedBombs);
+				capacity = activity.playerVessel.bombStorage;
 			else
 				category = "Items storage: ";
-				usage = activity.storage.countUsedStorageInArray(activity.StorageItems);
-				capacity = tonumber(activity.GS["PlayerVesselStorageCapacity"]);
+				usage = activity.storage.countUsedStorageInArray(activity.storageItems);
+				capacity = activity.playerVessel.storageCapacity;
 			end
 
 			if activity.firePressState[player] == activity.pressStates.FRESH then
@@ -209,24 +210,23 @@ function ItemShopPanel:Update()
 					if item.Price <= activity.economy.getPlayerGold(activity, 0) then
 						if usage < capacity then
 							if item.Type == activity.constants.WeaponTypes.BOMB then
-								activity.storage.putBombToStorageArray(activity.Bombs, item.Preset, item.Class, item.Module);
-								activity.storage.setBombsArray(activity, activity.Bombs);
+								activity.storage.putBombToStorageArray(activity.playerVessel.storedBombs, item.Preset, item.Class, item.Module);
 							else
 								activity.storage.storeItem(activity, activity.spawning.makeItem(item.Class, item.Preset, item.Module));
-								activity.StorageItems, activity.StorageFilters = activity.storage.getStorageArray(activity, true);
+								activity.storageItems, activity.storageFilters = activity.storage.getStorageArray(activity, true);
 							end
 
 							activity.economy.changePlayerGold(activity, -item.Price);
 						else
-							self.messageTime = tonumber(activity.GS["Time"]);
+							self.messageTimer:Reset();
 							self.messageText = "No space within item storage.";
 						end
 					else
-						self.messageTime = tonumber(activity.GS["Time"]);
+						self.messageTimer:Reset();
 						self.messageText = "Insufficient funds for purchase.";
 					end
 				else
-					self.messageTime = tonumber(activity.GS["Time"]);
+					self.messageTimer:Reset();
 					self.messageText = "No items for purchase.";
 				end
 			end
@@ -305,11 +305,9 @@ function ItemShopPanel:Update()
 				activity.drawing.drawString(text, pos + Vector(92, (lineOffset - topOfPage) / 2), 175, 88, nil, nil, 1, 1);
 			end
 
-			if self.messageText then
-				if tonumber(activity.GS["Time"]) <= self.messageTime + self.messagePeriod then
-					lowBarPalette = activity.drawing.menuDangerIdle;
-					lowBarCenterText = self.messageText;
-				end
+			if self.messageText and not self.messageTimer:IsPastSimTimeLimit() then
+				lowBarPalette = activity.drawing.menuDangerIdle;
+				lowBarCenterText = self.messageText;
 			end
 
 			activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 77 - 7, pos.X + 180, pos.Y - 77 + 6, highBarPalette);

@@ -108,7 +108,7 @@ function StoragePanel:Update()
 		for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 			local act = activity:GetControlledActor(player);
 
-			if act and act.PresetName == "Storage Control Panel" then
+			if act and act.PresetName == "Storage Control Panel" and activity:GetViewState(player) == Activity.NORMAL then
 				showIdle = false;
 
 				local cont = activity:GetPlayerController(player);

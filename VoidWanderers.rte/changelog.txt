@@ -148,6 +148,7 @@
 	- added the mule, a small ship
 	- units and corpses keep their wounds, gear and loaded magazines when moving between the ship and missions
 	- units are beamed down to free spots around the landing zone
+	- a transmission waiting for an answer is pointed out while no one is at the ship panel
 	missions and places
 	- added buskur field hq, croco's maw, eleann maze fortress, forest fortress, kyndal gold extractors and niylar communications array, and epicentre for those with zendzone.rte
 	- missions are now only offered where they make sense, such as assaults only where there is a base

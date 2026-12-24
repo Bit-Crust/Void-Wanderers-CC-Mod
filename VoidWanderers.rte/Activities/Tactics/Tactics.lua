@@ -1350,14 +1350,17 @@ function tactics.update(self)
 			screen
 		);
 		local controlledActor = self:GetControlledActor(namingPlayer);
-		local controller = controlledActor:GetController();
 
-		for i = 0, Controller.CONTROLSTATECOUNT - 1 do
-			controller:SetState(i, false);
+		if controlledActor then
+			local controller = controlledActor:GetController();
+
+			for i = 0, Controller.CONTROLSTATECOUNT - 1 do
+				controller:SetState(i, false);
+			end
 		end
 
-		if controlledActor.UniqueID ~= namingActor.UniqueID then
-			self:SwitchToActor(namingActor, controller.Player, controlledActor.Team);
+		if not controlledActor or controlledActor.UniqueID ~= namingActor.UniqueID then
+			self:SwitchToActor(namingActor, namingPlayer, namingActor.Team);
 		else
 			if UInputMan:AnyPress() then
 				for i = 1, #self.keyString do
@@ -1391,6 +1394,7 @@ function tactics.update(self)
 		FrameMan:ClearScreenText(screen);
 		FrameMan:SetScreenText("> NAME YOUR UNIT <\n" .. nameString, screen, 0, 1, true);
 	else
+		self.namingActor = nil;
 		self.nameString = {};
 	end
 

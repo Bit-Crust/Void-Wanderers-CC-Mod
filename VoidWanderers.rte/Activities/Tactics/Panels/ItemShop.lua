@@ -94,7 +94,7 @@ function ItemShopPanel:Update()
 	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 		local act = activity:GetControlledActor(player);
 
-		if act and MovableMan:IsActor(act) and act.PresetName == "Item Shop Control Panel" then
+		if act and MovableMan:IsActor(act) and act.PresetName == "Item Shop Control Panel" and activity:GetViewState(player) == Activity.NORMAL then
 			showIdle = false;
 			local pos = act.Pos;
 

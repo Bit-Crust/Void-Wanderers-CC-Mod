@@ -91,7 +91,7 @@ function ShipPanel:CallToBridge()
 		if actor and MovableMan:IsActor(actor) then
 			if actor.PresetName == "Ship Control Panel" then
 				bridgeEmpty = false;
-			elseif playerCandidate == Activity.PLAYER_NONE then
+			elseif playerCandidate == Activity.PLAYER_NONE and activity:GetViewState(player) == Activity.NORMAL then
 				playerCandidate = player;
 			end
 		end
@@ -128,7 +128,7 @@ function ShipPanel:Update()
 		for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 			local act = activity:GetControlledActor(player);
 
-			if act and act.PresetName == self.presetName then
+			if act and act.PresetName == self.presetName and activity:GetViewState(player) == Activity.NORMAL then
 				resetLists = false;
 				showIdle = false;
 
@@ -1305,6 +1305,12 @@ function ShipPanel:Update()
 		local player = Activity.PLAYER_NONE;
 		local pos = panelActor.Pos;
 		activity.drawing.drawPanelIcon(player, pos, "VoidWanderers.rte/Actors/ControlPanels/Ship/Icon.png");
+
+		local transmission = activity.encounter and activity.encounter.transmission;
+
+		if transmission and transmission.chosen == 0 and #transmission.options > 0 then
+			activity:AddObjectivePoint("INCOMING TRANSMISSION", pos + Vector(0, -30), Activity.TEAM_1, GameActivity.ARROWDOWN);
+		end
 	end
 
 	if panelActor then

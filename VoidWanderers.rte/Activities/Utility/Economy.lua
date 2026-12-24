@@ -1,11 +1,11 @@
 local Economy = {};
 
 function Economy.getPlayerGold(activity)
-	return tonumber(activity.gameState["PlayerGold"]);
+	return activity.playerGold;
 end
 
 function Economy.setPlayerGold(activity, funds)
-	activity.gameState["PlayerGold"] = math.ceil(funds);
+	activity.playerGold = math.ceil(funds);
 	activity:SetTeamFunds(Economy.getPlayerGold(activity), Activity.TEAM_1);
 end
 
@@ -45,7 +45,7 @@ function Economy.unlockRandomQuantumItems(activity, count)
 
 	for i = 1, math.min(count or 1, #lockedItems) do
 		local item = table.remove(lockedItems, math.random(#lockedItems));
-		activity.factions.setEntityUnlocked(activity, "Quantum", item.class, item.preset, item.module, true);
+		activity.factions.unlockEntity(activity, "Quantum", item.class, item.preset, item.module);
 		table.insert(list, item);
 	end
 

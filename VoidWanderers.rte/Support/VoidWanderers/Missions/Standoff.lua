@@ -18,8 +18,8 @@ function mission:create(activity)
 	
 	self.difficulty = activity.missionBoard.normalizeDifficulty(activity, math.random(1, 3) + 3);
 
-	local participant1 = math.random(tonumber(activity.gameState["ActiveCPUs"]));
-	local participant2 = math.random(tonumber(activity.gameState["ActiveCPUs"]) - 1);
+	local participant1 = math.random(#activity.participants);
+	local participant2 = math.random(#activity.participants - 1);
 	
 	if participant1 <= participant2 then
 		participant2 = participant2 + 1;
@@ -40,8 +40,8 @@ function mission:create(activity)
 	self.allyPlayer[1] = false;
 	self.allyPlayer[2] = false;
 
-	local p1Rep = tonumber(activity.gameState["Participant" .. participant1 .. "Reputation"]);
-	local p2Rep = tonumber(activity.gameState["Participant" .. participant2 .. "Reputation"]);
+	local p1Rep = activity.participants[participant1].reputation;
+	local p2Rep = activity.participants[participant2].reputation;
 
 	if p1Rep >=	 p2Rep then
 		if p1Rep >= 500 then

@@ -170,15 +170,8 @@ function Spawning.createAIUnitPresets(activity, participant, maxTech)
 
 	local faction = activity.factions.getPlayerFaction(activity, participant);
 
-	for presetType = 1, 10 do
-		activity.gameState["Participant" .. participant .. "Preset" .. presetType .. "Actor"] = nil;
-		activity.gameState["Participant" .. participant .. "Preset" .. presetType .. "Faction"] = nil;
-
-		for slot = 1, activity.constants.MaxItemsPerPreset do
-			activity.gameState["Participant" .. participant .. "Preset" .. presetType .. "Item" .. slot] = nil;
-			activity.gameState["Participant" .. participant .. "Preset" .. presetType .. "ItemFaction" .. slot] = nil;
-		end
-	end
+	local unitPresets = {};
+	activity.participants[participant].unitPresets = unitPresets;
 
 	if activity.registry.presets.Faction[faction].PreEquipped then
 		for presetType = 1, 10 do
@@ -209,17 +202,17 @@ function Spawning.createAIUnitPresets(activity, participant, maxTech)
 			end
 
 			if match ~= nil then
-				activity.gameState["Participant" .. participant .. "Preset" .. presetType .. "Actor"] = match.Actor;
-				activity.gameState["Participant" .. participant .. "Preset" .. presetType .. "Faction"] = match.Faction;
+				local items = {};
 
 				if idealPresetWeaponTypes[presetType] == activity.constants.WeaponTypes.DIGGER and presetType == activity.constants.PresetTypes.ENGINEER then
 					local weapons1 = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.DIGGER, maxTech);
 
 					if weapons1 ~= nil then
-						activity.gameState["Participant" .. participant .. "Preset" .. presetType .. "Item" .. 1] = weapons1[1].Item;
-						activity.gameState["Participant" .. participant .. "Preset" .. presetType .. "ItemFaction" .. 1] = weapons1[1].Faction;
+						table.insert(items, weapons1[1]);
 					end
 				end
+
+				unitPresets[presetType] = { actor = match, items = items };
 			end
 		end
 	else
@@ -240,8 +233,8 @@ function Spawning.createAIUnitPresets(activity, participant, maxTech)
 
 			if actors ~= nil then
 				local actor = actors[activity.selection.weightedSelection(weights)];
-				activity.gameState["Participant" .. participant .. "Preset" .. preset .. "Actor"] = actor.Actor;
-				activity.gameState["Participant" .. participant .. "Preset" .. preset .. "Faction"] = actor.Faction;
+				local items = {};
+				unitPresets[preset] = { actor = actor, items = items };
 
 				if activity.registry.factionOffers[actor.Faction].Actor[actor.Actor].class ~= "ACrab" then
 					local weapons1, weights1 = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, idealPresetWeaponTypes[preset], maxTech);
@@ -277,27 +270,17 @@ function Spawning.createAIUnitPresets(activity, participant, maxTech)
 					end
 
 					local weapons3, weights3 = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, idealPresetTertiaryTypes[preset], maxTech);
-					local weap = 1;
 
 					if weapons1 ~= nil then
-						local weapon = weapons1[activity.selection.weightedSelection(weights1)];
-						activity.gameState["Participant" .. participant .. "Preset" .. preset .. "Item" .. weap] = weapon.Item;
-						activity.gameState["Participant" .. participant .. "Preset" .. preset .. "ItemFaction" .. weap] = weapon.Faction;
-						weap = weap + 1;
+						table.insert(items, weapons1[activity.selection.weightedSelection(weights1)]);
 					end
 
 					if weapons2 ~= nil then
-						local weapon = weapons2[activity.selection.weightedSelection(weights2)];
-						activity.gameState["Participant" .. participant .. "Preset" .. preset .. "Item" .. weap] = weapon.Item;
-						activity.gameState["Participant" .. participant .. "Preset" .. preset .. "ItemFaction" .. weap] = weapon.Faction;
-						weap = weap + 1;
+						table.insert(items, weapons2[activity.selection.weightedSelection(weights2)]);
 					end
 
 					if weapons3 ~= nil then
-						local weapon = weapons3[activity.selection.weightedSelection(weights3)];
-						activity.gameState["Participant" .. participant .. "Preset" .. preset .. "Item" .. weap] = weapon.Item;
-						activity.gameState["Participant" .. participant .. "Preset" .. preset .. "ItemFaction" .. weap] = weapon.Faction;
-						weap = weap + 1;
+						table.insert(items, weapons3[activity.selection.weightedSelection(weights3)]);
 					end
 				end
 			end
@@ -402,8 +385,8 @@ end
 function Spawning.createBluePrint(activity, faction)
 	local blueprint = CreateHeldDevice("Blueprint", "VoidWanderers.rte");
 
-	local participant = faction or math.random(tonumber(activity.gameState["ActiveCPUs"]));
-	local factionName = activity.gameState["Participant" .. participant .. "Faction"];
+	local participant = faction or math.random(#activity.participants);
+	local factionName = activity.participants[participant].faction;
 	local unlock = nil;
 
 	if factionName ~= nil then
@@ -413,12 +396,12 @@ function Spawning.createBluePrint(activity, faction)
 		local entries;
 		local faction = activity.factions.getPlayerFaction(activity, participant);
 		if math.random() < 0.25 then
-			itemList = activity.factions.makeListOfMostPowerfulActors(activity, faction, activity.constants.ActorTypes.ANY, math.abs(tonumber(activity.gameState["Participant" .. participant .. "Reputation"])));
+			itemList = activity.factions.makeListOfMostPowerfulActors(activity, faction, activity.constants.ActorTypes.ANY, math.abs(activity.participants[participant].reputation));
 			contentIndex = "Actor";
 
 			entries = activity.registry.factionOffers[factionName].Actor;
 		else
-			itemList = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.ANY, math.abs(tonumber(activity.gameState["Participant" .. participant .. "Reputation"])));
+			itemList = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.ANY, math.abs(activity.participants[participant].reputation));
 			contentIndex = "Item";
 
 			entries = activity.registry.factionOffers[factionName].Device;
@@ -486,17 +469,16 @@ function Spawning.makeUnitWithPreset(activity, participant, preset)
 	participant = participant or error("No faction of origin specified in Spawning.makeUnitWithPreset.", 2);
 	preset = preset or error("No preset specified in Spawning.makeUnitWithPreset.", 2);
 
-	local a = tonumber(activity.gameState["Participant" .. participant .. "Preset" .. preset .. "Actor"]);
-	if a ~= nil then
-		local f = activity.gameState["Participant" .. participant .. "Preset" .. preset .. "Faction"];
-		local reputation = activity.gameState["Participant" .. participant .. "Reputation"];
+	local unitPreset = activity.participants[participant].unitPresets[preset];
+	if unitPreset ~= nil then
+		local reputation = activity.participants[participant].reputation;
 		local veterancy = 0;
 		if reputation then
-			reputation = math.abs(tonumber(reputation));
+			reputation = math.abs(reputation);
 			veterancy = math.min(#activity.units.veterancyThresholds, math.random(0, math.floor(#activity.units.veterancyThresholds * reputation / (#activity.units.veterancyThresholds * activity.constants.ReputationPerDifficulty))));
 		end
 
-		local entry = activity.registry.factionOffers[f].Actor[a];
+		local entry = activity.registry.factionOffers[unitPreset.actor.Faction].Actor[unitPreset.actor.Actor];
 		actor = Spawning.makeActor(activity, entry.class, entry.preset, entry.module, activity.units.veterancyThresholds[veterancy]);
 		offset = entry.Offset;
 
@@ -508,11 +490,10 @@ function Spawning.makeUnitWithPreset(activity, participant, preset)
 					end
 				end
 				for i = 1, math.ceil(activity.constants.MaxItemsPerPreset * RangeRand(0.5, 1.0)) do
-					if activity.gameState["Participant" .. participant .. "Preset" .. preset .. "Item" .. i] ~= nil then
-						local w = tonumber(activity.gameState["Participant" .. participant .. "Preset" .. preset .. "Item" .. i]);
-						local wf = activity.gameState["Participant" .. participant .. "Preset" .. preset .. "ItemFaction" .. i];
+					local choice = unitPreset.items[i];
 
-						local item = activity.registry.factionOffers[wf].Device[w];
+					if choice then
+						local item = activity.registry.factionOffers[choice.Faction].Device[choice.Item];
 						weapon = Spawning.makeItem(item.class, item.preset, item.module);
 
 						if weapon ~= nil then

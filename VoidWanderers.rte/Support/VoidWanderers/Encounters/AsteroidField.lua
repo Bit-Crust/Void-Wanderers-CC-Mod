@@ -42,7 +42,7 @@ function encounter:update(activity)
 
 	if variant == 2 then
 		local reaction = {"OOO KURWAAAAA!!", "DAVAI BLYAT!!", "OH MAN, OH GOD, OH MAN!!", "LEEROOOY JENKINNSSS!!", "GAME OVER MAN, GAME OVER!!"};
-		local shipSpeed = tonumber(activity.gameState["PlayerVesselSpeed"]);
+		local shipSpeed = activity.playerVessel.speed;
 		reaction = math.random(100) < shipSpeed and reaction[math.random(#reaction)] or "BRACE FOR IMPACT!!";
 		activity.panels.ship:Transmit(self, reaction, {});
 		

@@ -25,8 +25,8 @@ function encounter:create(activity)
 
 	activity.panels.ship:Transmit(self, message, options);
 	activity.panels.ship:CallToBridge();
-	activity.gameState["Location"] = self.location;
-	activity.gameState["LocationDifficulty"] = math.random(activity.constants.MaxDifficulty);
+	activity.location = self.location;
+	activity.locationDifficulty = math.random(activity.constants.MaxDifficulty);
 end
 
 function encounter:update(activity)
@@ -65,7 +65,7 @@ function encounter:update(activity)
 
 			if r == 1 then
 				local clones = activity.storage.getClonesArray(activity);
-				local hitCell = math.random(tonumber(activity.gameState["PlayerVesselClonesCapacity"]));
+				local hitCell = math.random(activity.playerVessel.clonesCapacity);
 
 				if hitCell <= #clones then
 					activity.storage.discardClone(activity, clones[hitCell].UniqueID);
@@ -73,7 +73,7 @@ function encounter:update(activity)
 
 				activity.clones = activity.storage.getClonesArray(activity);
 
-				activity.gameState["PlayerVesselClonesCapacity"] = math.max(tonumber(activity.gameState["PlayerVesselClonesCapacity"]) - 1, 1);
+				activity.playerVessel.clonesCapacity = math.max(activity.playerVessel.clonesCapacity - 1, 1);
 
 				losstext = "and destroyed one of our cryo-chambers.";
 			elseif r == 2 then
@@ -91,9 +91,9 @@ function encounter:update(activity)
 					end
 				end
 
-				activity.gameState["PlayerVesselStorageCapacity"] = math.max(tonumber(activity.gameState["PlayerVesselStorageCapacity"]) - damage, 1);
+				activity.playerVessel.storageCapacity = math.max(activity.playerVessel.storageCapacity - damage, 1);
 
-				while activity.storage.countUsedStorageInArray(items) > activity.gameState["PlayerVesselStorageCapacity"] do
+				while activity.storage.countUsedStorageInArray(items) > activity.playerVessel.storageCapacity do
 					local item = items[math.random(#items)];
 
 					if item.Count > 0 then
@@ -119,27 +119,27 @@ function encounter:update(activity)
 
 				losstext = "and destroyed some of our storage cells.";
 			elseif r == 3 then
-				activity.gameState["PlayerVesselLifeSupport"] = tonumber(activity.gameState["PlayerVesselLifeSupport"]) - 1;
+				activity.playerVessel.lifeSupport = activity.playerVessel.lifeSupport - 1;
 
-				if activity.gameState["PlayerVesselLifeSupport"] <= 0 then
-					activity.gameState["PlayerVesselLifeSupport"] = 1;
+				if activity.playerVessel.lifeSupport <= 0 then
+					activity.playerVessel.lifeSupport = 1;
 				end
 
 				losstext = "and destroyed our oxygen regeneration tank. Our life support system degraded.";
 			elseif r == 4 then
-				activity.gameState["PlayerVesselCommunication"] = tonumber(activity.gameState["PlayerVesselCommunication"]) - 1;
+				activity.playerVessel.communication = activity.playerVessel.communication - 1;
 
-				if activity.gameState["PlayerVesselCommunication"] <= 0 then
-					activity.gameState["PlayerVesselCommunication"] = 1;
+				if activity.playerVessel.communication <= 0 then
+					activity.playerVessel.communication = 1;
 				end
 
 				losstext = "and destroyed one of our antennas. Communications to ground will suffer.";
 			elseif r == 5 then
-				activity.gameState["PlayerVesselSpeed"] = math.floor(tonumber(activity.gameState["PlayerVesselSpeed"]) * 0.9 + 0.5)
+				activity.playerVessel.speed = math.floor(activity.playerVessel.speed * 0.9 + 0.5)
 					- math.random(5);
 
-				if activity.gameState["PlayerVesselSpeed"] <= 5 then
-					activity.gameState["PlayerVesselSpeed"] = 5;
+				if activity.playerVessel.speed <= 5 then
+					activity.playerVessel.speed = 5;
 				end
 
 				losstext = "and damaged our engine. We've lost some speed.";
@@ -152,7 +152,7 @@ function encounter:update(activity)
 				.. losstext;
 			activity.missionBoard.saveMissionReport(activity, activity.reportData);
 		else
-			local gold = math.random(1000 - activity.gameState["Difficulty"] * 5);
+			local gold = math.random(1000 - activity.Difficulty * 5);
 			activity.economy.changePlayerGold(activity, gold);
 
 			activity.reportData = {};
@@ -166,8 +166,8 @@ function encounter:update(activity)
 		end
 
 		self.encounterConcluded = true;
-		activity.gameState["Location"] = nil;
-		activity.gameState["LocationDifficulty"] = nil;
+		activity.location = nil;
+		activity.locationDifficulty = nil;
 	end
 
 	if variant == 2 then
@@ -176,8 +176,8 @@ function encounter:update(activity)
 		activity.missionBoard.saveMissionReport(activity, activity.reportData);
 
 		self.encounterConcluded = true;
-		activity.gameState["Location"] = nil;
-		activity.gameState["LocationDifficulty"] = nil;
+		activity.location = nil;
+		activity.locationDifficulty = nil;
 	end
 end
 

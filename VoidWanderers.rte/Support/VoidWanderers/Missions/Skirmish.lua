@@ -14,7 +14,7 @@ function mission:create(activity)
 	print("SKIRMISH CREATE");
 
 	local deploymentIndex = self.pointSets["Deployment"];
-	local activeCPUs = tonumber(activity.gameState["ActiveCPUs"]);
+	local activeCPUs = #activity.participants;
 	local team2Player = activity.factions.getAngriestPlayer(activity);
 	local team3Player = math.random(2, activeCPUs);
 	local team4Player = math.random(2, activeCPUs - 1);

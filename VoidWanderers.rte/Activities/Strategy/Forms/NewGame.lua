@@ -54,10 +54,10 @@ local function okButtonOnClick(element, form, activity)
 		table.insert(cpu, form.factionsStatic[index]);
 	end
 
-	activity.gameState = activity:makeFreshGameState(cpu[1], cpu, form.difficultySlider.Value, form.playerSkillSlider.Value, form.cpuSkillSlider.Value);
+	activity:startCampaign(cpu, form.difficultySlider.Value, form.playerSkillSlider.Value, form.cpuSkillSlider.Value);
 	activity.fogOfWarEnabled = form.fogOfWarEnabled;
-	activity.gameState["Hardcore"] = form.isHardcore and activity.saveSlots.unusedHardcoreId(activity) or nil;
-	activity.sceneToLaunch = activity.gameState["Scene"];
+	activity.hardcoreId = form.isHardcore and activity.saveSlots.unusedHardcoreId(activity) or nil;
+	activity.sceneToLaunch = activity.playerVessel:sceneName(activity);
 	activity.modeToLaunch = "Tactics";
 end
 

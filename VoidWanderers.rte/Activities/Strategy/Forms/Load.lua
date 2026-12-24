@@ -14,9 +14,8 @@ local function saveOnClick(element, form, activity)
 	end
 
 	if saved.isLegacy then
-		activity.gameState = saved.gameState;
-		activity:updateGameState();
-		activity.sceneToLaunch = activity.gameState["Scene"];
+		activity.saveSalvage.resume(activity, saved.salvaged);
+		activity.sceneToLaunch = activity.playerVessel:sceneName(activity);
 		activity.modeToLaunch = "Tactics";
 	else
 		VoidWanderersSaveSlotChoice = element.Metadata.slotChoice;

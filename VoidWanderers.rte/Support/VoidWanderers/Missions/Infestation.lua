@@ -29,7 +29,7 @@ function mission:create(activity)
 	else
 		self.zombiePresetNames = { "Culled Clone", "Thin Culled Clone", "Fat Culled Clone" };
 
-		local faction = activity.factions.getPlayerFaction(activity, math.random(tonumber(activity.gameState["ActiveCPUs"])));
+		local faction = activity.factions.getPlayerFaction(activity, math.random(#activity.participants));
 		local techLevel = activity.factions.getTechLevelFromDifficulty(activity, faction, difficulty);
 		local weaponTypes = activity.constants.WeaponTypes;
 

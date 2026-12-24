@@ -206,18 +206,20 @@ function FreeCam:Places(player)
 	local activity = self.activity;
 	local vessel = activity.vessel;
 
-	if activity.gameState["Mode"] ~= "Vessel" then
+	if activity.isOnMission then
 		return { { key = "zone", name = "LANDING ZONE", pos = activity.landingZone.center, area = activity.landingZone.area, isZone = true } };
 	end
 
 	local places = { { key = "deck", name = "LANDING DECK", pos = vessel.beamArea:GetCenterPoint(), area = vessel.beamArea, isDeck = true } };
 
-	if not vessel:turretsManned(activity) then
-		for mount = 1, tonumber(activity.gameState["PlayerVesselTurrets"]) do
+	if not vessel:turretsManned() then
+		for mount = 1, vessel.turrets do
+			local turret = vessel:turretMount(mount).turret;
+
 			table.insert(places, {
 				key = "mount" .. mount,
-				name = activity.gameState["DeployedTurret" .. mount .. "Preset"] or "EMPTY MOUNT",
-				pos = vessel:turretMount(activity, mount),
+				name = turret and turret.Preset or "EMPTY MOUNT",
+				pos = vessel:turretMountPosition(activity, mount),
 				radius = self.mountRadius,
 				mount = mount,
 			});
@@ -338,7 +340,7 @@ end
 function FreeCam:TurretChoices()
 	local choices = {};
 
-	for _, turret in ipairs(self.activity.turrets) do
+	for _, turret in ipairs(self.activity.playerVessel.storedTurrets) do
 		table.insert(choices, turret);
 	end
 
@@ -351,7 +353,7 @@ end
 function FreeCam:IsBombing(place, soldier, units)
 	local bombing = self.activity.bombing;
 
-	return self.activity.gameState["Mode"] ~= "Vessel"
+	return self.activity.isOnMission
 		and not place
 		and not soldier
 		and #units == 0
@@ -470,7 +472,7 @@ function FreeCam:UpdatePress(player, state, controller, place, commitName, commi
 	if press.mount then
 		if press.moved then
 			if vessel.base:IsInside(state.pos) then
-				vessel:moveTurretMount(activity, press.mount, state.pos);
+				vessel:moveTurretMount(press.mount, state.pos);
 			end
 		else
 			local choice = self:TurretChoices()[state.turretChoice];
@@ -630,7 +632,7 @@ function FreeCam:Lines(player, state, place, units, isBombing)
 	end
 
 	if place and place.mount then
-		table.insert(lines, "TURRETS IN STORAGE: " .. activity.storage.sumCountsInArray(activity.turrets) .. " / " .. activity.gameState["PlayerVesselTurretStorage"]);
+		table.insert(lines, "TURRETS IN STORAGE: " .. activity.storage.sumCountsInArray(activity.playerVessel.storedTurrets) .. " / " .. activity.playerVessel.turretStorage);
 		self:ListLines(lines, self:TurretChoices(), state.turretChoice);
 		table.insert(lines, "Change weapon - Change turret");
 	elseif place and place.isDeck then
@@ -680,7 +682,7 @@ function FreeCam:DrawPlaces(screen, state, places, pointed)
 	for _, place in ipairs(places) do
 		local color = place == pointed and self.pointedColor or self.placeColor;
 		if place.mount then
-			local isEmpty = activity.gameState["DeployedTurret" .. place.mount .. "Preset"] == nil;
+			local isEmpty = activity.vessel:turretMount(place.mount).turret == nil;
 			local icon = (isEmpty and "Empty" or "") .. (place.mount == moving and "Move" or "") .. "Icon.png";
 			activity.drawing.drawPanelIcon(screen, place.mount == moving and state.pos or place.pos, "VoidWanderers.rte/GUIs/TurretMounts/" .. icon, self.mountRadius);
 		elseif place.area then

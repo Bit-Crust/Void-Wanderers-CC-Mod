@@ -179,7 +179,7 @@ function encounter:update(activity)
 			else
 				self.distance = self.distance
 					- vessel.speed
-					+ tonumber(activity.gameState["PlayerVesselSpeed"]);
+					+ activity.playerVessel.speed;
 			end
 			self.chaseTimer:Reset();
 
@@ -187,14 +187,14 @@ function encounter:update(activity)
 			if not self.boostTriggered then
 				if
 					self.distance > self.triggerDistance
-					or vessel.speed == tonumber(activity.gameState["PlayerVesselSpeed"])
+					or vessel.speed == activity.playerVessel.speed
 				then
 					self.boostTriggered = true;
 					vessel.speed = vessel.speed + math.floor(math.random(4) * self.playerGoldScalar);
 					self.transmission.message = (math.random() < 0.5 and "Oh crap" or "O kurwa")
 						.. ", they overloaded their reactor to boost the engines!!!";
 
-					if vessel.speed <= tonumber(activity.gameState["PlayerVesselSpeed"]) then
+					if vessel.speed <= activity.playerVessel.speed then
 						self.abortChase = true;
 					end
 				end

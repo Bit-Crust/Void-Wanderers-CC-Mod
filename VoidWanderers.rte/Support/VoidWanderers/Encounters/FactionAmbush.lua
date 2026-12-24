@@ -5,8 +5,8 @@ function encounter.isEligible(activity)
 		return false;
 	end
 
-	for i = 1, tonumber(activity.gameState["ActiveCPUs"]) do
-		if tonumber(activity.gameState["Participant" .. i .. "Reputation"]) <= activity.constants.ReputationHuntThreshold then
+	for i = 1, #activity.participants do
+		if activity.participants[i].reputation <= activity.constants.ReputationHuntThreshold then
 			return true;
 		end
 	end
@@ -32,8 +32,8 @@ function encounter:create(activity)
 	local angry = {};
 	local anger = {};
 
-	for i = 1, tonumber(activity.gameState["ActiveCPUs"]) do
-		local rep = tonumber(activity.gameState["Participant" .. i .. "Reputation"]);
+	for i = 1, #activity.participants do
+		local rep = activity.participants[i].reputation;
 		if rep <= activity.constants.ReputationHuntThreshold then
 			angry[#angry + 1] = i;
 			anger[#anger + 1] = math.min(activity.constants.MaxDifficulty, math.max(1, math.floor(-rep / activity.constants.ReputationPerDifficulty)));
@@ -167,9 +167,9 @@ function encounter:update(activity)
 			activity.experienceHandler:GiveRandomExperienceReward(difficulty);
 			self.counterattackTimer = Timer();
 			self.counterattackTimer:SetSimTimeLimitS(15);
-			activity.gameState["Location"] = self.counterattackLocation;
-			activity.gameState["LocationInhabitants"] = self.ambushAssailant;
-			activity.gameState["LocationDifficulty"] = self.difficulty;
+			activity.location = self.counterattackLocation;
+			activity.locationInhabitants = self.ambushAssailant;
+			activity.locationDifficulty = self.difficulty;
 			activity.panels.ship:Transmit(self, "", {"Let em leave!"});
 		end
 
@@ -186,9 +186,9 @@ function encounter:update(activity)
 			activity.missionBoard.saveMissionReport(activity, activity.reportData);
 
 			self.encounterConcluded = true;
-			activity.gameState["Location"] = nil;
-			activity.gameState["LocationInhabitants"] = nil;
-			activity.gameState["LocationDifficulty"] = nil;
+			activity.location = nil;
+			activity.locationInhabitants = nil;
+			activity.locationDifficulty = nil;
 		end
 	end
 end

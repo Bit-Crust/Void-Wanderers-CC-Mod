@@ -165,29 +165,21 @@ end
 
 function MissionHandler:GiveMissionRewards()
 	local activity = self.activity;
-	local gameState = activity.gameState;
 	local mission = activity.mission;
 	local reportData = activity.reportData;
 
 	print("MISSION COMPLETED");
-	gameState["Participant" .. mission.missionContractor .. "Reputation"] = tonumber(
-		gameState["Participant" .. mission.missionContractor .. "Reputation"]
-	) + mission.reputationReward;
+	activity.participants[mission.missionContractor].reputation = activity.participants[mission.missionContractor].reputation + mission.reputationReward;
 	if mission.missionTarget then
-		gameState["Participant" .. mission.missionTarget .. "Reputation"] = tonumber(
-			gameState["Participant" .. mission.missionTarget .. "Reputation"]
-		) - math.ceil(mission.reputationReward * activity.constants.ReputationPenaltyRatio);
+		activity.participants[mission.missionTarget].reputation = activity.participants[mission.missionTarget].reputation - math.ceil(mission.reputationReward * activity.constants.ReputationPenaltyRatio);
 	end
 
 	activity.economy.changePlayerGold(activity, mission.goldReward);
 
-	gameState["BlackMarket" .. "Station Ypsilon-2" .. "LastRefresh"] = nil;
+	local market = activity.blackMarkets["Station Ypsilon-2"];
 
-	if gameState["BlackMarket" .. "Station Ypsilon-2" .. "ActorsLastRefresh"] ~= nil then
-		local last = tonumber(gameState["BlackMarket" .. "Station Ypsilon-2" .. "ActorsLastRefresh"]);
-		if (last + activity.constants.BlackMarketRefreshInterval) * RangeRand(0.5, 0.75) < gameState["BlackMarketTimer"].ElapsedSimTimeS then
-			gameState["BlackMarket" .. "Station Ypsilon-2" .. "ActorsLastRefresh"] = nil;
-		end
+	if market and market.actorsRefreshTime and (market.actorsRefreshTime + activity.constants.BlackMarketRefreshInterval) * RangeRand(0.5, 0.75) < activity.blackMarketTimer.ElapsedSimTimeS then
+		market.actorsRefreshTime = nil;
 	end
 
 	reportData[#reportData + 1] = "MISSION COMPLETED";
@@ -199,7 +191,7 @@ function MissionHandler:GiveMissionRewards()
 
 	local levelUp = false;
 
-	if gameState["BrainsOnMission"] == "True" then
+	if activity.areBrainsOnMission then
 		levelUp = activity.experienceHandler:AwardBrainExperience(exppts);
 
 		for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
@@ -272,20 +264,15 @@ end
 
 function MissionHandler:GiveMissionPenalties()
 	local activity = self.activity;
-	local gameState = activity.gameState;
 	local mission = activity.mission;
 	local reportData = activity.reportData;
 
 	print("MISSION FAILED");
 	if mission.missionContractor then
-		gameState["Participant" .. mission.missionContractor .. "Reputation"] = tonumber(
-			gameState["Participant" .. mission.missionContractor .. "Reputation"]
-		) - math.ceil(mission.reputationReward * activity.constants.MissionFailedReputationPenaltyRatio);
+		activity.participants[mission.missionContractor].reputation = activity.participants[mission.missionContractor].reputation - math.ceil(mission.reputationReward * activity.constants.MissionFailedReputationPenaltyRatio);
 	end
 	if mission.missionTarget then
-		gameState["Participant" .. mission.missionTarget .. "Reputation"] = tonumber(
-			gameState["Participant" .. mission.missionTarget .. "Reputation"]
-		) - math.ceil(mission.reputationReward * activity.constants.MissionFailedReputationPenaltyRatio);
+		activity.participants[mission.missionTarget].reputation = activity.participants[mission.missionTarget].reputation - math.ceil(mission.reputationReward * activity.constants.MissionFailedReputationPenaltyRatio);
 	end
 
 	reportData[#reportData + 1] = "MISSION FAILED";
@@ -375,7 +362,7 @@ function MissionHandler:DecideHologramReward(hologram)
 		hologram:SetNumberValue("VW_RewardAmount", math.floor(math.random(difficulty * 25, difficulty * 50)));
 	elseif reward == "Reputation" then
 		hologram:SetNumberValue("VW_RewardAmount", math.floor(math.random(difficulty * 50, difficulty * 100)));
-		hologram:SetNumberValue("VW_RewardParticipant", math.random(tonumber(activity.gameState["ActiveCPUs"])));
+		hologram:SetNumberValue("VW_RewardParticipant", math.random(#activity.participants));
 	elseif reward == "Blueprint" then
 		local lockedItems = activity.economy.getLockedQuantumItems(activity);
 
@@ -394,7 +381,6 @@ end
 
 function MissionHandler:GrantHologramReward(hologram)
 	local activity = self.activity;
-	local gameState = activity.gameState;
 	local reward = hologram:GetStringValue("VW_Reward");
 	local amount = hologram:GetNumberValue("VW_RewardAmount");
 
@@ -415,8 +401,7 @@ function MissionHandler:GrantHologramReward(hologram)
 		};
 	elseif reward == "Reputation" then
 		local plr = hologram:GetNumberValue("VW_RewardParticipant");
-		local rep = tonumber(gameState["Participant" .. plr .. "Reputation"]);
-		gameState["Participant" .. plr .. "Reputation"] = rep + amount;
+		activity.participants[plr].reputation = activity.participants[plr].reputation + amount;
 
 		return {
 			"Intelligence data found.",
@@ -424,7 +409,7 @@ function MissionHandler:GrantHologramReward(hologram)
 		};
 	elseif reward == "Blueprint" then
 		local preset = hologram:GetStringValue("VW_RewardPreset");
-		activity.factions.setEntityUnlocked(activity, "Quantum", hologram:GetStringValue("VW_RewardClass"), preset, hologram:GetStringValue("VW_RewardModule"), true);
+		activity.factions.unlockEntity(activity, "Quantum", hologram:GetStringValue("VW_RewardClass"), preset, hologram:GetStringValue("VW_RewardModule"));
 
 		return {
 			"Quantum schematic found.",

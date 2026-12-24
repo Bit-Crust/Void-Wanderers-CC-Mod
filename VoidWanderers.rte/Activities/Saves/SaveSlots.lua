@@ -68,11 +68,11 @@ function SaveSlots.save(activity, name)
 	end
 
 	local summary = {
-		Name = activity.registry.presets.Faction[activity.gameState["PlayerFaction"]].FriendlyName,
-		Gold = activity.gameState["PlayerGold"],
-		Time = math.floor(activity.gameState["PlayTimer"].ElapsedRealTimeS),
-		Planet = activity.gameState["Planet"],
-		Hardcore = activity.gameState["Hardcore"],
+		Name = activity.registry.presets.Faction[activity.playerFaction].FriendlyName,
+		Gold = activity.playerGold,
+		Time = math.floor(activity.playTimer.ElapsedRealTimeS),
+		Planet = activity.planet,
+		Hardcore = activity.hardcoreId,
 	};
 
 	for i, module in ipairs(SaveSlots.loadedModules()) do
@@ -178,7 +178,7 @@ end
 
 function SaveSlots.hardcoreSlot(activity)
 	for _, save in ipairs(SaveSlots.hardcoreSaves(activity)) do
-		if save.id == activity.gameState["Hardcore"] and save.slot then
+		if save.id == activity.hardcoreId and save.slot then
 			return save.slot;
 		end
 	end
@@ -188,7 +188,7 @@ end
 
 function SaveSlots.removeHardcore(activity)
 	for _, save in ipairs(SaveSlots.hardcoreSaves(activity)) do
-		if save.id == activity.gameState["Hardcore"] then
+		if save.id == activity.hardcoreId then
 			SaveSlots.remove(save.name);
 		end
 	end
@@ -243,16 +243,16 @@ function SaveSlots.readSave(activity, name)
 	return SaveSlots.describe(activity, saved, summary.Name or name, reason, summary.Planet, summary.Time, summary.Gold);
 end
 
---A release's .dat save is only ever read, into a game state from which a game is launched anew.
+--A release's .dat save is only ever read, into a campaign that is launched anew.
 function SaveSlots.readLegacy(activity, slot)
-	local gameState = activity.dataFiles.readDataFile("VoidWanderers.rte/CampaignData/savegame" .. slot .. ".dat");
+	local old = activity.dataFiles.readDataFile("VoidWanderers.rte/CampaignData/savegame" .. slot .. ".dat");
 
-	if not gameState then
+	if not old then
 		return nil;
 	end
 
-	local players, areAllKnown = activity.saveSalvage.findPlayers(gameState);
-	gameState = activity.saveSalvage.salvage(activity, gameState);
+	local players, areAllKnown = activity.saveSalvage.findPlayers(old);
+	local salvaged = activity.saveSalvage.salvage(activity, old);
 
 	local isPlayersOwn = true;
 	local playerNumbers = {};
@@ -268,24 +268,19 @@ function SaveSlots.readLegacy(activity, slot)
 		end
 	end
 
-	local playerFaction = activity.registry.presets.Faction[gameState["PlayerFaction"] or ""];
-	local isBroken = not gameState["PlayerGold"] or not playerFaction;
-	local reason = playerFaction and "" or "NO " .. (gameState["PlayerFaction"] or "FACTION");
+	local playerFaction = activity.registry.presets.Faction[salvaged.playerFaction];
+	local isBroken = not salvaged.playerGold or not playerFaction or not salvaged.playerVessel;
+	local reason = playerFaction and (salvaged.playerVessel and "" or "NO " .. (old["Player0Vessel"] or "VESSEL")) or "NO " .. (salvaged.playerFaction or "FACTION");
 
-	for j = 1, activity.constants.MaxCPUPlayers do
-		if gameState["Participant" .. j .. "Active"] == "True" then
-			local faction = gameState["Participant" .. j .. "Faction"];
+	for _, participant in ipairs(salvaged.participants) do
+		local faction = activity.registry.presets.Faction[participant.faction];
 
-			if faction == nil then
-				isBroken = true;
-				break;
-			elseif activity.registry.presets.Faction[faction] == nil then
-				isBroken = true;
-				reason = "NO " .. faction;
-			elseif activity.registry.presets.Faction[faction].Playable == false then
-				isBroken = true;
-				reason = faction .. " NOT PLAYABLE";
-			end
+		if not faction then
+			isBroken = true;
+			reason = "NO " .. (participant.faction or "FACTION");
+		elseif faction.Playable == false then
+			isBroken = true;
+			reason = participant.faction .. " NOT PLAYABLE";
 		end
 	end
 
@@ -296,9 +291,9 @@ function SaveSlots.readLegacy(activity, slot)
 	end
 
 	local name = isBroken and ("Broken slot #" .. slot) or playerFaction.FriendlyName;
-	local saved = { gameState = gameState, isLegacy = true, isDangerous = isBroken, isOthers = not isPlayersOwn };
+	local saved = { salvaged = salvaged, isLegacy = true, isDangerous = isBroken, isOthers = not isPlayersOwn };
 
-	return SaveSlots.describe(activity, saved, name, reason, gameState["Planet"], gameState.Time, gameState["PlayerGold"]);
+	return SaveSlots.describe(activity, saved, name, reason, salvaged.planet, salvaged.playTime, salvaged.playerGold);
 end
 
 function SaveSlots.read(activity, slot)

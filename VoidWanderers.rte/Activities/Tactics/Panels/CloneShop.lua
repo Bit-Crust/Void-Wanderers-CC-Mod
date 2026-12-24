@@ -47,8 +47,8 @@ function CloneShopPanel:Create()
 	self.mode = self.modes.EVERYTHING;
 	self.selectedClone = 1;
 
-	self.tradeStar = activity.locations.isOfKind(activity, activity.gameState["Location"], "Trade Star");
-	self.blackMarket = activity.locations.isOfKind(activity, activity.gameState["Location"], "Black Market");
+	self.tradeStar = activity.locations.isOfKind(activity, activity.location, "Trade Star");
+	self.blackMarket = activity.locations.isOfKind(activity, activity.location, "Black Market");
 
 	if self.tradeStar then
 		self.items, self.filters = activity.storage.getCloneShopArray(activity, true);
@@ -176,20 +176,20 @@ function CloneShopPanel:Update()
 			local clone = self.items[index];
 			local isTurret = clone and clone.Type == activity.constants.ActorTypes.TURRET;
 			local category, usage, capacity;
-			local deliversAboard = tonumber(activity.gameState["PlayerVesselClonesCapacity"]) == 0;
+			local deliversAboard = activity.playerVessel.clonesCapacity == 0;
 
 			if isTurret or mode == self.modes.TURRET then
 				category = "Turrets: ";
-				usage = activity.storage.sumCountsInArray(activity.turrets);
-				capacity = tonumber(activity.gameState["PlayerVesselTurretStorage"]);
+				usage = activity.storage.sumCountsInArray(activity.playerVessel.storedTurrets);
+				capacity = activity.playerVessel.turretStorage;
 			elseif deliversAboard then
 				category = "Crew: ";
 				usage = activity.units.countActors(Activity.TEAM_1);
-				capacity = tonumber(activity.gameState["PlayerVesselLifeSupport"]);
+				capacity = activity.playerVessel.lifeSupport;
 			else
 				category = "Capacity: ";
 				usage = activity.storage.countUsedClonesInArray(activity.clones);
-				capacity = tonumber(activity.gameState["PlayerVesselClonesCapacity"]);
+				capacity = activity.playerVessel.clonesCapacity;
 			end
 
 			if activity.firePressState[player] == activity.pressStates.FRESH then
@@ -197,8 +197,7 @@ function CloneShopPanel:Update()
 					if clone.Price <= activity.economy.getPlayerGold(activity, 0) then
 						if usage < capacity then
 							if isTurret then
-								activity.storage.putTurretToStorageArray(activity.turrets, clone.Preset, clone.Class, clone.Module);
-								activity.storage.setTurretsArray(activity, activity.turrets);
+								activity.storage.putTurretToStorageArray(activity.playerVessel.storedTurrets, clone.Preset, clone.Class, clone.Module);
 							elseif deliversAboard then
 								local actor = activity.storage.makeClone(activity, { Preset = clone.Preset, Class = clone.Class, Module = clone.Module, Items = {} });
 

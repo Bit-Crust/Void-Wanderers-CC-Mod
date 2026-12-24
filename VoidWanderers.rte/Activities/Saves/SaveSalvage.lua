@@ -5,19 +5,21 @@ SaveSalvage.limbKeys = {
 	ACrab = { FG1 = "LeftFGLeg", BG1 = "LeftBGLeg", FG2 = "RightFGLeg", BG2 = "RightBGLeg" },
 };
 
-SaveSalvage.brainFields = {
-	"SkillPoints", "Level", "Toughness",
-	"Field", "Telekinesis", "Scanner",
-	"Heal", "SelfHeal", "Fix",
-	"Splitter", "QuantumStorage", "QuantumCapacity",
-	"Exp",
+SaveSalvage.brainValues = {
+	Level = "VW_BrainLevel",
+	Exp = "VW_BrainExperience",
+	SkillPoints = "VW_SkillPoints",
+	Toughness = "VW_ToughSkill",
+	Field = "VW_ShieldSkill",
+	Telekinesis = "VW_TelekinesisSkill",
+	Scanner = "VW_ScannerSkill",
+	Heal = "VW_HealSkill",
+	SelfHeal = "VW_SelfHealSkill",
+	Fix = "VW_RepairSkill",
+	Splitter = "VW_SplitterSkill",
+	QuantumCapacity = "VW_QuantumSkill",
+	QuantumStorage = "VW_QuantumStorage",
 };
-
-SaveSalvage.oldLimbKeys ={ FG1 = true, BG1 = true, FG2 = true, BG2 = true, HEAD = true, JETPAK = true };
-
-function SaveSalvage.isReleaseSave(gameState)
-	return gameState["Player0Gold"] ~= nil;
-end
 
 --A release did not record who was playing, but gave experience to all of them at once, and everything of a brain that nobody played
 --stayed 0. Before any experience was given, whoever had left their brain docked is not known of.
@@ -37,181 +39,218 @@ function SaveSalvage.findPlayers(old)
 	return players, areAllKnown;
 end
 
-function SaveSalvage.salvage(activity, old)
-	if not SaveSalvage.isReleaseSave(old) then
-		return old;
+--What was numbered from one on, under a prefix, up to the first that is missing.
+function SaveSalvage.readList(old, prefix)
+	local list = {};
+	local i = 1;
+
+	while old[prefix .. i .. "Preset"] do
+		table.insert(list, {
+			Preset = old[prefix .. i .. "Preset"],
+			Class = old[prefix .. i .. "Class"],
+			Module = old[prefix .. i .. "Module"],
+			Count = tonumber(old[prefix .. i .. "Count"]),
+		});
+		i = i + 1;
 	end
 
-	local registry = activity.registry;
-	local marketTypes = activity.constants.MarketTypes;
-	local gameState = {};
-	local units = {};
+	return list;
+end
 
-	for key, value in pairs(old) do
-		local rest = key:match("^Player0(.+)$");
-		local index, field;
+function SaveSalvage.readUnits(old, prefix)
+	local units = SaveSalvage.readList(old, prefix);
 
-		if rest then
-			gameState["Player" .. rest] = value;
-		else
-			index, rest = key:match("^Player(%d+)(%a.*)$");
+	for i, unit in ipairs(units) do
+		local x, y = tonumber(old[prefix .. i .. "X"]), tonumber(old[prefix .. i .. "Y"]);
 
-			if index then
-				--Presets held indices into the release's lists, which the registry orders differently; they are made anew before every mission.
-				if not rest:match("^Preset") then
-					gameState["Participant" .. index .. rest] = value;
-				end
-			else
-				local prefix;
-				prefix, index, field = key:match("^(Actor)(%d+)(.+)$");
+		unit.Class = unit.Class or "AHuman";
+		unit.Position = x and y and Vector(x, y) or nil;
+		unit.Items = SaveSalvage.readList(old, prefix .. i .. "Item");
 
-				if not prefix then
-					prefix, index, field = key:match("^(ClonesStorage)(%d+)(.+)$");
-				end
+		for _, field in ipairs{ "XP", "Identity", "Player", "Prestige" } do
+			unit[field] = tonumber(old[prefix .. i .. field]);
+		end
 
-				if prefix then
-					local unitKey = prefix .. index;
-					units[unitKey] = units[unitKey] or { prefix = prefix == "Actor" and "Onboard" .. index or unitKey, fields = {} };
-					units[unitKey].fields[field] = value;
-				elseif not key:match("^Unlocked%a+print_") and not key:match("^QuantumItemUnlocked_") and not key:match("^BlackMarket") then
-					gameState[key] = value;
-				end
-			end
+		unit.Name = old[prefix .. i .. "Name"];
+
+		for oldKey, limbName in pairs(SaveSalvage.limbKeys[unit.Class] or {}) do
+			unit[limbName] = old[prefix .. i .. oldKey];
 		end
 	end
 
-	for _, key in ipairs{ "Location", "Destination" } do
-		gameState[key] = activity.legacyCF.renamedLocations[gameState[key]] or gameState[key];
-	end
+	return units;
+end
 
-	gameState["Planet"] = activity.legacyCF.renamedPlanets[gameState["Planet"]] or gameState["Planet"];
-
-	--Older releases saved neither turrets nor bombs.
-	local vessel = registry.presets.Vessel[gameState["PlayerVessel"]];
-
-	if vessel then
-		gameState["PlayerVesselTurrets"] = gameState["PlayerVesselTurrets"] or tostring(vessel.StartTurrets);
-		gameState["PlayerVesselTurretStorage"] = gameState["PlayerVesselTurretStorage"] or tostring(vessel.StartTurretStorage);
-		gameState["PlayerVesselBombBays"] = gameState["PlayerVesselBombBays"] or tostring(vessel.StartBombBays);
-		gameState["PlayerVesselBombStorage"] = gameState["PlayerVesselBombStorage"] or tostring(vessel.StartBombStorage);
-	end
-
-	local faction = gameState["PlayerFaction"];
+--Finds the bodies of the players' brains among the crew. The brain robots of older releases were presets of their own, a player's
+--each, and later ones were common units with a brain's head, saved without the player they were of.
+function SaveSalvage.identifyBrains(activity, old, crew, clones)
+	local faction = activity.registry.presets.Faction[old["Player0Faction"]];
 	local detachedPlayers = {};
 
 	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-		if gameState["Brain" .. player .. "Detached"] == "True" then
-			detachedPlayers[player + 1] = true;
+		detachedPlayers[player + 1] = old["Brain" .. player .. "Detached"] == "True" or nil;
+	end
+
+	for _, units in ipairs{ crew, clones } do
+		for _, unit in ipairs(units) do
+			detachedPlayers[unit.Player or 0] = nil;
 		end
 	end
 
 	local headSwappedBrains = {};
 
-	for _, unit in pairs(units) do
-		local fields = unit.fields;
-		local preset = fields["Preset"];
+	for _, unit in ipairs(crew) do
+		local player = unit.Preset:match("^RPG Brain Robot LVL%d PLR(%d)$");
 
-		if fields["Player"] then
-			detachedPlayers[tonumber(fields["Player"])] = nil;
-		end
+		if player then
+			local brain = faction and faction.Brain or {};
 
-		if unit.prefix:match("^Onboard") and preset then
-			local brainPlayer = preset:match("^RPG Brain Robot LVL%d PLR(%d)$");
-
-			if brainPlayer then
-				local brain = registry.presets.Faction[faction] and registry.presets.Faction[faction].Brain or {};
-				fields["Preset"] = brain.preset;
-				fields["Class"] = brain.class or "AHuman";
-				fields["Module"] = brain.module;
-				fields["Player"] = tonumber(brainPlayer) + 1;
-				detachedPlayers[tonumber(brainPlayer) + 1] = nil;
-
-				for oldLimbKey in pairs(SaveSalvage.oldLimbKeys) do
-					fields[oldLimbKey] = nil;
-				end
-			elseif fields["HEAD"] and fields["HEAD"]:match("Brainbot RPG Head LVL%d$") then
-				fields["HEAD"] = nil;
-				table.insert(headSwappedBrains, fields);
+			for _, limbName in pairs(SaveSalvage.limbKeys[unit.Class] or {}) do
+				unit[limbName] = nil;
 			end
+
+			unit.Preset = brain.preset;
+			unit.Class = brain.class or "AHuman";
+			unit.Module = brain.module;
+			unit.Player = tonumber(player) + 1;
+			detachedPlayers[unit.Player] = nil;
+		elseif unit.Head and unit.Head:match("Brainbot RPG Head LVL%d$") then
+			unit.Head = nil;
+			table.insert(headSwappedBrains, unit);
 		end
 	end
 
-	for _, fields in ipairs(headSwappedBrains) do
+	for _, unit in ipairs(headSwappedBrains) do
 		local player = next(detachedPlayers);
 
 		if player then
-			fields["Player"] = player;
+			unit.Player = player;
 			detachedPlayers[player] = nil;
 		end
 	end
+end
 
-	--A brain could be docked, as a jar that was never saved, and what it carried was kept aside until it was given a body again.
-	local hasBody = {};
-
-	for _, unit in pairs(units) do
-		hasBody[tonumber(unit.fields["Player"]) or 0] = true;
-	end
+--A brain could be docked, as a jar that was never saved, and what it carried was kept aside until it was given a body again.
+function SaveSalvage.readBrains(old, crew, clones)
+	local dockedBrains = {};
 
 	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 		local prefix = "Brain" .. player;
+		local values = {
+			Identity = tonumber(old[prefix .. "Identity"]),
+			VW_ScannerEnabled = old[prefix .. "ScannerEnabled"] == "true" and 1 or 0,
+			VW_ShieldEnabled = 1,
+		};
 
-		for _, field in ipairs(SaveSalvage.brainFields) do
-			gameState[prefix .. field] = gameState[prefix .. field] or 0;
+		for field, name in pairs(SaveSalvage.brainValues) do
+			values[name] = tonumber(old[prefix .. field]) or 0;
 		end
 
-		gameState[prefix .. "Detached"] = nil;
-		gameState[prefix .. "ScannerEnabled"] = gameState[prefix .. "ScannerEnabled"] == "true" and "True" or nil;
+		local hasBody = false;
 
-		if hasBody[player + 1] then
-			for i = 1, activity.constants.MaxSavedItemsPerActor do
-				gameState[prefix .. "Item" .. i .. "Class"] = nil;
-				gameState[prefix .. "Item" .. i .. "Preset"] = nil;
-				gameState[prefix .. "Item" .. i .. "Module"] = nil;
-			end
-		else
-			gameState[prefix .. "Unmade"] = "True";
-		end
-	end
-
-	for _, unit in pairs(units) do
-		local limbKeys = SaveSalvage.limbKeys[unit.fields["Class"]] or {};
-
-		for field, value in pairs(unit.fields) do
-			if SaveSalvage.oldLimbKeys[field] then
-				if limbKeys[field] then
-					gameState[unit.prefix .. limbKeys[field]] = value;
+		for _, units in ipairs{ crew, clones } do
+			for _, unit in ipairs(units) do
+				if unit.Player == player + 1 then
+					hasBody = true;
+					values.Identity = unit.Identity or values.Identity;
+					unit.Values = values;
 				end
-			else
-				gameState[unit.prefix .. field] = value;
 			end
 		end
+
+		if not hasBody then
+			dockedBrains[player + 1] = { Items = SaveSalvage.readList(old, prefix .. "Item"), Values = values };
+		end
 	end
+
+	return dockedBrains;
+end
+
+--Older releases saved neither turrets nor bombs.
+function SaveSalvage.readVessel(activity, old, location)
+	local presetId = old["Player0Vessel"];
+
+	if not activity.registry.presets.Vessel[presetId] then
+		return nil;
+	end
+
+	local x, y = tonumber(old["ShipX"]), tonumber(old["ShipY"]);
+	local vessel = activity:makePlayerVessel(presetId, x and y and Vector(x, y) or activity.locations.positionOf(activity, location).Floored);
+
+	for property, stat in pairs(vessel.stats) do
+		vessel[property] = tonumber(old["Player0Vessel" .. stat]) or vessel[property];
+	end
+
+	--A release saved its turret panel's choice to remove a turret as if it were a stored turret.
+	for _, turret in ipairs(SaveSalvage.readList(old, "TurretsStorage")) do
+		if turret.Preset ~= "Remove turret" then
+			table.insert(vessel.storedTurrets, turret);
+		end
+	end
+
+	vessel.storedBombs = SaveSalvage.readList(old, "BombsStorage");
+
+	for mount = 1, vessel.turrets do
+		local key = "DeployedTurret" .. mount;
+
+		if old[key .. "Preset"] then
+			vessel:turretMount(mount).turret = { Preset = old[key .. "Preset"], Class = old[key .. "Class"], Module = old[key .. "Module"] };
+		end
+	end
+
+	return vessel;
+end
+
+--Returns nil for a board that no longer fits what is loaded.
+function SaveSalvage.readContracts(activity, old, participants)
+	local presets = activity.registry.presets;
+	local contracts = {};
+	local i = 1;
+
+	while old["Mission" .. i .. "Location"] do
+		local prefix = "Mission" .. i;
+		local contract = {
+			contractor = tonumber(old[prefix .. "SourcePlayer"]),
+			target = tonumber(old[prefix .. "TargetPlayer"]),
+			mission = old[prefix .. "Type"],
+			location = activity.legacyCF.renamedLocations[old[prefix .. "Location"]] or old[prefix .. "Location"],
+			difficulty = tonumber(old[prefix .. "Difficulty"]) or 1,
+		};
+
+		if not (presets.Location[contract.location] and presets.Mission[contract.mission] and participants[contract.contractor] and participants[contract.target]) then
+			return nil;
+		end
+
+		table.insert(contracts, contract);
+		i = i + 1;
+	end
+
+	return #contracts > 0 and contracts or nil;
+end
+
+function SaveSalvage.readUnlocks(activity, old)
+	local registry = activity.registry;
+	local marketTypes = activity.constants.MarketTypes;
+	local unlocks = { Blueprint = {}, Blackprint = {}, Quantum = {} };
 
 	local function unlockWherePresetIs(kind, preset, entries)
 		for _, entry in ipairs(entries) do
 			if entry.preset == preset then
-				gameState["Unlocked" .. kind .. "_" .. entry.class .. "_" .. preset .. "_" .. entry.module] = true;
+				table.insert(unlocks[kind], { class = entry.class, preset = preset, module = entry.module });
 			end
 		end
 	end
 
 	for key, value in pairs(old) do
-		local blueprintKind, printKind, preset = key:match("^Unlocked(%a%a%a)(%a+print)_(.+)$");
+		local entityKind, printKind, preset = key:match("^Unlocked(%a%a%a)(%a+print)_(.+)$");
+		local list = entityKind == "Act" and "Actor" or "Device";
 
 		if printKind == "Blueprint" then
 			for _, offers in pairs(registry.factionOffers) do
-				if blueprintKind == "Act" then
-					unlockWherePresetIs("Blueprint", preset, offers.Actor);
-				else
-					unlockWherePresetIs("Blueprint", preset, offers.Device);
-				end
+				unlockWherePresetIs("Blueprint", preset, offers[list]);
 			end
 		elseif printKind == "Blackprint" then
-			if blueprintKind == "Act" then
-				unlockWherePresetIs("Blackprint", preset, registry.marketOffers[marketTypes.ARTIFACTS].Actor);
-			else
-				unlockWherePresetIs("Blackprint", preset, registry.marketOffers[marketTypes.ARTIFACTS].Device);
-			end
+			unlockWherePresetIs("Blackprint", preset, registry.marketOffers[marketTypes.ARTIFACTS][list]);
 		end
 
 		local quantumID = key:match("^QuantumItemUnlocked_(.+)$");
@@ -220,14 +259,111 @@ function SaveSalvage.salvage(activity, old)
 		if quantumID and value == "True" then
 			for _, item in ipairs(registry.marketOffers[marketTypes.QUANTUM].Device) do
 				if item.preset == quantumID or item.preset == quantumID:match("/(.*)$") then
-					gameState["UnlockedQuantum_" .. item.class .. "_" .. item.preset .. "_" .. item.module] = true;
+					table.insert(unlocks.Quantum, { class = item.class, preset = item.preset, module = item.module });
 					break;
 				end
 			end
 		end
 	end
 
-	return gameState;
+	return unlocks;
+end
+
+--Reads a release's .dat save into the properties of the activity that would play it on. What it had that is not loaded is left out.
+function SaveSalvage.salvage(activity, old)
+	local presets = activity.registry.presets;
+	local salvaged = {
+		playTime = tonumber(old["Time"]) or 0,
+		Difficulty = tonumber(old["Difficulty"]) or 50,
+		playerSkill = tonumber(old["AISkillPlayer"]) or 50,
+		cpuSkill = tonumber(old["AISkillCPU"]) or 50,
+		playerGold = tonumber(old["Player0Gold"]),
+		playerFaction = old["Player0Faction"],
+		fogOfWarEnabled = (old["FogOfWar"] or ""):lower() == "true",
+		deadPlayers = {},
+		isOnMission = false,
+		areBrainsOnMission = false,
+		contractDifficultyBonus = tonumber(old["MissionDifficultyBonus"]) or 0,
+		participants = {},
+		locationSecurity = {},
+		missionReport = {},
+		pirateFees = {},
+		blackMarkets = {},
+		unlocks = SaveSalvage.readUnlocks(activity, old),
+	};
+
+	for i = 1, tonumber(old["ActiveCPUs"]) or 0 do
+		salvaged.participants[i] = { faction = old["Player" .. i .. "Faction"], reputation = tonumber(old["Player" .. i .. "Reputation"]) or 0 };
+	end
+
+	local planet = activity.legacyCF.renamedPlanets[old["Planet"]] or old["Planet"];
+
+	if presets.Planet[planet] then
+		salvaged.planet = planet;
+
+		for property, key in pairs{ location = "Location", destination = "Destination" } do
+			local location = activity.legacyCF.renamedLocations[old[key]] or old[key];
+			salvaged[property] = presets.Location[location] and location or nil;
+		end
+	else
+		salvaged.planet = presets.Planet[1].id;
+	end
+
+	for key, value in pairs(old) do
+		local location = key:match("^Security_(.+)$");
+
+		if location then
+			salvaged.locationSecurity[activity.legacyCF.renamedLocations[location] or location] = tonumber(value);
+		end
+	end
+
+	for _, band in ipairs(presets.PirateBand) do
+		salvaged.pirateFees[band.id] = tonumber(old["RandomEncounterPIRATE_GENERIC" .. band.Captain .. "Fee"]);
+	end
+
+	for i = 1, activity.constants.MaxMissionReportLines do
+		local line = old["MissionReport" .. i];
+
+		--The streak itself is not saved.
+		salvaged.missionReport[i] = line and line:find("Completion streak") and "Completion streak: 0" or line;
+	end
+
+	salvaged.contracts = SaveSalvage.readContracts(activity, old, salvaged.participants);
+	salvaged.playerVessel = SaveSalvage.readVessel(activity, old, salvaged.location);
+
+	local crew = SaveSalvage.readUnits(old, "Actor");
+	local clones = SaveSalvage.readUnits(old, "ClonesStorage");
+	SaveSalvage.identifyBrains(activity, old, crew, clones);
+
+	salvaged.arrivals = {
+		crew = crew,
+		clones = clones,
+		items = SaveSalvage.readList(old, "ItemStorage"),
+		brains = SaveSalvage.readBrains(old, crew, clones),
+	};
+
+	return salvaged;
+end
+
+function SaveSalvage.resume(activity, salvaged)
+	for name, value in pairs(salvaged) do
+		if name ~= "playTime" then
+			activity[name] = value;
+		end
+	end
+
+	activity.playTimer = Timer();
+	activity.playTimer.ElapsedRealTimeS = salvaged.playTime;
+	activity.blackMarketTimer = Timer();
+	activity.blackMarketTimer.ElapsedSimTimeS = salvaged.playTime;
+
+	if not activity.contracts then
+		activity.missionBoard.generateRandomMissions(activity);
+	end
+
+	if #activity.economy.getAvailableQuantumItems(activity) == 0 then
+		activity.economy.unlockRandomQuantumItems(activity);
+	end
 end
 
 return SaveSalvage;

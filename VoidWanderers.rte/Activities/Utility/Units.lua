@@ -472,7 +472,7 @@ function Units.countActors(team)
 end
 
 function Units.isPlayerAlive(activity, player)
-	return activity:PlayerActive(player) and activity:PlayerHuman(player) and not activity.gameState["Brain" .. player .. "Dead"];
+	return activity:PlayerActive(player) and activity:PlayerHuman(player) and not activity.deadPlayers[player + 1];
 end
 
 function Units.countLivingPlayers(activity)
@@ -524,63 +524,24 @@ function Units.isAlly(actor)
 	return actor:NumberValueExists("VW_Ally");
 end
 
-function Units.setPlayerBrainSkills(activity, actor, player)
-	local gameState = activity.gameState;
-	local prefix = "Brain" .. player;
+--A brain left aboard is out of the scene, where no handle finds it.
+function Units.getPlayerBrain(activity, player)
+	local handle = activity.playerBrains[player + 1];
+	local brain = handle and handle();
 
-	actor:SetNumberValue("VW_BrainLevel", tonumber(gameState[prefix .. "Level"]));
-	actor:SetNumberValue("VW_ToughSkill", tonumber(gameState[prefix .. "Toughness"]));
-	actor:SetNumberValue("VW_ShieldSkill", tonumber(gameState[prefix .. "Field"]));
-	actor:SetNumberValue("VW_TelekinesisSkill", tonumber(gameState[prefix .. "Telekinesis"]));
-	actor:SetNumberValue("VW_RepairSkill", tonumber(gameState[prefix .. "Fix"]));
-	actor:SetNumberValue("VW_HealSkill", tonumber(gameState[prefix .. "Heal"]));
-	actor:SetNumberValue("VW_SelfHealSkill", tonumber(gameState[prefix .. "SelfHeal"]));
-	actor:SetNumberValue("VW_ScannerSkill", tonumber(gameState[prefix .. "Scanner"]));
-	actor:SetNumberValue("VW_SplitterSkill", tonumber(gameState[prefix .. "Splitter"]));
-	actor:SetNumberValue("VW_QuantumSkill", tonumber(gameState[prefix .. "QuantumCapacity"]));
-	actor:SendMessage("VW_SkillsChanged");
-end
-
-function Units.restoreBrainStateBackup(activity, actor, player)
-	local gameState = activity.gameState;
-	local prefix = "Brain" .. player;
-
-	if not actor:NumberValueExists("Identity") and gameState[prefix .. "Identity"] then
-		actor:SetNumberValue("Identity", tonumber(gameState[prefix .. "Identity"]));
+	if brain then
+		return brain;
 	end
 
-	if not actor:NumberValueExists("VW_QuantumStorage") then
-		actor:SetNumberValue("VW_QuantumStorage", tonumber(gameState[prefix .. "QuantumStorage"]) or 0);
+	if activity.offSceneHolder then
+		for object in activity.offSceneHolder.Inventory do
+			if object:GetNumberValue("VW_BrainOfPlayer") - 1 == player then
+				return ToActor(object);
+			end
+		end
 	end
 
-	if not actor:NumberValueExists("VW_ScannerEnabled") then
-		actor:SetNumberValue("VW_ScannerEnabled", gameState[prefix .. "ScannerEnabled"] == "True" and 1 or 0);
-	end
-
-	if not actor:NumberValueExists("VW_ShieldEnabled") then
-		actor:SetNumberValue("VW_ShieldEnabled", gameState[prefix .. "ShieldEnabled"] ~= "False" and 1 or 0);
-	end
-
-	if not actor:StringValueExists("VW_LastSynthesis") and gameState[prefix .. "LastSynthesis"] then
-		actor:SetStringValue("VW_LastSynthesis", gameState[prefix .. "LastSynthesis"]);
-	end
-end
-
-function Units.writeBrainStateBackup(activity, actor, player)
-	local gameState = activity.gameState;
-	local prefix = "Brain" .. player;
-
-	if actor:NumberValueExists("Identity") then
-		gameState[prefix .. "Identity"] = actor:GetNumberValue("Identity");
-	end
-
-	gameState[prefix .. "QuantumStorage"] = actor:GetNumberValue("VW_QuantumStorage");
-	gameState[prefix .. "ScannerEnabled"] = actor:GetNumberValue("VW_ScannerEnabled") ~= 0 and "True" or "False";
-	gameState[prefix .. "ShieldEnabled"] = actor:GetNumberValue("VW_ShieldEnabled") ~= 0 and "True" or "False";
-
-	if actor:StringValueExists("VW_LastSynthesis") then
-		gameState[prefix .. "LastSynthesis"] = actor:GetStringValue("VW_LastSynthesis");
-	end
+	return nil;
 end
 
 function Units.setBrain(actor, yes)

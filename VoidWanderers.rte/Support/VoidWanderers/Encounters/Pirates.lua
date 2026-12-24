@@ -1,7 +1,7 @@
 local encounter = {};
 
 function encounter.isEligible(activity)
-	return activity.gameState["Planet"] ~= "TradeStar" and #activity.registry.presets.PirateBand > 0;
+	return activity.planet ~= "TradeStar" and #activity.registry.presets.PirateBand > 0;
 end
 
 -----------------------------------------------------------------------
@@ -18,10 +18,8 @@ function encounter:create(activity)
 	activity.vessel.beamEnabled = false;
 
 	local bandEncountered = activity.registry.presets.PirateBand[math.random(#activity.registry.presets.PirateBand)];
-	local feeKey = "RandomEncounter_" .. self.encounterName .. "_" .. bandEncountered.id .. "_" .. "Fee";
 	self.bandName = bandEncountered.id;
-	self.feeKey = feeKey;
-	local fee = tonumber(activity.gameState[feeKey]) or bandEncountered.Fee;
+	local fee = activity.pirateFees[bandEncountered.id] or bandEncountered.Fee;
 
 	if fee == -1 then
 		local gold = math.random(bandEncountered.Fee);
@@ -52,7 +50,7 @@ function encounter:create(activity)
 		activity.panels.ship:CallToBridge();
 		activity.soundHandler:StartMusic(activity.constants.MusicTypes.SHIP_INTENSE);
 
-		activity.gameState[feeKey] = fee + bandEncountered.Fee;
+		activity.pirateFees[bandEncountered.id] = fee + bandEncountered.Fee;
 	end
 
 	self.attackLaunched = false;
@@ -107,7 +105,7 @@ function encounter:update(activity)
 		end
 
 		if launchAttack then
-			activity.gameState[self.feeKey] = -1;
+			activity.pirateFees[self.bandName] = -1;
 			self.attackLaunched = true;
 			self.attackSpawnTimer = Timer();
 			self.attackSpawnTimer:SetSimTimeLimitS(bandEncountered.Interval);

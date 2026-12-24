@@ -22,15 +22,10 @@ function StoragePanel:Create()
 			end
 		end end
 
-		--A panel saved before storage was kept in its inventory is empty, and the stored items are only in the backup.
-		if panelActor and panelActor:IsInventoryEmpty() then
-			activity.storage.restoreItemStoreBackup(activity, panelActor);
-		end
-
 		if not panelActor then
 			panelActor = activity:takeFromOffScene(function(object)
 				return object.PresetName == "Storage Control Panel";
-			end) or activity.storage.makeStore(activity, "Storage Control Panel", activity.storage.restoreItemStoreBackup);
+			end) or CreateActor("Storage Control Panel", "VoidWanderers.rte");
 
 			panelActor.Pos = self.pos;
 			panelActor.Team = Activity.TEAM_1;
@@ -78,7 +73,6 @@ function StoragePanel:Create()
 	self.selectedItem = 1;
 
 	activity.storageItems, activity.storageFilters = activity.storage.getStorageArray(activity, true);
-	activity.bombs = activity.storage.getBombsArray(activity);
 end
 
 function StoragePanel:Destroy()
@@ -195,8 +189,8 @@ function StoragePanel:Update()
 				lowBarCenterText = "L/R - Change filter, U/D - Select, FIRE - Dispense";
 
 				local discarding = mode == self.modes.SELL;
-				local blackMarket = activity.locations.isOfKind(activity, activity.gameState["Location"], "Black Market");
-				local tradeStar = activity.locations.isOfKind(activity, activity.gameState["Location"], "Trade Star");
+				local blackMarket = activity.locations.isOfKind(activity, activity.location, "Black Market");
+				local tradeStar = activity.locations.isOfKind(activity, activity.location, "Trade Star");
 				local selling = tradeStar or blackMarket;
 				if discarding then
 					menuPalette = activity.drawing.menuDangerIdle;
@@ -286,7 +280,7 @@ function StoragePanel:Update()
 				
 				local lineOffset = topOfPage;
 
-				local text = "Capacity: " .. activity.storage.countUsedStorageInArray(activity.storageItems) .. "/" .. activity.gameState["PlayerVesselStorageCapacity"];
+				local text = "Capacity: " .. activity.storage.countUsedStorageInArray(activity.storageItems) .. "/" .. activity.playerVessel.storageCapacity;
 				activity.drawing.drawString(text, pos + Vector(-138, topOfPage), 135, 11);
 				lineOffset = lineOffset + 22;
 
@@ -386,14 +380,14 @@ function StoragePanel:Update()
 		local pos = panelActor.Pos;
 		activity.drawing.drawPanelIcon(player, pos, "VoidWanderers.rte/Actors/ControlPanels/Storage/Icon.png");
 
-		local text = "Capacity: " .. activity.storage.countUsedStorageInArray(activity.storageItems) .. " / " .. activity.gameState["PlayerVesselStorageCapacity"];
+		local text = "Capacity: " .. activity.storage.countUsedStorageInArray(activity.storageItems) .. " / " .. activity.playerVessel.storageCapacity;
 		activity.drawing.drawString(text, pos + Vector(0, -40), 100, 11, nil, nil, 1);
 	end
 
 	if self.inputBox ~= nil and panelActor ~= nil then
 		local count = activity.storage.countUsedStorageInArray(activity.storageItems);
 
-		if count < tonumber(activity.gameState["PlayerVesselStorageCapacity"]) then
+		if count < activity.playerVessel.storageCapacity then
 			local foundItem = nil;
 
 			for item in MovableMan.Items do

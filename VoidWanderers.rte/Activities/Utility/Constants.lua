@@ -130,18 +130,12 @@ Constants.AssaultDifficultySpawnBurst[6] = 3;
 
 Constants.MaxDifficulty = 6;
 
-Constants.MaxCPUPlayers = 255;
 Constants.MaxSaveGames = 16;
 Constants.MaxStoredActorInventory = 32;
 Constants.MaxItemsPerPreset = 3;
 Constants.MaxStorageItems = 1000;
 Constants.MaxClones = 100;
-Constants.MaxTurrets = 1000;
-Constants.MaxBombs = 1000;
 Constants.MaxUnitsPerDropship = 3;
-
-Constants.MaxSavedActors = 40;
-Constants.MaxSavedItemsPerActor = 20;
 
 Constants.LaunchActivities = true;
 Constants.MissionReturnInterval = 2500;

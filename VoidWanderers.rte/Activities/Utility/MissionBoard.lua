@@ -1,12 +1,10 @@
 local MissionBoard = {};
 
 function MissionBoard.saveMissionReport(activity, rep)
-	for i = 1, activity.constants.MaxMissionReportLines do
-		activity.gameState["MissionReport" .. i] = nil;
-	end
+	activity.missionReport = {};
 
 	for i = 1, #rep do
-		activity.gameState["MissionReport" .. i] = rep[i];
+		activity.missionReport[i] = rep[i];
 	end
 end
 
@@ -19,26 +17,23 @@ function MissionBoard.normalizeDifficulty(activity, difficulty)
 end
 
 function MissionBoard.contractAt(activity, location)
-	for i = 1, activity.constants.MaxMissions do
-		if location ~= nil and activity.gameState["Mission" .. i .. "Location"] == location then
-			return i;
+	for _, contract in ipairs(activity.contracts) do
+		if contract.location == location then
+			return contract;
 		end
 	end
+
+	return nil;
 end
 
-function MissionBoard.getFullMissionDifficulty(activity, location, missionID)
-	if not activity.gameState["Mission" .. missionID .. "Difficulty"] then
-		error("No mission at ID " .. tostring(missionID), 2);
-	end
-
-	local locationDifficulty = activity.locations.getLocationSecurity(activity, location) / 10;
-	local missionDifficulty = tonumber(activity.gameState["Mission" .. missionID .. "Difficulty"]);
-	return MissionBoard.normalizeDifficulty(activity, locationDifficulty + missionDifficulty - 1);
+function MissionBoard.getFullMissionDifficulty(activity, contract)
+	local locationDifficulty = activity.locations.getLocationSecurity(activity, contract.location) / 10;
+	return MissionBoard.normalizeDifficulty(activity, locationDifficulty + contract.difficulty - 1);
 end
 
 function MissionBoard.generateRandomMissions(activity)
-	local missions = {};
-	local cpus = tonumber(activity.gameState["ActiveCPUs"]);
+	local contracts = {};
+	local cpus = #activity.participants;
 	local maxMissions = math.max(activity.constants.MaxMissions, math.floor(cpus / 4));
 	local usedLocations = {};
 
@@ -48,7 +43,7 @@ function MissionBoard.generateRandomMissions(activity)
 		local sum = 0;
 
 		for id = 1, cpus do
-			local rep = tonumber(activity.gameState["Participant" .. id .. "Reputation"]);
+			local rep = activity.participants[id].reputation;
 			local weight = 1 / math.max(1, 1 - rep / 1000);
 			sum = sum + weight;
 			table.insert(candidateContractors, {sum, id});
@@ -69,7 +64,7 @@ function MissionBoard.generateRandomMissions(activity)
 
 		for id = 1, cpus do
 			if id ~= contractor then
-				local rep = tonumber(activity.gameState["Participant" .. id .. "Reputation"]);
+				local rep = activity.participants[id].reputation;
 				local weight = 1 / math.max(1, 1 + rep / 1000);
 				sum = sum + weight;
 				table.insert(candidateTargets, {sum, id});
@@ -85,8 +80,8 @@ function MissionBoard.generateRandomMissions(activity)
 			end
 		end
 
-		local reputation = tonumber(activity.gameState["Participant" .. contractor .. "Reputation"]);
-		local illReputation = tonumber(activity.gameState["Participant" .. target .. "Reputation"]);
+		local reputation = activity.participants[contractor].reputation;
+		local illReputation = activity.participants[target].reputation;
 		local validMissionTypes = {};
 
 		for _, missionPreset in ipairs(activity.registry.presets.Mission) do
@@ -108,7 +103,7 @@ function MissionBoard.generateRandomMissions(activity)
 					if
 						not locationProhibited
 						and location.Playable
-						and activity.gameState.Location ~= location.id
+						and activity.location ~= location.id
 						and activity.registry.presets.Planet[location.Planet]
 					then
 						for _, allowedType in ipairs(location.Missions) do
@@ -135,24 +130,17 @@ function MissionBoard.generateRandomMissions(activity)
 		local typeScenes = randomMissionType.Scenes;
 		local randomMissionScene = typeScenes[math.random(#typeScenes)];
 
-		local mission = {};
-		mission.SourcePlayer = contractor;
-		mission.TargetPlayer = target;
-		mission.Type = randomMissionType.MissionID;
-		mission.Location = randomMissionScene;
-		mission.Difficulty = tonumber(activity.gameState["MissionDifficultyBonus"]) + math.random(-1, 1) + math.max(math.abs(reputation), math.abs(illReputation)) / activity.constants.ReputationPerDifficulty;
-		missions[i] = mission;
-		table.insert(usedLocations, mission.Location);
+		table.insert(contracts, {
+			contractor = contractor,
+			target = target,
+			mission = randomMissionType.MissionID,
+			location = randomMissionScene,
+			difficulty = activity.contractDifficultyBonus + math.random(-1, 1) + math.max(math.abs(reputation), math.abs(illReputation)) / activity.constants.ReputationPerDifficulty,
+		});
+		table.insert(usedLocations, randomMissionScene);
 	end
 
-	for i = 1, maxMissions do
-		local mission = missions[i] or {};
-		activity.gameState["Mission" .. i .. "SourcePlayer"] = mission.SourcePlayer;
-		activity.gameState["Mission" .. i .. "TargetPlayer"] = mission.TargetPlayer;
-		activity.gameState["Mission" .. i .. "Type"] = mission.Type;
-		activity.gameState["Mission" .. i .. "Location"] = mission.Location;
-		activity.gameState["Mission" .. i .. "Difficulty"] = mission.Difficulty;
-	end
+	activity.contracts = contracts;
 end
 
 return MissionBoard;

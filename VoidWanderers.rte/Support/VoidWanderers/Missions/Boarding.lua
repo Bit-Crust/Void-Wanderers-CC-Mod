@@ -15,7 +15,7 @@ function mission:create(activity)
 	print("BOARDING CREATE");
 
 	self.advanceMissions = false;
-	self.missionContractor = activity.gameState["LocationInhabitants"];
+	self.missionContractor = activity.locationInhabitants;
 
 	local difficulty = self.difficulty;
 	local garrisonIndex = self.pointSets["Garrison"];

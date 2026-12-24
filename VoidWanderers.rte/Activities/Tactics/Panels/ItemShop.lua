@@ -64,8 +64,8 @@ function ItemShopPanel:Create()
 	self.mode = self.modes.EVERYTHING;
 	self.selectedItem = 1;
 
-	self.tradeStar = activity.locations.isOfKind(activity, activity.gameState["Location"], "Trade Star");
-	self.blackMarket = activity.locations.isOfKind(activity, activity.gameState["Location"], "Black Market");
+	self.tradeStar = activity.locations.isOfKind(activity, activity.location, "Trade Star");
+	self.blackMarket = activity.locations.isOfKind(activity, activity.location, "Black Market");
 
 	if self.tradeStar then
 		self.items, self.filters = activity.storage.getItemShopArray(activity, true);
@@ -194,12 +194,12 @@ function ItemShopPanel:Update()
 
 			if isBomb or mode == self.modes.BOMB then
 				category = "Bombs storage: ";
-				usage = activity.storage.sumCountsInArray(activity.bombs);
-				capacity = tonumber(activity.gameState["PlayerVesselBombStorage"]);
+				usage = activity.storage.sumCountsInArray(activity.playerVessel.storedBombs);
+				capacity = activity.playerVessel.bombStorage;
 			else
 				category = "Items storage: ";
 				usage = activity.storage.countUsedStorageInArray(activity.storageItems);
-				capacity = tonumber(activity.gameState["PlayerVesselStorageCapacity"]);
+				capacity = activity.playerVessel.storageCapacity;
 			end
 
 			if activity.firePressState[player] == activity.pressStates.FRESH then
@@ -210,8 +210,7 @@ function ItemShopPanel:Update()
 					if item.Price <= activity.economy.getPlayerGold(activity, 0) then
 						if usage < capacity then
 							if item.Type == activity.constants.WeaponTypes.BOMB then
-								activity.storage.putBombToStorageArray(activity.bombs, item.Preset, item.Class, item.Module);
-								activity.storage.setBombsArray(activity, activity.bombs);
+								activity.storage.putBombToStorageArray(activity.playerVessel.storedBombs, item.Preset, item.Class, item.Module);
 							else
 								activity.storage.storeItem(activity, activity.spawning.makeItem(item.Class, item.Preset, item.Module));
 								activity.storageItems, activity.storageFilters = activity.storage.getStorageArray(activity, true);

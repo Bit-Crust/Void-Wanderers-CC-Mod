@@ -59,7 +59,7 @@ function LandingZone:Survey()
 	survey.canReturn = survey.unsafeBrains == 0 or survey.isSafe;
 
 	if survey.isSafe then
-		local room = tonumber(activity.gameState["PlayerVesselStorageCapacity"]) - activity.storage.countUsedStorageInArray(activity.storage.getStorageArray(activity, false));
+		local room = activity.playerVessel.storageCapacity - activity.storage.countUsedStorageInArray(activity.storage.getStorageArray(activity, false));
 
 		for item in MovableMan.Items do
 			if #survey.items >= room then
@@ -137,13 +137,13 @@ function LandingZone:Return(survey)
 		activity.economy.changePlayerGold(activity, totalGoldCarried);
 	end
 
-	activity.gameState["Mode"] = "Vessel";
-	activity.gameState["Scene"] = activity.registry.presets.Vessel[activity.gameState["PlayerVessel"]].Scene;
+	activity.isOnMission = false;
+	activity.areBrainsOnMission = false;
 
-	activity.sceneToLaunch = activity.gameState["Scene"];
+	activity.sceneToLaunch = activity.playerVessel:sceneName(activity);
 	activity.modeToLaunch = "Tactics";
-	activity.deploymentToSerialize = actors;
-	activity.onboardToSerialize = nil;
+	activity.actorsToDeploy = actors;
+	activity.actorsToLeaveAboard = nil;
 
 	if activity.mission.stage and activity.mission.stage ~= activity.constants.MissionStages.COMPLETED then
 		activity.missionHandler:GiveMissionPenalties();
@@ -153,7 +153,7 @@ function LandingZone:Return(survey)
 		activity.missionBoard.generateRandomMissions(activity);
 	end
 
-	local deployedTroops = tonumber(activity.gameState["MissionDeployedTroops"]) or 0;
+	local deployedTroops = activity.deployedTroops or 0;
 
 	if deployedTroops > #actors then
 		local lost = deployedTroops - #actors;

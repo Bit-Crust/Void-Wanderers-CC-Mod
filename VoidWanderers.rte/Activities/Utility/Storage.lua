@@ -79,68 +79,19 @@ function Storage.findStore(activity, panelName, presetName)
 	return nil;
 end
 
-function Storage.makeStore(activity, presetName, restoreBackup)
-	local store = CreateActor(presetName, "VoidWanderers.rte");
-	restoreBackup(activity, store);
-
-	return store;
-end
-
-function Storage.getStore(activity, panelName, presetName, restoreBackup)
+function Storage.getStore(activity, panelName, presetName)
 	local store = Storage.findStore(activity, panelName, presetName);
 
 	if not store then
-		store = Storage.makeStore(activity, presetName, restoreBackup);
+		store = CreateActor(presetName, "VoidWanderers.rte");
 		activity:holdOffScene(store);
 	end
 
 	return store;
 end
 
-function Storage.writeBackups(activity)
-	if Storage.findStore(activity, "storage", "Storage Control Panel") then
-		Storage.setStorageArray(activity, Storage.getStorageArray(activity, false));
-	end
-
-	if Storage.findStore(activity, "clones", "Clones Control Panel") then
-		Storage.setClonesArray(activity, Storage.getClonesArray(activity));
-	end
-
-	local sets = { MovableMan.Actors, MovableMan.AddedActors };
-
-	if activity.offSceneHolder then
-		table.insert(sets, activity.offSceneHolder.Inventory);
-	end
-
-	for _, set in ipairs(sets) do for actor in set do
-		local player = actor:GetNumberValue("VW_BrainOfPlayer") - 1;
-
-		if player ~= Activity.PLAYER_NONE then
-			activity.units.writeBrainStateBackup(activity, actor, player);
-		end
-	end end
-end
-
-function Storage.restoreItemStoreBackup(activity, store)
-	for i = 1, activity.constants.MaxStorageItems do
-		local preset = activity.gameState["ItemStorage" .. i .. "Preset"];
-
-		if preset == nil then
-			break;
-		end
-
-		for _ = 1, tonumber(activity.gameState["ItemStorage" .. i .. "Count"]) or 0 do
-			local item = activity.spawning.makeItem(activity.gameState["ItemStorage" .. i .. "Class"], preset, activity.gameState["ItemStorage" .. i .. "Module"]);
-
-			if item then
-				store:AddInventoryItem(item);
-			end
-		end
-	end
-end
-
 function Storage.getItemStore(activity)
-	return Storage.getStore(activity, "storage", "Storage Control Panel", Storage.restoreItemStoreBackup);
+	return Storage.getStore(activity, "storage", "Storage Control Panel");
 end
 -----------------------------------------------------------------------
 --	Puts in storage an item out of every scene, owned by Lua as made or as taken out of the scene.
@@ -174,39 +125,18 @@ function Storage.discardItem(activity, preset, module)
 	Storage.getItemStore(activity):RemoveInventoryItem(module, preset);
 end
 
-function Storage.setStorageArray(activity, arr)
-	for i = 1, activity.constants.MaxStorageItems do
-		activity.gameState["ItemStorage" .. i .. "Preset"] = nil;
-		activity.gameState["ItemStorage" .. i .. "Module"] = nil;
-		activity.gameState["ItemStorage" .. i .. "Class"] = nil;
-		activity.gameState["ItemStorage" .. i .. "Count"] = nil;
-	end
-
-	local itm = 1;
-
-	for i = 1, #arr do
-		if arr[i].Count > 0 then
-			activity.gameState["ItemStorage" .. itm .. "Preset"] = arr[i].Preset;
-			activity.gameState["ItemStorage" .. itm .. "Module"] = arr[i].Module;
-			activity.gameState["ItemStorage" .. itm .. "Class"] = arr[i].Class;
-			activity.gameState["ItemStorage" .. itm .. "Count"] = arr[i].Count;
-			itm = itm + 1;
-		end
-	end
-end
-
 function Storage.getItemShopArray(activity, makefilters)
 	local arr = {};
 
-	for i = 1, tonumber(activity.gameState["ActiveCPUs"]) do
+	for i = 1, #activity.participants do
 		local f = activity.factions.getPlayerFaction(activity, i);
 
 		for itm, item in ipairs(activity.registry.factionOffers[f].Device) do
 			local applicable = false;
 
 			if
-				tonumber(activity.gameState["Participant" .. i .. "Reputation"]) > 0
-				and tonumber(activity.gameState["Participant" .. i .. "Reputation"]) >= item.MinReputation
+				activity.participants[i].reputation > 0
+				and activity.participants[i].reputation >= item.MinReputation
 			then
 				applicable = true;
 			end
@@ -238,7 +168,7 @@ function Storage.getItemShopArray(activity, makefilters)
 				arr[ii]["Description"] = item.Description;
 				local price = math.floor(
 					item.Price
-							* (tonumber(activity.gameState["Participant" .. i .. "Reputation"]) >= item.MinReputation and 1 or activity.constants.TechPriceMultiplier)
+							* (activity.participants[i].reputation >= item.MinReputation and 1 or activity.constants.TechPriceMultiplier)
 						+ 0.5
 				);
 				if price >= 1000 then
@@ -259,7 +189,7 @@ function Storage.getItemShopArray(activity, makefilters)
 		local bombs = {};
 
 		for itm, bomb in ipairs(activity.registry.factionOffers[f].Bomb) do
-			if tonumber(activity.gameState["Participant" .. i .. "Reputation"]) >= bomb.MinReputation then
+			if activity.participants[i].reputation >= bomb.MinReputation then
 				table.insert(bombs, { offer = bomb, owner = f, index = itm });
 			end
 		end
@@ -345,7 +275,7 @@ end
 function Storage.getCloneShopArray(activity, makefilters)
 	local clones = {};
 
-	for i = 1, tonumber(activity.gameState["ActiveCPUs"]) do
+	for i = 1, #activity.participants do
 		local faction = activity.factions.getPlayerFaction(activity, i);
 
 		for index, actor in ipairs(activity.registry.factionOffers[faction].Actor) do
@@ -353,8 +283,8 @@ function Storage.getCloneShopArray(activity, makefilters)
 
 			if not applicable then
 				if
-					tonumber(activity.gameState["Participant" .. i .. "Reputation"]) > 0
-					and tonumber(activity.gameState["Participant" .. i .. "Reputation"]) >= actor.MinReputation
+					activity.participants[i].reputation > 0
+					and activity.participants[i].reputation >= actor.MinReputation
 				then
 					applicable = true;
 				end
@@ -387,7 +317,7 @@ function Storage.getCloneShopArray(activity, makefilters)
 				clones[ii].Description = actor.Description;
 				local price = math.floor(
 					actor.Price
-							* (tonumber(activity.gameState["Participant" .. i .. "Reputation"]) >= actor.MinReputation and 1 or activity.constants.TechPriceMultiplier)
+							* (activity.participants[i].reputation >= actor.MinReputation and 1 or activity.constants.TechPriceMultiplier)
 						+ 0.5
 				);
 				if price >= 100 then
@@ -440,17 +370,10 @@ function Storage.getCloneShopArray(activity, makefilters)
 	return clones, filterSets;
 end
 
-function Storage.refreshBlackMarketItems(activity, location)
+function Storage.refreshBlackMarketItems(activity, market)
 	local registeredCharacteristics = {};
 	local count = 1;
-	
-	for i = 1, 100 do
-		activity.gameState["BlackMarket" .. location .. "Item" .. i .. "Class"] = nil;
-		activity.gameState["BlackMarket" .. location .. "Item" .. i .. "Preset"] = nil;
-		activity.gameState["BlackMarket" .. location .. "Item" .. i .. "Module"] = nil;
-		activity.gameState["BlackMarket" .. location .. "Item" .. i .. "Faction"] = nil;
-		activity.gameState["BlackMarket" .. location .. "Item" .. i .. "Index"] = nil;
-	end
+	local entries = {};
 
 	local blackMarket = activity.registry.marketOffers[activity.constants.MarketTypes.BLACK_MARKET].Device;
 	local artifacts = activity.registry.marketOffers[activity.constants.MarketTypes.ARTIFACTS].Device;
@@ -471,7 +394,7 @@ function Storage.refreshBlackMarketItems(activity, location)
 			end
 
 			if preset and math.random() < (1 / i) and not isduplicate then
-				activity.gameState["BlackMarket" .. location .. "Item" .. count .. "Index"] = index;
+				entries[count] = { index = index };
 				registeredCharacteristics[count] = characteristic;
 				count = count + 1;
 			end
@@ -484,9 +407,7 @@ function Storage.refreshBlackMarketItems(activity, location)
 			local class, preset, module = item.class, item.preset, item.module;
 
 			if activity.factions.isEntityUnlocked(activity, "Blackprint", class, preset, module) then
-				activity.gameState["BlackMarket" .. location .. "Item" .. count .. "Class"] = class;
-				activity.gameState["BlackMarket" .. location .. "Item" .. count .. "Preset"] = preset;
-				activity.gameState["BlackMarket" .. location .. "Item" .. count .. "Module"] = module;
+				entries[count] = { class = class, preset = preset, module = module };
 				registeredCharacteristics[count] = class .. "_" .. preset .. "_" .. module;
 				count = count + 1;
 			end
@@ -507,16 +428,14 @@ function Storage.refreshBlackMarketItems(activity, location)
 			end
 
 			if preset and math.random() < (1 / i) and not isduplicate then
-				activity.gameState["BlackMarket" .. location .. "Item" .. count .. "Class"] = class;
-				activity.gameState["BlackMarket" .. location .. "Item" .. count .. "Preset"] = preset;
-				activity.gameState["BlackMarket" .. location .. "Item" .. count .. "Module"] = module;
+				entries[count] = { class = class, preset = preset, module = module };
 				registeredCharacteristics[count] = characteristic;
 				count = count + 1;
 			end
 		end
 	end
 
-	for i = 1, tonumber(activity.gameState["ActiveCPUs"]) do
+	for i = 1, #activity.participants do
 		local faction = activity.factions.getPlayerFaction(activity, i);
 
 		for index, entry in ipairs(activity.registry.factionOffers[faction].Device) do
@@ -534,29 +453,21 @@ function Storage.refreshBlackMarketItems(activity, location)
 			local power = entry.Power;
 
 			if not isduplicate and preset and (power == 0 or power > math.random(4, 6)) and math.random() < (activity.constants.BlackMarketItemVariety / count) then
-				activity.gameState["BlackMarket" .. location .. "Item" .. count .. "Faction"] = faction;
-				activity.gameState["BlackMarket" .. location .. "Item" .. count .. "Index"] = index;
+				entries[count] = { faction = faction, index = index };
 				registeredCharacteristics[count] = characteristic;
 				count = count + 1;
 			end
 		end
 	end
 
-	activity.gameState["BlackMarket" .. location .. "ItemCount"] = count;
-	activity.gameState["BlackMarket" .. location .. "ItemsLastRefresh"] = activity.gameState["BlackMarketTimer"].ElapsedSimTimeS;
+	market.items = entries;
+	market.itemsRefreshTime = activity.blackMarketTimer.ElapsedSimTimeS;
 end
 
-function Storage.refreshBlackMarketActors(activity, location)
+function Storage.refreshBlackMarketActors(activity, market)
 	local registeredCharacteristics = {};
 	local count = 1;
-	
-	for i = 1, 100 do
-		activity.gameState["BlackMarket" .. location .. "Actor" .. i .. "Class"] = nil;
-		activity.gameState["BlackMarket" .. location .. "Actor" .. i .. "Preset"] = nil;
-		activity.gameState["BlackMarket" .. location .. "Actor" .. i .. "Module"] = nil;
-		activity.gameState["BlackMarket" .. location .. "Actor" .. i .. "Faction"] = nil;
-		activity.gameState["BlackMarket" .. location .. "Actor" .. i .. "Index"] = nil;
-	end
+	local entries = {};
 
 	local artifacts = activity.registry.marketOffers[activity.constants.MarketTypes.ARTIFACTS].Actor;
 
@@ -566,9 +477,7 @@ function Storage.refreshBlackMarketActors(activity, location)
 			local class, preset, module = actor.class, actor.preset, actor.module;
 
 			if activity.factions.isEntityUnlocked(activity, "Blackprint", class, preset, module) then
-				activity.gameState["BlackMarket" .. location .. "Actor" .. count .. "Class"] = class;
-				activity.gameState["BlackMarket" .. location .. "Actor" .. count .. "Preset"] = preset;
-				activity.gameState["BlackMarket" .. location .. "Actor" .. count .. "Module"] = module;
+				entries[count] = { class = class, preset = preset, module = module };
 				registeredCharacteristics[count] = class .. "_" .. preset .. "_" .. module;
 				count = count + 1;
 			end
@@ -589,16 +498,14 @@ function Storage.refreshBlackMarketActors(activity, location)
 			end
 
 			if preset and math.random() < (activity.constants.BlackMarketCloneVariety / count) and not isduplicate then
-				activity.gameState["BlackMarket" .. location .. "Actor" .. count .. "Class"] = class;
-				activity.gameState["BlackMarket" .. location .. "Actor" .. count .. "Preset"] = preset;
-				activity.gameState["BlackMarket" .. location .. "Actor" .. count .. "Module"] = module;
+				entries[count] = { class = class, preset = preset, module = module };
 				registeredCharacteristics[count] = characteristic;
 				count = count + 1;
 			end
 		end
 	end
 
-	for i = 1, tonumber(activity.gameState["ActiveCPUs"]) do
+	for i = 1, #activity.participants do
 		local faction = activity.factions.getPlayerFaction(activity, i);
 
 		for index, entry in ipairs(activity.registry.factionOffers[faction].Actor) do
@@ -620,35 +527,35 @@ function Storage.refreshBlackMarketActors(activity, location)
 				and entry.Power > math.random(4, 6)
 				and math.random() < (activity.constants.BlackMarketCloneVariety / count)
 			then
-				activity.gameState["BlackMarket" .. location .. "Actor" .. count .. "Faction"] = faction;
-				activity.gameState["BlackMarket" .. location .. "Actor" .. count .. "Index"] = index;
+				entries[count] = { faction = faction, index = index };
 				registeredCharacteristics[count] = characteristic;
 				count = count + 1;
 			end
 		end
 	end
 
-	activity.gameState["BlackMarket" .. location .. "ActorsCount"] = count;
-	activity.gameState["BlackMarket" .. location .. "ActorsLastRefresh"] = activity.gameState["BlackMarketTimer"].ElapsedSimTimeS;
+	market.actors = entries;
+	market.actorsRefreshTime = activity.blackMarketTimer.ElapsedSimTimeS;
 end
 
 function Storage.getItemBlackMarketArray(activity, makefilters)
-	local location = activity.gameState["Location"];
-	local time = activity.gameState["BlackMarketTimer"].ElapsedSimTimeS;
-	local lastRefresh = tonumber(activity.gameState["BlackMarket" .. location .. "ItemsLastRefresh"]);
+	local location = activity.location;
+	local time = activity.blackMarketTimer.ElapsedSimTimeS;
+	local market = activity.blackMarkets[location] or {};
+	activity.blackMarkets[location] = market;
+	local lastRefresh = market.itemsRefreshTime;
 	local refreshNeeded = lastRefresh == nil or lastRefresh + activity.constants.BlackMarketRefreshInterval < time;
 
 	if refreshNeeded then
-		Storage.refreshBlackMarketItems(activity, location);
+		Storage.refreshBlackMarketItems(activity, market);
 	end
 
-	local count = tonumber(activity.gameState["BlackMarket" .. location .. "ItemCount"]) or 0;
 	local items = {};
 
-	for i = 1, count do
+	for _, listing in ipairs(market.items) do
 		local item = {};
-		local faction = activity.gameState["BlackMarket" .. location .. "Item" .. i .. "Faction"];
-		local index = tonumber(activity.gameState["BlackMarket" .. location .. "Item" .. i .. "Index"]);
+		local faction = listing.faction;
+		local index = listing.index;
 		local fundFactor = math.sqrt(activity.economy.getPlayerGold(activity, 0)) * RangeRand(0.5, 0.75) * activity.constants.BlackMarketPriceMultiplier;
 
 		-- A typical item has a faction associated, a black market item is referenced by index alone, an artifact is referenced only be preset info
@@ -677,9 +584,7 @@ function Storage.getItemBlackMarketArray(activity, makefilters)
 
 			table.insert(items, item);
 		else
-			local class = activity.gameState["BlackMarket" .. location .. "Item" .. i .. "Class"] or "";
-			local preset = activity.gameState["BlackMarket" .. location .. "Item" .. i .. "Preset"] or "";
-			local module = activity.gameState["BlackMarket" .. location .. "Item" .. i .. "Module"] or "";
+			local class, preset, module = listing.class, listing.preset, listing.module;
 			local tempEntity = PresetMan:GetPreset(class, preset, module);
 
 			if tempEntity ~= nil and IsSceneObject(tempEntity) then
@@ -751,22 +656,23 @@ function Storage.getItemBlackMarketArray(activity, makefilters)
 end
 
 function Storage.getCloneBlackMarketArray(activity, makefilters)
-	local location = activity.gameState["Location"];
-	local time = activity.gameState["BlackMarketTimer"].ElapsedSimTimeS;
-	local lastRefresh = tonumber(activity.gameState["BlackMarket" .. location .. "ActorsLastRefresh"]);
+	local location = activity.location;
+	local time = activity.blackMarketTimer.ElapsedSimTimeS;
+	local market = activity.blackMarkets[location] or {};
+	activity.blackMarkets[location] = market;
+	local lastRefresh = market.actorsRefreshTime;
 	local refreshNeeded = lastRefresh == nil or lastRefresh + activity.constants.BlackMarketRefreshInterval < time;
 
 	if refreshNeeded then
-		Storage.refreshBlackMarketActors(activity, location);
+		Storage.refreshBlackMarketActors(activity, market);
 	end
 
-	local count = tonumber(activity.gameState["BlackMarket" .. location .. "ActorsCount"]) or 0;
 	local actors = {};
 
-	for i = 1, count do
+	for _, listing in ipairs(market.actors) do
 		local actor = {};
-		local faction = activity.gameState["BlackMarket" .. location .. "Actor" .. i .. "Faction"];
-		local index = tonumber(activity.gameState["BlackMarket" .. location .. "Actor" .. i .. "Index"]);
+		local faction = listing.faction;
+		local index = listing.index;
 		local fundFactor = math.sqrt(activity.economy.getPlayerGold(activity, 0)) * RangeRand(0.75, 1.0) * activity.constants.BlackMarketPriceMultiplier;
 
 		if faction then
@@ -783,9 +689,7 @@ function Storage.getCloneBlackMarketArray(activity, makefilters)
 			table.insert(actors, actor);
 		elseif index then
 		else
-			local class = activity.gameState["BlackMarket" .. location .. "Actor" .. i .. "Class"] or "";
-			local preset = activity.gameState["BlackMarket" .. location .. "Actor" .. i .. "Preset"] or "";
-			local module = activity.gameState["BlackMarket" .. location .. "Actor" .. i .. "Module"] or "";
+			local class, preset, module = listing.class, listing.preset, listing.module;
 			local tempEntity = PresetMan:GetPreset(class, preset, module);
 
 			if tempEntity ~= nil and IsSceneObject(tempEntity) then
@@ -940,6 +844,10 @@ function Storage.makeClone(activity, clone)
 		actor.Team = Activity.TEAM_1;
 		actor:SetNumberValue("VW_PreEquippedItemsPending", 1);
 
+		for name, value in pairs(clone.Values or {}) do
+			actor:SetNumberValue(name, value);
+		end
+
 		for _, item in ipairs(clone.Items) do
 			local object = activity.spawning.makeItem(item.Class, item.Preset, item.Module);
 
@@ -952,50 +860,8 @@ function Storage.makeClone(activity, clone)
 	return actor;
 end
 
-function Storage.restoreCloneStoreBackup(activity, store)
-	for i = 1, activity.constants.MaxClones do
-		if activity.gameState["ClonesStorage" .. i .. "Preset"] ~= nil then
-			local clone = {};
-			clone.Preset = activity.gameState["ClonesStorage" .. i .. "Preset"];
-			clone.Class = activity.gameState["ClonesStorage" .. i .. "Class"];
-			clone.Module = activity.gameState["ClonesStorage" .. i .. "Module"];
-			clone.XP = activity.gameState["ClonesStorage" .. i .. "XP"];
-			clone.Identity = activity.gameState["ClonesStorage" .. i .. "Identity"];
-			clone.Player = activity.gameState["ClonesStorage" .. i .. "Player"];
-			clone.Prestige = activity.gameState["ClonesStorage" .. i .. "Prestige"];
-			clone.Name = activity.gameState["ClonesStorage" .. i .. "Name"];
-			
-			for _, limbName in ipairs(activity.units.limbIDs[clone.Class]) do
-				clone[limbName] = activity.gameState["ClonesStorage" .. i .. limbName];
-			end
-
-			clone.Items = {};
-
-			for itm = 1, activity.constants.MaxStoredActorInventory do
-				if activity.gameState["ClonesStorage" .. i .. "Item" .. itm .. "Preset"] ~= nil then
-					local item = {};
-					item.Preset = activity.gameState["ClonesStorage" .. i .. "Item" .. itm .. "Preset"];
-					item.Class = activity.gameState["ClonesStorage" .. i .. "Item" .. itm .. "Class"];
-					item.Module = activity.gameState["ClonesStorage" .. i .. "Item" .. itm .. "Module"];
-					table.insert(clone.Items, item);
-				else
-					break;
-				end
-			end
-
-			local actor = Storage.makeClone(activity, clone);
-
-			if actor then
-				store:AddInventoryItem(actor);
-			end
-		else
-			break;
-		end
-	end
-end
-
 function Storage.getCloneStore(activity)
-	return Storage.getStore(activity, "clones", "Clones Control Panel", Storage.restoreCloneStoreBackup);
+	return Storage.getStore(activity, "clones", "Clones Control Panel");
 end
 
 function Storage.storeClone(activity, actor)
@@ -1069,116 +935,6 @@ function Storage.countUsedClonesInArray(arr)
 	return #arr;
 end
 
-function Storage.setClonesArray(activity, clones)
-	for i = 1, activity.constants.MaxClones do
-		activity.gameState["ClonesStorage" .. i .. "Preset"] = nil;
-		activity.gameState["ClonesStorage" .. i .. "Class"] = nil;
-		activity.gameState["ClonesStorage" .. i .. "Module"] = nil;
-		activity.gameState["ClonesStorage" .. i .. "XP"] = nil;
-		activity.gameState["ClonesStorage" .. i .. "Identity"] = nil;
-		activity.gameState["ClonesStorage" .. i .. "Player"] = nil;
-		activity.gameState["ClonesStorage" .. i .. "Prestige"] = nil;
-		activity.gameState["ClonesStorage" .. i .. "Name"] = nil;
-
-		for _, classLimbs in pairs(activity.units.limbIDs) do
-			for _, limbName in ipairs(classLimbs) do
-				activity.gameState["ClonesStorage" .. i .. limbName] = nil;
-			end
-		end
-
-		for itm = 1, activity.constants.MaxStoredActorInventory do
-			activity.gameState["ClonesStorage" .. i .. "Item" .. itm .. "Preset"] = nil;
-			activity.gameState["ClonesStorage" .. i .. "Item" .. itm .. "Class"] = nil;
-			activity.gameState["ClonesStorage" .. i .. "Item" .. itm .. "Module"] = nil;
-		end
-	end
-
-	for i = 1, #clones do
-		local clone = clones[i];
-		activity.gameState["ClonesStorage" .. i .. "Preset"] = clone.Preset;
-		activity.gameState["ClonesStorage" .. i .. "Class"] = clone.Class;
-		activity.gameState["ClonesStorage" .. i .. "Module"] = clone.Module;
-		activity.gameState["ClonesStorage" .. i .. "XP"] = clone.XP;
-		activity.gameState["ClonesStorage" .. i .. "Identity"] = clone.Identity;
-		activity.gameState["ClonesStorage" .. i .. "Player"] = clone.Player;
-		activity.gameState["ClonesStorage" .. i .. "Prestige"] = clone.Prestige;
-		activity.gameState["ClonesStorage" .. i .. "Name"] = clone.Name;
-		
-		for _, limbName in ipairs(activity.units.limbIDs[clone.Class]) do
-			activity.gameState["ClonesStorage" .. i .. limbName] = clone[limbName];
-		end
-
-		for itm = 1, #clone.Items do
-			local item = clone.Items[itm];
-			activity.gameState["ClonesStorage" .. i .. "Item" .. itm .. "Preset"] = item.Preset;
-			activity.gameState["ClonesStorage" .. i .. "Item" .. itm .. "Class"] = item.Class;
-			activity.gameState["ClonesStorage" .. i .. "Item" .. itm .. "Module"] = item.Module;
-		end
-	end
-end
-
-function Storage.clearOnboard(activity)
-	for i = 1, tonumber(activity.gameState["Onboard#"]) or activity.constants.MaxSavedActors do
-		activity.gameState["Onboard" .. i .. "Preset"] = nil;
-		activity.gameState["Onboard" .. i .. "Class"] = nil;
-		activity.gameState["Onboard" .. i .. "Module"] = nil;
-		activity.gameState["Onboard" .. i .. "X"] = nil;
-		activity.gameState["Onboard" .. i .. "Y"] = nil;
-		activity.gameState["Onboard" .. i .. "XP"] = nil;
-		activity.gameState["Onboard" .. i .. "Identity"] = nil;
-		activity.gameState["Onboard" .. i .. "Player"] = nil;
-		activity.gameState["Onboard" .. i .. "Prestige"] = nil;
-		activity.gameState["Onboard" .. i .. "Name"] = nil;
-		
-		for _, classLimbs in pairs(activity.units.limbIDs) do
-			for _, limbName in ipairs(classLimbs) do
-				activity.gameState["Onboard" .. i .. limbName] = nil;
-			end
-		end
-
-		for j = 1, tonumber(activity.gameState["Onboard" .. i .. "Item#"]) or activity.constants.MaxSavedItemsPerActor do
-			activity.gameState["Onboard" .. i .. "Item" .. j .. "Preset"] = nil;
-			activity.gameState["Onboard" .. i .. "Item" .. j .. "Class"] = nil;
-			activity.gameState["Onboard" .. i .. "Item" .. j .. "Module"] = nil;
-		end
-
-		activity.gameState["Onboard" .. i .. "Item#"] = nil;
-	end
-
-	activity.gameState["Onboard#"] = nil;
-end
-
-function Storage.clearDeployed(activity)
-	for i = 1, tonumber(activity.gameState["Deployed#"]) or activity.constants.MaxSavedActors do
-		activity.gameState["Deployed" .. i .. "Preset"] = nil;
-		activity.gameState["Deployed" .. i .. "Class"] = nil;
-		activity.gameState["Deployed" .. i .. "Module"] = nil;
-		activity.gameState["Deployed" .. i .. "X"] = nil;
-		activity.gameState["Deployed" .. i .. "Y"] = nil;
-		activity.gameState["Deployed" .. i .. "XP"] = nil;
-		activity.gameState["Deployed" .. i .. "Identity"] = nil;
-		activity.gameState["Deployed" .. i .. "Player"] = nil;
-		activity.gameState["Deployed" .. i .. "Prestige"] = nil;
-		activity.gameState["Deployed" .. i .. "Name"] = nil;
-		
-		for _, classLimbs in pairs(activity.units.limbIDs) do
-			for _, limbName in ipairs(classLimbs) do
-				activity.gameState["Deployed" .. i .. limbName] = nil;
-			end
-		end
-
-		for j = 1, tonumber(activity.gameState["Deployed" .. i .. "Item#"]) or activity.constants.MaxSavedItemsPerActor do
-			activity.gameState["Deployed" .. i .. "Item" .. j .. "Preset"] = nil;
-			activity.gameState["Deployed" .. i .. "Item" .. j .. "Class"] = nil;
-			activity.gameState["Deployed" .. i .. "Item" .. j .. "Module"] = nil;
-		end
-
-		activity.gameState["Deployed" .. i .. "Item#"] = nil;
-	end
-
-	activity.gameState["Deployed#"] = nil;
-end
-
 function Storage.putTurretToStorageArray(arr, preset, class, module)
 	local found = 0;
 	local isnew = false;
@@ -1196,46 +952,15 @@ function Storage.putTurretToStorageArray(arr, preset, class, module)
 		arr[found].Preset = preset;
 		arr[found].Class = class or "AHuman";
 		arr[found].Module = module;
+		table.sort(arr, function(a, b)
+			return a.Preset < b.Preset;
+		end);
 		isnew = true;
 	else
 		arr[found].Count = arr[found].Count + 1;
 	end
 
 	return isnew;
-end
-
-function Storage.getTurretsArray(activity)
-	local arr = {};
-
-	for i = 1, activity.constants.MaxTurrets do
-		local preset = activity.gameState["TurretsStorage" .. i .. "Preset"];
-
-		if preset == nil then
-			break;
-		end
-
-		--The release saves its turret panel's choice to remove a turret as if it were a stored turret.
-		if preset ~= "Remove turret" then
-			table.insert(arr, {
-				Preset = preset,
-				Class = activity.gameState["TurretsStorage" .. i .. "Class"],
-				Module = activity.gameState["TurretsStorage" .. i .. "Module"],
-				Count = tonumber(activity.gameState["TurretsStorage" .. i .. "Count"]),
-			});
-		end
-	end
-
-	for i = 1, #arr do
-		for j = 1, #arr - 1 do
-			if arr[j].Preset > arr[j + 1].Preset then
-				local c = arr[j];
-				arr[j] = arr[j + 1];
-				arr[j + 1] = c;
-			end
-		end
-	end
-
-	return arr;
 end
 
 function Storage.sumCountsInArray(arr)
@@ -1246,22 +971,6 @@ function Storage.sumCountsInArray(arr)
 	end
 
 	return count;
-end
-
-function Storage.setTurretsArray(activity, arr)
-	for i = 1, activity.constants.MaxTurrets do
-		activity.gameState["TurretsStorage" .. i .. "Preset"] = nil;
-		activity.gameState["TurretsStorage" .. i .. "Class"] = nil;
-		activity.gameState["TurretsStorage" .. i .. "Module"] = nil;
-		activity.gameState["TurretsStorage" .. i .. "Count"] = nil;
-	end
-
-	for i = 1, #arr do
-		activity.gameState["TurretsStorage" .. i .. "Preset"] = arr[i].Preset;
-		activity.gameState["TurretsStorage" .. i .. "Class"] = arr[i].Class;
-		activity.gameState["TurretsStorage" .. i .. "Module"] = arr[i].Module;
-		activity.gameState["TurretsStorage" .. i .. "Count"] = arr[i].Count;
-	end
 end
 
 function Storage.putBombToStorageArray(arr, preset, class, module)
@@ -1282,60 +991,15 @@ function Storage.putBombToStorageArray(arr, preset, class, module)
 		arr[found].Class = class or "AHuman";
 
 		arr[found].Module = module;
+		table.sort(arr, function(a, b)
+			return a.Preset < b.Preset;
+		end);
 		isnew = true;
 	else
 		arr[found].Count = arr[found].Count + 1;
 	end
 
 	return isnew;
-end
-
-function Storage.getBombsArray(activity)
-	local arr = {};
-
-	for i = 1, activity.constants.MaxBombs do
-		if activity.gameState["BombsStorage" .. i .. "Preset"] ~= nil then
-			arr[i] = {};
-			arr[i].Preset = activity.gameState["BombsStorage" .. i .. "Preset"];
-			arr[i].Class = activity.gameState["BombsStorage" .. i .. "Class"];
-			arr[i].Module = activity.gameState["BombsStorage" .. i .. "Module"];
-			arr[i].Count = tonumber(activity.gameState["BombsStorage" .. i .. "Count"]);
-		else
-			break;
-		end
-	end
-
-	for i = 1, #arr do
-		for j = 1, #arr - 1 do
-			if arr[j].Preset > arr[j + 1].Preset then
-				local c = arr[j];
-				arr[j] = arr[j + 1];
-				arr[j + 1] = c;
-			end
-		end
-	end
-
-	return arr;
-end
-
-function Storage.setBombsArray(activity, arr)
-	for i = 1, activity.constants.MaxBombs do
-		activity.gameState["BombsStorage" .. i .. "Preset"] = nil;
-		activity.gameState["BombsStorage" .. i .. "Class"] = nil;
-		activity.gameState["BombsStorage" .. i .. "Module"] = nil;
-		activity.gameState["BombsStorage" .. i .. "Count"] = nil;
-	end
-
-	for i = 1, #arr do
-		if activity.gameState["BombsStorage" .. i .. "Preset"] == "Remove Bomb" then
-			break;
-		else
-			activity.gameState["BombsStorage" .. i .. "Preset"] = arr[i].Preset;
-			activity.gameState["BombsStorage" .. i .. "Class"] = arr[i].Class;
-			activity.gameState["BombsStorage" .. i .. "Module"] = arr[i].Module;
-			activity.gameState["BombsStorage" .. i .. "Count"] = arr[i].Count;
-		end
-	end
 end
 
 return Storage;

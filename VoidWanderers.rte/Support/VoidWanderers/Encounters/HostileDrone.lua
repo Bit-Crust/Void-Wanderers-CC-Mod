@@ -49,7 +49,7 @@ function encounter:update(activity)
 			self.droneAlerted = true;
 			self.droneShotTimer:SetSimTimeLimitS(18);
 			self.droneShotTimer:Reset();
-			self.droneAimError = math.min(tonumber(activity.gameState["PlayerVesselSpeed"]) / 50, 1);
+			self.droneAimError = math.min(activity.playerVessel.speed / 50, 1);
 			self.droneSwingRate = 2.5;
 			self.escapeRate = 0.5;
 		else
@@ -181,7 +181,7 @@ function encounter:update(activity)
 		end
 
 		if self.escapeRate > 0 and not concludeEncounter then
-			self.distance = self.distance + tonumber(activity.gameState["PlayerVesselSpeed"]) * self.escapeRate * TimerMan.DeltaTimeSecs;
+			self.distance = self.distance + activity.playerVessel.speed * self.escapeRate * TimerMan.DeltaTimeSecs;
 			activity.drawing.showScreenText("\nDistance: " .. math.floor(self.distance) .. "km\nDrone's range: " .. self.droneRange .. "km");
 
 			if self.distance > self.droneRange then

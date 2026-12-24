@@ -12,7 +12,7 @@ function encounter:create(activity)
 	self.asteroidCount = math.random(100, 200);
 	self.asteroidInterval = 1;
 	self.asteroidVelocity = 5;
-	self.asteroidNextTime = 0;
+	self.asteroidTimer = Timer();
 
 	local message = "We are intersecting a dense asteroid field! Advancing at current pace may damage the ship.";
 	local options = { "Let's slow down.", "Full speed ahead!" };
@@ -23,12 +23,6 @@ function encounter:create(activity)
 end
 
 function encounter:update(activity)
-	if self.encounterStartTime > tonumber(activity.gameState["Time"]) then
-		if tonumber(activity.gameState["Time"]) % 2 == 0 then
-			activity.soundHandler:MakeAlertSound(1 / math.max(self.encounterStartTime - tonumber(activity.gameState["Time"]) / 3, 1));
-		end
-	end
-	
 	local variant = self.transmission.chosen;
 
 	if variant == 1 then
@@ -39,7 +33,8 @@ function encounter:update(activity)
 		self.asteroidSpawn = 5;
 		self.asteroidVelocity = 10;
 		self.asteroidTriggered = true;
-		self.asteroidNextTime = tonumber(activity.gameState["Time"]) + 8;
+		self.asteroidTimer:SetSimTimeLimitS(8);
+		self.asteroidTimer:Reset();
 		activity.vessel.flightDisabled = false;
 
 		activity.vessel.throttle = 0.2;
@@ -55,36 +50,36 @@ function encounter:update(activity)
 		self.asteroidSpawn = 1;
 		self.asteroidVelocity = 40 + shipSpeed;
 		self.asteroidTriggered = true;
-		self.asteroidNextTime = tonumber(activity.gameState["Time"]) + 4;
+		self.asteroidTimer:SetSimTimeLimitS(4);
+		self.asteroidTimer:Reset();
 		activity.vessel.flightDisabled = false;
 	end
 	
 	if self.asteroidTriggered then
 		local asteroidsRemaining = self.asteroidCount > 0;
 		
-		if tonumber(activity.gameState["Time"]) >= self.asteroidNextTime then
-			if asteroidsRemaining then
-				self.transmission.timer:Reset();
+		if asteroidsRemaining and self.asteroidTimer:IsPastSimTimeLimit() then
+			self.asteroidTimer:SetSimTimeLimitS(self.asteroidInterval);
+			self.asteroidTimer:Reset();
+			self.transmission.timer:Reset();
 
-				for i = 1, self.asteroidSpawn do
-					local asteroid;
+			for i = 1, self.asteroidSpawn do
+				local asteroid;
 
-					if math.random() < 0.01 then
-						asteroid = CreateMOSRotating("Golden Asteroid " .. math.random(0, 2), activity.ModuleName);
-					else
-						asteroid = CreateMOSRotating("Asteroid " .. math.random(0, 37), activity.ModuleName);
-					end
-
-					if asteroid then
-						asteroid.Pos = Vector(-25, SceneMan.SceneHeight * math.random());
-						asteroid.Vel = Vector(self.asteroidVelocity, 0);
-						asteroid.AngularVel = math.random(-0.1, 0.1);
-						MovableMan:AddParticle(asteroid);
-					end
-
-					self.asteroidCount = self.asteroidCount - 1;
-					self.asteroidNextTime = tonumber(activity.gameState["Time"]) + self.asteroidInterval;
+				if math.random() < 0.01 then
+					asteroid = CreateMOSRotating("Golden Asteroid " .. math.random(0, 2), activity.ModuleName);
+				else
+					asteroid = CreateMOSRotating("Asteroid " .. math.random(0, 37), activity.ModuleName);
 				end
+
+				if asteroid then
+					asteroid.Pos = Vector(-25, SceneMan.SceneHeight * math.random());
+					asteroid.Vel = Vector(self.asteroidVelocity, 0);
+					asteroid.AngularVel = math.random(-0.1, 0.1);
+					MovableMan:AddParticle(asteroid);
+				end
+
+				self.asteroidCount = self.asteroidCount - 1;
 			end
 		end
 

@@ -71,7 +71,8 @@ function StoragePanel:Create()
 	self.modeTexts[self.modes.GRENADE] = "Explosives";
 	self.modeTexts[self.modes.TOOL] = "Tools";
 	
-	self.messagePeriod = 3;
+	self.messageTimer = Timer();
+	self.messageTimer:SetSimTimeLimitS(3);
 
 	self.mode = self.modes.EVERYTHING;
 	self.selectedItem = 1;
@@ -279,7 +280,7 @@ function StoragePanel:Update()
 						end
 					else
 						self.messageText = "No item to dispense.";
-						self.messageTime = tonumber(activity.gameState["Time"]);
+						self.messageTimer:Reset();
 					end
 				end
 				
@@ -360,11 +361,9 @@ function StoragePanel:Update()
 					activity.drawing.drawString(text, pos + Vector(92, (lineOffset - topOfPage) / 2), 175, 88, nil, nil, 1, 1);
 				end
 
-				if self.messageText then
-					if tonumber(activity.gameState["Time"]) <= self.messageTime + self.messagePeriod then
-						lowBarPalette = activity.drawing.menuDangerIdle;
-						lowBarCenterText = self.messageText;
-					end
+				if self.messageText and not self.messageTimer:IsPastSimTimeLimit() then
+					lowBarPalette = activity.drawing.menuDangerIdle;
+					lowBarCenterText = self.messageText;
 				end
 
 				activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 77 - 7, pos.X + 180, pos.Y - 77 + 6, highBarPalette);
@@ -416,24 +415,23 @@ function StoragePanel:Update()
 			end
 
 			if foundItem then
-				if not self.lastDetectedItemTime then
-					self.lastDetectedItemTime = tonumber(activity.gameState["Time"]);
+				if not self.inputTimer then
+					self.inputTimer = Timer();
+					self.inputTimer:SetSimTimeLimitS(self.inputDelay);
 				end
-				
-				local timeLeft = (self.lastDetectedItemTime + self.inputDelay - tonumber(activity.gameState["Time"]));
 
 				if showIdle then
-					local text = "Store in " .. timeLeft;
+					local text = "Store in " .. math.ceil(self.inputTimer:LeftTillSimTimeLimitS());
 					activity:AddObjectivePoint(text, foundItem.Pos + Vector(0, -40), Activity.TEAM_1, GameActivity.ARROWDOWN);
 				end
 				
-				if timeLeft <= 0 then
+				if self.inputTimer:IsPastSimTimeLimit() then
 					activity.storage.storeSceneItem(activity, foundItem);
 					activity.storageItems, activity.storageFilters = activity.storage.getStorageArray(activity, true);
-					self.lastDetectedItemTime = nil;
+					self.inputTimer = nil;
 				end
 			else
-				self.lastDetectedItemTime = nil;
+				self.inputTimer = nil;
 			end
 		end
 	end

@@ -58,7 +58,8 @@ function ItemShopPanel:Create()
 	texts[self.modes.BOMB] = "Bombs";
 	self.modeTexts = texts;
 
-	self.messagePeriod = 3;
+	self.messageTimer = Timer();
+	self.messageTimer:SetSimTimeLimitS(3);
 
 	self.mode = self.modes.EVERYTHING;
 	self.selectedItem = 1;
@@ -218,15 +219,15 @@ function ItemShopPanel:Update()
 
 							activity.economy.changePlayerGold(activity, -item.Price);
 						else
-							self.messageTime = tonumber(activity.gameState["Time"]);
+							self.messageTimer:Reset();
 							self.messageText = "No space within item storage.";
 						end
 					else
-						self.messageTime = tonumber(activity.gameState["Time"]);
+						self.messageTimer:Reset();
 						self.messageText = "Insufficient funds for purchase.";
 					end
 				else
-					self.messageTime = tonumber(activity.gameState["Time"]);
+					self.messageTimer:Reset();
 					self.messageText = "No items for purchase.";
 				end
 			end
@@ -305,11 +306,9 @@ function ItemShopPanel:Update()
 				activity.drawing.drawString(text, pos + Vector(92, (lineOffset - topOfPage) / 2), 175, 88, nil, nil, 1, 1);
 			end
 
-			if self.messageText then
-				if tonumber(activity.gameState["Time"]) <= self.messageTime + self.messagePeriod then
-					lowBarPalette = activity.drawing.menuDangerIdle;
-					lowBarCenterText = self.messageText;
-				end
+			if self.messageText and not self.messageTimer:IsPastSimTimeLimit() then
+				lowBarPalette = activity.drawing.menuDangerIdle;
+				lowBarCenterText = self.messageText;
 			end
 
 			activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 77 - 7, pos.X + 180, pos.Y - 77 + 6, highBarPalette);

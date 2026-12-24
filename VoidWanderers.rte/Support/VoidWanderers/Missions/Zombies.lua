@@ -8,176 +8,84 @@ local mission = {};
 -----------------------------------------------------------------------
 function mission:create(activity)
 	print("ZOMBIES CREATE");
-	
-	local diff = self.difficulty;
-	
-	if diff == 1 then
-		self.vatsCount = 3;
-		self.maxZombiesPerVat = 5;
-	elseif diff == 2 then
-		self.vatsCount = 4;
-		self.maxZombiesPerVat = 5;
-	elseif diff == 3 then
-		self.vatsCount = 5;
-		self.maxZombiesPerVat = 4;
-	elseif diff == 4 then
-		self.vatsCount = 6;
-		self.maxZombiesPerVat = 4;
-	elseif diff == 5 then
-		self.vatsCount = 7;
-		self.maxZombiesPerVat = 3;
-	elseif diff == 6 then
-		self.vatsCount = 8;
-		self.maxZombiesPerVat = 3;
-	end
 
-	for actor in MovableMan.Actors do
-		if actor.ClassName == "ADoor" then
-			actor.Team = Activity.NOTEAM;
+	local difficulty = self.difficulty;
 
-			if math.random() < 0.50 then
-				for attachable in actor.Attachables do
-					actor:RemoveAttachable(attachable, false, false);
-				end
-				
-				actor.BodyHitSound = nil;
-				actor.AlarmSound = nil;
-				actor.PainSound = nil;
-				actor.DeathSound = nil;
-				actor.GibSound = nil;
-				actor:GibThis();
-			end
-		end
-	end
+	activity.missionHandler:WreckDoors(0.5);
 
-	local set = self.pointSets.Devices;
+	local vatPosts = activity.missionPoints.getPointsArray(activity.pts, "Devices", self.pointSets["Devices"], "Device");
+	vatPosts = activity.selection.randomSampleOfList(vatPosts, 2 + difficulty);
 
-	local missionVatsPos = activity.missionPoints.getPointsArray(activity.pts, "Devices", set, "Device");
-	missionVatsPos = activity.selection.randomSampleOfList(missionVatsPos, self.vatsCount);
+	self.vatHandles = {};
+	self.maxZombiesPerVat = math.ceil(5.5 - difficulty / 2);
 
-	self.vats = {};
-
-	for i = 1, self.vatsCount do
+	for _, post in ipairs(vatPosts) do
 		local vat = CreateAEmitter("Zombie Generator");
-		vat.Pos = missionVatsPos[i] + Vector(0, 46);
-		vat.Team = -1;
+		vat.Pos = post + Vector(0, 46);
+		vat.Team = Activity.NOTEAM;
 		vat:EnableEmission(true);
 		MovableMan:AddParticle(vat);
-		self.vats[i] = MOHandle(vat);
+		table.insert(self.vatHandles, MOHandle(vat));
 	end
 
 	local faction = activity.factions.getPlayerFaction(activity, self.missionContractor);
-	local techLevel = activity.factions.getTechLevelFromDifficulty(activity, faction, self.difficulty);
+	local techLevel = activity.factions.getTechLevelFromDifficulty(activity, faction, difficulty);
+	local weaponTypes = activity.constants.WeaponTypes;
 
-	local rifles = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.RIFLE, techLevel);
-	local snipers = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.SNIPER, techLevel);
-	local pistols = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.PISTOL, techLevel);
-	local grenades = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.GRENADE, techLevel);
+	self.weaponLists = {};
 
-	self.weapons = {};
+	for _, weaponType in ipairs{ weaponTypes.RIFLE, weaponTypes.SNIPER, weaponTypes.PISTOL, weaponTypes.GRENADE } do
+		local weapons = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, weaponType, techLevel);
 
-	if rifles ~= nil and #rifles > 0 then
-		self.weapons[#self.weapons + 1] = rifles;
+		if weapons then
+			table.insert(self.weaponLists, weapons);
+		end
 	end
-
-	if snipers ~= nil and #snipers > 0 then
-		self.weapons[#self.weapons + 1] = snipers;
-	end
-
-	if pistols ~= nil and #pistols > 0 then
-		self.weapons[#self.weapons + 1] = pistols;
-	end
-
-	if grenades ~= nil and #grenades > 0 then
-		self.weapons[#self.weapons + 1] = grenades;
-	end
-
 end
 
 function mission:update(activity)
 	if self.stage == activity.constants.MissionStages.ACTIVE then
-		local vats = 0;
+		local vats = {};
+		local zombieCount = 0;
 
-		for i = 1, self.vatsCount do
-			local vat = self.vats[i] and self.vats[i]();
-
-			if vat then
-				vats = vats + 1;
-
-				activity:AddObjectivePoint(
-					"DESTROY",
-					vat.Pos + Vector(0, -10),
-					Activity.TEAM_1,
-					GameActivity.ARROWDOWN
-				);
-			else
-				self.vats[i] = nil;
-			end
+		for _, handle in ipairs(self.vatHandles) do
+			table.insert(vats, handle());
 		end
 
-		self.status = "VATS: " .. vats;
+		self.status = "VATS: " .. #vats;
 
-		if vats == 0 then
-			activity.missionHandler:GiveMissionRewards();
-			self.stage = activity.constants.MissionStages.COMPLETED;
-
-			self.statusShowStart = tonumber(activity.gameState["Time"]);
-		end
-
-		local zcount = 0;
 		for actor in MovableMan.Actors do
-			if actor.Team == -1 and actor.ClassName == "AHuman" then
-				zcount = zcount + 1;
+			if actor.Team == Activity.NOTEAM and IsAHuman(actor) then
+				zombieCount = zombieCount + 1;
 
-				if
-					actor.Age < TimerMan.DeltaTimeMS * 1.5
-					and actor.EquippedItem == nil
-					and actor:IsInventoryEmpty()
-				then
-					local r1 = math.random(#self.weapons);
-					local r2 = math.random(#self.weapons[r1]);
+				local isNewborn = actor.Age < TimerMan.DeltaTimeMS * 1.5;
+				local isUnarmed = ToAHuman(actor).EquippedItem == nil and actor:IsInventoryEmpty();
 
-					local i = self.weapons[r1][r2]["Item"];
-					local f = self.weapons[r1][r2]["Faction"];
+				if isNewborn and isUnarmed and #self.weaponLists > 0 then
+					local weapons = self.weaponLists[math.random(#self.weaponLists)];
+					local weapon = weapons[math.random(#weapons)];
+					local itemEntry = activity.registry.factionOffers[weapon.Faction].Device[weapon.Item];
+					local item = activity.spawning.makeItem(itemEntry.class, itemEntry.preset, itemEntry.module);
 
-					local w = activity.spawning.makeItem(activity.registry.factionOffers[f].Device[i].class, activity.registry.factionOffers[f].Device[i].preset, activity.registry.factionOffers[f].Device[i].module);
-					if w ~= nil then
-						actor:AddInventoryItem(w);
+					if item then
+						actor:AddInventoryItem(item);
 					end
 				end
 			end
 		end
 
-		if zcount < self.maxZombiesPerVat * vats then
-			for i = 1, self.vatsCount do
-				local vat = self.vats[i] and self.vats[i]();
+		local vatsAreEmitting = zombieCount < self.maxZombiesPerVat * #vats;
 
-				if vat then
-					if not vat:IsEmitting() then
-						vat:EnableEmission(true);
-					end
-				end
-			end
-		else
-			for i = 1, self.vatsCount do
-				local vat = self.vats[i] and self.vats[i]();
+		for _, vat in ipairs(vats) do
+			activity:AddObjectivePoint("DESTROY", vat.Pos + Vector(0, -10), Activity.TEAM_1, GameActivity.ARROWDOWN);
 
-				if vat then
-					if vat:IsEmitting() then
-						vat:EnableEmission(false);
-					end
-				end
+			if vat:IsEmitting() ~= vatsAreEmitting then
+				vat:EnableEmission(vatsAreEmitting);
 			end
 		end
-	elseif self.stage == activity.constants.MissionStages.COMPLETED then
-		self.status = "MISSION COMPLETED";
-		if not self.endMusicPlayed then
-			activity.soundHandler:StartMusic(activity.constants.MusicTypes.VICTORY);
-			self.endMusicPlayed = true;
-		end
 
-		if tonumber(activity.gameState["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
-			activity.drawing.showScreenText(self.status);
+		if #vats == 0 then
+			self.stage = activity.constants.MissionStages.COMPLETED;
 		end
 	end
 end

@@ -163,7 +163,7 @@ function MissionHandler:DeployInfantryMines(team, rate)
 	end
 end
 
-function MissionHandler:GiveMissionRewards(disablepenalties)
+function MissionHandler:GiveMissionRewards()
 	local activity = self.activity;
 	local gameState = activity.gameState;
 	local mission = activity.mission;
@@ -173,7 +173,7 @@ function MissionHandler:GiveMissionRewards(disablepenalties)
 	gameState["Participant" .. mission.missionContractor .. "Reputation"] = tonumber(
 		gameState["Participant" .. mission.missionContractor .. "Reputation"]
 	) + mission.reputationReward;
-	if not disablepenalties then
+	if mission.missionTarget then
 		gameState["Participant" .. mission.missionTarget .. "Reputation"] = tonumber(
 			gameState["Participant" .. mission.missionTarget .. "Reputation"]
 		) - math.ceil(mission.reputationReward * activity.constants.ReputationPenaltyRatio);
@@ -185,7 +185,7 @@ function MissionHandler:GiveMissionRewards(disablepenalties)
 
 	if gameState["BlackMarket" .. "Station Ypsilon-2" .. "ActorsLastRefresh"] ~= nil then
 		local last = tonumber(gameState["BlackMarket" .. "Station Ypsilon-2" .. "ActorsLastRefresh"]);
-		if (last + activity.constants.BlackMarketRefreshInterval) * RangeRand(0.5, 0.75) < tonumber(gameState["Time"]) then
+		if (last + activity.constants.BlackMarketRefreshInterval) * RangeRand(0.5, 0.75) < gameState["BlackMarketTimer"].ElapsedSimTimeS then
 			gameState["BlackMarket" .. "Station Ypsilon-2" .. "ActorsLastRefresh"] = nil;
 		end
 	end
@@ -253,7 +253,7 @@ function MissionHandler:GiveMissionRewards(disablepenalties)
 			.. " "
 			.. activity.registry.presets.Faction[activity.factions.getPlayerFaction(activity, mission.missionContractor)].FriendlyName
 			.. " reputation";
-		if not disablepenalties then
+		if mission.missionTarget then
 			reportData[#reportData + 1] = "-"
 				.. math.ceil(mission.reputationReward * activity.constants.ReputationPenaltyRatio)
 				.. " "
@@ -360,9 +360,6 @@ function MissionHandler:InitExplorationPoints()
 	self:DecideHologramReward(hologram);
 	MovableMan:AddParticle(hologram);
 	mission.explorationHologram = MOHandle(hologram);
-
-	mission.explorationText = {};
-	mission.explorationTextStart = -100;
 end
 
 --Decided when the hologram is placed and saved with it, so that loading a save does not draw another.
@@ -438,7 +435,6 @@ end
 
 function MissionHandler:ProcessExplorationPoints()
 	local activity = self.activity;
-	local gameState = activity.gameState;
 	local mission = activity.mission;
 	local pos = mission.explorationPoint;
 
@@ -463,7 +459,8 @@ function MissionHandler:ProcessExplorationPoints()
 							MovableMan:RemoveParticle(hologram);
 						end
 
-						mission.explorationTextStart = tonumber(gameState["Time"]);
+						mission.explorationTextTimer = Timer();
+						mission.explorationTextTimer:SetSimTimeLimitS(10);
 						mission.stage = activity.constants.MissionStages.COMPLETED;
 
 						break;
@@ -476,7 +473,7 @@ function MissionHandler:ProcessExplorationPoints()
 		end
 	end
 
-	if tonumber(gameState["Time"]) > mission.explorationTextStart and tonumber(gameState["Time"]) < mission.explorationTextStart + 10 then
+	if mission.explorationTextTimer and not mission.explorationTextTimer:IsPastSimTimeLimit() then
 		local text = "";
 
 		for i = 1, #mission.explorationText do

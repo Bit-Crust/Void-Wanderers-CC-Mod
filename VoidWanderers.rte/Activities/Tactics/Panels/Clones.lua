@@ -50,7 +50,8 @@ function ClonesPanel:Create()
 	self.inputDelay = 3;
 	self.inputRange = 35;
 
-	self.messagePeriod = 3;
+	self.messageTimer = Timer();
+	self.messageTimer:SetSimTimeLimitS(3);
 
 	self.selectedClone = 1;
 	self.inventorySelectedItem = 1;
@@ -497,15 +498,15 @@ function ClonesPanel:Update()
 									cloneSelected = 1;
 								end
 							else
-								self.messageTime = tonumber(activity.gameState["Time"]);
+								self.messageTimer:Reset();
 								self.messageText = "Clone could not be found. Very bad.";
 							end
 						else
-							self.messageTime = tonumber(activity.gameState["Time"]);
+							self.messageTimer:Reset();
 							self.messageText = "Too many units. Upgrade life support.";
 						end
 					else
-						self.messageTime = tonumber(activity.gameState["Time"]);
+						self.messageTimer:Reset();
 						self.messageText = "Clone storage is empty.";
 					end
 				end
@@ -674,11 +675,11 @@ function ClonesPanel:Update()
 							itemSelected = math.min(#clone.Items, itemSelected);
 						else
 							self.messageText = "Clone has no items!";
-							self.messageTime = tonumber(activity.gameState["Time"]);
+							self.messageTimer:Reset();
 						end
 					else
 						self.messageText = "Item storage full!";
-						self.messageTime = tonumber(activity.gameState["Time"]);
+						self.messageTimer:Reset();
 					end
 				end
 
@@ -771,11 +772,11 @@ function ClonesPanel:Update()
 							itemSelected = math.min(#activity.storageItems, itemSelected);
 						else
 							self.messageText = "Clone has no inventory space left.";
-							self.messageTime = tonumber(activity.gameState["Time"]);
+							self.messageTimer:Reset();
 						end
 					else
 						self.messageText = "No items in storage.";
-						self.messageTime = tonumber(activity.gameState["Time"]);
+						self.messageTimer:Reset();
 					end
 				end
 
@@ -825,11 +826,9 @@ function ClonesPanel:Update()
 				self.storageSelectedItem = itemSelected;
 			end
 
-			if self.messageText then
-				if tonumber(activity.gameState["Time"]) <= self.messageTime + self.messagePeriod then
-					lowBarPalette = activity.drawing.menuDangerIdle;
-					lowBarCenterText = self.messageText;
-				end
+			if self.messageText and not self.messageTimer:IsPastSimTimeLimit() then
+				lowBarPalette = activity.drawing.menuDangerIdle;
+				lowBarCenterText = self.messageText;
 			end
 			
 			activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 84, pos.X + 140, pos.Y - 71, highBarPalette);
@@ -901,9 +900,9 @@ function ClonesPanel:Update()
 							actor.Vel = actor.Vel * 0.95 + Vector(0, -0.01) - (actor.Pos - self.inputPos) / 200;
 						end
 
-						if self.lastDetectedBodyTime ~= nil then
+						if self.inputTimer then
 							if
-								tonumber(activity.gameState["Time"]) >= self.lastDetectedBodyTime + self.inputDelay
+								self.inputTimer:IsPastSimTimeLimit()
 								and activity.storage.countUsedClonesInArray(activity.clones)
 									< tonumber(activity.gameState["PlayerVesselClonesCapacity"])
 							then
@@ -944,20 +943,21 @@ function ClonesPanel:Update()
 								activity.storageItems, activity.storageFilters = activity.storage.getStorageArray(activity, true);
 								activity.clones = activity.storage.getClonesArray(activity);
 
-								self.lastDetectedBodyTime = nil;
+								self.inputTimer = nil;
 							end
 
 							foundActor = actor;
 						else
-							self.lastDetectedBodyTime = tonumber(activity.gameState["Time"]);
+							self.inputTimer = Timer();
+							self.inputTimer:SetSimTimeLimitS(self.inputDelay);
 						end
 					end
 				end
 			end
 
 			if showIdle then
-				if foundActor and self.lastDetectedBodyTime ~= nil then
-					local text = "Store in " .. self.lastDetectedBodyTime + self.inputDelay - tonumber(activity.gameState["Time"]);
+				if foundActor and self.inputTimer then
+					local text = "Store in " .. math.ceil(self.inputTimer:LeftTillSimTimeLimitS());
 					activity:AddObjectivePoint(text, foundActor.EyePos + Vector(0, -10), Activity.TEAM_1, GameActivity.ARROWDOWN);
 				end
 			end
@@ -966,7 +966,7 @@ function ClonesPanel:Update()
 		end
 
 		if toResetTimer then
-			self.lastDetectedBodyTime = nil;
+			self.inputTimer = nil;
 		end
 	end
 

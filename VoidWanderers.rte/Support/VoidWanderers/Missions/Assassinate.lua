@@ -233,8 +233,6 @@ function mission:update(activity)
 
 		if self.evacuationAccomplished then
 			self.stage = activity.constants.MissionStages.FAILED;
-			self.statusShowStart = tonumber(activity.gameState["Time"]);
-			self.missionEndTime = tonumber(activity.gameState["Time"]);
 		elseif brainIsDead then
 			for actor in MovableMan.Actors do
 				if actor.Team == Activity.TEAM_2 then
@@ -255,34 +253,11 @@ function mission:update(activity)
 			end
 
 			self.stage = activity.constants.MissionStages.COMPLETED;
-			activity.missionHandler:GiveMissionRewards();
-			self.statusShowStart = tonumber(activity.gameState["Time"]);
-			self.missionEndTime = tonumber(activity.gameState["Time"]);
-		end
-	elseif self.stage == activity.constants.MissionStages.FAILED then
-		self.status = "MISSION FAILED";
-
-		if not self.endMusicPlayed then
-			activity.soundHandler:StartMusic(activity.constants.MusicTypes.DEFEAT);
-			self.endMusicPlayed = true;
-		end
-
-		if tonumber(activity.gameState["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
-			activity.drawing.showScreenText(self.status);
+			self.aftermathTimer = Timer();
+			self.aftermathTimer:SetSimTimeLimitS(25);
 		end
 	elseif self.stage == activity.constants.MissionStages.COMPLETED then
-		self.status = "MISSION COMPLETED";
-
-		if not self.endMusicPlayed then
-			activity.soundHandler:StartMusic(activity.constants.MusicTypes.VICTORY);
-			self.endMusicPlayed = true;
-		end
-
-		if tonumber(activity.gameState["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
-			activity.drawing.showScreenText(self.status);
-		end
-
-		if tonumber(activity.gameState["Time"]) < self.missionEndTime + 25 then
+		if not self.aftermathTimer:IsPastSimTimeLimit() then
 			for actor in MovableMan.Actors do
 				if actor.Team == Activity.TEAM_2 and math.random() < 0.1 then
 					actor:GetController():SetState(Controller.WEAPON_FIRE, true);

@@ -11,176 +11,112 @@ local mission = {};
 -----------------------------------------------------------------------
 function mission:create(activity)
 	print("DEFEND CREATE");
-	
-	local diff = self.difficulty;
-	
-	if diff == 1 then
-		self.spawnRate = 0.40;
-		self.enemyDropShips = 3;
-		self.interval = 28;
-		self.troopCount = 2;
-	elseif diff == 2 then
-		self.spawnRate = 0.40;
-		self.enemyDropShips = 3;
-		self.interval = 26;
-		self.troopCount = 2;
-	elseif diff == 3 then
-		self.spawnRate = 0.35;
-		self.enemyDropShips = 4;
-		self.interval = 24;
-		self.troopCount = 2;
-	elseif diff == 4 then
-		self.spawnRate = 0.35;
-		self.enemyDropShips = 4;
-		self.interval = 22;
-		self.troopCount = 3;
-	elseif diff == 5 then
-		self.spawnRate = 0.30;
-		self.enemyDropShips = 4;
-		self.interval = 21;
-		self.troopCount = 3;
-	elseif diff == 6 then
-		self.spawnRate = 0.30;
-		self.enemyDropShips = 5;
-		self.interval = 20;
-		self.troopCount = 3;
-	end
-	
+
+	local difficulty = self.difficulty;
+	local garrisonIndex = self.pointSets["Garrison"];
+
+	activity.missionHandler:DeployGenericMissionEnemies(garrisonIndex, "Garrison", self.missionContractor, Activity.TEAM_1, 0.42 - difficulty * 0.02);
+
+	self.landingZones = activity.missionPoints.getPointsArray(activity.pts, "Garrison", garrisonIndex, "LZ");
+	self.base = activity.sceneAreas.area(activity.sceneData, activity.sceneAreas.pointAreaName("Garrison", garrisonIndex, "Base"));
+	self.baseEntered = false;
+	self.baseEffectTimer = Timer();
+	self.holdPromptTimer = Timer();
+
+	self.dropshipsTimer = Timer();
+	self.dropshipsRemaining = 2 + math.floor(difficulty / 3);
+	self.dropshipsInterval = 29 - 1.5 * difficulty;
+	self.dropshipCapacity = 2 + math.floor(difficulty / 4);
+
 	for actor in MovableMan.AddedActors do
 		if actor.ClassName == "ADoor" then
 			actor.Team = Activity.TEAM_1;
 		end
 	end
-
-	local set = self.pointSets.Garrison;
-
-	self.landingZones = activity.missionPoints.getPointsArray(activity.pts, "Garrison", set, "LZ");
-
-	self.baseSet = set;
-	self.missionBase = activity.sceneAreas.area(activity.sceneData, activity.sceneAreas.pointAreaName("Garrison", self.baseSet, "Base"));
-
-	activity.missionHandler:DeployGenericMissionEnemies(set, "Garrison", self.missionContractor, Activity.TEAM_1, self.spawnRate);
-
-	self.reinforcementsTriggered = false;
-	self.reinforcementsNext = tonumber(activity.gameState["Time"]) + math.ceil(self.interval * 0.5);
-
-	self.baseEffectTimer = Timer();
 end
 
 function mission:update(activity)
 	if self.stage == activity.constants.MissionStages.ACTIVE then
-		local friends = 0;
-		local enemies = 0;
-		
-		local actorList = {};
-		for actor in MovableMan.Actors do
-			table.insert(actorList, actor);
-		end
-		for actor in MovableMan.AddedActors do
-			table.insert(actorList, actor);
-		end
-		for _, actor in ipairs(actorList) do
-			if IsAHuman(actor) or IsACrab(actor) or IsACraft(actor) then
-				if actor.Team == Activity.TEAM_1 then
-					local inside = self.missionBase:IsInside(actor.Pos);
-					friends = friends + (inside and 1 or 0);
+		local defenderCount = 0;
+		local enemyCount = 0;
+		local showHoldPrompt = self.holdPromptTimer.ElapsedSimTimeS % 5 < 1;
 
-					if inside and tonumber(activity.gameState["Time"]) % 5 == 0 then
+		for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
+			if IsAHuman(actor) or IsACrab(actor) or IsACraft(actor) then
+				if actor.Team == Activity.TEAM_1 and self.base:IsInside(actor.Pos) then
+					defenderCount = defenderCount + 1;
+
+					if showHoldPrompt then
 						activity:AddObjectivePoint("HOLD POSITION", actor.AboveHUDPos, Activity.TEAM_1, GameActivity.ARROWDOWN);
 					end
 				elseif actor.Team == Activity.TEAM_2 then
-					enemies = enemies + 1;
+					enemyCount = enemyCount + 1;
 					activity.units.huntForActors(actor, Activity.TEAM_1);
 				end
 			end
+		end end
+
+		local enemyIsSpent = enemyCount == 0 and self.dropshipsRemaining == 0;
+
+		self.status = "Dropships: " .. self.dropshipsRemaining;
+
+		if defenderCount > 0 and not self.baseEntered then
+			self.baseEntered = true;
+			self.dropshipsTimer:SetSimTimeLimitS(10);
+			self.dropshipsTimer:Reset();
 		end
 
-		if friends > 0 and self.reinforcementsTriggered == false then
-			self.reinforcementsTriggered = true;
-			self.reinforcementsNext = tonumber(activity.gameState["Time"]) + 10;
-		end
-
-		if not self.reinforcementsTriggered or friends < 2 then
-			for box in self.missionBase.Boxes do
+		if not self.baseEntered or defenderCount < 2 then
+			for box in self.base.Boxes do
 				activity:AddObjectivePoint("DEFEND BASE", box.Center, Activity.TEAM_1, GameActivity.ARROWDOWN);
 			end
 
 			if self.baseEffectTimer:IsPastSimMS(25) then
-				for box in self.missionBase.Boxes do
-					local p = CreateMOSParticle("Tiny Static Blue Glow", activity.ModuleName);
+				self.baseEffectTimer:Reset();
+
+				for box in self.base.Boxes do
+					local glow = CreateMOSParticle("Tiny Static Blue Glow", activity.ModuleName);
 					local position = box:GetRandomPoint();
 					SceneMan:WrapPosition(position);
-					p.Pos = position;
-					MovableMan:AddParticle(p);
+					glow.Pos = position;
+					MovableMan:AddParticle(glow);
 				end
-				self.baseEffectTimer:Reset();
 			end
 		end
 
-		self.status = "Dropships: " .. math.ceil(self.enemyDropShips);
+		if self.baseEntered and self.dropshipsRemaining > 0 and self.dropshipsTimer:IsPastSimTimeLimit() then
+			self.dropshipsTimer:SetSimTimeLimitS(self.dropshipsInterval + math.ceil(enemyCount / math.sqrt(math.max(defenderCount, 1))));
+			self.dropshipsTimer:Reset();
+			self.dropshipsRemaining = self.dropshipsRemaining - 1;
 
-		if friends == 0 and self.reinforcementsTriggered then
-			self.stage = activity.constants.MissionStages.FAILED;
-			self.statusShowStart = tonumber(activity.gameState["Time"]);
-		end
+			local count = math.random(math.ceil(self.dropshipCapacity * 0.5), self.dropshipCapacity);
+			local landingZone = self.landingZones[math.random(#self.landingZones)];
+			local faction = activity.factions.getPlayerFaction(activity, self.missionTarget);
+			local craftEntry = activity.registry.presets.Faction[faction].Craft;
+			local craft = activity.spawning.makeActor(activity, craftEntry.class, craftEntry.preset, craftEntry.module);
 
-		if enemies == 0 and self.enemyDropShips <= 0 then
-			activity.missionHandler:GiveMissionRewards();
-			self.stage = activity.constants.MissionStages.COMPLETED;
-			self.statusShowStart = tonumber(activity.gameState["Time"]);
-		end
-
-		if
-			self.reinforcementsTriggered
-			and #self.landingZones > 0
-			and self.enemyDropShips > 0
-			and tonumber(activity.gameState["Time"]) >= self.reinforcementsNext
-		then
-			local count = math.random(
-				math.ceil(self.troopCount * 0.5),
-				self.troopCount
-			);
-			local f = activity.factions.getPlayerFaction(activity, self.missionTarget);
-			local ship = activity.spawning.makeActor(activity, activity.registry.presets.Faction[f].Craft.class, activity.registry.presets.Faction[f].Craft.preset, activity.registry.presets.Faction[f].Craft.module);
-			if ship then
+			if craft then
 				for i = 1, count do
 					local actor = activity.spawning.makeUnit(activity, self.missionTarget);
+
 					if actor then
 						actor.Team = Activity.TEAM_2;
 						actor.AIMode = Actor.AIMODE_SENTRY;
-						ship:AddInventoryItem(actor);
+						craft:AddInventoryItem(actor);
 					end
 				end
-				ship.Team = Activity.TEAM_2;
-				ship.Pos = Vector(self.landingZones[math.random(#self.landingZones)].X, -10);
-				ship.AIMode = Actor.AIMODE_DELIVER;
-				MovableMan:AddActor(ship);
+
+				craft.Pos = Vector(landingZone.X, -10);
+				craft.Team = Activity.TEAM_2;
+				craft.AIMode = Actor.AIMODE_DELIVER;
+				MovableMan:AddActor(craft);
 			end
-			-- Remove one and a half drop ships on every spawn so that the enemy eventually runs out
-			self.enemyDropShips = self.enemyDropShips - 1.5;
-			self.reinforcementsNext = tonumber(activity.gameState["Time"])
-				+ self.interval
-				+ math.ceil(enemies / math.sqrt(math.max(friends, 1)));
-		end
-	elseif self.stage == activity.constants.MissionStages.FAILED then
-		self.status = "MISSION FAILED";
-		if not self.endMusicPlayed then
-			activity.soundHandler:StartMusic(activity.constants.MusicTypes.DEFEAT);
-			self.endMusicPlayed = true;
 		end
 
-		if tonumber(activity.gameState["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
-			activity.drawing.showScreenText(self.status);
-		end
-	elseif self.stage == activity.constants.MissionStages.COMPLETED then
-		self.status = "MISSION COMPLETED";
-		if not self.endMusicPlayed then
-			activity.soundHandler:StartMusic(activity.constants.MusicTypes.VICTORY);
-			self.endMusicPlayed = true;
-		end
-
-		if tonumber(activity.gameState["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
-			activity.drawing.showScreenText(self.status);
+		if enemyIsSpent then
+			self.stage = activity.constants.MissionStages.COMPLETED;
+		elseif self.baseEntered and defenderCount == 0 then
+			self.stage = activity.constants.MissionStages.FAILED;
 		end
 	end
 end

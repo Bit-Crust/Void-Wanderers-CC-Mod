@@ -6,34 +6,20 @@ local mission = {};
 --				Systems<n>: Clones Deploy for the rest.
 --				Garrison<n>: Base.
 --				Vessel<n>: Explore.
---	Events:		Zombies spawn over time, hunting the player. One may carry a blackprint.
+--	Events:		Zombies spawn over time, each making for a random spot aboard. One may carry
+--				a blackprint.
 -----------------------------------------------------------------------
 function mission:create(activity)
 	print("INFESTATION CREATE");
 
 	self.advanceMissions = false;
 
-	local set = self.pointSets.Deployment;
 	local difficulty = self.difficulty;
-
-	local enm = activity.missionPoints.getPointsArray(activity.pts, "Deployment", set, "Ambient Enemy");
-	local enmpos = activity.selection.randomSampleOfList(enm, math.ceil(#enm / (8 - difficulty)));
-
-	self.cloneSpawn = activity.vessel:systemCenters(activity, "Clones Deploy")[1];
-
-	self.selectedFaction = activity.factions.getPlayerFaction(activity, math.random(tonumber(activity.gameState["ActiveCPUs"])));
-	local faction = self.selectedFaction;
-
-	difficulty = self.difficulty;
 
 	activity.missionHandler:WreckDoors(0.5);
 
-	self.zombieRespawnInterval = 9 - difficulty;
-	self.zombieRespawnTime = tonumber(activity.gameState["Time"]);
-	self.zombieCount = math.random(15, 20) + difficulty;
-	self.artifactSpawned = false;
+	self.weaponLists = {};
 
-	local rifles, snipers, pistols, grenades;
 	if PresetMan:GetModuleID("4Z.rte") ~= -1 then
 		if difficulty < activity.constants.MaxDifficulty * 0.5 then
 			self.zombiePresetNames = { "4Zombie", "4Zombie", "4Zombie", "4Zombie Spitter", "4Zombie Bloater" };
@@ -42,119 +28,75 @@ function mission:create(activity)
 		end
 	else
 		self.zombiePresetNames = { "Culled Clone", "Thin Culled Clone", "Fat Culled Clone" };
-		
+
+		local faction = activity.factions.getPlayerFaction(activity, math.random(tonumber(activity.gameState["ActiveCPUs"])));
 		local techLevel = activity.factions.getTechLevelFromDifficulty(activity, faction, difficulty);
-		rifles = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.RIFLE, techLevel);
-		snipers = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.SNIPER, techLevel);
-		pistols = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.PISTOL, techLevel);
-		grenades = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.GRENADE, techLevel);
-	end
+		local weaponTypes = activity.constants.WeaponTypes;
 
-	local weaponPresets = {};
+		for _, weaponType in ipairs{ weaponTypes.RIFLE, weaponTypes.SNIPER, weaponTypes.PISTOL, weaponTypes.GRENADE } do
+			local weapons = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, weaponType, techLevel);
 
-	if rifles ~= nil and #rifles > 0 then
-		weaponPresets[#weaponPresets + 1] = rifles;
-	end
-
-	if snipers ~= nil and #snipers > 0 then
-		weaponPresets[#weaponPresets + 1] = snipers;
-	end
-
-	if pistols ~= nil and #pistols > 0 then
-		weaponPresets[#weaponPresets + 1] = pistols;
-	end
-
-	if grenades ~= nil and #grenades > 0 then
-		weaponPresets[#weaponPresets + 1] = grenades;
-	end
-
-	self.weaponPresetNames = weaponPresets;
-
-	for i = 1, #enmpos do
-		local zombie = CreateAHuman(self.zombiePresetNames[math.random(#self.zombiePresetNames)]);
-		if zombie then
-			zombie.Pos = enmpos[i];
-			zombie.Team = Activity.NOTEAM;
-			zombie.HUDVisible = false;
-			zombie.AIMode = Actor.AIMODE_GOTO;
-			activity.experienceHandler:SetVeterancy(zombie, math.random(math.min(difficulty, #activity.units.veterancyThresholds)));
-			local target = activity.vessel.base:GetRandomPoint();
-			zombie:AddAISceneWaypoint(target);
-
-			if #self.weaponPresetNames ~= 0 then
-				local r1 = math.random(#self.weaponPresetNames);
-				local r2 = math.random(#self.weaponPresetNames[r1]);
-				local i = self.weaponPresetNames[r1][r2]["Item"];
-				local f = self.weaponPresetNames[r1][r2]["Faction"];
-				local w = activity.spawning.makeItem(activity.registry.factionOffers[f].Device[i].class, activity.registry.factionOffers[f].Device[i].preset, activity.registry.factionOffers[f].Device[i].module);
-
-				if w ~= nil then
-					zombie:AddInventoryItem(w);
-				end
+			if weapons then
+				table.insert(self.weaponLists, weapons);
 			end
-
-			if not self.artifactSpawned and math.random() < difficulty / 200 then
-				zombie:AddInventoryItem(activity.spawning.createBlackPrint(activity));
-				self.artifactSpawned = true;
-				self.essentialZombie = MOHandle(zombie);
-			end
-
-			MovableMan:AddActor(zombie);
-			activity.units.huntForActors(zombie, Activity.TEAM_1);
 		end
 	end
+
+	self.blackprintPlaced = false;
+
+	local zombiePosts = activity.missionPoints.getPointsArray(activity.pts, "Deployment", self.pointSets["Deployment"], "Ambient Enemy");
+	zombiePosts = activity.selection.randomSampleOfList(zombiePosts, math.ceil(#zombiePosts / (8 - difficulty)));
+
+	for _, post in ipairs(zombiePosts) do
+		self:spawnZombie(activity, post);
+	end
+
+	self.cloneSpawn = activity.vessel:systemCenters(activity, "Clones Deploy")[1];
+
+	self.zombieInterval = 9 - difficulty;
+	self.zombieTimer = Timer();
+	self.zombieTimer:SetSimTimeLimitS(0);
+	self.zombiesRemaining = math.random(15, 20) + difficulty;
 
 	activity.missionHandler:InitExplorationPoints();
 end
 
+function mission:spawnZombie(activity, pos)
+	local zombie = CreateAHuman(self.zombiePresetNames[math.random(#self.zombiePresetNames)]);
+	zombie.Pos = pos;
+	zombie.Team = Activity.NOTEAM;
+	zombie.HUDVisible = false;
+	zombie.AIMode = Actor.AIMODE_GOTO;
+	zombie:AddAISceneWaypoint(activity.vessel.base:GetRandomPoint());
+	activity.experienceHandler:SetVeterancy(zombie, math.random(math.min(self.difficulty, #activity.units.veterancyThresholds)));
+
+	if #self.weaponLists > 0 then
+		local weapons = self.weaponLists[math.random(#self.weaponLists)];
+		local weapon = weapons[math.random(#weapons)];
+		local itemEntry = activity.registry.factionOffers[weapon.Faction].Device[weapon.Item];
+		local item = activity.spawning.makeItem(itemEntry.class, itemEntry.preset, itemEntry.module);
+
+		if item then
+			zombie:AddInventoryItem(item);
+		end
+	end
+
+	if not self.blackprintPlaced and math.random() < self.difficulty / 200 then
+		self.blackprintPlaced = true;
+		zombie:AddInventoryItem(activity.spawning.createBlackPrint(activity));
+	end
+
+	MovableMan:AddActor(zombie);
+end
+
 function mission:update(activity)
 	activity.missionHandler:ProcessExplorationPoints();
-	local zombiesLeft = self.zombieCount;
 
-	if zombiesLeft > 0 and tonumber(activity.gameState["Time"]) >= self.zombieRespawnTime then
-		self.zombieRespawnTime = tonumber(activity.gameState["Time"]) + self.zombieRespawnInterval + math.random(-2, 2);
-
-		if self.cloneSpawn then
-			local zombiePresets = self.zombiePresetNames;
-			local zombie = CreateAHuman(zombiePresets[math.random(#zombiePresets)]);
-
-			if zombie then
-				zombie.Pos = self.cloneSpawn;
-				zombie.Team = Activity.NOTEAM;
-				zombie.HUDVisible = false;
-				zombie.AIMode = Actor.AIMODE_GOTO;
-				activity.experienceHandler:SetVeterancy(zombie, math.random(math.min(self.difficulty, #activity.units.veterancyThresholds)));
-				local target = activity.vessel.base:GetRandomPoint();
-				zombie:AddAISceneWaypoint(target);
-
-				local weaponPresets = self.weaponPresetNames;
-
-				if #weaponPresets > 0 then
-					local weaponCategory = weaponPresets[math.random(#weaponPresets)];
-
-					if #weaponCategory > 0 then
-						local weaponIndex = math.random(#weaponCategory);
-						local index = weaponCategory[weaponIndex]["Item"];
-						local faction = weaponCategory[weaponIndex]["Faction"];
-						local weapon = activity.spawning.makeItem(activity.registry.factionOffers[faction].Device[index].class, activity.registry.factionOffers[faction].Device[index].preset, activity.registry.factionOffers[faction].Device[index].module);
-
-						if weapon then
-							zombie:AddInventoryItem(weapon);
-						end
-					end
-				end
-
-				if not self.artifactSpawned and math.random() < self.difficulty / 200 then
-					zombie:AddInventoryItem(activity.spawning.createBlackPrint(activity));
-					self.artifactSpawned = true;
-					self.essentialZombie = MOHandle(zombie);
-				end
-
-				MovableMan:AddActor(zombie);
-				activity.units.huntForActors(zombie, Activity.TEAM_1);
-				self.zombieCount = zombiesLeft - 1;
-			end
-		end
+	if self.cloneSpawn and self.zombiesRemaining > 0 and self.zombieTimer:IsPastSimTimeLimit() then
+		self.zombieTimer:SetSimTimeLimitS(self.zombieInterval + math.random(-2, 2));
+		self.zombieTimer:Reset();
+		self.zombiesRemaining = self.zombiesRemaining - 1;
+		self:spawnZombie(activity, self.cloneSpawn);
 	end
 end
 

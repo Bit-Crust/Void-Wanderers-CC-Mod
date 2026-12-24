@@ -51,8 +51,6 @@ function mission:create(activity)
 		self.allyPlayer[2] = true;
 	end
 
-	self.groupBrains = {};
-
 	for group = 1, 2 do
 		local groupHasBrain = math.random() <= self.difficulty / activity.constants.MaxDifficulty / 2;
 		local team = self.allyPlayer[group] and Activity.TEAM_1 or group;
@@ -64,7 +62,7 @@ function mission:create(activity)
 		local waypoints = activity.missionPoints.getPointsArray(activity.pts, "Firefight", set, "Waypoint " .. group);
 
 		for i = 1, #groupUnitSpawns do
-			if not self.groupBrains[group] and groupHasBrain then
+			if i == 1 and groupHasBrain then
 				local brain = activity.spawning.makeCommander(activity, self.groupFactions[group], true, math.floor((self.difficulty + math.random()) * 2));
 				brain.Team = team;
 				brain.AIMode = Actor.AIMODE_SENTRY;
@@ -76,7 +74,6 @@ function mission:create(activity)
 				end
 
 				MovableMan:AddActor(brain);
-				self.groupBrains[group] = MOHandle(brain);
 			else
 				local actor = activity.spawning.makeUnitWithPreset(activity, self.groupParticipants[group], math.random(activity.constants.PresetTypes.HEAVY2));
 				actor.Team = team;
@@ -104,11 +101,8 @@ function mission:create(activity)
 
 	activity.missionHandler:WreckDoors(0.25);
 
-	self.showObjectiveTime = -100;
-
-	if self.allyPlayer[1] or self.allyPlayer[2] then
-		self.showObjectiveTime = tonumber(activity.gameState["Time"]) + 10;
-	end
+	self.objectiveTimer = Timer();
+	self.objectiveTimer:SetSimTimeLimitS(10);
 
 	activity.missionHandler:InitExplorationPoints();
 end
@@ -116,7 +110,7 @@ end
 function mission:update(activity)
 	activity.missionHandler:ProcessExplorationPoints();
 
-	if tonumber(activity.gameState["Time"]) < self.showObjectiveTime then
+	if (self.allyPlayer[1] or self.allyPlayer[2]) and not self.objectiveTimer:IsPastSimTimeLimit() then
 		activity.drawing.showScreenText("TRY TO SAVE AS MANY ALLIED UNITS AS POSSIBLE!");
 	end
 end

@@ -543,7 +543,7 @@ function Storage.refreshBlackMarketItems(activity, location)
 	end
 
 	activity.gameState["BlackMarket" .. location .. "ItemCount"] = count;
-	activity.gameState["BlackMarket" .. location .. "ItemsLastRefresh"] = activity.gameState["Time"];
+	activity.gameState["BlackMarket" .. location .. "ItemsLastRefresh"] = activity.gameState["BlackMarketTimer"].ElapsedSimTimeS;
 end
 
 function Storage.refreshBlackMarketActors(activity, location)
@@ -629,12 +629,12 @@ function Storage.refreshBlackMarketActors(activity, location)
 	end
 
 	activity.gameState["BlackMarket" .. location .. "ActorsCount"] = count;
-	activity.gameState["BlackMarket" .. location .. "ActorsLastRefresh"] = activity.gameState["Time"];
+	activity.gameState["BlackMarket" .. location .. "ActorsLastRefresh"] = activity.gameState["BlackMarketTimer"].ElapsedSimTimeS;
 end
 
 function Storage.getItemBlackMarketArray(activity, makefilters)
 	local location = activity.gameState["Location"];
-	local time = tonumber(activity.gameState["Time"]);
+	local time = activity.gameState["BlackMarketTimer"].ElapsedSimTimeS;
 	local lastRefresh = tonumber(activity.gameState["BlackMarket" .. location .. "ItemsLastRefresh"]);
 	local refreshNeeded = lastRefresh == nil or lastRefresh + activity.constants.BlackMarketRefreshInterval < time;
 
@@ -752,7 +752,7 @@ end
 
 function Storage.getCloneBlackMarketArray(activity, makefilters)
 	local location = activity.gameState["Location"];
-	local time = tonumber(activity.gameState["Time"]);
+	local time = activity.gameState["BlackMarketTimer"].ElapsedSimTimeS;
 	local lastRefresh = tonumber(activity.gameState["BlackMarket" .. location .. "ActorsLastRefresh"]);
 	local refreshNeeded = lastRefresh == nil or lastRefresh + activity.constants.BlackMarketRefreshInterval < time;
 

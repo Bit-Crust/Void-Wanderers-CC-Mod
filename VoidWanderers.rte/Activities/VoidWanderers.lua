@@ -80,6 +80,16 @@ end
 
 function VoidWanderers:PauseActivity(pause)
 	print("PAUSE! -- VoidWanderers:PauseActivity()!");
+
+	--Real time goes on while the game is paused.
+	if self.gameState then
+		if pause then
+			self.playTimeAtPause = self.gameState["PlayTimer"].ElapsedRealTimeS;
+		elseif self.playTimeAtPause then
+			self.gameState["PlayTimer"].ElapsedRealTimeS = self.playTimeAtPause;
+			self.playTimeAtPause = nil;
+		end
+	end
 end
 
 function VoidWanderers:EndActivity()
@@ -651,6 +661,15 @@ function VoidWanderers:updateGameState()
 	local gameState = self.gameState;
 	local registry = self.registry;
 
+	if not gameState["PlayTimer"] then
+		local time = tonumber(gameState["Time"]) or 0;
+		gameState["Time"] = nil;
+		gameState["PlayTimer"] = Timer();
+		gameState["PlayTimer"].ElapsedRealTimeS = time;
+		gameState["BlackMarketTimer"] = Timer();
+		gameState["BlackMarketTimer"].ElapsedSimTimeS = time;
+	end
+
 	for _, key in ipairs{ "Location", "Destination" } do
 		if registry.presets.Location[gameState[key]] == nil then
 			gameState[key] = nil;
@@ -700,7 +719,8 @@ function VoidWanderers:makeFreshGameState(playerFaction, cpus)
 	local gameState = {};
 	self.gameState = gameState;
 
-	gameState["Time"] = tostring(0);
+	gameState["PlayTimer"] = Timer();
+	gameState["BlackMarketTimer"] = Timer();
 	gameState["Difficulty"] = self.Difficulty;
 	gameState["FogOfWar"] = self:GetFogOfWarEnabled() and "True" or "False";
 	gameState["AISkillPlayer"] = tostring(self:GetTeamAISkill(Activity.TEAM_1));

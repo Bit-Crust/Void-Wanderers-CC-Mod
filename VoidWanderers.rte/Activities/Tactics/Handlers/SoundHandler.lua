@@ -9,7 +9,7 @@ end
 function SoundHandler:MakeAlertSound(volume)
 	local activity = self.activity;
 
-	if self.alarmTimer:IsPastRealMS(2000) then
+	if self.alarmTimer:IsPastSimMS(2000) then
 		self.alarmTimer:Reset();
 		local pos = Vector(SceneMan.SceneWidth * 0.5, SceneMan.SceneHeight * 0.5);
 

@@ -41,7 +41,8 @@ function CloneShopPanel:Create()
 	texts[self.modes.TURRET] = "Turrets";
 	self.modeTexts = texts;
 
-	self.messagePeriod = 3;
+	self.messageTimer = Timer();
+	self.messageTimer:SetSimTimeLimitS(3);
 
 	self.mode = self.modes.EVERYTHING;
 	self.selectedClone = 1;
@@ -214,15 +215,15 @@ function CloneShopPanel:Update()
 
 							activity.economy.changePlayerGold(activity, -clone.Price);
 						else
-							self.messageTime = tonumber(activity.gameState["Time"]);
+							self.messageTimer:Reset();
 							self.messageText = deliversAboard and "Too many units. Upgrade life support." or "No space within clone storage.";
 						end
 					else
-						self.messageTime = tonumber(activity.gameState["Time"]);
+						self.messageTimer:Reset();
 						self.messageText = "Can not afford.";
 					end
 				else
-					self.messageTime = tonumber(activity.gameState["Time"]);
+					self.messageTimer:Reset();
 					self.messageText = "No clones for purchase.";
 				end
 			end
@@ -262,11 +263,9 @@ function CloneShopPanel:Update()
 				activity.drawing.drawString(text, pos + Vector(12, lineOffset), 155, 110, nil, nil, 0, 0);
 			end
 
-			if self.messageText then
-				if tonumber(activity.gameState["Time"]) <= self.messageTime + self.messagePeriod then
-					lowBarPalette = activity.drawing.menuDangerIdle;
-					lowBarCenterText = self.messageText;
-				end
+			if self.messageText and not self.messageTimer:IsPastSimTimeLimit() then
+				lowBarPalette = activity.drawing.menuDangerIdle;
+				lowBarCenterText = self.messageText;
 			end
 
 			activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 77 - 7, pos.X + 180, pos.Y - 77 + 6, highBarPalette);

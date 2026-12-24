@@ -56,7 +56,7 @@ function encounter:create(activity)
 	end
 
 	self.attackLaunched = false;
-	self.attackWarningPeriod = math.random(5, 6);
+	self.attackWarningPeriod = math.random(4, 5);
 end
 
 function encounter:update(activity)
@@ -109,7 +109,8 @@ function encounter:update(activity)
 		if launchAttack then
 			activity.gameState[self.feeKey] = -1;
 			self.attackLaunched = true;
-			self.attackNextSpawnTime = tonumber(activity.gameState["Time"]) + bandEncountered.Interval;
+			self.attackSpawnTimer = Timer();
+			self.attackSpawnTimer:SetSimTimeLimitS(bandEncountered.Interval);
 			self.attackNextSpawnPos = activity.spawning.findFreePoint(activity.vessel.base, activity.constants.UnitClearance);
 
 			activity.vessel:deployTurrets(activity);
@@ -137,7 +138,7 @@ function encounter:update(activity)
 			end
 		end
 
-		if self.attackNextSpawnTime == tonumber(activity.gameState["Time"]) then
+		if self.attackSpawnTimer:IsPastSimTimeLimit() then
 			local cnt = math.random(math.ceil(bandEncountered.Burst * 0.5), bandEncountered.Burst);
 
 			for i = 1, cnt do
@@ -244,14 +245,15 @@ function encounter:update(activity)
 			MovableMan:AddParticle(sfx);
 
 			self.attackNextSpawnPos = activity.spawning.findFreePoint(activity.vessel.base, activity.constants.UnitClearance);
-			self.attackNextSpawnTime = tonumber(activity.gameState["Time"]) + bandEncountered.Interval + math.random(0, 2);
+			self.attackSpawnTimer:SetSimTimeLimitS(bandEncountered.Interval + math.random(0, 2));
+			self.attackSpawnTimer:Reset();
 		end
 
-		if tonumber(activity.gameState["Time"]) % 10 == 0 and self.unitsWithheld > 0 then
+		if self.unitsWithheld > 0 and activity.sceneTimer.ElapsedSimTimeS % 10 < 1 then
 			activity.drawing.showScreenText("Remaining intruders: " .. self.unitsWithheld);
 		end
 
-		if self.unitsWithheld > 0 and tonumber(activity.gameState["Time"]) > self.attackNextSpawnTime - self.attackWarningPeriod then
+		if self.unitsWithheld > 0 and self.attackSpawnTimer:LeftTillSimTimeLimitS() < self.attackWarningPeriod then
 			activity:AddObjectivePoint("INTRUDER\nALERT", self.attackNextSpawnPos, Activity.TEAM_1, GameActivity.ARROWDOWN);
 
 			if activity.teleportEffectTimer:IsPastSimMS(50) then

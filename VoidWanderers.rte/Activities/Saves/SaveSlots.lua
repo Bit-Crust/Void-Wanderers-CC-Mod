@@ -70,7 +70,7 @@ function SaveSlots.save(activity, name)
 	local summary = {
 		Name = activity.registry.presets.Faction[activity.gameState["PlayerFaction"]].FriendlyName,
 		Gold = activity.gameState["PlayerGold"],
-		Time = activity.gameState["Time"],
+		Time = math.floor(activity.gameState["PlayTimer"].ElapsedRealTimeS),
 		Planet = activity.gameState["Planet"],
 		Hardcore = activity.gameState["Hardcore"],
 	};

@@ -44,7 +44,8 @@ function ShipPanel:Create()
 	self.mode = self.modes.LOCATION;
 	self.dialogDefaultTime = 15000;
 
-	self.messagePeriod = 3;
+	self.messageTimer = Timer();
+	self.messageTimer:SetSimTimeLimitS(3);
 
 	self.selectedLocation = 1;
 	self.locationsPerPage = 10;
@@ -191,7 +192,7 @@ function ShipPanel:Update()
 
 					if not transmission then
 						highBarCenterText = "REPORT";
-						local isJustSaved = self.savedTime and tonumber(activity.gameState["Time"]) <= self.savedTime + self.messagePeriod;
+						local isJustSaved = self.savedTimer and not self.savedTimer:IsPastSimTimeLimit();
 						lowBarCenterText = isJustSaved and "Game saved" or "Press DOWN to save game";
 
 						local lineOffset = topOfPage;
@@ -217,10 +218,11 @@ function ShipPanel:Update()
 						--The game is saved as it is, and stowed for the save form's way back to it only should that save fail to load.
 						if hardcoreSlot then
 							if activity.saveSlots.writeSlot(activity, hardcoreSlot) then
-								self.savedTime = tonumber(activity.gameState["Time"]);
+								self.savedTimer = Timer();
+								self.savedTimer:SetSimTimeLimitS(3);
 							else
 								self.messageText = "Failed to save game";
-								self.messageTime = tonumber(activity.gameState["Time"]);
+								self.messageTimer:Reset();
 							end
 						elseif isSaving and activity.saveSlots.save(activity, activity.saveSlots.pendingName) then
 							local items = {};
@@ -887,7 +889,7 @@ function ShipPanel:Update()
 					activity.drawing.drawString(activity.gameState["Brain" .. player .. "Exp"] .. " / 250 EXP", pos + Vector(-3, lineOffset), 270, 11, nil, nil, 2);
 					lineOffset = lineOffset + 16;
 
-					if price <= sklpts or tonumber(activity.gameState["Time"]) % 2 == 0 then
+					if price <= sklpts or activity.sceneTimer:AlternateSim(1000) then
 						activity.drawing.drawString("POINTS: " .. sklpts, pos + Vector(-70, lineOffset), 270, 11, nil, nil, 1);
 					end
 					lineOffset = lineOffset + 17;
@@ -1047,7 +1049,7 @@ function ShipPanel:Update()
 					lineOffset = lineOffset + 16;
 
 					if price > activity.economy.getPlayerGold(activity, 0) then
-						if tonumber(activity.gameState["Time"]) % 2 == 0 then
+						if activity.sceneTimer:AlternateSim(1000) then
 							activity.drawing.drawString("FUNDS: " .. activity.economy.getPlayerGold(activity, 0) .. " oz", pos + Vector(-70, lineOffset), 135, 11, nil, nil, 1);
 						end
 					else
@@ -1149,19 +1151,19 @@ function ShipPanel:Update()
 						local ok = true;
 
 						if activity.storage.countUsedClonesInArray(activity.clones) > newUnits.PlayerVesselClonesCapacity then
-							self.messageTime = tonumber(activity.gameState["Time"]);
+							self.messageTimer:Reset();
 							self.messageText = "Not enough storage to transfer clones";
 							ok = false;
 						end
 
 						if activity.storage.countUsedStorageInArray(activity.storageItems) > newUnits.PlayerVesselStorageCapacity then
-							self.messageTime = tonumber(activity.gameState["Time"]);
+							self.messageTimer:Reset();
 							self.messageText = "Not enough storage to transfer items";
 							ok = false;
 						end
 
 						if activity.economy.getPlayerGold(activity, 0) < total then
-							self.messageTime = tonumber(activity.gameState["Time"]);
+							self.messageTimer:Reset();
 							self.messageText = "Not enough gold";
 							ok = false;
 						end
@@ -1272,11 +1274,9 @@ function ShipPanel:Update()
 					self.mode = self.modes.REPORT;
 				end
 
-				if self.messageText then
-					if tonumber(activity.gameState["Time"]) <= self.messageTime + self.messagePeriod then
-						lowBarPalette = activity.drawing.menuDangerIdle;
-						lowBarCenterText = self.messageText;
-					end
+				if self.messageText and not self.messageTimer:IsPastSimTimeLimit() then
+					lowBarPalette = activity.drawing.menuDangerIdle;
+					lowBarCenterText = self.messageText;
 				end
 
 				activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 84, pos.X + 141, pos.Y - 70, highBarPalette);

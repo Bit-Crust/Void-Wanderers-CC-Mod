@@ -140,21 +140,7 @@ function mission:update(activity)
 		self.status = "Enemies left: " .. tostring(count);
 
 		if count == 0 then
-			activity.missionHandler:GiveMissionRewards();
 			self.stage = activity.constants.MissionStages.COMPLETED;
-			self.statusShowStart = tonumber(activity.gameState["Time"]);
-			self.missionEndTime = tonumber(activity.gameState["Time"]);
-		end
-	elseif self.stage == activity.constants.MissionStages.COMPLETED then
-		self.status = "MISSION COMPLETED";
-
-		if not self.endMusicPlayed then
-			activity.soundHandler:StartMusic(activity.constants.MusicTypes.VICTORY);
-			self.endMusicPlayed = true;
-		end
-
-		if tonumber(activity.gameState["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
-			activity.drawing.showScreenText(self.status);
 		end
 	end
 end

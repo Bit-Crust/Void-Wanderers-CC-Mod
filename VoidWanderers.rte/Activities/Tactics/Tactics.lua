@@ -125,8 +125,8 @@ function tactics.start(self, isNewScene)
 	self.BuyMenuEnabled = false;
 	self.shopsCreated = false;
 
-	self.tickTimer = Timer();
-	self.tickInterval = self.constants.TickInterval;
+	self.damageExperienceTimer = Timer();
+	self.damageExperienceTimer:SetSimTimeLimitS(self.constants.DamageExperienceInterval);
 
 	self.teleportEffectTimer = Timer();
 
@@ -189,7 +189,7 @@ function tactics.start(self, isNewScene)
 		print("VoidWanderers:Tactics:StartActivity:Vessel");
 
 		if self.gameState["Location"] ~= "Station Ypsilon-2" then
-			local newLoc = Vector(48, 48):DegRotate(tonumber(self.gameState["Time"]) * 0.01);
+			local newLoc = Vector(48, 48):DegRotate(self.gameState["BlackMarketTimer"].ElapsedSimTimeS * 0.01);
 			newLoc = Vector(math.floor(newLoc.X), math.floor(newLoc.Y));
 			self.registry.presets.Location["Station Ypsilon-2"].Position = newLoc;
 		end
@@ -482,8 +482,6 @@ function tactics.start(self, isNewScene)
 
 			local mission = {};
 			mission.deploySet = self.missionDeploySet;
-			mission.endMusicPlayed = false;
-			mission.missionStartTime = tonumber(self.gameState["Time"]);
 			mission.stage = self.constants.MissionStages.ACTIVE;
 			mission.advanceMissions = true;
 			mission.status = "";
@@ -1148,7 +1146,28 @@ function tactics.update(self)
 
 	tracy.ZoneBeginN("Mission");
 	if self.mission then
-		self.mission:update(self);
+		local mission = self.mission;
+		mission:update(self);
+
+		if mission.missionContractor and mission.stage ~= self.constants.MissionStages.ACTIVE then
+			if not mission.resultTimer then
+				mission.resultTimer = Timer();
+				mission.resultTimer:SetSimTimeLimitS(self.constants.MissionResultShowInterval);
+
+				if mission.stage == self.constants.MissionStages.COMPLETED then
+					mission.status = "MISSION COMPLETED";
+					self.soundHandler:StartMusic(self.constants.MusicTypes.VICTORY);
+					self.missionHandler:GiveMissionRewards();
+				else
+					mission.status = "MISSION FAILED";
+					self.soundHandler:StartMusic(self.constants.MusicTypes.DEFEAT);
+				end
+			end
+
+			if not mission.resultTimer:IsPastSimTimeLimit() then
+				self.drawing.showScreenText(mission.status);
+			end
+		end
 	end
 	tracy.ZoneEnd();
 
@@ -1161,7 +1180,7 @@ function tactics.update(self)
 				if self.units.isCommonUnit(actor) then
 					count = count + 1;
 
-					if self.gameState["BrainsOnMission"] ~= "True" and actor:GetNumberValue("VW_Prestige") == 0 and count > tonumber(self.gameState["PlayerVesselCommunication"]) and tonumber(self.gameState["Time"]) % 4 == 0 then
+					if self.gameState["BrainsOnMission"] ~= "True" and actor:GetNumberValue("VW_Prestige") == 0 and count > tonumber(self.gameState["PlayerVesselCommunication"]) and self.sceneTimer.ElapsedSimTimeS % 4 < 1 then
 						local cont = actor:GetController();
 
 						if cont:IsState(Controller.BODY_JUMP) then
@@ -1276,7 +1295,6 @@ function tactics.update(self)
 						local name = potentialEncounters[math.random(#potentialEncounters)];
 						local encounter = {};
 						encounter.encounterName = name;
-						encounter.encounterStartTime = tonumber(self.gameState["Time"]);
 						encounter.scriptPath = self.registry.presets.Encounter[name].ScriptPath;
 						encounter.encounterConcluded = false;
 
@@ -1293,9 +1311,8 @@ function tactics.update(self)
 		end
 	end
 
-	if self.tickTimer:IsPastRealMS(self.tickInterval) then
-		self.gameState["Time"] = tostring(tonumber(self.gameState["Time"]) + 1);
-		self.tickTimer:Reset();
+	if self.damageExperienceTimer:IsPastSimTimeLimit() then
+		self.damageExperienceTimer:Reset();
 
 		for actor in MovableMan.Actors do
 			if self.units.isCommonUnit(actor) and actor.Team == Activity.TEAM_1 then

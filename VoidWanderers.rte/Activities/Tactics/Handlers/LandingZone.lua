@@ -88,7 +88,7 @@ function LandingZone:Highlight(survey)
 	activity:AddObjectivePoint("LANDING ZONE", self.center, Activity.TEAM_1, GameActivity.ARROWDOWN);
 
 	if not survey.isSafe then
-		if tonumber(activity.gameState["Time"]) % 2 == 0 then
+		if activity.sceneTimer:AlternateSim(1000) then
 			for _, pos in ipairs(survey.enemyPositions) do
 				activity:AddObjectivePoint("HOSTILE", pos + Vector(0, -30), Activity.TEAM_1, GameActivity.ARROWDOWN);
 			end

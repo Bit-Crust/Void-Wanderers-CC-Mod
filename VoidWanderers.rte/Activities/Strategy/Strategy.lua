@@ -1,6 +1,6 @@
 local strategy = {};
 
-function strategy.start(self, isNewGame)
+function strategy.start(self)
 	print "Start Strategy Screen";
 
 	self.AllowsUserSaving = false;

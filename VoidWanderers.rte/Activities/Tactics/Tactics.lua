@@ -89,11 +89,9 @@ local function trackBrains(self)
 	end
 end
 
-function tactics.start(self, isNewGame)
+function tactics.start(self, isNewScene)
 	print("VoidWanderers:Tactics:start");
 
-	isNewGame = (isNewGame == nil) and true or isNewGame;
-	
 	self.selection = dofile("VoidWanderers.rte/Activities/Utility/Selection.lua");
 	self.missionPoints = dofile("VoidWanderers.rte/Activities/Utility/MissionPoints.lua");
 
@@ -116,11 +114,6 @@ function tactics.start(self, isNewGame)
 	end
 
 	self.atShop = false;
-
-	self.vessel = nil;
-	self.mission = nil;
-	self.sceneScript = nil;
-	self.encounter = nil;
 
 	self.HoldTimer = {};
 
@@ -155,9 +148,13 @@ function tactics.start(self, isNewGame)
 
 	self.sceneData = self.sceneAreas.read(self, SceneMan.Scene, sceneModule);
 
-	if not isNewGame then
-		self.vessel = self:loadObject("vesselData");
-	else
+	if isNewScene then
+		self.vessel = nil;
+		self.mission = nil;
+		self.sceneScript = nil;
+		self.encounter = nil;
+		self.reportData = {};
+
 		--A vessel on the ground has none of what keeps one in space alive, so a site's vessels are only places.
 		local location = self.registry.presets.Location[self.GS["Location"]];
 		local isPlayers = self.GS["Mode"] == "Vessel";
@@ -171,9 +168,14 @@ function tactics.start(self, isNewGame)
 			self.vessel = setmetatable(vessel, { __index = dofile(scriptPath) });
 			self.vessel:create(self);
 		end
+	else
+		self.vessel = self:loadObject("vesselData");
+		self.mission = self:loadObject("missionData");
+		self.sceneScript = self:loadObject("sceneScriptData") or self:loadObject(self.legacyCF.renamedSaveKeys.sceneScriptData);
+		self.encounter = self:loadObject("encounterData");
+		self.reportData = self.saveLoadHandler:ReadSavedStringAsTable("reportData");
 	end
 
-	
 	-- Display gold like normal since the buy menu is disabled
 	self:SetTeamFunds(self.economy.getPlayerGold(self), Activity.TEAM_1);
 
@@ -364,31 +366,21 @@ function tactics.start(self, isNewGame)
 
 		local location = self.registry.presets.Location[self.GS["Location"]];
 
-		if isNewGame and location and not location.Planet then
+		if isNewScene and location and not location.Planet then
 			self.GS["Location"] = nil;
 		end
 	end
 
-	if not isNewGame then
-		self.reportData = self.saveLoadHandler:ReadSavedStringAsTable("reportData");
-	else
-		self.reportData = {};
-	end
-	
 	if self.GS["Mode"] == "Mission" then
 		print("VoidWanderers:Tactics:StartActivity:Mission");
 		self.soundHandler:StartMusic(self.constants.MusicTypes.MISSION_CALM);
 
 		self.Pts = self.missionPoints.readPtsData(self, self.sceneData);
 
-		if not isNewGame then
-			self.mission = self:loadObject("missionData");
-		end
-
 		local contract = self.missionBoard.contractAt(self, self.GS["Location"]);
 		local missionPreset = nil;
 
-		if isNewGame then
+		if isNewScene then
 			local uncontracted = self.locations.uncontractedMissions(self, self.registry.presets.Location[self.GS["Location"]]);
 			missionPreset = self.registry.presets.Mission[contract and self.GS["Mission" .. contract .. "Type"] or uncontracted[math.random(#uncontracted)]];
 		end
@@ -485,17 +477,13 @@ function tactics.start(self, isNewGame)
 			self.storage.clearDeployed(self);
 		end
 
-		if isNewGame then
+		if isNewScene then
 			for actor in MovableMan.Actors do
 				if actor.ClassName == "ADoor" then
 					actor.Team = Activity.TEAM_2;
 				end
 			end
-		end
 
-		if not isNewGame then
-			self.sceneScript = self:loadObject("sceneScriptData") or self:loadObject(self.legacyCF.renamedSaveKeys.sceneScriptData);
-		else
 			local mission = {};
 			mission.deploySet = self.MissionDeploySet;
 			mission.endMusicPlayed = false;
@@ -552,9 +540,7 @@ function tactics.start(self, isNewGame)
 				self.sceneScript = setmetatable({ scriptPath = sceneScriptPath }, { __index = dofile(sceneScriptPath) });
 				self.sceneScript:create(self);
 			end
-		end
 
-		if isNewGame then
 			local crts = self.missionPoints.getPointsArray(self.Pts, "Deployment", self.MissionDeploySet, "Crate");
 			local amount = math.min(math.ceil(self.constants.CratesRate * #crts), #crts);
 			local crtspos = self.selection.randomSampleOfList(crts, amount);
@@ -719,17 +705,19 @@ function tactics.start(self, isNewGame)
 			for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors, MovableMan.Particles, MovableMan.AddedParticles } do for object in set do
 				if IsActor(object) and object:GetNumberValue("VW_BrainOfPlayer") - 1 == player then
 					local actor = ToActor(object);
-					givePlayerBrain(self, actor, player, isNewGame and not actor:IsDead());
+					givePlayerBrain(self, actor, player, isNewScene and not actor:IsDead());
 				end
 			end end
 		end
 	end
 
-	if not isNewGame then
-		self.encounter = self:loadObject("encounterData");
-	end
+	if not isNewScene then
+		for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
+			-- Game forgets many important things, have to reaffirm
+			self.units.setBrain(actor, self.units.isBrain(actor));
+			self.units.setAlly(actor, self.units.isAlly(actor));
+		end end
 
-	if not isNewGame then
 		local previouslyControlledActors = self.saveLoadHandler:ReadSavedStringAsTable("controlledActors");
 
 		for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
@@ -848,14 +836,6 @@ function tactics.start(self, isNewGame)
 	self.nameString = {};
 	self.actorList = {};
 	self.killClaimRange = 50 + (FrameMan.PlayerScreenWidth + FrameMan.PlayerScreenHeight) * 0.3;
-
-	if not isNewGame then
-		for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
-			-- Game forgets many important things, have to reaffirm
-			self.units.setBrain(actor, self.units.isBrain(actor));
-			self.units.setAlly(actor, self.units.isAlly(actor));
-		end end
-	end
 end
 
 function tactics.update(self)

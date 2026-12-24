@@ -31,14 +31,13 @@ function FreeCam:Initialize(activity)
 	end
 end
 
-function FreeCam:Open(player, isEntering)
+function FreeCam:Open(player)
 	local activity = self.activity;
 	local state = self.players[player + 1];
 	local controlled = activity:GetControlledActor(player);
 	local pos = CameraMan:GetScrollTarget(activity:ScreenOfPlayer(player));
 
 	state.pos = Vector(pos.X, pos.Y);
-	state.enteredPos = Vector(pos.X, pos.Y);
 	state.unitID = MovableMan:IsActor(controlled) and controlled.UniqueID or nil;
 
 	--A player observing without a brain keeps their controlled actor even once it is deleted, and the engine then reads it
@@ -61,11 +60,12 @@ function FreeCam:Open(player, isEntering)
 	FrameMan:ClearScreenText(activity:ScreenOfPlayer(player));
 
 	state.isOpen = true;
-	state.isEntering = isEntering;
-	state.isHolding = isEntering;
-	state.usedHold = false;
+	state.isHolding = false;
+	--Whatever hold led here is spent.
+	state.usedHold = true;
 	state.steppedKey = nil;
 	state.press = nil;
+	self.orders:Clear(player);
 end
 
 --Takes back the latest of what the player has begun, and returns whether there was anything.
@@ -128,7 +128,8 @@ function FreeCam:FindUnit(player)
 	return unit;
 end
 
-function FreeCam:UnitAt(player, pos)
+--As in the engine's actor selection, however far.
+function FreeCam:NearestUnit(player, pos)
 	local held = self:HeldByOthers(player);
 	local unit, unitDistance;
 
@@ -136,7 +137,7 @@ function FreeCam:UnitAt(player, pos)
 		if self:IsTakeable(actor, player, held) then
 			local distance = SceneMan:ShortestDistance(pos, actor.Pos, true).Magnitude;
 
-			if distance < math.max(self.orders.reach, actor.IndividualRadius) and (not unit or distance < unitDistance) then
+			if not unit or distance < unitDistance then
 				unit = actor;
 				unitDistance = distance;
 			end
@@ -292,35 +293,42 @@ function FreeCam:Step(player, places, direction)
 	state.steppedKey = stop.key;
 end
 
---Holding Next or Prev opens the view, and in it or out of it, takes whoever is pointed at once let go of. A press steps.
+--The unit that would be taken were Next or Prev let go of now.
+function FreeCam:UnitToTake(player, state)
+	if
+		state.isHolding
+		and not state.usedHold
+		and not state.press
+		and state.holdTimer:IsPastSimMS(self.holdTime)
+		and self.activity.units.isPlayerAlive(self.activity, player)
+	then
+		return self:NearestUnit(player, state.pos);
+	end
+
+	return nil;
+end
+
+--A press of Next or Prev steps, and a hold takes the nearest unit once let go of, as in the engine's actor selection.
 function FreeCam:UpdateHold(player, state, controller, places)
 	if controller:IsState(Controller.ACTOR_NEXT_PREP) or controller:IsState(Controller.ACTOR_PREV_PREP) then
 		state.isHolding = true;
+		--Pressing the other as well calls off the taking.
+		state.usedHold = state.usedHold or controller:IsState(Controller.ACTOR_BRAIN);
 		return;
 	end
 
 	local step = controller:IsState(Controller.ACTOR_NEXT) and 1 or controller:IsState(Controller.ACTOR_PREV) and -1 or 0;
-	local isHeld = state.isEntering or state.holdTimer:IsPastSimMS(self.holdTime);
-	local isOverEntrance = state.isEntering and SceneMan:ShortestDistance(state.enteredPos, state.pos, true).Largest <= self.tapSize;
 
-	if step == 0 then
-		--Neither is reported when both were pressed, which is the engine's shortcut to the brain and not meant to open anything.
-		if state.isEntering then
-			self:Close(player);
-		end
-	elseif not state.usedHold and not state.press then
-		if not isHeld then
+	if step ~= 0 and not state.usedHold and not state.press then
+		local unit = self:UnitToTake(player, state);
+
+		if unit then
+			self:Take(player, unit);
+		elseif not state.holdTimer:IsPastSimMS(self.holdTime) then
 			self:Step(player, places, step);
-		elseif not isOverEntrance and self.activity.units.isPlayerAlive(self.activity, player) then
-			local unit = self:UnitAt(player, state.pos);
-
-			if unit then
-				self:Take(player, unit);
-			end
 		end
 	end
 
-	state.isEntering = false;
 	state.isHolding = false;
 	state.usedHold = false;
 	state.holdTimer:Reset();
@@ -413,7 +421,7 @@ function FreeCam:UpdatePress(player, state, controller, place, commit)
 	local vessel = activity.vessel;
 
 	--The controller reports no WEAPON_FIRE while Next or Prev is held, nor for a moment after.
-	if controller:IsState(Controller.PRESS_PRIMARY) and not state.press and not state.isEntering then
+	if controller:IsState(Controller.PRESS_PRIMARY) and not state.press then
 		state.usedHold = state.isHolding;
 		state.press = {
 			from = Vector(state.pos.X, state.pos.Y),
@@ -528,12 +536,8 @@ function FreeCam:Hints(player, state, place, units, selectable, soldier, commitN
 	local activity = self.activity;
 	local hints = {};
 
-	if state.isHolding then
-		if activity.units.isPlayerAlive(activity, player) and self:UnitAt(player, state.pos) then
-			table.insert(hints, "LET GO - TAKE CONTROL");
-		end
-
-		return hints;
+	if self:UnitToTake(player, state) then
+		return { "LET GO - TAKE CONTROL" };
 	end
 
 	--The landing deck and zone are named by the arrows over them.
@@ -640,7 +644,7 @@ function FreeCam:Lines(player, state, place, units, isBombing)
 			table.insert(lines, "Change weapon - Change order");
 		end
 
-		table.insert(lines, "Hold Next Unit and Fire - Add or remove");
+		table.insert(lines, "Hold Next / Prev Unit and Fire - Add or remove");
 	elseif isBombing and (#bombing.payload > 0 or #bombing:Stock() > 0) then
 		table.insert(lines, "BOMBS LOADED: " .. #bombing.payload .. " / " .. bombing:Capacity());
 		self:ListLines(lines, bombing:Stock(), state.bombChoice);
@@ -650,7 +654,7 @@ function FreeCam:Lines(player, state, place, units, isBombing)
 		table.insert(lines, "Fire - Select, drag for a box");
 		table.insert(lines, "Reload - Select all");
 		table.insert(lines, "Next / Prev Unit - Step through squads and places");
-		table.insert(lines, "Hold Next Unit, point at a unit, let go - Take control");
+		table.insert(lines, "Hold Next / Prev Unit - Control nearest unit");
 
 		if activity.units.isPlayerAlive(activity, player) then
 			table.insert(lines, "Pie menu - Back to your unit");
@@ -683,13 +687,32 @@ function FreeCam:DrawPlaces(screen, state, places, pointed)
 	end
 end
 
+function FreeCam:DrawLines(screen, lines, palette)
+	local drawing = self.activity.drawing;
+	local pos = CameraMan:GetOffset(screen) + Vector(FrameMan.PlayerScreenWidth * 0.5, FrameMan.PlayerScreenHeight - 20);
+	local top = pos.Y - #lines * 11 - 8;
+
+	if #lines > 0 then
+		drawing.drawMenuBox(screen, pos.X - 145, top, pos.X + 145, pos.Y, palette);
+
+		for i, line in ipairs(lines) do
+			drawing.drawString(line, Vector(pos.X, top + 4 + (i - 1) * 11), 280, 11, false, 11, 1, 0, 0, screen);
+		end
+	end
+end
+
 function FreeCam:Draw(player, state, place, lines, palette, hints)
 	local activity = self.activity;
-	local drawing = activity.drawing;
 	local screen = activity:ScreenOfPlayer(player);
 	local press = state.press;
+	local taken = self:UnitToTake(player, state);
 
 	PrimitiveMan:DrawCirclePrimitive(screen, state.pos, 7, self.pointedColor);
+
+	if taken then
+		PrimitiveMan:DrawLinePrimitive(screen, state.pos, state.pos + SceneMan:ShortestDistance(state.pos, taken.Pos, true), self.pointedColor);
+		PrimitiveMan:DrawCirclePrimitive(screen, taken.Pos, taken.IndividualRadius, self.pointedColor);
+	end
 
 	if press and press.isCommitting then
 		local progress = math.min(1, press.timer.ElapsedSimTimeMS / (activity.constants.TeamReturnDelay * 1000));
@@ -704,15 +727,7 @@ function FreeCam:Draw(player, state, place, lines, palette, hints)
 		end
 	end
 
-	if #lines > 0 then
-		local pos = CameraMan:GetOffset(screen) + Vector(FrameMan.PlayerScreenWidth * 0.5, FrameMan.PlayerScreenHeight - 20);
-		local top = pos.Y - #lines * 11 - 8;
-		drawing.drawMenuBox(screen, pos.X - 145, top, pos.X + 145, pos.Y, palette);
-
-		for i, line in ipairs(lines) do
-			drawing.drawString(line, Vector(pos.X, top + 4 + (i - 1) * 11), 280, 11, false, 11, 1, 0, 0, screen);
-		end
-	end
+	self:DrawLines(screen, lines, palette);
 end
 
 --Returns whether the team has left the scene.
@@ -724,7 +739,7 @@ function FreeCam:UpdateView(player, state, controller)
 
 	self:UpdateHold(player, state, controller, places);
 
-	if state.isOpen and controller:IsState(Controller.PRESS_SECONDARY) and not state.isEntering and not self:BackOut(player) and activity.units.isPlayerAlive(activity, player) then
+	if state.isOpen and controller:IsState(Controller.PRESS_SECONDARY) and not self:BackOut(player) and activity.units.isPlayerAlive(activity, player) then
 		self:Close(player);
 	end
 
@@ -744,7 +759,7 @@ function FreeCam:UpdateView(player, state, controller)
 		return false;
 	end
 
-	if not state.press and not state.isEntering then
+	if not state.press then
 		self:UpdateChoices(player, state, controller, place, units, isBombing);
 	end
 
@@ -777,6 +792,7 @@ function FreeCam:Update()
 			local state = self.players[player + 1];
 			local viewState = activity:GetViewState(player);
 			local isNaming = activity.namingActor and activity.namingPlayer == player;
+			local controller = activity:GetPlayerController(player);
 
 			if state.lettingGo then
 				state.lettingGo = nil;
@@ -798,13 +814,25 @@ function FreeCam:Update()
 				not activity.units.isPlayerAlive(activity, player)
 				or not activity:GetPlayerBrain(player) and not activity:GetControlledActor(player) and not self:FindUnit(player)
 			then
-				self:Open(player, false);
+				self:Open(player);
 			elseif viewState == Activity.ACTORSELECT and not isNaming then
-				self:Open(player, true);
+				--The engine takes the nearest unit once Next or Prev is let go of. Pressing the other as well, which it reports as the
+				--shortcut to the brain, has it keep the selection open with neither held, and the view takes that over.
+				if
+					controller:IsState(Controller.ACTOR_BRAIN)
+					or not controller:IsState(Controller.ACTOR_NEXT_PREP) and not controller:IsState(Controller.ACTOR_PREV_PREP)
+				then
+					self:Open(player);
+				else
+					self:DrawLines(activity:ScreenOfPlayer(player), {
+						"Let go - Control nearest unit",
+						"Press the other too - Free camera",
+					}, activity.drawing.menuNormalIdle);
+				end
 			end
 
 			if state.isOpen and not isNaming then
-				if self:UpdateView(player, state, activity:GetPlayerController(player)) then
+				if self:UpdateView(player, state, controller) then
 					return;
 				end
 

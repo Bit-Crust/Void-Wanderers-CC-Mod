@@ -83,6 +83,11 @@ function Orders:Select(player, uniqueIDs)
 	self.players[player + 1].selectedIDs = uniqueIDs;
 end
 
+function Orders:Clear(player)
+	self.players[player + 1].selectedIDs = {};
+	self.players[player + 1].order = 1;
+end
+
 --Brains are not swept up with the rest, and are only selected when pointed at.
 function Orders:SelectAll(player)
 	local units = self.activity.units;

@@ -76,8 +76,8 @@ function StoragePanel:Create()
 	self.mode = self.modes.EVERYTHING;
 	self.selectedItem = 1;
 
-	activity.StorageItems, activity.StorageFilters = activity.storage.getStorageArray(activity, true);
-	activity.Bombs = activity.storage.getBombsArray(activity);
+	activity.storageItems, activity.storageFilters = activity.storage.getStorageArray(activity, true);
+	activity.bombs = activity.storage.getBombsArray(activity);
 end
 
 function StoragePanel:Destroy()
@@ -116,17 +116,17 @@ function StoragePanel:Update()
 				local down = false;
 
 				if cont:IsState(Controller.PRESS_UP) then
-					activity.HoldTimer[player + 1]:Reset();
+					activity.holdTimer[player + 1]:Reset();
 					up = true;
 				end
 
 				if cont:IsState(Controller.PRESS_DOWN) then
-					activity.HoldTimer[player + 1]:Reset();
+					activity.holdTimer[player + 1]:Reset();
 					down = true;
 				end
 
-				if activity.HoldTimer[player + 1]:IsPastSimMS(activity.constants.KeyRepeatDelay) then
-					activity.HoldTimer[player + 1]:Reset();
+				if activity.holdTimer[player + 1]:IsPastSimMS(activity.constants.KeyRepeatDelay) then
+					activity.holdTimer[player + 1]:Reset();
 
 					if cont:IsState(Controller.HOLD_UP) then
 						up = true;
@@ -159,20 +159,20 @@ function StoragePanel:Update()
 				end
 
 				if up then
-					if #activity.StorageFilters[mode] > 0 then
+					if #activity.storageFilters[mode] > 0 then
 						itemSelected = itemSelected - 1;
 
 						if itemSelected < 1 then
-							itemSelected = #activity.StorageFilters[mode];
+							itemSelected = #activity.storageFilters[mode];
 						end
 					end
 				end
 
 				if down then
-					if #activity.StorageFilters[mode] > 0 then
+					if #activity.storageFilters[mode] > 0 then
 						itemSelected = itemSelected + 1;
 
-						if itemSelected > #activity.StorageFilters[mode] then
+						if itemSelected > #activity.storageFilters[mode] then
 							itemSelected = 1;
 						end
 					end
@@ -194,8 +194,8 @@ function StoragePanel:Update()
 				lowBarCenterText = "L/R - Change filter, U/D - Select, FIRE - Dispense";
 
 				local discarding = mode == self.modes.SELL;
-				local blackMarket = activity.locations.isOfKind(activity, activity.GS["Location"], "Black Market");
-				local tradeStar = activity.locations.isOfKind(activity, activity.GS["Location"], "Trade Star");
+				local blackMarket = activity.locations.isOfKind(activity, activity.gameState["Location"], "Black Market");
+				local tradeStar = activity.locations.isOfKind(activity, activity.gameState["Location"], "Trade Star");
 				local selling = tradeStar or blackMarket;
 				if discarding then
 					menuPalette = activity.drawing.menuDangerIdle;
@@ -216,14 +216,14 @@ function StoragePanel:Update()
 
 				activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 70, pos.X + 0, pos.Y + 70, menuPalette);
 
-				-- Because StorageFilters may change outside of this panel by other players always check for out-of-bounds
-				if itemSelected > #activity.StorageFilters[mode] and #activity.StorageFilters[mode] > 0 then
-					itemSelected = #activity.StorageFilters[mode];
+				-- Because storageFilters may change outside of this panel by other players always check for out-of-bounds
+				if itemSelected > #activity.storageFilters[mode] and #activity.storageFilters[mode] > 0 then
+					itemSelected = #activity.storageFilters[mode];
 				end
 
 				if activity.firePressState[player] == activity.pressStates.FRESH then
-					local index = activity.StorageFilters[mode][itemSelected];
-					local item = activity.StorageItems[index];
+					local index = activity.storageFilters[mode][itemSelected];
+					local item = activity.storageItems[index];
 
 					if item then
 						if not discarding then
@@ -275,17 +275,17 @@ function StoragePanel:Update()
 						item.Count = item.Count - 1;
 
 						if item.Count == 0 then
-							activity.StorageItems, activity.StorageFilters = activity.storage.getStorageArray(activity, true);
+							activity.storageItems, activity.storageFilters = activity.storage.getStorageArray(activity, true);
 						end
 					else
 						self.messageText = "No item to dispense.";
-						self.messageTime = tonumber(activity.GS["Time"]);
+						self.messageTime = tonumber(activity.gameState["Time"]);
 					end
 				end
 				
 				local lineOffset = topOfPage;
 
-				local text = "Capacity: " .. activity.storage.countUsedStorageInArray(activity.StorageItems) .. "/" .. activity.GS["PlayerVesselStorageCapacity"];
+				local text = "Capacity: " .. activity.storage.countUsedStorageInArray(activity.storageItems) .. "/" .. activity.gameState["PlayerVesselStorageCapacity"];
 				activity.drawing.drawString(text, pos + Vector(-138, topOfPage), 135, 11);
 				lineOffset = lineOffset + 22;
 
@@ -293,11 +293,11 @@ function StoragePanel:Update()
 				local listStart = itemSelected - (itemSelected - 1) % itemsPerPage;
 
 				for i = listStart, listStart + itemsPerPage - 1 do
-					if i <= #activity.StorageFilters[mode] then
-						local index = activity.StorageFilters[mode][i];
+					if i <= #activity.storageFilters[mode] then
+						local index = activity.storageFilters[mode][i];
 						local loc = i - listStart;
-						local preset = activity.StorageItems[index].Preset;
-						local count = tostring(activity.StorageItems[index].Count);
+						local preset = activity.storageItems[index].Preset;
+						local count = tostring(activity.storageItems[index].Count);
 						local prefix = i == itemSelected and "> " or "";
 
 						activity.drawing.drawString(count, pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2);
@@ -306,8 +306,8 @@ function StoragePanel:Update()
 					end
 				end
 
-				local index = activity.StorageFilters[mode][itemSelected];
-				local item = activity.StorageItems[index];
+				local index = activity.storageFilters[mode][itemSelected];
+				local item = activity.storageItems[index];
 				local displayPreset = item and ToMOSprite(PresetMan:GetPreset(item.Class or "HDFirearm", item.Preset, item.Module));
 
 				activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X + 1, displayPreset and pos.Y - 22 or pos.Y - 70, pos.X + 180, pos.Y + 70, menuPalette);
@@ -361,7 +361,7 @@ function StoragePanel:Update()
 				end
 
 				if self.messageText then
-					if tonumber(activity.GS["Time"]) <= self.messageTime + self.messagePeriod then
+					if tonumber(activity.gameState["Time"]) <= self.messageTime + self.messagePeriod then
 						lowBarPalette = activity.drawing.menuDangerIdle;
 						lowBarCenterText = self.messageText;
 					end
@@ -387,14 +387,14 @@ function StoragePanel:Update()
 		local pos = panelActor.Pos;
 		activity.drawing.drawPanelIcon(player, pos, "VoidWanderers.rte/Actors/ControlPanels/Storage/Icon.png");
 
-		local text = "Capacity: " .. activity.storage.countUsedStorageInArray(activity.StorageItems) .. " / " .. activity.GS["PlayerVesselStorageCapacity"];
+		local text = "Capacity: " .. activity.storage.countUsedStorageInArray(activity.storageItems) .. " / " .. activity.gameState["PlayerVesselStorageCapacity"];
 		activity.drawing.drawString(text, pos + Vector(0, -40), 100, 11, nil, nil, 1);
 	end
 
 	if self.inputBox ~= nil and panelActor ~= nil then
-		local count = activity.storage.countUsedStorageInArray(activity.StorageItems);
+		local count = activity.storage.countUsedStorageInArray(activity.storageItems);
 
-		if count < tonumber(activity.GS["PlayerVesselStorageCapacity"]) then
+		if count < tonumber(activity.gameState["PlayerVesselStorageCapacity"]) then
 			local foundItem = nil;
 
 			for item in MovableMan.Items do
@@ -417,10 +417,10 @@ function StoragePanel:Update()
 
 			if foundItem then
 				if not self.lastDetectedItemTime then
-					self.lastDetectedItemTime = tonumber(activity.GS["Time"]);
+					self.lastDetectedItemTime = tonumber(activity.gameState["Time"]);
 				end
 				
-				local timeLeft = (self.lastDetectedItemTime + self.inputDelay - tonumber(activity.GS["Time"]));
+				local timeLeft = (self.lastDetectedItemTime + self.inputDelay - tonumber(activity.gameState["Time"]));
 
 				if showIdle then
 					local text = "Store in " .. timeLeft;
@@ -429,7 +429,7 @@ function StoragePanel:Update()
 				
 				if timeLeft <= 0 then
 					activity.storage.storeSceneItem(activity, foundItem);
-					activity.StorageItems, activity.StorageFilters = activity.storage.getStorageArray(activity, true);
+					activity.storageItems, activity.storageFilters = activity.storage.getStorageArray(activity, true);
 					self.lastDetectedItemTime = nil;
 				end
 			else

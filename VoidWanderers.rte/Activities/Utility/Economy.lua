@@ -1,11 +1,11 @@
 local Economy = {};
 
 function Economy.getPlayerGold(activity)
-	return tonumber(activity.GS["PlayerGold"]);
+	return tonumber(activity.gameState["PlayerGold"]);
 end
 
 function Economy.setPlayerGold(activity, funds)
-	activity.GS["PlayerGold"] = math.ceil(funds);
+	activity.gameState["PlayerGold"] = math.ceil(funds);
 	activity:SetTeamFunds(Economy.getPlayerGold(activity), Activity.TEAM_1);
 end
 

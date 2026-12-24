@@ -348,7 +348,7 @@ Encounter {
 local encounter = {};
 
 function encounter.isEligible(activity)
-	return activity.GS["Planet"] ~= "TradeStar";
+	return activity.gameState["Planet"] ~= "TradeStar";
 end
 
 function encounter:create(activity)

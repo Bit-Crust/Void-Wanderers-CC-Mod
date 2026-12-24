@@ -18,8 +18,8 @@ function mission:create(activity)
 	
 	self.difficulty = activity.missionBoard.normalizeDifficulty(activity, math.random(1, 3) + 3);
 
-	local participant1 = math.random(tonumber(activity.GS["ActiveCPUs"]));
-	local participant2 = math.random(tonumber(activity.GS["ActiveCPUs"]) - 1);
+	local participant1 = math.random(tonumber(activity.gameState["ActiveCPUs"]));
+	local participant2 = math.random(tonumber(activity.gameState["ActiveCPUs"]) - 1);
 	
 	if participant1 <= participant2 then
 		participant2 = participant2 + 1;
@@ -40,8 +40,8 @@ function mission:create(activity)
 	self.allyPlayer[1] = false;
 	self.allyPlayer[2] = false;
 
-	local p1Rep = tonumber(activity.GS["Participant" .. participant1 .. "Reputation"]);
-	local p2Rep = tonumber(activity.GS["Participant" .. participant2 .. "Reputation"]);
+	local p1Rep = tonumber(activity.gameState["Participant" .. participant1 .. "Reputation"]);
+	local p2Rep = tonumber(activity.gameState["Participant" .. participant2 .. "Reputation"]);
 
 	if p1Rep >=	 p2Rep then
 		if p1Rep >= 500 then
@@ -58,10 +58,10 @@ function mission:create(activity)
 		local team = self.allyPlayer[group] and Activity.TEAM_1 or group;
 		local unitCount = 0;
 
-		local groupUnitSpawns = activity.missionPoints.getPointsArray(activity.Pts, "Firefight", set, "Team " .. group);
+		local groupUnitSpawns = activity.missionPoints.getPointsArray(activity.pts, "Firefight", set, "Team " .. group);
 		groupUnitSpawns = activity.selection.randomSampleOfList(groupUnitSpawns, #groupUnitSpawns * self.difficulty / activity.constants.MaxDifficulty);
 
-		local waypoints = activity.missionPoints.getPointsArray(activity.Pts, "Firefight", set, "Waypoint " .. group);
+		local waypoints = activity.missionPoints.getPointsArray(activity.pts, "Firefight", set, "Waypoint " .. group);
 
 		for i = 1, #groupUnitSpawns do
 			if not self.groupBrains[group] and groupHasBrain then
@@ -107,7 +107,7 @@ function mission:create(activity)
 	self.showObjectiveTime = -100;
 
 	if self.allyPlayer[1] or self.allyPlayer[2] then
-		self.showObjectiveTime = tonumber(activity.GS["Time"]) + 10;
+		self.showObjectiveTime = tonumber(activity.gameState["Time"]) + 10;
 	end
 
 	activity.missionHandler:InitExplorationPoints();
@@ -116,7 +116,7 @@ end
 function mission:update(activity)
 	activity.missionHandler:ProcessExplorationPoints();
 
-	if tonumber(activity.GS["Time"]) < self.showObjectiveTime then
+	if tonumber(activity.gameState["Time"]) < self.showObjectiveTime then
 		activity.drawing.showScreenText("TRY TO SAVE AS MANY ALLIED UNITS AS POSSIBLE!");
 	end
 end

@@ -146,7 +146,7 @@ end
 
 function ExperienceHandler:AwardBrainExperience(experience, player)
 	local activity = self.activity;
-	local gameState = activity.GS;
+	local gameState = activity.gameState;
 	local expPerLevel = activity.constants.ExpPerLevel;
 	local levelUp = false;
 

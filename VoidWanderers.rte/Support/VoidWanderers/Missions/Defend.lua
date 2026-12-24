@@ -54,7 +54,7 @@ function mission:create(activity)
 
 	local set = self.pointSets.Garrison;
 
-	self.landingZones = activity.missionPoints.getPointsArray(activity.Pts, "Garrison", set, "LZ");
+	self.landingZones = activity.missionPoints.getPointsArray(activity.pts, "Garrison", set, "LZ");
 
 	self.baseSet = set;
 	self.missionBase = activity.sceneAreas.area(activity.sceneData, activity.sceneAreas.pointAreaName("Garrison", self.baseSet, "Base"));
@@ -62,10 +62,9 @@ function mission:create(activity)
 	activity.missionHandler:DeployGenericMissionEnemies(set, "Garrison", self.missionContractor, Activity.TEAM_1, self.spawnRate);
 
 	self.reinforcementsTriggered = false;
-	self.reinforcementsNext = tonumber(activity.GS["Time"]) + math.ceil(self.interval * 0.5);
+	self.reinforcementsNext = tonumber(activity.gameState["Time"]) + math.ceil(self.interval * 0.5);
 
 	self.baseEffectTimer = Timer();
-	self.baseEffectTimer:Reset();
 end
 
 function mission:update(activity)
@@ -86,7 +85,7 @@ function mission:update(activity)
 					local inside = self.missionBase:IsInside(actor.Pos);
 					friends = friends + (inside and 1 or 0);
 
-					if inside and tonumber(activity.GS["Time"]) % 5 == 0 then
+					if inside and tonumber(activity.gameState["Time"]) % 5 == 0 then
 						activity:AddObjectivePoint("HOLD POSITION", actor.AboveHUDPos, Activity.TEAM_1, GameActivity.ARROWDOWN);
 					end
 				elseif actor.Team == Activity.TEAM_2 then
@@ -98,7 +97,7 @@ function mission:update(activity)
 
 		if friends > 0 and self.reinforcementsTriggered == false then
 			self.reinforcementsTriggered = true;
-			self.reinforcementsNext = tonumber(activity.GS["Time"]) + 10;
+			self.reinforcementsNext = tonumber(activity.gameState["Time"]) + 10;
 		end
 
 		if not self.reinforcementsTriggered or friends < 2 then
@@ -122,20 +121,20 @@ function mission:update(activity)
 
 		if friends == 0 and self.reinforcementsTriggered then
 			self.stage = activity.constants.MissionStages.FAILED;
-			self.statusShowStart = tonumber(activity.GS["Time"]);
+			self.statusShowStart = tonumber(activity.gameState["Time"]);
 		end
 
 		if enemies == 0 and self.enemyDropShips <= 0 then
 			activity.missionHandler:GiveMissionRewards();
 			self.stage = activity.constants.MissionStages.COMPLETED;
-			self.statusShowStart = tonumber(activity.GS["Time"]);
+			self.statusShowStart = tonumber(activity.gameState["Time"]);
 		end
 
 		if
 			self.reinforcementsTriggered
 			and #self.landingZones > 0
 			and self.enemyDropShips > 0
-			and tonumber(activity.GS["Time"]) >= self.reinforcementsNext
+			and tonumber(activity.gameState["Time"]) >= self.reinforcementsNext
 		then
 			local count = math.random(
 				math.ceil(self.troopCount * 0.5),
@@ -159,7 +158,7 @@ function mission:update(activity)
 			end
 			-- Remove one and a half drop ships on every spawn so that the enemy eventually runs out
 			self.enemyDropShips = self.enemyDropShips - 1.5;
-			self.reinforcementsNext = tonumber(activity.GS["Time"])
+			self.reinforcementsNext = tonumber(activity.gameState["Time"])
 				+ self.interval
 				+ math.ceil(enemies / math.sqrt(math.max(friends, 1)));
 		end
@@ -170,7 +169,7 @@ function mission:update(activity)
 			self.endMusicPlayed = true;
 		end
 
-		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
+		if tonumber(activity.gameState["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
 			activity.drawing.showScreenText(self.status);
 		end
 	elseif self.stage == activity.constants.MissionStages.COMPLETED then
@@ -180,7 +179,7 @@ function mission:update(activity)
 			self.endMusicPlayed = true;
 		end
 
-		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
+		if tonumber(activity.gameState["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
 			activity.drawing.showScreenText(self.status);
 		end
 	end

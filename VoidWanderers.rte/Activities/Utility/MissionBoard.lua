@@ -2,11 +2,11 @@ local MissionBoard = {};
 
 function MissionBoard.saveMissionReport(activity, rep)
 	for i = 1, activity.constants.MaxMissionReportLines do
-		activity.GS["MissionReport" .. i] = nil;
+		activity.gameState["MissionReport" .. i] = nil;
 	end
 
 	for i = 1, #rep do
-		activity.GS["MissionReport" .. i] = rep[i];
+		activity.gameState["MissionReport" .. i] = rep[i];
 	end
 end
 
@@ -20,25 +20,25 @@ end
 
 function MissionBoard.contractAt(activity, location)
 	for i = 1, activity.constants.MaxMissions do
-		if location ~= nil and activity.GS["Mission" .. i .. "Location"] == location then
+		if location ~= nil and activity.gameState["Mission" .. i .. "Location"] == location then
 			return i;
 		end
 	end
 end
 
 function MissionBoard.getFullMissionDifficulty(activity, location, missionID)
-	if not activity.GS["Mission" .. missionID .. "Difficulty"] then
+	if not activity.gameState["Mission" .. missionID .. "Difficulty"] then
 		error("No mission at ID " .. tostring(missionID), 2);
 	end
 
 	local locationDifficulty = activity.locations.getLocationSecurity(activity, location) / 10;
-	local missionDifficulty = tonumber(activity.GS["Mission" .. missionID .. "Difficulty"]);
+	local missionDifficulty = tonumber(activity.gameState["Mission" .. missionID .. "Difficulty"]);
 	return MissionBoard.normalizeDifficulty(activity, locationDifficulty + missionDifficulty - 1);
 end
 
 function MissionBoard.generateRandomMissions(activity)
 	local missions = {};
-	local cpus = tonumber(activity.GS["ActiveCPUs"]);
+	local cpus = tonumber(activity.gameState["ActiveCPUs"]);
 	local maxMissions = math.max(activity.constants.MaxMissions, math.floor(cpus / 4));
 	local usedLocations = {};
 
@@ -48,7 +48,7 @@ function MissionBoard.generateRandomMissions(activity)
 		local sum = 0;
 
 		for id = 1, cpus do
-			local rep = tonumber(activity.GS["Participant" .. id .. "Reputation"]);
+			local rep = tonumber(activity.gameState["Participant" .. id .. "Reputation"]);
 			local weight = 1 / math.max(1, 1 - rep / 1000);
 			sum = sum + weight;
 			table.insert(candidateContractors, {sum, id});
@@ -69,7 +69,7 @@ function MissionBoard.generateRandomMissions(activity)
 
 		for id = 1, cpus do
 			if id ~= contractor then
-				local rep = tonumber(activity.GS["Participant" .. id .. "Reputation"]);
+				local rep = tonumber(activity.gameState["Participant" .. id .. "Reputation"]);
 				local weight = 1 / math.max(1, 1 + rep / 1000);
 				sum = sum + weight;
 				table.insert(candidateTargets, {sum, id});
@@ -85,8 +85,8 @@ function MissionBoard.generateRandomMissions(activity)
 			end
 		end
 
-		local reputation = tonumber(activity.GS["Participant" .. contractor .. "Reputation"]);
-		local illReputation = tonumber(activity.GS["Participant" .. target .. "Reputation"]);
+		local reputation = tonumber(activity.gameState["Participant" .. contractor .. "Reputation"]);
+		local illReputation = tonumber(activity.gameState["Participant" .. target .. "Reputation"]);
 		local validMissionTypes = {};
 
 		for _, missionPreset in ipairs(activity.registry.presets.Mission) do
@@ -108,7 +108,7 @@ function MissionBoard.generateRandomMissions(activity)
 					if
 						not locationProhibited
 						and location.Playable
-						and activity.GS.Location ~= location.id
+						and activity.gameState.Location ~= location.id
 						and activity.registry.presets.Planet[location.Planet]
 					then
 						for _, allowedType in ipairs(location.Missions) do
@@ -140,18 +140,18 @@ function MissionBoard.generateRandomMissions(activity)
 		mission.TargetPlayer = target;
 		mission.Type = randomMissionType.MissionID;
 		mission.Location = randomMissionScene;
-		mission.Difficulty = tonumber(activity.GS["MissionDifficultyBonus"]) + math.random(-1, 1) + math.max(math.abs(reputation), math.abs(illReputation)) / activity.constants.ReputationPerDifficulty;
+		mission.Difficulty = tonumber(activity.gameState["MissionDifficultyBonus"]) + math.random(-1, 1) + math.max(math.abs(reputation), math.abs(illReputation)) / activity.constants.ReputationPerDifficulty;
 		missions[i] = mission;
 		table.insert(usedLocations, mission.Location);
 	end
 
 	for i = 1, maxMissions do
 		local mission = missions[i] or {};
-		activity.GS["Mission" .. i .. "SourcePlayer"] = mission.SourcePlayer;
-		activity.GS["Mission" .. i .. "TargetPlayer"] = mission.TargetPlayer;
-		activity.GS["Mission" .. i .. "Type"] = mission.Type;
-		activity.GS["Mission" .. i .. "Location"] = mission.Location;
-		activity.GS["Mission" .. i .. "Difficulty"] = mission.Difficulty;
+		activity.gameState["Mission" .. i .. "SourcePlayer"] = mission.SourcePlayer;
+		activity.gameState["Mission" .. i .. "TargetPlayer"] = mission.TargetPlayer;
+		activity.gameState["Mission" .. i .. "Type"] = mission.Type;
+		activity.gameState["Mission" .. i .. "Location"] = mission.Location;
+		activity.gameState["Mission" .. i .. "Difficulty"] = mission.Difficulty;
 	end
 end
 

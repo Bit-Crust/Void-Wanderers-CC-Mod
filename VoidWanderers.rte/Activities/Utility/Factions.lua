@@ -1,7 +1,7 @@
 local Factions = {};
 
 function Factions.getPlayerFaction(activity, p)
-	return activity.GS["Participant" .. p .. "Faction"];
+	return activity.gameState["Participant" .. p .. "Faction"];
 end
 
 function Factions.getTechLevelFromDifficulty(activity, faction, difficulty)
@@ -95,11 +95,11 @@ function Factions.makeListOfMostPowerfulActorsOfClass(activity, faction, actorTy
 end
 
 function Factions.isEntityUnlocked(activity, kind, class, preset, module)
-	return (not not activity.GS["Unlocked" .. kind .. "_" .. class .. "_" .. preset .. "_" .. module]);
+	return (not not activity.gameState["Unlocked" .. kind .. "_" .. class .. "_" .. preset .. "_" .. module]);
 end
 
 function Factions.setEntityUnlocked(activity, kind, class, preset, module, unlocked)
-	activity.GS["Unlocked" .. kind .. "_" .. class .. "_" .. preset .. "_" .. module] = unlocked;
+	activity.gameState["Unlocked" .. kind .. "_" .. class .. "_" .. preset .. "_" .. module] = unlocked;
 end
 
 function Factions.getAngriestPlayer(activity)
@@ -107,10 +107,10 @@ function Factions.getAngriestPlayer(activity)
 	local reputation = 0;
 
 	for i = 1, activity.constants.MaxCPUPlayers do
-		if activity.GS["Participant" .. i .. "Active"] == "True" then
-			if tonumber(activity.GS["Participant" .. i .. "Reputation"]) < reputation then
+		if activity.gameState["Participant" .. i .. "Active"] == "True" then
+			if tonumber(activity.gameState["Participant" .. i .. "Reputation"]) < reputation then
 				angriest = i;
-				reputation = tonumber(activity.GS["Participant" .. i .. "Reputation"]);
+				reputation = tonumber(activity.gameState["Participant" .. i .. "Reputation"]);
 			end
 		end
 	end

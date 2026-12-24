@@ -74,8 +74,8 @@ end
 --Who would go down with a deployment now, the living and dead of the crew on the landing deck, who would stay aboard, and whether
 --they can be beamed down to the location.
 function vessel:surveyBeam(activity)
-	local survey = { units = {}, onboard = {}, living = 0, brains = 0, limit = tonumber(activity.GS["PlayerVesselCommunication"]), canDeploy = false };
-	local location = activity.registry.presets.Location[activity.GS["Location"]];
+	local survey = { units = {}, onboard = {}, living = 0, brains = 0, limit = tonumber(activity.gameState["PlayerVesselCommunication"]), canDeploy = false };
+	local location = activity.registry.presets.Location[activity.gameState["Location"]];
 
 	for _, set in ipairs{ MovableMan.Actors, MovableMan.Particles } do for object in set do
 		if (IsAHuman(object) or IsACrab(object)) and object.Team == Activity.TEAM_1 and not activity.units.isAlly(object) then
@@ -103,7 +103,7 @@ function vessel:surveyBeam(activity)
 		survey.status = "ALL BRAINS MUST BE ON THE LANDING DECK";
 	elseif not location then
 		survey.status = "CAN'T DEPLOY UNITS INTO SPACE";
-	elseif not activity.locations.canDeploy(activity, activity.GS["Location"]) then
+	elseif not activity.locations.canDeploy(activity, activity.gameState["Location"]) then
 		survey.status = "CAN'T DEPLOY TO " .. location.FriendlyName:upper();
 	elseif survey.brains == 0 and survey.living > survey.limit then
 		survey.status = "TOO MANY UNITS";
@@ -132,7 +132,7 @@ end
 
 --Stores what items fit, and sends the surveyed units down, leaving the rest aboard.
 function vessel:beamDown(activity, survey)
-	local storageCapacity = tonumber(activity.GS["PlayerVesselStorageCapacity"]);
+	local storageCapacity = tonumber(activity.gameState["PlayerVesselStorageCapacity"]);
 	local items = {};
 
 	for item in MovableMan.Items do
@@ -142,8 +142,8 @@ function vessel:beamDown(activity, survey)
 	end
 
 	for _, item in ipairs(items) do
-		if activity.storage.countUsedStorageInArray(activity.StorageItems) < storageCapacity then
-			activity.storage.putItemToStorageArray(activity.StorageItems, item.PresetName, item.ClassName, item.ModuleName);
+		if activity.storage.countUsedStorageInArray(activity.storageItems) < storageCapacity then
+			activity.storage.putItemToStorageArray(activity.storageItems, item.PresetName, item.ClassName, item.ModuleName);
 			activity.storage.storeSceneItem(activity, item);
 		else
 			break;
@@ -156,22 +156,22 @@ function vessel:beamDown(activity, survey)
 	activity.deploymentToSerialize = survey.units;
 	activity.onboardToSerialize = survey.onboard;
 
-	activity.GS["BrainsOnMission"] = survey.brains == activity.units.countLivingPlayers(activity) and "True" or "False";
-	activity.GS["Mode"] = "Mission";
-	activity.GS["Scene"] = activity.GS["Location"];
+	activity.gameState["BrainsOnMission"] = survey.brains == activity.units.countLivingPlayers(activity) and "True" or "False";
+	activity.gameState["Mode"] = "Mission";
+	activity.gameState["Scene"] = activity.gameState["Location"];
 
 	for _, panel in pairs(activity.panels) do
 		panel:Destroy();
 	end
 
-	activity.sceneToLaunch = activity.GS["Scene"];
+	activity.sceneToLaunch = activity.gameState["Scene"];
 	activity.modeToLaunch = "Tactics";
 end
 
 --The player's turret mounts are kept by the campaign, as the vessel is made anew with each scene. One without a place is given any.
 function vessel:turretMount(activity, mount)
-	local x = tonumber(activity.GS["Actors - Turret" .. mount .. "X"]);
-	local y = tonumber(activity.GS["Actors - Turret" .. mount .. "Y"]);
+	local x = tonumber(activity.gameState["Actors - Turret" .. mount .. "X"]);
+	local y = tonumber(activity.gameState["Actors - Turret" .. mount .. "Y"]);
 
 	if x and y then
 		return Vector(x, y);
@@ -184,39 +184,39 @@ function vessel:turretMount(activity, mount)
 end
 
 function vessel:moveTurretMount(activity, mount, pos)
-	activity.GS["Actors - Turret" .. mount .. "X"] = math.floor(pos.X);
-	activity.GS["Actors - Turret" .. mount .. "Y"] = math.floor(pos.Y);
+	activity.gameState["Actors - Turret" .. mount .. "X"] = math.floor(pos.X);
+	activity.gameState["Actors - Turret" .. mount .. "Y"] = math.floor(pos.Y);
 end
 
 --Puts the stored turret on the mount, or with none takes the mounted one back into storage if there is room for it.
 function vessel:mountTurret(activity, mount, turret)
 	local key = "DeployedTurret" .. mount;
-	local mounted = activity.GS[key .. "Preset"];
-	local stored = activity.Turrets;
+	local mounted = activity.gameState[key .. "Preset"];
+	local stored = activity.turrets;
 
 	if turret and turret.Count == 0 then
 		return;
-	elseif not turret and (not mounted or activity.storage.sumCountsInArray(stored) >= tonumber(activity.GS["PlayerVesselTurretStorage"])) then
+	elseif not turret and (not mounted or activity.storage.sumCountsInArray(stored) >= tonumber(activity.gameState["PlayerVesselTurretStorage"])) then
 		return;
 	end
 
 	if mounted then
-		activity.storage.putTurretToStorageArray(stored, mounted, activity.GS[key .. "Class"], activity.GS[key .. "Module"]);
+		activity.storage.putTurretToStorageArray(stored, mounted, activity.gameState[key .. "Class"], activity.gameState[key .. "Module"]);
 	end
 
 	if turret then
 		turret.Count = turret.Count - 1;
 	end
 
-	activity.GS[key .. "Preset"] = turret and turret.Preset;
-	activity.GS[key .. "Class"] = turret and turret.Class;
-	activity.GS[key .. "Module"] = turret and turret.Module;
+	activity.gameState[key .. "Preset"] = turret and turret.Preset;
+	activity.gameState[key .. "Class"] = turret and turret.Class;
+	activity.gameState[key .. "Module"] = turret and turret.Module;
 	activity.storage.setTurretsArray(activity, stored);
 end
 
 function vessel:turretsManned(activity)
-	for mount = 1, tonumber(activity.GS["PlayerVesselTurrets"]) do
-		if activity.GS["DeployedTurret" .. mount .. "Handle"] then
+	for mount = 1, tonumber(activity.gameState["PlayerVesselTurrets"]) do
+		if activity.gameState["DeployedTurret" .. mount .. "Handle"] then
 			return true;
 		end
 	end
@@ -226,12 +226,12 @@ end
 
 --Mans the mounted turrets for a fight aboard, each facing the longer way it can see.
 function vessel:deployTurrets(activity)
-	for mount = 1, tonumber(activity.GS["PlayerVesselTurrets"]) do
+	for mount = 1, tonumber(activity.gameState["PlayerVesselTurrets"]) do
 		local key = "DeployedTurret" .. mount;
-		local preset = activity.GS[key .. "Preset"];
+		local preset = activity.gameState[key .. "Preset"];
 
-		if preset and not activity.GS[key .. "Handle"] then
-			local actor = activity.spawning.makeActor(activity, activity.GS[key .. "Class"], preset, activity.GS[key .. "Module"]);
+		if preset and not activity.gameState[key .. "Handle"] then
+			local actor = activity.spawning.makeActor(activity, activity.gameState[key .. "Class"], preset, activity.gameState[key .. "Module"]);
 
 			if actor then
 				actor.Team = Activity.TEAM_1;
@@ -250,10 +250,10 @@ function vessel:deployTurrets(activity)
 					actor.HFlipped = leftSpace > rightSpace;
 				end
 
-				activity.GS[key .. "Handle"] = MOHandle(actor).tag;
+				activity.gameState[key .. "Handle"] = MOHandle(actor).tag;
 				MovableMan:AddActor(actor);
 			else
-				print("Can't create turret " .. preset .. " of class " .. tostring(activity.GS[key .. "Class"]) .. " from module " .. tostring(activity.GS[key .. "Module"]));
+				print("Can't create turret " .. preset .. " of class " .. tostring(activity.gameState[key .. "Class"]) .. " from module " .. tostring(activity.gameState[key .. "Module"]));
 			end
 		end
 	end
@@ -261,9 +261,9 @@ end
 
 --Takes the manned turrets back onto their mounts; those destroyed are lost.
 function vessel:stowTurrets(activity)
-	for mount = 1, tonumber(activity.GS["PlayerVesselTurrets"]) do
+	for mount = 1, tonumber(activity.gameState["PlayerVesselTurrets"]) do
 		local key = "DeployedTurret" .. mount;
-		local tag = activity.GS[key .. "Handle"];
+		local tag = activity.gameState[key .. "Handle"];
 
 		if tag then
 			local actor = MOHandle(tag):actor();
@@ -271,21 +271,21 @@ function vessel:stowTurrets(activity)
 			if actor then
 				actor.ToDelete = true;
 			else
-				activity.GS[key .. "Preset"] = nil;
-				activity.GS[key .. "Class"] = nil;
-				activity.GS[key .. "Module"] = nil;
+				activity.gameState[key .. "Preset"] = nil;
+				activity.gameState[key .. "Class"] = nil;
+				activity.gameState[key .. "Module"] = nil;
 			end
 
-			activity.GS[key .. "Handle"] = nil;
+			activity.gameState[key .. "Handle"] = nil;
 		end
 	end
 end
 
 --How fast the vessel is going, which is nothing unless the player's ship is on its way somewhere.
 function vessel:speed(activity)
-	local underWay = self.team == Activity.TEAM_1 and activity.GS["Destination"] ~= nil and not self.flightDisabled;
+	local underWay = self.team == Activity.TEAM_1 and activity.gameState["Destination"] ~= nil and not self.flightDisabled;
 
-	return underWay and tonumber(activity.GS["PlayerVesselSpeed"]) or 0;
+	return underWay and tonumber(activity.gameState["PlayerVesselSpeed"]) or 0;
 end
 
 function vessel:updateEngines(activity)
@@ -310,7 +310,7 @@ end
 
 function vessel:updateLifeSupport(activity)
 	local isPlayers = self.team == Activity.TEAM_1;
-	local overCrowd = activity.units.countActors(Activity.TEAM_1) - tonumber(activity.GS["PlayerVesselLifeSupport"]);
+	local overCrowd = activity.units.countActors(Activity.TEAM_1) - tonumber(activity.gameState["PlayerVesselLifeSupport"]);
 
 	if isPlayers and overCrowd > 0 then
 		local text = "LIFE SUPPORT OVERLOADED\nSTORE OR DUMP " .. overCrowd .. (overCrowd == 1 and " BODY" or " BODIES");

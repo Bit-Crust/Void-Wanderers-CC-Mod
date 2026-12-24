@@ -16,12 +16,12 @@ function mission:create(activity)
 	local set = self.pointSets.Deployment;
 	local difficulty = self.difficulty;
 
-	local enm = activity.missionPoints.getPointsArray(activity.Pts, "Deployment", set, "Ambient Enemy");
+	local enm = activity.missionPoints.getPointsArray(activity.pts, "Deployment", set, "Ambient Enemy");
 	local enmpos = activity.selection.randomSampleOfList(enm, math.ceil(#enm / (8 - difficulty)));
 
 	self.cloneSpawn = activity.vessel:systemCenters(activity, "Clones Deploy")[1];
 
-	self.selectedFaction = activity.factions.getPlayerFaction(activity, math.random(tonumber(activity.GS["ActiveCPUs"])));
+	self.selectedFaction = activity.factions.getPlayerFaction(activity, math.random(tonumber(activity.gameState["ActiveCPUs"])));
 	local faction = self.selectedFaction;
 
 	difficulty = self.difficulty;
@@ -29,7 +29,7 @@ function mission:create(activity)
 	activity.missionHandler:WreckDoors(0.5);
 
 	self.zombieRespawnInterval = 9 - difficulty;
-	self.zombieRespawnTime = tonumber(activity.GS["Time"]);
+	self.zombieRespawnTime = tonumber(activity.gameState["Time"]);
 	self.zombieCount = math.random(15, 20) + difficulty;
 	self.artifactSpawned = false;
 
@@ -111,8 +111,8 @@ function mission:update(activity)
 	activity.missionHandler:ProcessExplorationPoints();
 	local zombiesLeft = self.zombieCount;
 
-	if zombiesLeft > 0 and tonumber(activity.GS["Time"]) >= self.zombieRespawnTime then
-		self.zombieRespawnTime = tonumber(activity.GS["Time"]) + self.zombieRespawnInterval + math.random(-2, 2);
+	if zombiesLeft > 0 and tonumber(activity.gameState["Time"]) >= self.zombieRespawnTime then
+		self.zombieRespawnTime = tonumber(activity.gameState["Time"]) + self.zombieRespawnInterval + math.random(-2, 2);
 
 		if self.cloneSpawn then
 			local zombiePresets = self.zombiePresetNames;

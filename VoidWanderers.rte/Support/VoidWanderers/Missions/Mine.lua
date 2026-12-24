@@ -70,18 +70,18 @@ function mission:create(activity)
 	end
 
 	self.allySpawnInterval = math.ceil(self.interval * 0.5);
-	self.reinforcementsLast = tonumber(activity.GS["Time"]) + self.interval;
-	self.backupLast = tonumber(activity.GS["Time"]) - 1;
+	self.reinforcementsLast = tonumber(activity.gameState["Time"]) + self.interval;
+	self.backupLast = tonumber(activity.gameState["Time"]) - 1;
 
 	local minerSet = self.pointSets.Mining;
 
-	local miners = activity.missionPoints.getPointsArray(activity.Pts, "Mining", minerSet, "Miner");
+	local miners = activity.missionPoints.getPointsArray(activity.pts, "Mining", minerSet, "Miner");
 	if #miners == 0 then
 		miners = { SceneMan:MovePointToGround(Vector(math.random(SceneMan.SceneWidth), 0), 0, 5) };
 	end
 	miners = activity.selection.randomSampleOfList(miners, self.initialMiners);
 
-	self.minerLandingZones = activity.missionPoints.getPointsArray(activity.Pts, "Mining", minerSet, "Miner LZ");
+	self.minerLandingZones = activity.missionPoints.getPointsArray(activity.pts, "Mining", minerSet, "Miner LZ");
 	if #self.minerLandingZones == 0 then
 		self.minerLandingZones = miners;
 	end
@@ -135,13 +135,13 @@ function mission:update(activity)
 		self.status = "MINERS: " .. friends .. "/" .. self.minersNeeded;
 
 		if
-			tonumber(activity.GS["Time"]) % 2 == 0
+			tonumber(activity.gameState["Time"]) % 2 == 0
 			and self.allyReinforcementsCount > 0
 			and friends < self.minersNeeded
-			and tonumber(activity.GS["Time"]) < self.backupLast + self.allySpawnInterval
+			and tonumber(activity.gameState["Time"]) < self.backupLast + self.allySpawnInterval
 		then
 			self.status = "MINERS ARRIVE IN T-"
-				.. self.backupLast + self.allySpawnInterval - tonumber(activity.GS["Time"]);
+				.. self.backupLast + self.allySpawnInterval - tonumber(activity.gameState["Time"]);
 		end
 
 		if friends >= self.minersNeeded then
@@ -150,7 +150,7 @@ function mission:update(activity)
 			end
 
 			self.status = "HOLD FOR "
-				.. self.missionStartTime + self.timeToHold - tonumber(activity.GS["Time"])
+				.. self.missionStartTime + self.timeToHold - tonumber(activity.gameState["Time"])
 				.. " TICKS";
 		else
 			self.enoughMiners = false;
@@ -158,11 +158,11 @@ function mission:update(activity)
 
 		if
 			self.enoughMiners
-			and tonumber(activity.GS["Time"]) >= self.missionStartTime + self.timeToHold
+			and tonumber(activity.gameState["Time"]) >= self.missionStartTime + self.timeToHold
 		then
 			activity.missionHandler:GiveMissionRewards();
 			self.stage = activity.constants.MissionStages.COMPLETED;
-			self.statusShowStart = tonumber(activity.GS["Time"]);
+			self.statusShowStart = tonumber(activity.gameState["Time"]);
 
 			self.interval = math.floor(self.interval * 1.5);
 
@@ -176,7 +176,7 @@ function mission:update(activity)
 			self.allyReinforcementsCount == 0 and friends < self.minersNeeded
 		then
 			self.stage = activity.constants.MissionStages.FAILED;
-			self.statusShowStart = tonumber(activity.GS["Time"]);
+			self.statusShowStart = tonumber(activity.gameState["Time"]);
 
 			for actor in MovableMan.Actors do
 				if activity.units.isAlly(actor) then
@@ -185,7 +185,7 @@ function mission:update(activity)
 			end
 		end
 
-		if tonumber(activity.GS["Time"]) < self.dropshipWarningStart + 10 then
+		if tonumber(activity.gameState["Time"]) < self.dropshipWarningStart + 10 then
 			if self.allyReinforcementsCount > 0 then
 				local s = self.allyReinforcementsCount > 1 and "S" or "";
 				activity.drawing.showScreenText("ONLY " .. self.allyReinforcementsCount .. " ALLY DROP SHIP" .. s .. " LEFT!");
@@ -193,19 +193,19 @@ function mission:update(activity)
 		end
 
 		if self.enoughMiners then
-			self.backupLast = tonumber(activity.GS["Time"]);
+			self.backupLast = tonumber(activity.gameState["Time"]);
 		end
 
 		if
 			not self.enoughMiners
 			and #self.minerLandingZones > 0
-			and tonumber(activity.GS["Time"]) >= self.backupLast + self.allySpawnInterval
+			and tonumber(activity.gameState["Time"]) >= self.backupLast + self.allySpawnInterval
 			and self.allyReinforcementsCount > 0
 		then
-			self.backupLast = tonumber(activity.GS["Time"]);
+			self.backupLast = tonumber(activity.gameState["Time"]);
 
 			if self.allyReinforcementsCount < 3 then
-				self.dropshipWarningStart = tonumber(activity.GS["Time"]);
+				self.dropshipWarningStart = tonumber(activity.gameState["Time"]);
 			end
 
 			local f = activity.factions.getPlayerFaction(activity, self.missionContractor);
@@ -244,7 +244,7 @@ function mission:update(activity)
 			activity.soundHandler:StartMusic(activity.constants.MusicTypes.VICTORY);
 			self.endMusicPlayed = true;
 		end
-		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
+		if tonumber(activity.gameState["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
 			activity.drawing.showScreenText(self.status);
 		end
 	elseif self.stage == activity.constants.MissionStages.FAILED then
@@ -254,7 +254,7 @@ function mission:update(activity)
 			self.endMusicPlayed = true;
 		end
 
-		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
+		if tonumber(activity.gameState["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
 			activity.drawing.showScreenText(self.status);
 		end
 	end
@@ -262,7 +262,7 @@ function mission:update(activity)
 	-- Always send enemy reinforcements to prevent player from digging out the whole map with free miners
 	if
 		#self.minerLandingZones > 0
-		and tonumber(activity.GS["Time"]) >= self.reinforcementsLast
+		and tonumber(activity.gameState["Time"]) >= self.reinforcementsLast
 	then
 		if self.enemyDropShips > 0 then
 			local f = activity.factions.getPlayerFaction(activity, self.missionTarget);
@@ -303,7 +303,7 @@ function mission:update(activity)
 			-- Don't stop at zero dropships, just delay the enemy whenever they lose one
 			self.enemyDropShips = self.enemyDropShips + 1;
 		end
-		self.reinforcementsLast = tonumber(activity.GS["Time"])
+		self.reinforcementsLast = tonumber(activity.gameState["Time"])
 			+ math.max(self.interval - friends, self.allySpawnInterval);
 	end
 end

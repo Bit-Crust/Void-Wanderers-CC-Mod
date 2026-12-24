@@ -13,7 +13,7 @@ function SoundHandler:MakeAlertSound(volume)
 		self.alarmTimer:Reset();
 		local pos = Vector(SceneMan.SceneWidth * 0.5, SceneMan.SceneHeight * 0.5);
 
-		if activity.GS["Mode"] == "Vessel" then
+		if activity.gameState["Mode"] == "Vessel" then
 			for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 				local listener = activity:GetPlayerBrain(player) or activity:GetControlledActor(player);
 
@@ -24,7 +24,7 @@ function SoundHandler:MakeAlertSound(volume)
 			end
 		end
 
-		if activity.GS["Mode"] == "Mission" then
+		if activity.gameState["Mode"] == "Mission" then
 			local brain = MovableMan:GetFirstBrainActor(Activity.TEAM_2);
 			if brain then
 				pos = brain.Pos;
@@ -69,7 +69,7 @@ function SoundHandler:StartMusic(musicType)
 	AudioMan:PlayMusic(self:PickTrack(musicType), playsOnce and 0 or -1, -1);
 
 	if playsOnce then
-		local calmType = activity.GS["Mode"] == "Vessel" and musicTypes.SHIP_CALM or musicTypes.MISSION_CALM;
+		local calmType = activity.gameState["Mode"] == "Vessel" and musicTypes.SHIP_CALM or musicTypes.MISSION_CALM;
 		AudioMan:QueueMusicStream(self:PickTrack(calmType));
 	end
 end

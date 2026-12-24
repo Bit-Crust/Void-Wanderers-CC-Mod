@@ -21,9 +21,9 @@ function mission:create(activity)
 
 	activity.missionHandler:DeployGenericMissionEnemies(garrisonIndex, "Garrison", self.missionContractor, Activity.TEAM_1, 0.2 + difficulty * 0.05);
 
-	self.landingZones = activity.missionPoints.getPointsArray(activity.Pts, "Garrison", garrisonIndex, "LZ");
+	self.landingZones = activity.missionPoints.getPointsArray(activity.pts, "Garrison", garrisonIndex, "LZ");
 
-	local commanderPosts = activity.missionPoints.getPointsArray(activity.Pts, "Garrison", garrisonIndex, "Commander");
+	local commanderPosts = activity.missionPoints.getPointsArray(activity.pts, "Garrison", garrisonIndex, "Commander");
 	local faction = activity.factions.getPlayerFaction(activity, self.missionContractor);
 	local commander = activity.spawning.makeCommander(activity, faction, false, math.floor((difficulty + math.random()) * 2));
 	commander.Pos = commanderPosts[math.random(#commanderPosts)];
@@ -197,8 +197,8 @@ function mission:update(activity)
 		if self.evacuationAccomplished then
 			activity.missionHandler:GiveMissionRewards();
 			self.stage = activity.constants.MissionStages.COMPLETED;
-			self.statusShowStart = tonumber(activity.GS["Time"]);
-			self.missionEndTime = tonumber(activity.GS["Time"]);
+			self.statusShowStart = tonumber(activity.gameState["Time"]);
+			self.missionEndTime = tonumber(activity.gameState["Time"]);
 		elseif commanderIsDead then
 			for actor in MovableMan.Actors do
 				if activity.units.isAlly(actor) then
@@ -221,8 +221,8 @@ function mission:update(activity)
 			end
 
 			self.stage = activity.constants.MissionStages.FAILED;
-			self.statusShowStart = tonumber(activity.GS["Time"]);
-			self.missionEndTime = tonumber(activity.GS["Time"]);
+			self.statusShowStart = tonumber(activity.gameState["Time"]);
+			self.missionEndTime = tonumber(activity.gameState["Time"]);
 		end
 	elseif self.stage == activity.constants.MissionStages.FAILED then
 		self.status = "MISSION FAILED";
@@ -232,7 +232,7 @@ function mission:update(activity)
 			self.endMusicPlayed = true;
 		end
 
-		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
+		if tonumber(activity.gameState["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
 			activity.drawing.showScreenText(self.status);
 		end
 	elseif self.stage == activity.constants.MissionStages.COMPLETED then
@@ -243,7 +243,7 @@ function mission:update(activity)
 			self.endMusicPlayed = true;
 		end
 
-		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
+		if tonumber(activity.gameState["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
 			activity.drawing.showScreenText(self.status);
 		end
 	end

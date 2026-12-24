@@ -16,14 +16,14 @@ function mission:create(activity)
 	self.defaultHostilities = { Activity.TEAM_1, Activity.TEAM_4, Activity.TEAM_3 };
 
 	local pointSetIndex = self.pointSets.Deployment;
-	local ambientEnemyLocations = activity.missionPoints.getPointsArray(activity.Pts, "Deployment", pointSetIndex, "Ambient Enemy");
-	self.enemyLandingZones = activity.missionPoints.getPointsArray(activity.Pts, "Deployment", pointSetIndex, "Enemy LZ");
+	local ambientEnemyLocations = activity.missionPoints.getPointsArray(activity.pts, "Deployment", pointSetIndex, "Ambient Enemy");
+	self.enemyLandingZones = activity.missionPoints.getPointsArray(activity.pts, "Deployment", pointSetIndex, "Enemy LZ");
 	local ambientEnemyQuantity = math.ceil(activity.constants.AmbientEnemyRate * #ambientEnemyLocations);
 	local ambientEnemyPositions = activity.selection.randomSampleOfList(ambientEnemyLocations, ambientEnemyQuantity);
 
 	local team1Player = 1;
 		
-	local activeCPUs = tonumber(activity.GS["ActiveCPUs"]);
+	local activeCPUs = tonumber(activity.gameState["ActiveCPUs"]);
 	local team2Player = activity.factions.getAngriestPlayer(activity);
 	local team3Player = math.random(2, activeCPUs);
 	local team4Player = math.random(2, activeCPUs - 1);
@@ -79,8 +79,8 @@ function mission:create(activity)
 	end
 
 	self.dropShipCount = 0;
-	self.missionNextDropShip = tonumber(activity.GS["Time"]) + activity.constants.AmbientReinforcementsInterval;
-	self.missionNextIntervention = tonumber(activity.GS["Time"]) + activity.constants.AmbientReinforcementsInterval * 2.5;
+	self.missionNextDropShip = tonumber(activity.gameState["Time"]) + activity.constants.AmbientReinforcementsInterval;
+	self.missionNextIntervention = tonumber(activity.gameState["Time"]) + activity.constants.AmbientReinforcementsInterval * 2.5;
 
 	print("TEAM 1: " .. activity.factions.getPlayerFaction(activity, team1Player));
 	print("TEAM 2: " .. activity.factions.getPlayerFaction(activity, team2Player));
@@ -128,13 +128,13 @@ function mission:update(activity)
 		end
 	end
 
-	if tonumber(activity.GS["Time"]) > self.missionNextDropShip
+	if tonumber(activity.gameState["Time"]) > self.missionNextDropShip
 		and #self.enemyLandingZones > 0 
 	then
 		local team = math.random() < 0.5 and Activity.TEAM_3 or Activity.TEAM_4;
 
 		if #activeUnits[team] < 5 then
-			self.missionNextDropShip = tonumber(activity.GS["Time"]) + activity.constants.AmbientReinforcementsInterval + math.random(15);
+			self.missionNextDropShip = tonumber(activity.gameState["Time"]) + activity.constants.AmbientReinforcementsInterval + math.random(15);
 			self.dropShipCount = self.dropShipCount + 1;
 			local count = math.random(math.ceil(math.max(1, math.min(activity.constants.MaxDifficulty, self.difficulty / 2))));
 			local f = activity.factions.getPlayerFaction(activity, self.teamParticipants[team]);
@@ -162,10 +162,10 @@ function mission:update(activity)
 	if
 		self.difficulty >= 2
 		and self.teamParticipants[Activity.TEAM_2] ~= nil
-		and tonumber(activity.GS["Time"]) > self.missionNextIntervention
+		and tonumber(activity.gameState["Time"]) > self.missionNextIntervention
 		and #self.enemyLandingZones > 0
 	then
-		self.missionNextIntervention = tonumber(activity.GS["Time"]) + activity.constants.AmbientReinforcementsInterval + math.random(30);
+		self.missionNextIntervention = tonumber(activity.gameState["Time"]) + activity.constants.AmbientReinforcementsInterval + math.random(30);
 		local team = Activity.TEAM_2;
 		local count = 3;
 		local f = activity.factions.getPlayerFaction(activity, self.teamParticipants[team]);
@@ -195,7 +195,7 @@ function mission:update(activity)
 		end
 	end
 
-	if tonumber(activity.GS["Time"]) > self.missionStartTime + 90 then
+	if tonumber(activity.gameState["Time"]) > self.missionStartTime + 90 then
 		local targets = {};
 
 		for team = Activity.TEAM_2, Activity.MAXTEAMCOUNT - 1 do

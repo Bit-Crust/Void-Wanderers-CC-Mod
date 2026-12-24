@@ -15,7 +15,7 @@ function mission:create(activity)
 	print("BOARDING CREATE");
 
 	self.advanceMissions = false;
-	self.missionContractor = activity.GS["LocationInhabitants"];
+	self.missionContractor = activity.gameState["LocationInhabitants"];
 	local diff = self.difficulty;
 	
 	if diff == 1 then
@@ -62,7 +62,7 @@ function mission:create(activity)
 		self.spawnRate
 	);
 
-	local cmndrpts = activity.missionPoints.getPointsArray(activity.Pts, "Garrison", set, "Commander");
+	local cmndrpts = activity.missionPoints.getPointsArray(activity.pts, "Garrison", set, "Commander");
 	self.commanders = activity.missionHandler:SpawnCommanders(self.missionContractor, cmndrpts, math.floor((diff + math.random()) * 10), Actor.AIMODE_SENTRY);
 
 	if #self.commanders > 0 and math.random(activity.constants.MaxDifficulty) <= self.difficulty then
@@ -76,7 +76,7 @@ function mission:create(activity)
 	end
 
 	self.reinforcementsTriggered = true;
-	self.reinforcementsLast = tonumber(activity.GS["Time"]);
+	self.reinforcementsLast = tonumber(activity.gameState["Time"]);
 	self.counterAttackTriggered = false;
 end
 
@@ -96,7 +96,7 @@ function mission:update(activity)
 			if
 				self.reinforcementsTriggered
 				and self.reinforcements == 0
-				and tonumber(activity.GS["Time"]) >= self.reinforcementsLast + self.interval
+				and tonumber(activity.gameState["Time"]) >= self.reinforcementsLast + self.interval
 			then
 				self.reinforcements = -1;
 				local commander = self.commanders[1]:actor();
@@ -134,8 +134,8 @@ function mission:update(activity)
 			activity.missionHandler:GiveMissionRewards(true);
 			self.stage = activity.constants.MissionStages.COMPLETED;
 
-			self.statusShowStart = tonumber(activity.GS["Time"]);
-			self.missionEndTime = tonumber(activity.GS["Time"]);
+			self.statusShowStart = tonumber(activity.gameState["Time"]);
+			self.missionEndTime = tonumber(activity.gameState["Time"]);
 		end
 
 		for actor in MovableMan.Actors do
@@ -156,7 +156,7 @@ function mission:update(activity)
 					print("The enemy has been alerted!");
 					activity.soundHandler:MakeAlertSound(1);
 
-					self.reinforcementsLast = tonumber(activity.GS["Time"]);
+					self.reinforcementsLast = tonumber(activity.gameState["Time"]);
 				end
 			end
 		end
@@ -167,9 +167,9 @@ function mission:update(activity)
 			self.reinforcementsTriggered
 			and self.cloneSpawn
 			and self.reinforcements > 0
-			and tonumber(activity.GS["Time"]) >= self.reinforcementsLast + self.interval
+			and tonumber(activity.gameState["Time"]) >= self.reinforcementsLast + self.interval
 		then
-			self.reinforcementsLast = tonumber(activity.GS["Time"]);
+			self.reinforcementsLast = tonumber(activity.gameState["Time"]);
 
 			local count = math.min(math.random(2), self.reinforcements);
 			for i = 1, count do
@@ -188,7 +188,7 @@ function mission:update(activity)
 		if
 			not self.counterAttackTriggered
 			and self.counterAttackDelay > 0
-			and tonumber(activity.GS["Time"]) >= self.missionStartTime + self.counterAttackDelay
+			and tonumber(activity.gameState["Time"]) >= self.missionStartTime + self.counterAttackDelay
 		then
 			self.counterAttackTriggered = true;
 
@@ -208,7 +208,7 @@ function mission:update(activity)
 			self.endMusicPlayed = true;
 		end
 
-		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
+		if tonumber(activity.gameState["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
 			activity.drawing.showScreenText(self.status);
 		end
 

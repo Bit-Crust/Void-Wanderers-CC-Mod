@@ -1,7 +1,7 @@
 local sceneScript = {};
 
 function sceneScript:create(activity)
-	self.smokeNextEmission = tonumber(activity.GS["Time"]) + math.random(3);
+	self.smokeNextEmission = tonumber(activity.gameState["Time"]) + math.random(3);
 	self.smokeEmitters = {};
 	self.smokeEmitterCount = 4;
 
@@ -104,12 +104,12 @@ function sceneScript:create(activity)
 	self.explosionInterval = 5;
 	self.explosionVariance = 3;
 	self.explosionSafeDistance = 250;
-	self.explosionNext = tonumber(activity.GS["Time"]) + self.explosionInterval + math.random(-self.explosionVariance, self.explosionVariance);
+	self.explosionNext = tonumber(activity.gameState["Time"]) + self.explosionInterval + math.random(-self.explosionVariance, self.explosionVariance);
 end
 
 function sceneScript:update(activity)
-	if tonumber(activity.GS["Time"]) >= self.smokeNextEmission then
-		self.smokeNextEmission = tonumber(activity.GS["Time"]) + math.random(2);
+	if tonumber(activity.gameState["Time"]) >= self.smokeNextEmission then
+		self.smokeNextEmission = tonumber(activity.gameState["Time"]) + math.random(2);
 
 		for i = 1, self.smokeEmitterCount do
 			local emitter = self.smokeEmitters[i]();
@@ -122,7 +122,7 @@ function sceneScript:update(activity)
 		end
 	end
 
-	if tonumber(activity.GS["Time"]) >= self.explosionNext then
+	if tonumber(activity.gameState["Time"]) >= self.explosionNext then
 		local pos = activity.vessel.base:GetRandomPoint();
 		local ok = true;
 
@@ -164,7 +164,7 @@ function sceneScript:update(activity)
 			explosion.Pos = pos;
 			MovableMan:AddParticle(explosion);
 			explosion:GibThis();
-			self.explosionNext = tonumber(activity.GS["Time"]) + self.explosionInterval + math.random(-self.explosionVariance, self.explosionVariance);
+			self.explosionNext = tonumber(activity.gameState["Time"]) + self.explosionInterval + math.random(-self.explosionVariance, self.explosionVariance);
 		end
 	end
 end

@@ -1,7 +1,7 @@
 local encounter = {};
 
 function encounter.isEligible(activity)
-	return activity.GS["Planet"] ~= "TradeStar" and #activity.registry.presets.PirateBand > 0;
+	return activity.gameState["Planet"] ~= "TradeStar" and #activity.registry.presets.PirateBand > 0;
 end
 
 -----------------------------------------------------------------------
@@ -21,7 +21,7 @@ function encounter:create(activity)
 	local feeKey = "RandomEncounter_" .. self.encounterName .. "_" .. bandEncountered.id .. "_" .. "Fee";
 	self.bandName = bandEncountered.id;
 	self.feeKey = feeKey;
-	local fee = tonumber(activity.GS[feeKey]) or bandEncountered.Fee;
+	local fee = tonumber(activity.gameState[feeKey]) or bandEncountered.Fee;
 
 	if fee == -1 then
 		local gold = math.random(bandEncountered.Fee);
@@ -52,7 +52,7 @@ function encounter:create(activity)
 		activity.panels.ship:CallToBridge();
 		activity.soundHandler:StartMusic(activity.constants.MusicTypes.SHIP_INTENSE);
 
-		activity.GS[feeKey] = fee + bandEncountered.Fee;
+		activity.gameState[feeKey] = fee + bandEncountered.Fee;
 	end
 
 	self.attackLaunched = false;
@@ -107,9 +107,9 @@ function encounter:update(activity)
 		end
 
 		if launchAttack then
-			activity.GS[self.feeKey] = -1;
+			activity.gameState[self.feeKey] = -1;
 			self.attackLaunched = true;
-			self.attackNextSpawnTime = tonumber(activity.GS["Time"]) + bandEncountered.Interval;
+			self.attackNextSpawnTime = tonumber(activity.gameState["Time"]) + bandEncountered.Interval;
 			self.attackNextSpawnPos = activity.spawning.findFreePoint(activity.vessel.base, activity.constants.UnitClearance);
 
 			activity.vessel:deployTurrets(activity);
@@ -137,7 +137,7 @@ function encounter:update(activity)
 			end
 		end
 
-		if self.attackNextSpawnTime == tonumber(activity.GS["Time"]) then
+		if self.attackNextSpawnTime == tonumber(activity.gameState["Time"]) then
 			local cnt = math.random(math.ceil(bandEncountered.Burst * 0.5), bandEncountered.Burst);
 
 			for i = 1, cnt do
@@ -244,21 +244,21 @@ function encounter:update(activity)
 			MovableMan:AddParticle(sfx);
 
 			self.attackNextSpawnPos = activity.spawning.findFreePoint(activity.vessel.base, activity.constants.UnitClearance);
-			self.attackNextSpawnTime = tonumber(activity.GS["Time"]) + bandEncountered.Interval + math.random(0, 2);
+			self.attackNextSpawnTime = tonumber(activity.gameState["Time"]) + bandEncountered.Interval + math.random(0, 2);
 		end
 
-		if tonumber(activity.GS["Time"]) % 10 == 0 and self.unitsWithheld > 0 then
+		if tonumber(activity.gameState["Time"]) % 10 == 0 and self.unitsWithheld > 0 then
 			activity.drawing.showScreenText("Remaining intruders: " .. self.unitsWithheld);
 		end
 
-		if self.unitsWithheld > 0 and tonumber(activity.GS["Time"]) > self.attackNextSpawnTime - self.attackWarningPeriod then
+		if self.unitsWithheld > 0 and tonumber(activity.gameState["Time"]) > self.attackNextSpawnTime - self.attackWarningPeriod then
 			activity:AddObjectivePoint("INTRUDER\nALERT", self.attackNextSpawnPos, Activity.TEAM_1, GameActivity.ARROWDOWN);
 
-			if activity.TeleportEffectTimer:IsPastSimMS(50) then
+			if activity.teleportEffectTimer:IsPastSimMS(50) then
 				local p = CreateMOSParticle("Tiny Blue Glow", activity.ModuleName);
 				p.Pos = self.attackNextSpawnPos + Vector(math.random(-20, 20), math.random(10, 30));
 				MovableMan:AddParticle(p);
-				activity.TeleportEffectTimer:Reset();
+				activity.teleportEffectTimer:Reset();
 			end
 		end
 	end

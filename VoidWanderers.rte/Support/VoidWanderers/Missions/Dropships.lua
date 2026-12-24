@@ -57,7 +57,7 @@ function mission:create(activity)
 		end
 	end
 
-	self.reinforcementsLast = tonumber(activity.GS["Time"]);
+	self.reinforcementsLast = tonumber(activity.gameState["Time"]);
 	self.nextGoldWarning = self.enemyBudget + (self.targetGold - self.enemyBudget) * 0.20;
 	self.lastFailWarning = 0;
 
@@ -66,19 +66,19 @@ function mission:create(activity)
 	local minerSet = self.pointSets.Mining;
 	local garrisonSet = self.pointSets.Garrison;
 
-	self.minerLandingZones = activity.missionPoints.getPointsArray(activity.Pts, "Mining", minerSet, "Miner LZ");
+	self.minerLandingZones = activity.missionPoints.getPointsArray(activity.pts, "Mining", minerSet, "Miner LZ");
 
 	local count = nil;
 
-	local miners = activity.missionPoints.getPointsArray(activity.Pts, "Mining", minerSet, "Miner");
+	local miners = activity.missionPoints.getPointsArray(activity.pts, "Mining", minerSet, "Miner");
 	count = math.max(1, math.ceil(#miners * self.spawnRate * 2));
 	miners = activity.selection.randomSampleOfList(miners, count);
 
-	local security = activity.missionPoints.getPointsArray(activity.Pts, "Mining", minerSet, "Miner Sentry");
+	local security = activity.missionPoints.getPointsArray(activity.pts, "Mining", minerSet, "Miner Sentry");
 	count = math.max(1, math.ceil(#security * self.spawnRate));
 	security = activity.selection.randomSampleOfList(security, count);
 
-	local snipers = activity.missionPoints.getPointsArray(activity.Pts, "Garrison", garrisonSet, "Sniper");
+	local snipers = activity.missionPoints.getPointsArray(activity.pts, "Garrison", garrisonSet, "Sniper");
 	count = math.max(1, math.ceil(#snipers * self.spawnRate / 2));
 	snipers = activity.selection.randomSampleOfList(snipers, count);
 
@@ -122,14 +122,14 @@ function mission:update(activity)
 		if enemyFunds > 0 then
 			if enemyFunds > self.nextGoldWarning then
 				self.nextGoldWarning = self.nextGoldWarning + self.targetGold * 0.20;
-				self.lastFailWarning = tonumber(activity.GS["Time"]) + 5;
+				self.lastFailWarning = tonumber(activity.gameState["Time"]) + 5;
 			end
 
 			if enemyFunds > self.targetGold * 0.95 then
-				self.lastFailWarning = tonumber(activity.GS["Time"]) + 5;
+				self.lastFailWarning = tonumber(activity.gameState["Time"]) + 5;
 			end
 
-			if tonumber(activity.GS["Time"]) < self.lastFailWarning then
+			if tonumber(activity.gameState["Time"]) < self.lastFailWarning then
 				local text = "STOP ENEMY MINING OPERATION\n"
 						.. self.targetGold - math.ceil(enemyFunds)
 						.. "oz OF GOLD LEFT TO MINE";
@@ -138,7 +138,7 @@ function mission:update(activity)
 
 			if enemyFunds >= self.targetGold then
 				self.stage = activity.constants.MissionStages.FAILED;
-				self.statusShowStart = tonumber(activity.GS["Time"]);
+				self.statusShowStart = tonumber(activity.gameState["Time"]);
 			end
 		end
 
@@ -175,16 +175,16 @@ function mission:update(activity)
 		if (self.enemyDropShips == 0 or enemyFunds < 0) and minerCount + shipCount == 0 then
 			activity.missionHandler:GiveMissionRewards();
 			self.stage = activity.constants.MissionStages.COMPLETED;
-			self.statusShowStart = tonumber(activity.GS["Time"]);
+			self.statusShowStart = tonumber(activity.gameState["Time"]);
 		end
 
 		if
 			#self.minerLandingZones > 0
 			and self.enemyDropShips > 0
 			and minerCount < 3
-			and tonumber(activity.GS["Time"]) >= self.reinforcementsLast + self.interval
+			and tonumber(activity.gameState["Time"]) >= self.reinforcementsLast + self.interval
 		then
-			self.reinforcementsLast = tonumber(activity.GS["Time"]);
+			self.reinforcementsLast = tonumber(activity.gameState["Time"]);
 			self.enemyDropShips = self.enemyDropShips - 1;
 
 			local presets = {};
@@ -232,7 +232,7 @@ function mission:update(activity)
 			self.endMusicPlayed = true;
 		end
 
-		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
+		if tonumber(activity.gameState["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
 			activity.drawing.showScreenText(self.status);
 		end
 	elseif self.stage == activity.constants.MissionStages.FAILED then
@@ -243,7 +243,7 @@ function mission:update(activity)
 			self.endMusicPlayed = true;
 		end
 
-		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
+		if tonumber(activity.gameState["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
 			activity.drawing.showScreenText(self.status);
 		end
 	end

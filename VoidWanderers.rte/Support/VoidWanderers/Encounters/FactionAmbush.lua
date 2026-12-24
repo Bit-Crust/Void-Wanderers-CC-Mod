@@ -5,8 +5,8 @@ function encounter.isEligible(activity)
 		return false;
 	end
 
-	for i = 1, tonumber(activity.GS["ActiveCPUs"]) do
-		if tonumber(activity.GS["Participant" .. i .. "Reputation"]) <= activity.constants.ReputationHuntThreshold then
+	for i = 1, tonumber(activity.gameState["ActiveCPUs"]) do
+		if tonumber(activity.gameState["Participant" .. i .. "Reputation"]) <= activity.constants.ReputationHuntThreshold then
 			return true;
 		end
 	end
@@ -25,15 +25,15 @@ function encounter:create(activity)
 	print("FACTION AMBUSH CREATE");
 
 	self.assaultDelay = 15;
-	self.assaultStartTime = tonumber(activity.GS["Time"]) + self.assaultDelay;
+	self.assaultStartTime = tonumber(activity.gameState["Time"]) + self.assaultDelay;
 	
 	activity.vessel.beamEnabled = false;
 
 	local angry = {};
 	local anger = {};
 
-	for i = 1, tonumber(activity.GS["ActiveCPUs"]) do
-		local rep = tonumber(activity.GS["Participant" .. i .. "Reputation"]);
+	for i = 1, tonumber(activity.gameState["ActiveCPUs"]) do
+		local rep = tonumber(activity.gameState["Participant" .. i .. "Reputation"]);
 		if rep <= activity.constants.ReputationHuntThreshold then
 			angry[#angry + 1] = i;
 			anger[#anger + 1] = math.min(activity.constants.MaxDifficulty, math.max(1, math.floor(-rep / activity.constants.ReputationPerDifficulty)));
@@ -89,10 +89,10 @@ end
 
 function encounter:update(activity)
 	local difficulty = self.difficulty;
-	local timeLeft = self.assaultStartTime - tonumber(activity.GS["Time"]);
+	local timeLeft = self.assaultStartTime - tonumber(activity.gameState["Time"]);
 
 	if timeLeft > 0 then
-		if tonumber(activity.GS["Time"]) % 2 == 0 then
+		if tonumber(activity.gameState["Time"]) % 2 == 0 then
 			activity.soundHandler:MakeAlertSound(1 / math.max(timeLeft / 3, 1));
 		end
 
@@ -110,26 +110,26 @@ function encounter:update(activity)
 		activity.vessel.itemStorageEnabled = false;
 	end
 
-	if timeLeft <= 0 and tonumber(activity.GS["Time"]) % 10 == 0 and self.enemiesToSpawn > 0 then
+	if timeLeft <= 0 and tonumber(activity.gameState["Time"]) % 10 == 0 and self.enemiesToSpawn > 0 then
 		activity.drawing.showScreenText("Remaining assault bots: " .. self.enemiesToSpawn);
 	end
 
 	local unitsPresent = activity.units.countActors(Activity.TEAM_2) > 0;
 	local unitsRemaining = self.enemiesToSpawn > 0;
 
-	if unitsRemaining and tonumber(activity.GS["Time"]) > self.nextSpawnTime - self.ambushWarningPeriod then
+	if unitsRemaining and tonumber(activity.gameState["Time"]) > self.nextSpawnTime - self.ambushWarningPeriod then
 		activity:AddObjectivePoint("INTRUDER\nALERT", self.nextSpawnPos, Activity.TEAM_1, GameActivity.ARROWDOWN);
 
-		if activity.TeleportEffectTimer:IsPastSimMS(50) then
+		if activity.teleportEffectTimer:IsPastSimMS(50) then
 			local p = CreateMOSParticle("Tiny Blue Glow", "VoidWanderers.rte");
 			p.Pos = self.nextSpawnPos + Vector(math.random(-20, 20), math.random(10, 30));
 			MovableMan:AddParticle(p);
-			activity.TeleportEffectTimer:Reset();
+			activity.teleportEffectTimer:Reset();
 		end
 	end
 
-	if self.nextSpawnTime == tonumber(activity.GS["Time"]) and unitsRemaining then
-		self.nextSpawnTime = tonumber(activity.GS["Time"]) + activity.constants.AssaultDifficultySpawnInterval[difficulty];
+	if self.nextSpawnTime == tonumber(activity.gameState["Time"]) and unitsRemaining then
+		self.nextSpawnTime = tonumber(activity.gameState["Time"]) + activity.constants.AssaultDifficultySpawnInterval[difficulty];
 		local defaultCount = activity.constants.AssaultDifficultySpawnBurst[difficulty];
 		local cnt = math.random(math.ceil(defaultCount * 0.5), defaultCount);
 		local engineer = false;
@@ -166,15 +166,15 @@ function encounter:update(activity)
 	if not (unitsPresent or unitsRemaining) then
 		if not self.counterAttackNotified then
 			activity.experienceHandler:GiveRandomExperienceReward(difficulty);
-			self.counterattackExpiration = tonumber(activity.GS["Time"]) + 15;
+			self.counterattackExpiration = tonumber(activity.gameState["Time"]) + 15;
 			self.counterAttackNotified = true;
-			activity.GS["Location"] = self.counterattackLocation;
-			activity.GS["LocationInhabitants"] = self.ambushAssailant;
-			activity.GS["LocationDifficulty"] = self.difficulty;
+			activity.gameState["Location"] = self.counterattackLocation;
+			activity.gameState["LocationInhabitants"] = self.ambushAssailant;
+			activity.gameState["LocationDifficulty"] = self.difficulty;
 			activity.panels.ship:Transmit(self, "", {"Let em leave!"});
 		end
 
-		local timeLeft = (self.counterattackExpiration - tonumber(activity.GS["Time"]));
+		local timeLeft = (self.counterattackExpiration - tonumber(activity.gameState["Time"]));
 		local message = "";
 
 		message = "Enemy will charge its FTL drive in T-" .. timeLeft .. ", we can counterattack!"
@@ -186,15 +186,15 @@ function encounter:update(activity)
 
 		local variant = self.transmission.chosen;
 
-		if tonumber(activity.GS["Time"]) > self.counterattackExpiration or variant == 1 then
+		if tonumber(activity.gameState["Time"]) > self.counterattackExpiration or variant == 1 then
 			activity.reportData = {};
 			activity.reportData[#activity.reportData + 1] = "We survived this assault.";
 			activity.missionBoard.saveMissionReport(activity, activity.reportData);
 
 			self.encounterConcluded = true;
-			activity.GS["Location"] = nil;
-			activity.GS["LocationInhabitants"] = nil;
-			activity.GS["LocationDifficulty"] = nil;
+			activity.gameState["Location"] = nil;
+			activity.gameState["LocationInhabitants"] = nil;
+			activity.gameState["LocationDifficulty"] = nil;
 		end
 	end
 end

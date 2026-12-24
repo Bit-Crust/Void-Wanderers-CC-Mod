@@ -581,11 +581,8 @@ function Create(self)
 	self.nanohealDuration = 6000;
 
 	self.holdTimer = Timer();
-	self.holdTimer:Reset();
 	self.energyTickTimer = Timer();
-	self.energyTickTimer:Reset();
 	self.telekineticCoolDownTimer = Timer();
-	self.telekineticCoolDownTimer:Reset();
 	self.nanohealTimer = Timer();
 	self.nanohealWoundTimer = Timer();
 	self.nanohealWoundTimer:SetSimTimeLimitMS(100);

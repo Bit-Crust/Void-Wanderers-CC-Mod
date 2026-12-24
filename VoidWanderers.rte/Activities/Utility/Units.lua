@@ -472,7 +472,7 @@ function Units.countActors(team)
 end
 
 function Units.isPlayerAlive(activity, player)
-	return activity:PlayerActive(player) and activity:PlayerHuman(player) and not activity.GS["Brain" .. player .. "Dead"];
+	return activity:PlayerActive(player) and activity:PlayerHuman(player) and not activity.gameState["Brain" .. player .. "Dead"];
 end
 
 function Units.countLivingPlayers(activity)
@@ -525,7 +525,7 @@ function Units.isAlly(actor)
 end
 
 function Units.setPlayerBrainSkills(activity, actor, player)
-	local gameState = activity.GS;
+	local gameState = activity.gameState;
 	local prefix = "Brain" .. player;
 
 	actor:SetNumberValue("VW_BrainLevel", tonumber(gameState[prefix .. "Level"]));
@@ -542,7 +542,7 @@ function Units.setPlayerBrainSkills(activity, actor, player)
 end
 
 function Units.restoreBrainStateBackup(activity, actor, player)
-	local gameState = activity.GS;
+	local gameState = activity.gameState;
 	local prefix = "Brain" .. player;
 
 	if not actor:NumberValueExists("Identity") and gameState[prefix .. "Identity"] then
@@ -567,7 +567,7 @@ function Units.restoreBrainStateBackup(activity, actor, player)
 end
 
 function Units.writeBrainStateBackup(activity, actor, player)
-	local gameState = activity.GS;
+	local gameState = activity.gameState;
 	local prefix = "Brain" .. player;
 
 	if actor:NumberValueExists("Identity") then

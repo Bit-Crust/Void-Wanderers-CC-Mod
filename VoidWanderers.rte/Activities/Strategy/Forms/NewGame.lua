@@ -54,9 +54,9 @@ local function okButtonOnClick(element, form, activity)
 		table.insert(cpu, form.factionsStatic[index]);
 	end
 
-	activity.GS = activity:makeFreshGameState(cpu[1], cpu);
-	activity.GS["Hardcore"] = form.isHardcore and activity.saveSlots.unusedHardcoreId(activity) or nil;
-	activity.sceneToLaunch = activity.GS["Scene"];
+	activity.gameState = activity:makeFreshGameState(cpu[1], cpu);
+	activity.gameState["Hardcore"] = form.isHardcore and activity.saveSlots.unusedHardcoreId(activity) or nil;
+	activity.sceneToLaunch = activity.gameState["Scene"];
 	activity.modeToLaunch = "Tactics";
 end
 

@@ -68,11 +68,11 @@ function SaveSlots.save(activity, name)
 	end
 
 	local summary = {
-		Name = activity.registry.presets.Faction[activity.GS["PlayerFaction"]].FriendlyName,
-		Gold = activity.GS["PlayerGold"],
-		Time = activity.GS["Time"],
-		Planet = activity.GS["Planet"],
-		Hardcore = activity.GS["Hardcore"],
+		Name = activity.registry.presets.Faction[activity.gameState["PlayerFaction"]].FriendlyName,
+		Gold = activity.gameState["PlayerGold"],
+		Time = activity.gameState["Time"],
+		Planet = activity.gameState["Planet"],
+		Hardcore = activity.gameState["Hardcore"],
 	};
 
 	for i, module in ipairs(SaveSlots.loadedModules()) do
@@ -178,7 +178,7 @@ end
 
 function SaveSlots.hardcoreSlot(activity)
 	for _, save in ipairs(SaveSlots.hardcoreSaves(activity)) do
-		if save.id == activity.GS["Hardcore"] and save.slot then
+		if save.id == activity.gameState["Hardcore"] and save.slot then
 			return save.slot;
 		end
 	end
@@ -188,7 +188,7 @@ end
 
 function SaveSlots.removeHardcore(activity)
 	for _, save in ipairs(SaveSlots.hardcoreSaves(activity)) do
-		if save.id == activity.GS["Hardcore"] then
+		if save.id == activity.gameState["Hardcore"] then
 			SaveSlots.remove(save.name);
 		end
 	end

@@ -52,9 +52,9 @@ function mission:create(activity)
 	end
 
 	local enmset = self.pointSets.Deployment;
-	local enm = activity.missionPoints.getPointsArray(activity.Pts, "Deployment", enmset, "Ambient Enemy");
+	local enm = activity.missionPoints.getPointsArray(activity.pts, "Deployment", enmset, "Ambient Enemy");
 	local enmpos = activity.selection.randomSampleOfList(enm, math.floor(self.spawnRate * #enm));
-	self.enemyLandingZones = activity.missionPoints.getPointsArray(activity.Pts, "Deployment", enmset, "Enemy LZ");
+	self.enemyLandingZones = activity.missionPoints.getPointsArray(activity.pts, "Deployment", enmset, "Enemy LZ");
 
 	for i = 1, #enmpos do
 		local pre = math.random(activity.constants.PresetTypes.ENGINEER);
@@ -70,7 +70,7 @@ function mission:create(activity)
 
 	local set = self.pointSets.Devices;
 
-	local missionDevicePos = activity.missionPoints.getPointsArray(activity.Pts, "Devices", set, "Device");
+	local missionDevicePos = activity.missionPoints.getPointsArray(activity.pts, "Devices", set, "Device");
 	missionDevicePos = activity.selection.randomSampleOfList(missionDevicePos, self.deviceCount);
 
 	self.devices = {};
@@ -115,7 +115,7 @@ function mission:update(activity)
 					self.alertsTrigged[i] = true;
 					if not self.reinforcementsTriggered then
 						self.reinforcementsTriggered = true;
-						self.reinforcementsLast = tonumber(activity.GS["Time"]);
+						self.reinforcementsLast = tonumber(activity.gameState["Time"]);
 					end
 
 					for actor in MovableMan.Actors do
@@ -149,9 +149,9 @@ function mission:update(activity)
 			self.reinforcementsTriggered
 			and #self.enemyLandingZones > 0
 			and self.reinforcements > 0
-			and tonumber(activity.GS["Time"]) >= self.reinforcementsLast + self.interval
+			and tonumber(activity.gameState["Time"]) >= self.reinforcementsLast + self.interval
 		then
-			self.reinforcementsLast = tonumber(activity.GS["Time"]);
+			self.reinforcementsLast = tonumber(activity.gameState["Time"]);
 			self.reinforcements = self.reinforcements - 1;
 
 			local count = 3;
@@ -176,7 +176,7 @@ function mission:update(activity)
 			activity.missionHandler:GiveMissionRewards();
 			self.stage = activity.constants.MissionStages.COMPLETED;
 
-			self.statusShowStart = tonumber(activity.GS["Time"]);
+			self.statusShowStart = tonumber(activity.gameState["Time"]);
 		end
 	elseif self.stage == activity.constants.MissionStages.COMPLETED then
 		self.status = "MISSION COMPLETED";
@@ -185,7 +185,7 @@ function mission:update(activity)
 			self.endMusicPlayed = true;
 		end
 
-		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
+		if tonumber(activity.gameState["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
 			activity.drawing.showScreenText(self.status);
 		end
 	end

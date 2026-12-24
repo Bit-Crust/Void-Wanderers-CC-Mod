@@ -21,7 +21,7 @@ function mission:create(activity)
 
 	activity.missionHandler:DeployGenericMissionEnemies(garrisonIndex, "Garrison", self.missionTarget, Activity.TEAM_2, 0.22 + difficulty * 0.13);
 	
-	self.landingZones = activity.missionPoints.getPointsArray(activity.Pts, "Garrison", garrisonIndex, "LZ");
+	self.landingZones = activity.missionPoints.getPointsArray(activity.pts, "Garrison", garrisonIndex, "LZ");
 	
 	self.retaliationInitiated = false;
 
@@ -142,8 +142,8 @@ function mission:update(activity)
 		if count == 0 then
 			activity.missionHandler:GiveMissionRewards();
 			self.stage = activity.constants.MissionStages.COMPLETED;
-			self.statusShowStart = tonumber(activity.GS["Time"]);
-			self.missionEndTime = tonumber(activity.GS["Time"]);
+			self.statusShowStart = tonumber(activity.gameState["Time"]);
+			self.missionEndTime = tonumber(activity.gameState["Time"]);
 		end
 	elseif self.stage == activity.constants.MissionStages.COMPLETED then
 		self.status = "MISSION COMPLETED";
@@ -153,7 +153,7 @@ function mission:update(activity)
 			self.endMusicPlayed = true;
 		end
 
-		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
+		if tonumber(activity.gameState["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
 			activity.drawing.showScreenText(self.status);
 		end
 	end

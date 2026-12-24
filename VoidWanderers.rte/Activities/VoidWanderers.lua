@@ -67,7 +67,7 @@ function VoidWanderers:StartActivity(isNewGame)
 		local gameState = self.saveLoadHandler:ReadSavedStringAsTable("gameState");
 
 		if next(gameState) ~= nil then
-			self.GS = gameState;
+			self.gameState = gameState;
 			self:updateGameState();
 		end
 
@@ -159,33 +159,33 @@ function VoidWanderers:UpdateActivity()
 		for _, actor in ipairs(deploymentToSerialize) do
 			if MovableMan:ValidMO(actor) and actor.Team == Activity.TEAM_1 and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
 				returningUnits = returningUnits + 1;
-				self.GS["Deployed" .. returningUnits .. "Preset"] = actor.PresetName;
-				self.GS["Deployed" .. returningUnits .. "Class"] = actor.ClassName;
-				self.GS["Deployed" .. returningUnits .. "Module"] = actor.ModuleName;
-				self.GS["Deployed" .. returningUnits .. "XP"] = actor:GetNumberValue("VW_XP");
-				self.GS["Deployed" .. returningUnits .. "Identity"] = actor:GetNumberValue("Identity");
-				self.GS["Deployed" .. returningUnits .. "Player"] = actor:GetNumberValue("VW_BrainOfPlayer");
-				self.GS["Deployed" .. returningUnits .. "Prestige"] = actor:GetNumberValue("VW_Prestige");
-				self.GS["Deployed" .. returningUnits .. "Name"] = actor:GetStringValue("VW_Name");
+				self.gameState["Deployed" .. returningUnits .. "Preset"] = actor.PresetName;
+				self.gameState["Deployed" .. returningUnits .. "Class"] = actor.ClassName;
+				self.gameState["Deployed" .. returningUnits .. "Module"] = actor.ModuleName;
+				self.gameState["Deployed" .. returningUnits .. "XP"] = actor:GetNumberValue("VW_XP");
+				self.gameState["Deployed" .. returningUnits .. "Identity"] = actor:GetNumberValue("Identity");
+				self.gameState["Deployed" .. returningUnits .. "Player"] = actor:GetNumberValue("VW_BrainOfPlayer");
+				self.gameState["Deployed" .. returningUnits .. "Prestige"] = actor:GetNumberValue("VW_Prestige");
+				self.gameState["Deployed" .. returningUnits .. "Name"] = actor:GetStringValue("VW_Name");
 				
 				for _, limbName in ipairs(self.units.limbIDs[actor.ClassName]) do
-					self.GS["Deployed" .. returningUnits .. limbName] = self.units.getLimbData(actor, limbName);
+					self.gameState["Deployed" .. returningUnits .. limbName] = self.units.getLimbData(actor, limbName);
 				end
 
 				local pre, cls, mdl = self.units.getInventory(self, actor);
-				self.GS["Deployed" .. returningUnits .. "Item#"] = #pre;
+				self.gameState["Deployed" .. returningUnits .. "Item#"] = #pre;
 
 				for j = 1, #pre do
-					self.GS["Deployed" .. returningUnits .. "Item" .. j .. "Preset"] = pre[j];
-					self.GS["Deployed" .. returningUnits .. "Item" .. j .. "Class"] = cls[j];
-					self.GS["Deployed" .. returningUnits .. "Item" .. j .. "Module"] = mdl[j];
+					self.gameState["Deployed" .. returningUnits .. "Item" .. j .. "Preset"] = pre[j];
+					self.gameState["Deployed" .. returningUnits .. "Item" .. j .. "Class"] = cls[j];
+					self.gameState["Deployed" .. returningUnits .. "Item" .. j .. "Module"] = mdl[j];
 				end
 
 				self.deployedActors[returningUnits] = self:takeOutOfScene(actor);
 			end
 		end
 
-		self.GS["Deployed#"] = returningUnits;
+		self.gameState["Deployed#"] = returningUnits;
 		self.deploymentToSerialize = nil;
 	end
 
@@ -198,35 +198,35 @@ function VoidWanderers:UpdateActivity()
 		for _, actor in ipairs(onboardToSerialize) do
 			if MovableMan:ValidMO(actor) and actor.Team == Activity.TEAM_1 and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
 				returningUnits = returningUnits + 1;
-				self.GS["Onboard" .. returningUnits .. "Preset"] = actor.PresetName;
-				self.GS["Onboard" .. returningUnits .. "Class"] = actor.ClassName;
-				self.GS["Onboard" .. returningUnits .. "Module"] = actor.ModuleName;
-				self.GS["Onboard" .. returningUnits .. "XP"] = actor:GetNumberValue("VW_XP");
-				self.GS["Onboard" .. returningUnits .. "Identity"] = actor:GetNumberValue("Identity");
-				self.GS["Onboard" .. returningUnits .. "Player"] = actor:GetNumberValue("VW_BrainOfPlayer");
-				self.GS["Onboard" .. returningUnits .. "Prestige"] = actor:GetNumberValue("VW_Prestige");
-				self.GS["Onboard" .. returningUnits .. "Name"] = actor:GetStringValue("VW_Name");
-				self.GS["Onboard" .. returningUnits .. "X"] = actor.Pos.X;
-				self.GS["Onboard" .. returningUnits .. "Y"] = actor.Pos.Y;
+				self.gameState["Onboard" .. returningUnits .. "Preset"] = actor.PresetName;
+				self.gameState["Onboard" .. returningUnits .. "Class"] = actor.ClassName;
+				self.gameState["Onboard" .. returningUnits .. "Module"] = actor.ModuleName;
+				self.gameState["Onboard" .. returningUnits .. "XP"] = actor:GetNumberValue("VW_XP");
+				self.gameState["Onboard" .. returningUnits .. "Identity"] = actor:GetNumberValue("Identity");
+				self.gameState["Onboard" .. returningUnits .. "Player"] = actor:GetNumberValue("VW_BrainOfPlayer");
+				self.gameState["Onboard" .. returningUnits .. "Prestige"] = actor:GetNumberValue("VW_Prestige");
+				self.gameState["Onboard" .. returningUnits .. "Name"] = actor:GetStringValue("VW_Name");
+				self.gameState["Onboard" .. returningUnits .. "X"] = actor.Pos.X;
+				self.gameState["Onboard" .. returningUnits .. "Y"] = actor.Pos.Y;
 				
 				for _, limbName in ipairs(self.units.limbIDs[actor.ClassName]) do
-					self.GS["Onboard" .. returningUnits .. limbName] = self.units.getLimbData(actor, limbName);
+					self.gameState["Onboard" .. returningUnits .. limbName] = self.units.getLimbData(actor, limbName);
 				end
 
 				local pre, cls, mdl = self.units.getInventory(self, actor);
-				self.GS["Onboard" .. returningUnits .. "Item#"] = #pre;
+				self.gameState["Onboard" .. returningUnits .. "Item#"] = #pre;
 
 				for j = 1, #pre do
-					self.GS["Onboard" .. returningUnits .. "Item" .. j .. "Preset"] = pre[j];
-					self.GS["Onboard" .. returningUnits .. "Item" .. j .. "Class"] = cls[j];
-					self.GS["Onboard" .. returningUnits .. "Item" .. j .. "Module"] = mdl[j];
+					self.gameState["Onboard" .. returningUnits .. "Item" .. j .. "Preset"] = pre[j];
+					self.gameState["Onboard" .. returningUnits .. "Item" .. j .. "Class"] = cls[j];
+					self.gameState["Onboard" .. returningUnits .. "Item" .. j .. "Module"] = mdl[j];
 				end
 
 				self:holdOffScene(self:takeOutOfScene(actor));
 			end
 		end
 
-		self.GS["Onboard#"] = returningUnits;
+		self.gameState["Onboard#"] = returningUnits;
 		self.onboardToSerialize = nil;
 	end
 
@@ -313,9 +313,9 @@ end
 function VoidWanderers:OnSave()
 	print("SAVE! -- VoidWanderers:OnSave()!");
 
-	if self.GS then
+	if self.gameState then
 		self.storage.writeBackups(self);
-		self.saveLoadHandler:SaveTableAsString("gameState", self.GS);
+		self.saveLoadHandler:SaveTableAsString("gameState", self.gameState);
 	end
 
 	self:saveObject("missionData", self.mission);
@@ -403,7 +403,7 @@ function VoidWanderers:OnMessage(message, context)
 
 		ToMOSRotating(context[1]):SendMessage("return_from_activity", value);
 	elseif message == "read_from_GS" then
-		ToMOSRotating(context[1]):SendMessage("return_from_activity", self.GS[context[2]]);
+		ToMOSRotating(context[1]):SendMessage("return_from_activity", self.gameState[context[2]]);
 	elseif message == "write_to_GS" then
 		local flag = false;
 		local keyType = type(context[1]);
@@ -432,7 +432,7 @@ function VoidWanderers:OnMessage(message, context)
 			return;
 		end
 		
-		self.GS[context[1]] = context[2];
+		self.gameState[context[1]] = context[2];
 	elseif message == "call_in_activity" then
 		local callee = self;
 
@@ -648,7 +648,7 @@ function VoidWanderers:launchMode(name, isNewScene)
 end
 
 function VoidWanderers:updateGameState()
-	local gameState = self.GS;
+	local gameState = self.gameState;
 	local registry = self.registry;
 
 	for _, key in ipairs{ "Location", "Destination" } do
@@ -698,7 +698,7 @@ end
 
 function VoidWanderers:makeFreshGameState(playerFaction, cpus)
 	local gameState = {};
-	self.GS = gameState;
+	self.gameState = gameState;
 
 	gameState["Time"] = tostring(0);
 	gameState["Difficulty"] = self.Difficulty;

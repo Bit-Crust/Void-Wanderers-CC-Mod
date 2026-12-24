@@ -6,7 +6,7 @@ local function resumeFromPending(activity, choice)
 	activity.saveToLoad = {
 		name = activity.saveSlots.pendingName,
 		onFailure = function()
-			activity.sceneToLaunch = activity.GS["Scene"];
+			activity.sceneToLaunch = activity.gameState["Scene"];
 			activity.modeToLaunch = "Tactics";
 		end,
 	};

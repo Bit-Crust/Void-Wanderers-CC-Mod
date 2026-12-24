@@ -23,9 +23,9 @@ function encounter:create(activity)
 end
 
 function encounter:update(activity)
-	if self.encounterStartTime > tonumber(activity.GS["Time"]) then
-		if tonumber(activity.GS["Time"]) % 2 == 0 then
-			activity.soundHandler:MakeAlertSound(1 / math.max(self.encounterStartTime - tonumber(activity.GS["Time"]) / 3, 1));
+	if self.encounterStartTime > tonumber(activity.gameState["Time"]) then
+		if tonumber(activity.gameState["Time"]) % 2 == 0 then
+			activity.soundHandler:MakeAlertSound(1 / math.max(self.encounterStartTime - tonumber(activity.gameState["Time"]) / 3, 1));
 		end
 	end
 	
@@ -39,7 +39,7 @@ function encounter:update(activity)
 		self.asteroidSpawn = 5;
 		self.asteroidVelocity = 10;
 		self.asteroidTriggered = true;
-		self.asteroidNextTime = tonumber(activity.GS["Time"]) + 8;
+		self.asteroidNextTime = tonumber(activity.gameState["Time"]) + 8;
 		activity.vessel.flightDisabled = false;
 
 		activity.vessel.throttle = 0.2;
@@ -47,7 +47,7 @@ function encounter:update(activity)
 
 	if variant == 2 then
 		local reaction = {"OOO KURWAAAAA!!", "DAVAI BLYAT!!", "OH MAN, OH GOD, OH MAN!!", "LEEROOOY JENKINNSSS!!", "GAME OVER MAN, GAME OVER!!"};
-		local shipSpeed = tonumber(activity.GS["PlayerVesselSpeed"]);
+		local shipSpeed = tonumber(activity.gameState["PlayerVesselSpeed"]);
 		reaction = math.random(100) < shipSpeed and reaction[math.random(#reaction)] or "BRACE FOR IMPACT!!";
 		activity.panels.ship:Transmit(self, reaction, {});
 		
@@ -55,14 +55,14 @@ function encounter:update(activity)
 		self.asteroidSpawn = 1;
 		self.asteroidVelocity = 40 + shipSpeed;
 		self.asteroidTriggered = true;
-		self.asteroidNextTime = tonumber(activity.GS["Time"]) + 4;
+		self.asteroidNextTime = tonumber(activity.gameState["Time"]) + 4;
 		activity.vessel.flightDisabled = false;
 	end
 	
 	if self.asteroidTriggered then
 		local asteroidsRemaining = self.asteroidCount > 0;
 		
-		if tonumber(activity.GS["Time"]) >= self.asteroidNextTime then
+		if tonumber(activity.gameState["Time"]) >= self.asteroidNextTime then
 			if asteroidsRemaining then
 				self.transmission.timer:Reset();
 
@@ -83,7 +83,7 @@ function encounter:update(activity)
 					end
 
 					self.asteroidCount = self.asteroidCount - 1;
-					self.asteroidNextTime = tonumber(activity.GS["Time"]) + self.asteroidInterval;
+					self.asteroidNextTime = tonumber(activity.gameState["Time"]) + self.asteroidInterval;
 				end
 			end
 		end

@@ -25,9 +25,9 @@ function mission:create(activity)
 
 	activity.missionHandler:DeployGenericMissionEnemies(garrisonIndex, "Garrison", self.missionTarget, Activity.TEAM_2, 0.2 + difficulty * 0.1);
 	
-	self.landingZones = activity.missionPoints.getPointsArray(activity.Pts, "Garrison", garrisonIndex, "LZ");
+	self.landingZones = activity.missionPoints.getPointsArray(activity.pts, "Garrison", garrisonIndex, "LZ");
 	
-	local commanderPosts = activity.missionPoints.getPointsArray(activity.Pts, "Garrison", garrisonIndex, "Commander");
+	local commanderPosts = activity.missionPoints.getPointsArray(activity.pts, "Garrison", garrisonIndex, "Commander");
 	
 	self.commanderHandles = activity.missionHandler:SpawnCommanders(self.missionTarget, commanderPosts, math.floor((difficulty + math.random()) * 12), Actor.AIMODE_SENTRY);
 	self.brainHandle = self.commanderHandles[1];
@@ -233,8 +233,8 @@ function mission:update(activity)
 
 		if self.evacuationAccomplished then
 			self.stage = activity.constants.MissionStages.FAILED;
-			self.statusShowStart = tonumber(activity.GS["Time"]);
-			self.missionEndTime = tonumber(activity.GS["Time"]);
+			self.statusShowStart = tonumber(activity.gameState["Time"]);
+			self.missionEndTime = tonumber(activity.gameState["Time"]);
 		elseif brainIsDead then
 			for actor in MovableMan.Actors do
 				if actor.Team == Activity.TEAM_2 then
@@ -256,8 +256,8 @@ function mission:update(activity)
 
 			self.stage = activity.constants.MissionStages.COMPLETED;
 			activity.missionHandler:GiveMissionRewards();
-			self.statusShowStart = tonumber(activity.GS["Time"]);
-			self.missionEndTime = tonumber(activity.GS["Time"]);
+			self.statusShowStart = tonumber(activity.gameState["Time"]);
+			self.missionEndTime = tonumber(activity.gameState["Time"]);
 		end
 	elseif self.stage == activity.constants.MissionStages.FAILED then
 		self.status = "MISSION FAILED";
@@ -267,7 +267,7 @@ function mission:update(activity)
 			self.endMusicPlayed = true;
 		end
 
-		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
+		if tonumber(activity.gameState["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
 			activity.drawing.showScreenText(self.status);
 		end
 	elseif self.stage == activity.constants.MissionStages.COMPLETED then
@@ -278,11 +278,11 @@ function mission:update(activity)
 			self.endMusicPlayed = true;
 		end
 
-		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
+		if tonumber(activity.gameState["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
 			activity.drawing.showScreenText(self.status);
 		end
 
-		if tonumber(activity.GS["Time"]) < self.missionEndTime + 25 then
+		if tonumber(activity.gameState["Time"]) < self.missionEndTime + 25 then
 			for actor in MovableMan.Actors do
 				if actor.Team == Activity.TEAM_2 and math.random() < 0.1 then
 					actor:GetController():SetState(Controller.WEAPON_FIRE, true);

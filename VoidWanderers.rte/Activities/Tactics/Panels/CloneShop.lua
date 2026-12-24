@@ -46,8 +46,8 @@ function CloneShopPanel:Create()
 	self.mode = self.modes.EVERYTHING;
 	self.selectedClone = 1;
 
-	self.tradeStar = activity.locations.isOfKind(activity, activity.GS["Location"], "Trade Star");
-	self.blackMarket = activity.locations.isOfKind(activity, activity.GS["Location"], "Black Market");
+	self.tradeStar = activity.locations.isOfKind(activity, activity.gameState["Location"], "Trade Star");
+	self.blackMarket = activity.locations.isOfKind(activity, activity.gameState["Location"], "Black Market");
 
 	if self.tradeStar then
 		self.items, self.filters = activity.storage.getCloneShopArray(activity, true);
@@ -86,17 +86,17 @@ function CloneShopPanel:Update()
 			local down = false;
 
 			if cont:IsState(Controller.PRESS_UP) then
-				activity.HoldTimer[player + 1]:Reset();
+				activity.holdTimer[player + 1]:Reset();
 				up = true;
 			end
 
 			if cont:IsState(Controller.PRESS_DOWN) then
-				activity.HoldTimer[player + 1]:Reset();
+				activity.holdTimer[player + 1]:Reset();
 				down = true;
 			end
 
-			if activity.HoldTimer[player + 1]:IsPastSimMS(activity.constants.KeyRepeatDelay) then
-				activity.HoldTimer[player + 1]:Reset();
+			if activity.holdTimer[player + 1]:IsPastSimMS(activity.constants.KeyRepeatDelay) then
+				activity.holdTimer[player + 1]:Reset();
 
 				if cont:IsState(Controller.HOLD_UP) then
 					up = true;
@@ -175,20 +175,20 @@ function CloneShopPanel:Update()
 			local clone = self.items[index];
 			local isTurret = clone and clone.Type == activity.constants.ActorTypes.TURRET;
 			local category, usage, capacity;
-			local deliversAboard = tonumber(activity.GS["PlayerVesselClonesCapacity"]) == 0;
+			local deliversAboard = tonumber(activity.gameState["PlayerVesselClonesCapacity"]) == 0;
 
 			if isTurret or mode == self.modes.TURRET then
 				category = "Turrets: ";
-				usage = activity.storage.sumCountsInArray(activity.Turrets);
-				capacity = tonumber(activity.GS["PlayerVesselTurretStorage"]);
+				usage = activity.storage.sumCountsInArray(activity.turrets);
+				capacity = tonumber(activity.gameState["PlayerVesselTurretStorage"]);
 			elseif deliversAboard then
 				category = "Crew: ";
 				usage = activity.units.countActors(Activity.TEAM_1);
-				capacity = tonumber(activity.GS["PlayerVesselLifeSupport"]);
+				capacity = tonumber(activity.gameState["PlayerVesselLifeSupport"]);
 			else
 				category = "Capacity: ";
-				usage = activity.storage.countUsedClonesInArray(activity.Clones);
-				capacity = tonumber(activity.GS["PlayerVesselClonesCapacity"]);
+				usage = activity.storage.countUsedClonesInArray(activity.clones);
+				capacity = tonumber(activity.gameState["PlayerVesselClonesCapacity"]);
 			end
 
 			if activity.firePressState[player] == activity.pressStates.FRESH then
@@ -196,8 +196,8 @@ function CloneShopPanel:Update()
 					if clone.Price <= activity.economy.getPlayerGold(activity, 0) then
 						if usage < capacity then
 							if isTurret then
-								activity.storage.putTurretToStorageArray(activity.Turrets, clone.Preset, clone.Class, clone.Module);
-								activity.storage.setTurretsArray(activity, activity.Turrets);
+								activity.storage.putTurretToStorageArray(activity.turrets, clone.Preset, clone.Class, clone.Module);
+								activity.storage.setTurretsArray(activity, activity.turrets);
 							elseif deliversAboard then
 								local actor = activity.storage.makeClone(activity, { Preset = clone.Preset, Class = clone.Class, Module = clone.Module, Items = {} });
 
@@ -209,20 +209,20 @@ function CloneShopPanel:Update()
 								end
 							else
 								activity.storage.storeClone(activity, activity.storage.makeClone(activity, { Preset = clone.Preset, Class = clone.Class, Module = clone.Module, Items = {} }));
-								activity.Clones = activity.storage.getClonesArray(activity);
+								activity.clones = activity.storage.getClonesArray(activity);
 							end
 
 							activity.economy.changePlayerGold(activity, -clone.Price);
 						else
-							self.messageTime = tonumber(activity.GS["Time"]);
+							self.messageTime = tonumber(activity.gameState["Time"]);
 							self.messageText = deliversAboard and "Too many units. Upgrade life support." or "No space within clone storage.";
 						end
 					else
-						self.messageTime = tonumber(activity.GS["Time"]);
+						self.messageTime = tonumber(activity.gameState["Time"]);
 						self.messageText = "Can not afford.";
 					end
 				else
-					self.messageTime = tonumber(activity.GS["Time"]);
+					self.messageTime = tonumber(activity.gameState["Time"]);
 					self.messageText = "No clones for purchase.";
 				end
 			end
@@ -263,7 +263,7 @@ function CloneShopPanel:Update()
 			end
 
 			if self.messageText then
-				if tonumber(activity.GS["Time"]) <= self.messageTime + self.messagePeriod then
+				if tonumber(activity.gameState["Time"]) <= self.messageTime + self.messagePeriod then
 					lowBarPalette = activity.drawing.menuDangerIdle;
 					lowBarCenterText = self.messageText;
 				end

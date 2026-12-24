@@ -98,7 +98,7 @@ function MissionHandler:DeployGenericMissionEnemies(setnumber, setname, plr, tea
 	for i = 1, #deployments do
 		local deployment = deployments[i];
 
-		local usablePositions = self.activity.missionPoints.getPointsArray(self.activity.Pts, setname, setnumber, deployment.PointName);
+		local usablePositions = self.activity.missionPoints.getPointsArray(self.activity.pts, setname, setnumber, deployment.PointName);
 		local count = math.max(1, math.floor(unitsPerSpecialization * spawnrate));
 		local positions = self.activity.selection.randomSampleOfList(usablePositions, count);
 
@@ -165,28 +165,28 @@ end
 
 function MissionHandler:GiveMissionRewards(disablepenalties)
 	local activity = self.activity;
-	local GS = activity.GS;
+	local gameState = activity.gameState;
 	local mission = activity.mission;
 	local reportData = activity.reportData;
 
 	print("MISSION COMPLETED");
-	GS["Participant" .. mission.missionContractor .. "Reputation"] = tonumber(
-		GS["Participant" .. mission.missionContractor .. "Reputation"]
+	gameState["Participant" .. mission.missionContractor .. "Reputation"] = tonumber(
+		gameState["Participant" .. mission.missionContractor .. "Reputation"]
 	) + mission.reputationReward;
 	if not disablepenalties then
-		GS["Participant" .. mission.missionTarget .. "Reputation"] = tonumber(
-			GS["Participant" .. mission.missionTarget .. "Reputation"]
+		gameState["Participant" .. mission.missionTarget .. "Reputation"] = tonumber(
+			gameState["Participant" .. mission.missionTarget .. "Reputation"]
 		) - math.ceil(mission.reputationReward * activity.constants.ReputationPenaltyRatio);
 	end
 
 	activity.economy.changePlayerGold(activity, mission.goldReward);
 
-	GS["BlackMarket" .. "Station Ypsilon-2" .. "LastRefresh"] = nil;
+	gameState["BlackMarket" .. "Station Ypsilon-2" .. "LastRefresh"] = nil;
 
-	if GS["BlackMarket" .. "Station Ypsilon-2" .. "ActorsLastRefresh"] ~= nil then
-		local last = tonumber(GS["BlackMarket" .. "Station Ypsilon-2" .. "ActorsLastRefresh"]);
-		if (last + activity.constants.BlackMarketRefreshInterval) * RangeRand(0.5, 0.75) < tonumber(GS["Time"]) then
-			GS["BlackMarket" .. "Station Ypsilon-2" .. "ActorsLastRefresh"] = nil;
+	if gameState["BlackMarket" .. "Station Ypsilon-2" .. "ActorsLastRefresh"] ~= nil then
+		local last = tonumber(gameState["BlackMarket" .. "Station Ypsilon-2" .. "ActorsLastRefresh"]);
+		if (last + activity.constants.BlackMarketRefreshInterval) * RangeRand(0.5, 0.75) < tonumber(gameState["Time"]) then
+			gameState["BlackMarket" .. "Station Ypsilon-2" .. "ActorsLastRefresh"] = nil;
 		end
 	end
 
@@ -199,7 +199,7 @@ function MissionHandler:GiveMissionRewards(disablepenalties)
 
 	local levelUp = false;
 
-	if GS["BrainsOnMission"] == "True" then
+	if gameState["BrainsOnMission"] == "True" then
 		levelUp = activity.experienceHandler:AwardBrainExperience(exppts);
 
 		for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
@@ -272,19 +272,19 @@ end
 
 function MissionHandler:GiveMissionPenalties()
 	local activity = self.activity;
-	local GS = activity.GS;
+	local gameState = activity.gameState;
 	local mission = activity.mission;
 	local reportData = activity.reportData;
 
 	print("MISSION FAILED");
 	if mission.missionContractor then
-		GS["Participant" .. mission.missionContractor .. "Reputation"] = tonumber(
-			GS["Participant" .. mission.missionContractor .. "Reputation"]
+		gameState["Participant" .. mission.missionContractor .. "Reputation"] = tonumber(
+			gameState["Participant" .. mission.missionContractor .. "Reputation"]
 		) - math.ceil(mission.reputationReward * activity.constants.MissionFailedReputationPenaltyRatio);
 	end
 	if mission.missionTarget then
-		GS["Participant" .. mission.missionTarget .. "Reputation"] = tonumber(
-			GS["Participant" .. mission.missionTarget .. "Reputation"]
+		gameState["Participant" .. mission.missionTarget .. "Reputation"] = tonumber(
+			gameState["Participant" .. mission.missionTarget .. "Reputation"]
 		) - math.ceil(mission.reputationReward * activity.constants.MissionFailedReputationPenaltyRatio);
 	end
 
@@ -350,7 +350,7 @@ end
 function MissionHandler:InitExplorationPoints()
 	local mission = self.activity.mission;
 	local set = mission.pointSets.Vessel;
-	local pts = self.activity.missionPoints.getPointsArray(self.activity.Pts, "Vessel", set, "Explore");
+	local pts = self.activity.missionPoints.getPointsArray(self.activity.pts, "Vessel", set, "Explore");
 	mission.explorationPoint = pts[math.random(#pts)];
 
 	mission.explorationRecovered = false;
@@ -378,7 +378,7 @@ function MissionHandler:DecideHologramReward(hologram)
 		hologram:SetNumberValue("VW_RewardAmount", math.floor(math.random(difficulty * 25, difficulty * 50)));
 	elseif reward == "Reputation" then
 		hologram:SetNumberValue("VW_RewardAmount", math.floor(math.random(difficulty * 50, difficulty * 100)));
-		hologram:SetNumberValue("VW_RewardParticipant", math.random(tonumber(activity.GS["ActiveCPUs"])));
+		hologram:SetNumberValue("VW_RewardParticipant", math.random(tonumber(activity.gameState["ActiveCPUs"])));
 	elseif reward == "Blueprint" then
 		local lockedItems = activity.economy.getLockedQuantumItems(activity);
 
@@ -397,7 +397,7 @@ end
 
 function MissionHandler:GrantHologramReward(hologram)
 	local activity = self.activity;
-	local GS = activity.GS;
+	local gameState = activity.gameState;
 	local reward = hologram:GetStringValue("VW_Reward");
 	local amount = hologram:GetNumberValue("VW_RewardAmount");
 
@@ -418,8 +418,8 @@ function MissionHandler:GrantHologramReward(hologram)
 		};
 	elseif reward == "Reputation" then
 		local plr = hologram:GetNumberValue("VW_RewardParticipant");
-		local rep = tonumber(GS["Participant" .. plr .. "Reputation"]);
-		GS["Participant" .. plr .. "Reputation"] = rep + amount;
+		local rep = tonumber(gameState["Participant" .. plr .. "Reputation"]);
+		gameState["Participant" .. plr .. "Reputation"] = rep + amount;
 
 		return {
 			"Intelligence data found.",
@@ -438,7 +438,7 @@ end
 
 function MissionHandler:ProcessExplorationPoints()
 	local activity = self.activity;
-	local GS = activity.GS;
+	local gameState = activity.gameState;
 	local mission = activity.mission;
 	local pos = mission.explorationPoint;
 
@@ -463,7 +463,7 @@ function MissionHandler:ProcessExplorationPoints()
 							MovableMan:RemoveParticle(hologram);
 						end
 
-						mission.explorationTextStart = tonumber(GS["Time"]);
+						mission.explorationTextStart = tonumber(gameState["Time"]);
 						mission.stage = activity.constants.MissionStages.COMPLETED;
 
 						break;
@@ -476,7 +476,7 @@ function MissionHandler:ProcessExplorationPoints()
 		end
 	end
 
-	if tonumber(GS["Time"]) > mission.explorationTextStart and tonumber(GS["Time"]) < mission.explorationTextStart + 10 then
+	if tonumber(gameState["Time"]) > mission.explorationTextStart and tonumber(gameState["Time"]) < mission.explorationTextStart + 10 then
 		local text = "";
 
 		for i = 1, #mission.explorationText do

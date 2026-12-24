@@ -46,8 +46,8 @@ function mission:create(activity)
 	};
 
 	local set = self.pointSets.Squad;
-	local troops = activity.missionPoints.getPointsArray(activity.Pts, "Squad", set, "Trooper");
-	local brainPoints = activity.missionPoints.getPointsArray(activity.Pts, "Squad", set, "Commander");
+	local troops = activity.missionPoints.getPointsArray(activity.pts, "Squad", set, "Trooper");
+	local brainPoints = activity.missionPoints.getPointsArray(activity.pts, "Squad", set, "Commander");
 
 	local commanders = activity.missionHandler:SpawnCommanders(self.missionTarget, brainPoints, math.floor((diff + math.random()) * 21), Actor.AIMODE_NONE);
 	self.brain = table.remove(commanders, 1);
@@ -60,14 +60,14 @@ function mission:create(activity)
 	self.sentryRadius = 100 + math.sqrt(FrameMan.PlayerScreenHeight ^ 2 + FrameMan.PlayerScreenWidth ^ 2) * 0.5;
 	self.squad = {};
 	self.brainHuntTriggered = false;
-	self.assaultWaitTime = tonumber(activity.GS["Time"]);
+	self.assaultWaitTime = tonumber(activity.gameState["Time"]);
 
 	for _, handle in ipairs(commanders) do
 		local commander = handle();
 		commander.AIMode = Actor.AIMODE_GOTO;
 		commander:AddAIMOWaypoint(brain);
 
-		table.insert(self.squad, { Actor = handle, Abandoned = tonumber(activity.GS["Time"]) });
+		table.insert(self.squad, { Actor = handle, Abandoned = tonumber(activity.gameState["Time"]) });
 	end
 
 	for i = 1, diff + 2 do
@@ -80,7 +80,7 @@ function mission:create(activity)
 		};
 		actor:AddAIMOWaypoint(brain);
 
-		table.insert(self.squad, { Actor = MOHandle(actor), Abandoned = tonumber(activity.GS["Time"]) });
+		table.insert(self.squad, { Actor = MOHandle(actor), Abandoned = tonumber(activity.gameState["Time"]) });
 	end
 end
 
@@ -96,7 +96,7 @@ function mission:update(activity)
 			if actor.Team == Activity.TEAM_2 and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab") then
 				count = count + 1;
 
-				if tonumber(activity.GS["Time"]) % 4 == 1 then
+				if tonumber(activity.gameState["Time"]) % 4 == 1 then
 					if not SceneMan:IsUnseen(actor.Pos.X, actor.Pos.Y, Activity.TEAM_1) then
 						activity:AddObjectivePoint("KILL", actor.AboveHUDPos, Activity.TEAM_1, GameActivity.ARROWDOWN);
 					end
@@ -128,7 +128,7 @@ function mission:update(activity)
 					if brain.AIMode ~= Actor.AIMODE_SENTRY then
 						brain.AIMode = Actor.AIMODE_SENTRY;
 
-						self.assaultWaitTime = tonumber(activity.GS["Time"]) + 25;
+						self.assaultWaitTime = tonumber(activity.gameState["Time"]) + 25;
 					end
 				else
 					if brain.AIMode ~= Actor.AIMODE_BRAINHUNT then
@@ -136,7 +136,7 @@ function mission:update(activity)
 					end
 				end
 
-				if tonumber(activity.GS["Time"]) > self.assaultWaitTime then
+				if tonumber(activity.gameState["Time"]) > self.assaultWaitTime then
 					for i = 1, #self.squad do
 						local member = self.squad[i]["Actor"] and self.squad[i]["Actor"]:actor();
 
@@ -155,7 +155,7 @@ function mission:update(activity)
 
 					if member then
 						if SceneMan:ShortestDistance(brain.Pos, member.Pos, true).Magnitude < 200 then
-							self.squad[i]["Abandoned"] = tonumber(activity.GS["Time"]);
+							self.squad[i]["Abandoned"] = tonumber(activity.gameState["Time"]);
 						else
 							abandoned = abandoned + 1;
 							if member.AIMode ~= Actor.AIMODE_GOTO then
@@ -165,7 +165,7 @@ function mission:update(activity)
 							end
 						end
 
-						if tonumber(activity.GS["Time"]) > self.squad[i]["Abandoned"] + 25 then
+						if tonumber(activity.gameState["Time"]) > self.squad[i]["Abandoned"] + 25 then
 							member.AIMode = Actor.AIMODE_BRAINHUNT;
 							self.squad[i]["Actor"] = nil;
 						end
@@ -204,7 +204,7 @@ function mission:update(activity)
 					elseif member and member.AIMode == Actor.AIMODE_GOTO then
 						member:ClearAIWaypoints();
 						member:AddAIMOWaypoint(brain);
-						self.squad[i].Abandoned = tonumber(activity.GS["Time"]);
+						self.squad[i].Abandoned = tonumber(activity.gameState["Time"]);
 					end
 				end
 			end
@@ -225,7 +225,7 @@ function mission:update(activity)
 			activity.missionHandler:GiveMissionRewards();
 			self.stage = activity.constants.MissionStages.COMPLETED;
 
-			self.statusShowStart = tonumber(activity.GS["Time"]);
+			self.statusShowStart = tonumber(activity.gameState["Time"]);
 		end
 	elseif self.stage == activity.constants.MissionStages.COMPLETED then
 		self.status = "MISSION COMPLETED";
@@ -234,7 +234,7 @@ function mission:update(activity)
 			self.endMusicPlayed = true;
 		end
 
-		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
+		if tonumber(activity.gameState["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
 			activity.drawing.showScreenText(self.status);
 		end
 	end

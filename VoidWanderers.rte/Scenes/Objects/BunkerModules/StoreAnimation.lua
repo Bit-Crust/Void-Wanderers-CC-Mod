@@ -1,8 +1,7 @@
 function Create(self)
 	self.simFrame = 0;
 
-	self.Timer = Timer();
-	self.Timer:Reset();
+	self.timer = Timer();
 end
 
 function Update(self)
@@ -20,7 +19,7 @@ function Update(self)
 		end
 	end
 
-	if self.Timer:IsPastSimMS(500) then
+	if self.timer:IsPastSimMS(500) then
 		if open then
 			if self.simFrame < 2 then
 				self.simFrame = self.simFrame + 1;
@@ -31,7 +30,7 @@ function Update(self)
 			end
 		end
 
-		self.Timer:Reset();
+		self.timer:Reset();
 	end
 	self.Frame = self.simFrame;
 end

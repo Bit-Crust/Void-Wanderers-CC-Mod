@@ -74,7 +74,7 @@ function ClonesPanel:Create()
 	texts[self.modes.STORAGE] = "L/R/U/D - Select, FIRE - Withdraw";
 	self.modeHelpTexts = texts;
 
-	activity.Clones = activity.storage.getClonesArray(activity);
+	activity.clones = activity.storage.getClonesArray(activity);
 end
 
 function ClonesPanel:Destroy()
@@ -119,12 +119,12 @@ function ClonesPanel:Update()
 			local next = false;
 
 			if cont:IsState(Controller.PRESS_UP) then
-				activity.HoldTimer[player + 1]:Reset();
+				activity.holdTimer[player + 1]:Reset();
 				up = true;
 			end
 
 			if cont:IsState(Controller.PRESS_DOWN) then
-				activity.HoldTimer[player + 1]:Reset();
+				activity.holdTimer[player + 1]:Reset();
 				down = true;
 			end
 
@@ -144,8 +144,8 @@ function ClonesPanel:Update()
 				next = true;
 			end
 
-			if activity.HoldTimer[player + 1]:IsPastSimMS(activity.constants.KeyRepeatDelay) then
-				activity.HoldTimer[player + 1]:Reset();
+			if activity.holdTimer[player + 1]:IsPastSimMS(activity.constants.KeyRepeatDelay) then
+				activity.holdTimer[player + 1]:Reset();
 
 				if cont:IsState(Controller.HOLD_UP) then
 					up = true;
@@ -159,11 +159,11 @@ function ClonesPanel:Update()
 			local leftBound = self.modes.SELL;
 			local rightBound = self.modes.STORAGE;
 
-			if activity.GS["Mode"] == "Assault" then
+			if activity.gameState["Mode"] == "Assault" then
 				leftBound = self.modes.CLONES;
 			end
 
-			if #activity.Clones <= 0 then
+			if #activity.clones <= 0 then
 				rightBound = self.modes.CLONES;
 			end
 
@@ -201,8 +201,8 @@ function ClonesPanel:Update()
 			local isBrowsingInventory = mode == self.modes.INVENTORY;
 			local isBrowsingStorage = mode == self.modes.STORAGE;
 
-			local isBlackMarket = activity.locations.isOfKind(activity, activity.GS["Location"], "Black Market");
-			local isTradeStar = activity.locations.isOfKind(activity, activity.GS["Location"], "Trade Star");
+			local isBlackMarket = activity.locations.isOfKind(activity, activity.gameState["Location"], "Black Market");
+			local isTradeStar = activity.locations.isOfKind(activity, activity.gameState["Location"], "Trade Star");
 			local isSelling = isTradeStar or isBlackMarket;
 
 			if isDiscarding then
@@ -227,10 +227,10 @@ function ClonesPanel:Update()
 				end
 
 				if cloneSelected < 1 then
-					cloneSelected = #activity.Clones;
+					cloneSelected = #activity.clones;
 				end
 
-				if cloneSelected > #activity.Clones then
+				if cloneSelected > #activity.clones then
 					cloneSelected = 1;
 				end
 
@@ -240,8 +240,8 @@ function ClonesPanel:Update()
 				local sellCoeff = isBlackMarket and math.sqrt(activity.constants.SellPriceCoeff) or activity.constants.SellPriceCoeff;
 
 				if isSelling then
-					for i = 1, #activity.Clones do
-						local clone = activity.Clones[i];
+					for i = 1, #activity.clones do
+						local clone = activity.clones[i];
 						local faction, index = activity.factions.findActorInFactions(activity, clone.Preset, clone.Class or "AHuman");
 						local factionActor = activity.registry.presets.Faction[faction] and activity.registry.factionOffers[faction].Actor[index];
 						local value = factionActor and factionActor.Price or activity.constants.UnknownActorPrice;
@@ -269,35 +269,35 @@ function ClonesPanel:Update()
 							activity.economy.changePlayerGold(activity, cloneValues[cloneSelected]);
 						end
 
-						activity.storage.discardClone(activity, activity.Clones[cloneSelected].UniqueID);
-						table.remove(activity.Clones, cloneSelected);
+						activity.storage.discardClone(activity, activity.clones[cloneSelected].UniqueID);
+						table.remove(activity.clones, cloneSelected);
 						table.remove(cloneValues, cloneSelected);
 						table.remove(cloneInventoryValues, cloneSelected);
 
-						if cloneSelected > #activity.Clones then
-							cloneSelected = #activity.Clones;
+						if cloneSelected > #activity.clones then
+							cloneSelected = #activity.clones;
 						end
 					end
 				end
 
-				highBarRightText = "Life support usage: " .. activity.units.countActors(Activity.TEAM_1) .. "/" .. activity.GS["PlayerVesselLifeSupport"];
+				highBarRightText = "Life support usage: " .. activity.units.countActors(Activity.TEAM_1) .. "/" .. activity.gameState["PlayerVesselLifeSupport"];
 
-				local clone = activity.Clones[cloneSelected];
+				local clone = activity.clones[cloneSelected];
 
 				local lineOffset = topOfPage;
 				local text = "Capacity: ";
 				activity.drawing.drawString(text, pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0);
-				local text = activity.storage.countUsedClonesInArray(activity.Clones) .. "/" .. activity.GS["PlayerVesselClonesCapacity"];
+				local text = activity.storage.countUsedClonesInArray(activity.clones) .. "/" .. activity.gameState["PlayerVesselClonesCapacity"];
 				activity.drawing.drawString(text, pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2);
 				lineOffset = lineOffset + 22;
 
 				local listStart = cloneSelected - (cloneSelected - 1) % itemsPerPage;
 
 				for i = listStart, listStart + itemsPerPage - 1 do
-					local clone = activity.Clones[i];
+					local clone = activity.clones[i];
 
 					if clone then
-						local name = activity.Clones[i].Name ~= "" and activity.Clones[i].Name or activity.Clones[i].Preset;
+						local name = activity.clones[i].Name ~= "" and activity.clones[i].Name or activity.clones[i].Preset;
 						local prefix = i == cloneSelected and "> " or "";
 						activity.drawing.drawString(prefix .. name, pos + Vector(-138, lineOffset), 135, 11);
 						
@@ -434,17 +434,17 @@ function ClonesPanel:Update()
 				end
 
 				if cloneSelected < 1 then
-					cloneSelected = #activity.Clones;
+					cloneSelected = #activity.clones;
 				end
 
-				if cloneSelected > #activity.Clones then
+				if cloneSelected > #activity.clones then
 					cloneSelected = 1;
 				end
 
 				if activity.firePressState[player] == activity.pressStates.FRESH then
-					if #activity.Clones ~= 0 then
-						if activity.units.countActors(Activity.TEAM_1) < tonumber(activity.GS["PlayerVesselLifeSupport"]) then
-							local object = activity.storage.takeClone(activity, activity.Clones[cloneSelected].UniqueID);
+					if #activity.clones ~= 0 then
+						if activity.units.countActors(Activity.TEAM_1) < tonumber(activity.gameState["PlayerVesselLifeSupport"]) then
+							local object = activity.storage.takeClone(activity, activity.clones[cloneSelected].UniqueID);
 
 							if object then
 								local actor = ToActor(object);
@@ -487,32 +487,32 @@ function ClonesPanel:Update()
 								actor.Pos = self.deployPos or self.pos;
 								actor.RestThreshold = -1;
 								activity:putIntoScene(object);
-								table.remove(activity.Clones, cloneSelected);
+								table.remove(activity.clones, cloneSelected);
 
 								if cloneSelected < 1 then
-									cloneSelected = #activity.Clones;
+									cloneSelected = #activity.clones;
 								end
 
-								if cloneSelected > #activity.Clones then
+								if cloneSelected > #activity.clones then
 									cloneSelected = 1;
 								end
 							else
-								self.messageTime = tonumber(activity.GS["Time"]);
+								self.messageTime = tonumber(activity.gameState["Time"]);
 								self.messageText = "Clone could not be found. Very bad.";
 							end
 						else
-							self.messageTime = tonumber(activity.GS["Time"]);
+							self.messageTime = tonumber(activity.gameState["Time"]);
 							self.messageText = "Too many units. Upgrade life support.";
 						end
 					else
-						self.messageTime = tonumber(activity.GS["Time"]);
+						self.messageTime = tonumber(activity.gameState["Time"]);
 						self.messageText = "Clone storage is empty.";
 					end
 				end
 
-				highBarRightText = "Life support usage: " .. activity.units.countActors(Activity.TEAM_1) .. "/" .. activity.GS["PlayerVesselLifeSupport"];
+				highBarRightText = "Life support usage: " .. activity.units.countActors(Activity.TEAM_1) .. "/" .. activity.gameState["PlayerVesselLifeSupport"];
 
-				local clone = activity.Clones[cloneSelected];
+				local clone = activity.clones[cloneSelected];
 
 				local clonesPerPage = self.linesPerPage;
 				local listStart = cloneSelected - (cloneSelected - 1) % clonesPerPage;
@@ -520,15 +520,15 @@ function ClonesPanel:Update()
 				local lineOffset = topOfPage;
 				local text = "Capacity: ";
 				activity.drawing.drawString(text, pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0);
-				local text = activity.storage.countUsedClonesInArray(activity.Clones) .. "/" .. activity.GS["PlayerVesselClonesCapacity"];
+				local text = activity.storage.countUsedClonesInArray(activity.clones) .. "/" .. activity.gameState["PlayerVesselClonesCapacity"];
 				activity.drawing.drawString(text, pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2);
 				lineOffset = lineOffset + 22;
 
 				for i = listStart, listStart + clonesPerPage - 1 do
-					local clone = activity.Clones[i];
+					local clone = activity.clones[i];
 
 					if clone then
-						local name = activity.Clones[i].Name ~= "" and activity.Clones[i].Name or activity.Clones[i].Preset;
+						local name = activity.clones[i].Name ~= "" and activity.clones[i].Name or activity.clones[i].Preset;
 						local prefix = i == cloneSelected and "> " or "";
 						activity.drawing.drawString(prefix .. name, pos + Vector(-138, lineOffset), 135, 11);
 						lineOffset = lineOffset + 11;
@@ -642,7 +642,7 @@ function ClonesPanel:Update()
 				self.selectedClone = cloneSelected;
 			elseif isBrowsingInventory then
 				local itemSelected = self.inventorySelectedItem;
-				local clone = activity.Clones[self.selectedClone];
+				local clone = activity.clones[self.selectedClone];
 
 				if up then
 					itemSelected = itemSelected - 1;
@@ -663,22 +663,22 @@ function ClonesPanel:Update()
 				local item = clone.Items[itemSelected];
 				
 				if activity.firePressState[player] == activity.pressStates.FRESH then
-					local storageFull = activity.storage.countUsedStorageInArray(activity.StorageItems) >= tonumber(activity.GS.PlayerVesselStorageCapacity);
+					local storageFull = activity.storage.countUsedStorageInArray(activity.storageItems) >= tonumber(activity.gameState.PlayerVesselStorageCapacity);
 
 					if not storageFull then
 						if #clone.Items > 0 then
 							activity.storage.storeItem(activity, activity.storage.takeCloneItem(activity, clone.UniqueID, item.Preset, item.Module));
-							activity.StorageItems, activity.StorageFilters = activity.storage.getStorageArray(activity, true);
+							activity.storageItems, activity.storageFilters = activity.storage.getStorageArray(activity, true);
 							table.remove(clone.Items, itemSelected);
 
 							itemSelected = math.min(#clone.Items, itemSelected);
 						else
 							self.messageText = "Clone has no items!";
-							self.messageTime = tonumber(activity.GS["Time"]);
+							self.messageTime = tonumber(activity.gameState["Time"]);
 						end
 					else
 						self.messageText = "Item storage full!";
-						self.messageTime = tonumber(activity.GS["Time"]);
+						self.messageTime = tonumber(activity.gameState["Time"]);
 					end
 				end
 
@@ -705,7 +705,7 @@ function ClonesPanel:Update()
 
 				local lineOffset = topOfPage;
 
-				local text = "Storage: " .. activity.storage.countUsedStorageInArray(activity.StorageItems) .. "/" .. tonumber(activity.GS.PlayerVesselStorageCapacity);
+				local text = "Storage: " .. activity.storage.countUsedStorageInArray(activity.storageItems) .. "/" .. tonumber(activity.gameState.PlayerVesselStorageCapacity);
 				activity.drawing.drawString(text, pos + Vector(4, lineOffset), 135, 11);
 				lineOffset = lineOffset + 22;
 				
@@ -713,7 +713,7 @@ function ClonesPanel:Update()
 				local liststart = self.storageSelectedItem - (self.storageSelectedItem - 1) % itemsPerPage;
 
 				for i = liststart, liststart + itemsPerPage - 1 do
-					local item = activity.StorageItems[i];
+					local item = activity.storageItems[i];
 
 					if item then
 						activity.drawing.drawString(item.Preset, pos + Vector(4, lineOffset), 135, 11, nil, nil, 0);
@@ -725,7 +725,7 @@ function ClonesPanel:Update()
 				self.inventorySelectedItem = itemSelected;
 			elseif isBrowsingStorage then
 				local itemSelected = self.storageSelectedItem;
-				local clone = activity.Clones[self.selectedClone];
+				local clone = activity.clones[self.selectedClone];
 
 				if up then
 					itemSelected = itemSelected - 1;
@@ -735,20 +735,20 @@ function ClonesPanel:Update()
 					itemSelected = itemSelected + 1;
 				end
 
-				if itemSelected > #activity.StorageItems then
+				if itemSelected > #activity.storageItems then
 					itemSelected = 1;
 				end
 
 				if itemSelected < 1 then
-					itemSelected = #activity.StorageItems;
+					itemSelected = #activity.storageItems;
 				end
 
 				if activity.firePressState[player] == activity.pressStates.FRESH then
 					local fullInventory = #clone.Items >= activity.constants.MaxStoredActorInventory;
 
-					if #activity.StorageItems > 0 then
+					if #activity.storageItems > 0 then
 						if not fullInventory then
-							local item = activity.StorageItems[itemSelected];
+							local item = activity.storageItems[itemSelected];
 							item.Count = item.Count - 1;
 
 							local newItem = {};
@@ -765,17 +765,17 @@ function ClonesPanel:Update()
 							end
 
 							if item.Count == 0 then
-								activity.StorageItems, activity.StorageFilters = activity.storage.getStorageArray(activity, true);
+								activity.storageItems, activity.storageFilters = activity.storage.getStorageArray(activity, true);
 							end
 
-							itemSelected = math.min(#activity.StorageItems, itemSelected);
+							itemSelected = math.min(#activity.storageItems, itemSelected);
 						else
 							self.messageText = "Clone has no inventory space left.";
-							self.messageTime = tonumber(activity.GS["Time"]);
+							self.messageTime = tonumber(activity.gameState["Time"]);
 						end
 					else
 						self.messageText = "No items in storage.";
-						self.messageTime = tonumber(activity.GS["Time"]);
+						self.messageTime = tonumber(activity.gameState["Time"]);
 					end
 				end
 
@@ -803,7 +803,7 @@ function ClonesPanel:Update()
 
 				local lineOffset = topOfPage;
 
-				local text = "Storage: " .. activity.storage.countUsedStorageInArray(activity.StorageItems) .. "/" .. tonumber(activity.GS.PlayerVesselStorageCapacity);
+				local text = "Storage: " .. activity.storage.countUsedStorageInArray(activity.storageItems) .. "/" .. tonumber(activity.gameState.PlayerVesselStorageCapacity);
 				activity.drawing.drawString(text, pos + Vector(4, lineOffset), 135, 11);
 				lineOffset = lineOffset + 22;
 				
@@ -811,7 +811,7 @@ function ClonesPanel:Update()
 				local liststart = self.storageSelectedItem - (self.storageSelectedItem - 1) % itemsPerPage;
 
 				for i = liststart, liststart + itemsPerPage - 1 do
-					local item = activity.StorageItems[i];
+					local item = activity.storageItems[i];
 
 					if item then
 						local prefix = self.storageSelectedItem == i and "> " or "";
@@ -826,7 +826,7 @@ function ClonesPanel:Update()
 			end
 
 			if self.messageText then
-				if tonumber(activity.GS["Time"]) <= self.messageTime + self.messagePeriod then
+				if tonumber(activity.gameState["Time"]) <= self.messageTime + self.messagePeriod then
 					lowBarPalette = activity.drawing.menuDangerIdle;
 					lowBarCenterText = self.messageText;
 				end
@@ -850,20 +850,20 @@ function ClonesPanel:Update()
 		local pos = panelActor.Pos;
 		activity.drawing.drawPanelIcon(player, pos, "VoidWanderers.rte/Actors/ControlPanels/Clones/Icon.png");
 
-		local text = "Capacity: " .. activity.storage.countUsedClonesInArray(activity.Clones) .. "/" .. activity.GS["PlayerVesselClonesCapacity"];
+		local text = "Capacity: " .. activity.storage.countUsedClonesInArray(activity.clones) .. "/" .. activity.gameState["PlayerVesselClonesCapacity"];
 		activity.drawing.drawString(text, pos + Vector(0, -40), 100, 11, nil, nil, 1);
 	end
 
 	if
 		self.inputPos ~= nil
 		and panelActor ~= nil
-		and activity.GS["Mode"] == "Vessel"
-		and not activity.RandomEncounterAttackLaunched
+		and activity.gameState["Mode"] == "Vessel"
+		and not activity.randomEncounterAttackLaunched
 	then
-		local count = activity.storage.countUsedClonesInArray(activity.Clones);
+		local count = activity.storage.countUsedClonesInArray(activity.clones);
 		local toResetTimer = true;
 		
-		if count < tonumber(activity.GS["PlayerVesselClonesCapacity"]) then
+		if count < tonumber(activity.gameState["PlayerVesselClonesCapacity"]) then
 			local foundActor = false;
 
 			for actor in MovableMan:GetMOsInRadius(self.inputPos, self.inputRange, Activity.NOTEAM, true) do
@@ -903,9 +903,9 @@ function ClonesPanel:Update()
 
 						if self.lastDetectedBodyTime ~= nil then
 							if
-								tonumber(activity.GS["Time"]) >= self.lastDetectedBodyTime + self.inputDelay
-								and activity.storage.countUsedClonesInArray(activity.Clones)
-									< tonumber(activity.GS["PlayerVesselClonesCapacity"])
+								tonumber(activity.gameState["Time"]) >= self.lastDetectedBodyTime + self.inputDelay
+								and activity.storage.countUsedClonesInArray(activity.clones)
+									< tonumber(activity.gameState["PlayerVesselClonesCapacity"])
 							then
 								if actor:IsPlayerControlled() then
 									activity:SwitchToActor(panelActor, controller.Player, Activity.TEAM_1);
@@ -931,8 +931,8 @@ function ClonesPanel:Update()
 									local item = activity.storage.takeCloneItem(activity, storedID, presets[i], modules[i]);
 
 									if item then
-										if activity.storage.countUsedStorageInArray(activity.StorageItems) < tonumber(activity.GS["PlayerVesselStorageCapacity"]) then
-											activity.storage.putItemToStorageArray(activity.StorageItems, presets[i], classes[i], modules[i]);
+										if activity.storage.countUsedStorageInArray(activity.storageItems) < tonumber(activity.gameState["PlayerVesselStorageCapacity"]) then
+											activity.storage.putItemToStorageArray(activity.storageItems, presets[i], classes[i], modules[i]);
 											activity.storage.storeItem(activity, item);
 										else
 											item.Pos = self.inputPos;
@@ -941,15 +941,15 @@ function ClonesPanel:Update()
 									end
 								end
 
-								activity.StorageItems, activity.StorageFilters = activity.storage.getStorageArray(activity, true);
-								activity.Clones = activity.storage.getClonesArray(activity);
+								activity.storageItems, activity.storageFilters = activity.storage.getStorageArray(activity, true);
+								activity.clones = activity.storage.getClonesArray(activity);
 
 								self.lastDetectedBodyTime = nil;
 							end
 
 							foundActor = actor;
 						else
-							self.lastDetectedBodyTime = tonumber(activity.GS["Time"]);
+							self.lastDetectedBodyTime = tonumber(activity.gameState["Time"]);
 						end
 					end
 				end
@@ -957,7 +957,7 @@ function ClonesPanel:Update()
 
 			if showIdle then
 				if foundActor and self.lastDetectedBodyTime ~= nil then
-					local text = "Store in " .. self.lastDetectedBodyTime + self.inputDelay - tonumber(activity.GS["Time"]);
+					local text = "Store in " .. self.lastDetectedBodyTime + self.inputDelay - tonumber(activity.gameState["Time"]);
 					activity:AddObjectivePoint(text, foundActor.EyePos + Vector(0, -10), Activity.TEAM_1, GameActivity.ARROWDOWN);
 				end
 			end

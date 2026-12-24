@@ -52,7 +52,7 @@ function mission:create(activity)
 
 	local set = self.pointSets.Devices;
 
-	local missionVatsPos = activity.missionPoints.getPointsArray(activity.Pts, "Devices", set, "Device");
+	local missionVatsPos = activity.missionPoints.getPointsArray(activity.pts, "Devices", set, "Device");
 	missionVatsPos = activity.selection.randomSampleOfList(missionVatsPos, self.vatsCount);
 
 	self.vats = {};
@@ -121,7 +121,7 @@ function mission:update(activity)
 			activity.missionHandler:GiveMissionRewards();
 			self.stage = activity.constants.MissionStages.COMPLETED;
 
-			self.statusShowStart = tonumber(activity.GS["Time"]);
+			self.statusShowStart = tonumber(activity.gameState["Time"]);
 		end
 
 		local zcount = 0;
@@ -176,7 +176,7 @@ function mission:update(activity)
 			self.endMusicPlayed = true;
 		end
 
-		if tonumber(activity.GS["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
+		if tonumber(activity.gameState["Time"]) < self.statusShowStart + activity.constants.MissionResultShowInterval then
 			activity.drawing.showScreenText(self.status);
 		end
 	end

@@ -63,8 +63,8 @@ function ItemShopPanel:Create()
 	self.mode = self.modes.EVERYTHING;
 	self.selectedItem = 1;
 
-	self.tradeStar = activity.locations.isOfKind(activity, activity.GS["Location"], "Trade Star");
-	self.blackMarket = activity.locations.isOfKind(activity, activity.GS["Location"], "Black Market");
+	self.tradeStar = activity.locations.isOfKind(activity, activity.gameState["Location"], "Trade Star");
+	self.blackMarket = activity.locations.isOfKind(activity, activity.gameState["Location"], "Black Market");
 
 	if self.tradeStar then
 		self.items, self.filters = activity.storage.getItemShopArray(activity, true);
@@ -103,17 +103,17 @@ function ItemShopPanel:Update()
 			local down = false;
 
 			if cont:IsState(Controller.PRESS_UP) then
-				activity.HoldTimer[player + 1]:Reset();
+				activity.holdTimer[player + 1]:Reset();
 				up = true;
 			end
 
 			if cont:IsState(Controller.PRESS_DOWN) then
-				activity.HoldTimer[player + 1]:Reset();
+				activity.holdTimer[player + 1]:Reset();
 				down = true;
 			end
 
-			if activity.HoldTimer[player + 1]:IsPastSimMS(activity.constants.KeyRepeatDelay) then
-				activity.HoldTimer[player + 1]:Reset();
+			if activity.holdTimer[player + 1]:IsPastSimMS(activity.constants.KeyRepeatDelay) then
+				activity.holdTimer[player + 1]:Reset();
 
 				if cont:IsState(Controller.HOLD_UP) then
 					up = true;
@@ -193,12 +193,12 @@ function ItemShopPanel:Update()
 
 			if isBomb or mode == self.modes.BOMB then
 				category = "Bombs storage: ";
-				usage = activity.storage.sumCountsInArray(activity.Bombs);
-				capacity = tonumber(activity.GS["PlayerVesselBombStorage"]);
+				usage = activity.storage.sumCountsInArray(activity.bombs);
+				capacity = tonumber(activity.gameState["PlayerVesselBombStorage"]);
 			else
 				category = "Items storage: ";
-				usage = activity.storage.countUsedStorageInArray(activity.StorageItems);
-				capacity = tonumber(activity.GS["PlayerVesselStorageCapacity"]);
+				usage = activity.storage.countUsedStorageInArray(activity.storageItems);
+				capacity = tonumber(activity.gameState["PlayerVesselStorageCapacity"]);
 			end
 
 			if activity.firePressState[player] == activity.pressStates.FRESH then
@@ -209,24 +209,24 @@ function ItemShopPanel:Update()
 					if item.Price <= activity.economy.getPlayerGold(activity, 0) then
 						if usage < capacity then
 							if item.Type == activity.constants.WeaponTypes.BOMB then
-								activity.storage.putBombToStorageArray(activity.Bombs, item.Preset, item.Class, item.Module);
-								activity.storage.setBombsArray(activity, activity.Bombs);
+								activity.storage.putBombToStorageArray(activity.bombs, item.Preset, item.Class, item.Module);
+								activity.storage.setBombsArray(activity, activity.bombs);
 							else
 								activity.storage.storeItem(activity, activity.spawning.makeItem(item.Class, item.Preset, item.Module));
-								activity.StorageItems, activity.StorageFilters = activity.storage.getStorageArray(activity, true);
+								activity.storageItems, activity.storageFilters = activity.storage.getStorageArray(activity, true);
 							end
 
 							activity.economy.changePlayerGold(activity, -item.Price);
 						else
-							self.messageTime = tonumber(activity.GS["Time"]);
+							self.messageTime = tonumber(activity.gameState["Time"]);
 							self.messageText = "No space within item storage.";
 						end
 					else
-						self.messageTime = tonumber(activity.GS["Time"]);
+						self.messageTime = tonumber(activity.gameState["Time"]);
 						self.messageText = "Insufficient funds for purchase.";
 					end
 				else
-					self.messageTime = tonumber(activity.GS["Time"]);
+					self.messageTime = tonumber(activity.gameState["Time"]);
 					self.messageText = "No items for purchase.";
 				end
 			end
@@ -306,7 +306,7 @@ function ItemShopPanel:Update()
 			end
 
 			if self.messageText then
-				if tonumber(activity.GS["Time"]) <= self.messageTime + self.messagePeriod then
+				if tonumber(activity.gameState["Time"]) <= self.messageTime + self.messagePeriod then
 					lowBarPalette = activity.drawing.menuDangerIdle;
 					lowBarCenterText = self.messageText;
 				end

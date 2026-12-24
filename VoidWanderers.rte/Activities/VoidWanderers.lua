@@ -428,10 +428,6 @@ end
 function VoidWanderers:launchScene(scene)
 	print("VoidWanderers:launchScene: " .. scene);
 
-	for _, panel in pairs(self.panels or {}) do
-		panel:Destroy();
-	end
-
 	MovableMan:PurgeAllMOs();
 	SceneMan:LoadScene(scene, true);
 

@@ -9,25 +9,7 @@ function ItemShopPanel:Create()
 
 	self.pos = activity.vessel:systemCenters(activity, "Item Shop Control Panel")[1];
 
-	if self.pos ~= nil then
-		local panelActor = nil;
-
-		for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
-			if actor.PresetName == "Item Shop Control Panel" then
-				panelActor = actor;
-				break;
-			end
-		end end
-
-		if not panelActor then
-			panelActor = CreateActor("Item Shop Control Panel");
-			panelActor.Pos = self.pos;
-			panelActor.Team = Activity.TEAM_1;
-			MovableMan:AddActor(panelActor);
-		end
-
-		self.actor = MOHandle(panelActor);
-	end
+	self.isOn = self.pos ~= nil;
 
 	self.itemsPerPage = 10;
 	self.modes = {
@@ -76,28 +58,17 @@ function ItemShopPanel:Create()
 	end
 end
 
-function ItemShopPanel:Destroy()
-	for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
-		if actor.PresetName == "Item Shop Control Panel" then
-			actor.ToDelete = true;
-		end
-	end end
-	
-	self.actor = nil;
+function ItemShopPanel:DrawIdle(screen)
+	self.activity.drawing.drawPanelIcon(screen, self.pos, "VoidWanderers.rte/Actors/ControlPanels/ItemShop/Icon.png");
 end
 
 function ItemShopPanel:Update()
 	local activity = self.activity;
-	local panelActor = self.actor and self.actor:actor();
-
-	local showIdle = true;
 
 	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-		local act = activity:GetControlledActor(player);
-
-		if act and MovableMan:IsActor(act) and act.PresetName == "Item Shop Control Panel" and activity:GetViewState(player) == Activity.NORMAL then
-			showIdle = false;
-			local pos = act.Pos;
+		if activity.freeCam:PanelUser("itemShop") == player then
+			local screen = activity:ScreenOfPlayer(player);
+			local pos = self.pos;
 
 			local cont = activity:GetPlayerController(player);
 			local up = false;
@@ -177,17 +148,17 @@ function ItemShopPanel:Update()
 			local linesPerPage = 12;
 			local topOfPage = -68;
 
-			activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 70, pos.X, pos.Y + 70, menuPalette);
+			activity.drawing.drawMenuBox(screen, pos.X - 141, pos.Y - 70, pos.X, pos.Y + 70, menuPalette);
 
 			local index = self.filters[mode][itemSelected];
 			local item = self.items[index];
 
 			if self.tradeStar or self.blackMarket then
-				activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X + 1, item and pos.Y - 22 or pos.Y - 70, pos.X + 180, pos.Y + 70, menuPalette);
+				activity.drawing.drawMenuBox(screen, pos.X + 1, item and pos.Y - 22 or pos.Y - 70, pos.X + 180, pos.Y + 70, menuPalette);
 			end
 			if self.tradeStar then
 				local path = "VoidWanderers.rte/Actors/ControlPanels/ItemShop/Description.png";
-				PrimitiveMan:DrawPrimitives(activity.drawing.menuBlendMode, activity.drawing.menuBlendAmount, { BitmapPrimitive(Activity.PLAYER_NONE, pos + Vector(91, 0), path, 0, false, false) });
+				PrimitiveMan:DrawPrimitives(activity.drawing.menuBlendMode, activity.drawing.menuBlendAmount, { BitmapPrimitive(screen, pos + Vector(91, 0), path, 0, false, false) });
 			end
 			local isBomb = item and item.Type == activity.constants.WeaponTypes.BOMB;
 			local category, usage, capacity;
@@ -233,8 +204,8 @@ function ItemShopPanel:Update()
 
 			local lineOffset = topOfPage;
 
-			activity.drawing.drawString(category, pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0);
-			activity.drawing.drawString(usage .. " / " .. capacity, pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2);
+			activity.drawing.drawString(category, pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0, nil, nil, screen);
+			activity.drawing.drawString(usage .. " / " .. capacity, pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2, nil, nil, screen);
 			lineOffset = lineOffset + 22;
 			
 			local itemsPerPage = self.itemsPerPage;
@@ -245,8 +216,8 @@ function ItemShopPanel:Update()
 				
 				if item then
 					local prefix = i == itemSelected and "> " or "";
-					activity.drawing.drawString(prefix .. item.Preset, pos + Vector(-138, lineOffset), 90, 11, nil, nil, 0);
-					activity.drawing.drawString("\198 " .. activity.formatting.formatLargeQuantity(item.Price) .. " oz", pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2);
+					activity.drawing.drawString(prefix .. item.Preset, pos + Vector(-138, lineOffset), 90, 11, nil, nil, 0, nil, nil, screen);
+					activity.drawing.drawString("\198 " .. activity.formatting.formatLargeQuantity(item.Price) .. " oz", pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2, nil, nil, screen);
 					lineOffset = lineOffset + 11;
 				end
 			end
@@ -279,12 +250,12 @@ function ItemShopPanel:Update()
 					lineOffset = lineOffset + 22;
 					local drawPos = pos + Vector(90, lineOffset);
 					local palette = discarding and activity.drawing.menuDangerMouseOver or activity.drawing.menuHighlightIdle;
-					activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X + 1, pos.Y - 70, pos.X + 180, pos.Y - 23, palette);
-					PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, drawPos, displayPreset, 0, 0, false, false);
+					activity.drawing.drawMenuBox(screen, pos.X + 1, pos.Y - 70, pos.X + 180, pos.Y - 23, palette);
+					PrimitiveMan:DrawBitmapPrimitive(screen, drawPos, displayPreset, 0, 0, false, false);
 
 					if manufacturer ~= nil then
 						local text = "Manufacturer: " .. manufacturer;
-						activity.drawing.drawString(text, pos + Vector(6, topOfPage + 1), 175, 11, true, nil);
+						activity.drawing.drawString(text, pos + Vector(6, topOfPage + 1), 175, 11, true, nil, nil, nil, nil, screen);
 					end
 
 					lineOffset = lineOffset + 22;
@@ -294,7 +265,7 @@ function ItemShopPanel:Update()
 					if selling then
 						if price ~= nil then
 							local text = "Market Value: " .. price .. " oz";
-							activity.drawing.drawString(text, pos + Vector(92, lineOffset + 3), 175, 11, true, nil, 1);
+							activity.drawing.drawString(text, pos + Vector(92, lineOffset + 3), 175, 11, true, nil, 1, nil, nil, screen);
 							lineOffset = lineOffset + 11;
 						end
 					end
@@ -302,7 +273,7 @@ function ItemShopPanel:Update()
 
 				local text = description or "--Description Unavailable--";
 				text = activity.drawing.splitStringToFitWidth(text, 165, false);
-				activity.drawing.drawString(text, pos + Vector(92, (lineOffset - topOfPage) / 2), 175, 88, nil, nil, 1, 1);
+				activity.drawing.drawString(text, pos + Vector(92, (lineOffset - topOfPage) / 2), 175, 88, nil, nil, 1, 1, nil, screen);
 			end
 
 			if self.messageText and not self.messageTimer:IsPastSimTimeLimit() then
@@ -310,27 +281,17 @@ function ItemShopPanel:Update()
 				lowBarCenterText = self.messageText;
 			end
 
-			activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 77 - 7, pos.X + 180, pos.Y - 77 + 6, highBarPalette);
-			activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y + 78 - 7, pos.X + 180, pos.Y + 78 + 6, lowBarPalette);
+			activity.drawing.drawMenuBox(screen, pos.X - 141, pos.Y - 77 - 7, pos.X + 180, pos.Y - 77 + 6, highBarPalette);
+			activity.drawing.drawMenuBox(screen, pos.X - 141, pos.Y + 78 - 7, pos.X + 180, pos.Y + 78 + 6, lowBarPalette);
 
-			activity.drawing.drawString(highBarLeftText, pos + Vector(-138, -77), 316, 11, nil, nil, 0, 1);
-			activity.drawing.drawString(highBarCenterText, pos + Vector(20, -77), 316, 11, nil, nil, 1, 1);
-			activity.drawing.drawString(highBarRightText, pos + Vector(178, -77), 316, 11, nil, nil, 2, 1);
+			activity.drawing.drawString(highBarLeftText, pos + Vector(-138, -77), 316, 11, nil, nil, 0, 1, nil, screen);
+			activity.drawing.drawString(highBarCenterText, pos + Vector(20, -77), 316, 11, nil, nil, 1, 1, nil, screen);
+			activity.drawing.drawString(highBarRightText, pos + Vector(178, -77), 316, 11, nil, nil, 2, 1, nil, screen);
 
-			activity.drawing.drawString(lowBarCenterText, pos + Vector(20, 78), 316, 11, nil, nil, 1, 1);
+			activity.drawing.drawString(lowBarCenterText, pos + Vector(20, 78), 316, 11, nil, nil, 1, 1, nil, screen);
 
 			self.selectedItem = itemSelected;
 		end
-	end
-
-	if showIdle and panelActor and panelActor.Team == Activity.TEAM_1 then
-		local player = Activity.PLAYER_NONE;
-		local pos = panelActor.Pos;
-		activity.drawing.drawPanelIcon(player, pos, "VoidWanderers.rte/Actors/ControlPanels/ItemShop/Icon.png");
-	end
-
-	if panelActor then
-		panelActor.Health = 100;
 	end
 end
 

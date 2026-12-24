@@ -12,28 +12,7 @@ function StoragePanel:Create()
 	local corners = activity.vessel:systemCorners(activity, "Storage Input");
 	self.inputBox = corners[2] and Box(corners[1], corners[2]) or nil;
 
-	if self.pos ~= nil then
-		local panelActor = nil;
-
-		for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
-			if actor.PresetName == "Storage Control Panel" then
-				panelActor = actor;
-				break;
-			end
-		end end
-
-		if not panelActor then
-			panelActor = activity:takeFromOffScene(function(object)
-				return object.PresetName == "Storage Control Panel";
-			end) or CreateActor("Storage Control Panel", "VoidWanderers.rte");
-
-			panelActor.Pos = self.pos;
-			panelActor.Team = Activity.TEAM_1;
-			MovableMan:AddMO(panelActor);
-		end
-
-		self.actor = MOHandle(panelActor);
-	end
+	self.isOn = self.pos ~= nil;
 
 	self.itemsPerPage = 10;
 	self.inputDelay = 3;
@@ -75,35 +54,25 @@ function StoragePanel:Create()
 	activity.storageItems, activity.storageFilters = activity.storage.getStorageArray(activity, true);
 end
 
-function StoragePanel:Destroy()
-	local panelActors = {};
+function StoragePanel:DrawIdle(screen)
+	local activity = self.activity;
+	activity.drawing.drawPanelIcon(screen, self.pos, "VoidWanderers.rte/Actors/ControlPanels/Storage/Icon.png");
 
-	for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
-		if actor.PresetName == "Storage Control Panel" then
-			table.insert(panelActors, actor);
-		end
-	end end
-
-	for _, panelActor in ipairs(panelActors) do
-		self.activity:holdOffScene(MovableMan:RemoveActor(panelActor));
-	end
-
-	self.actor = nil;
+	local text = "Capacity: " .. activity.storage.countUsedStorageInArray(activity.storageItems) .. " / " .. activity.playerVessel.storageCapacity;
+	activity.drawing.drawString(text, self.pos + Vector(0, -40), 100, 11, nil, nil, 1, nil, nil, screen);
 end
 
 function StoragePanel:Update()
 	local activity = self.activity;
-	local panelActor = self.actor and self.actor:actor();
 
 	local showIdle = true;
 
-	if panelActor then
+	if self.isOn then
 		local pos = self.pos;
 
 		for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-			local act = activity:GetControlledActor(player);
-
-			if act and act.PresetName == "Storage Control Panel" and activity:GetViewState(player) == Activity.NORMAL then
+			if activity.freeCam:PanelUser("storage") == player then
+				local screen = activity:ScreenOfPlayer(player);
 				showIdle = false;
 
 				local cont = activity:GetPlayerController(player);
@@ -209,7 +178,7 @@ function StoragePanel:Update()
 					highBarLeftText = self.modeTexts[mode];
 				end
 
-				activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 70, pos.X + 0, pos.Y + 70, menuPalette);
+				activity.drawing.drawMenuBox(screen, pos.X - 141, pos.Y - 70, pos.X + 0, pos.Y + 70, menuPalette);
 
 				-- Because storageFilters may change outside of this panel by other players always check for out-of-bounds
 				if itemSelected > #activity.storageFilters[mode] and #activity.storageFilters[mode] > 0 then
@@ -281,7 +250,7 @@ function StoragePanel:Update()
 				local lineOffset = topOfPage;
 
 				local text = "Capacity: " .. activity.storage.countUsedStorageInArray(activity.storageItems) .. "/" .. activity.playerVessel.storageCapacity;
-				activity.drawing.drawString(text, pos + Vector(-138, topOfPage), 135, 11);
+				activity.drawing.drawString(text, pos + Vector(-138, topOfPage), 135, 11, nil, nil, nil, nil, nil, screen);
 				lineOffset = lineOffset + 22;
 
 				local itemsPerPage = self.itemsPerPage;
@@ -295,8 +264,8 @@ function StoragePanel:Update()
 						local count = tostring(activity.storageItems[index].Count);
 						local prefix = i == itemSelected and "> " or "";
 
-						activity.drawing.drawString(count, pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2);
-						activity.drawing.drawString(prefix .. preset, pos + Vector(-138, lineOffset), 120, 11);
+						activity.drawing.drawString(count, pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2, nil, nil, screen);
+						activity.drawing.drawString(prefix .. preset, pos + Vector(-138, lineOffset), 120, 11, nil, nil, nil, nil, nil, screen);
 						lineOffset = lineOffset + 11;
 					end
 				end
@@ -305,7 +274,7 @@ function StoragePanel:Update()
 				local item = activity.storageItems[index];
 				local displayPreset = item and ToMOSprite(PresetMan:GetPreset(item.Class or "HDFirearm", item.Preset, item.Module));
 
-				activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X + 1, displayPreset and pos.Y - 22 or pos.Y - 70, pos.X + 180, pos.Y + 70, menuPalette);
+				activity.drawing.drawMenuBox(screen, pos.X + 1, displayPreset and pos.Y - 22 or pos.Y - 70, pos.X + 180, pos.Y + 70, menuPalette);
 
 				if item then
 					local sellCoeff = blackMarket and math.sqrt(activity.constants.SellPriceCoeff) or activity.constants.SellPriceCoeff;
@@ -329,12 +298,12 @@ function StoragePanel:Update()
 						lineOffset = lineOffset + 22;
 						local drawPos = pos + Vector(90, lineOffset);
 						local palette = discarding and activity.drawing.menuDangerMouseOver or activity.drawing.menuHighlightIdle;
-						activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X + 1, pos.Y - 70, pos.X + 180, pos.Y - 23, palette);
-						PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, drawPos, displayPreset, 0, 0, false, false);
+						activity.drawing.drawMenuBox(screen, pos.X + 1, pos.Y - 70, pos.X + 180, pos.Y - 23, palette);
+						PrimitiveMan:DrawBitmapPrimitive(screen, drawPos, displayPreset, 0, 0, false, false);
 
 						if manufacturer ~= nil then
 							local text = "Manufacturer: " .. manufacturer;
-							activity.drawing.drawString(text, pos + Vector(6, topOfPage + 1), 175, 11, true, nil);
+							activity.drawing.drawString(text, pos + Vector(6, topOfPage + 1), 175, 11, true, nil, nil, nil, nil, screen);
 						end
 
 						lineOffset = lineOffset + 22;
@@ -344,7 +313,7 @@ function StoragePanel:Update()
 						if selling then
 							if price ~= nil then
 								local text = "Market Value: \213 " .. price .. " oz";
-								activity.drawing.drawString(text, pos + Vector(92, lineOffset + 3), 175, 11, true, nil, 1);
+								activity.drawing.drawString(text, pos + Vector(92, lineOffset + 3), 175, 11, true, nil, 1, nil, nil, screen);
 								lineOffset = lineOffset + 11;
 							end
 						end
@@ -352,7 +321,7 @@ function StoragePanel:Update()
 
 					local text = description or "--Description Unavailable--";
 					text = activity.drawing.splitStringToFitWidth(text, 165, false);
-					activity.drawing.drawString(text, pos + Vector(92, (lineOffset - topOfPage) / 2), 175, 88, nil, nil, 1, 1);
+					activity.drawing.drawString(text, pos + Vector(92, (lineOffset - topOfPage) / 2), 175, 88, nil, nil, 1, 1, nil, screen);
 				end
 
 				if self.messageText and not self.messageTimer:IsPastSimTimeLimit() then
@@ -360,31 +329,22 @@ function StoragePanel:Update()
 					lowBarCenterText = self.messageText;
 				end
 
-				activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 77 - 7, pos.X + 180, pos.Y - 77 + 6, highBarPalette);
-				activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y + 78 - 7, pos.X + 180, pos.Y + 78 + 6, lowBarPalette);
+				activity.drawing.drawMenuBox(screen, pos.X - 141, pos.Y - 77 - 7, pos.X + 180, pos.Y - 77 + 6, highBarPalette);
+				activity.drawing.drawMenuBox(screen, pos.X - 141, pos.Y + 78 - 7, pos.X + 180, pos.Y + 78 + 6, lowBarPalette);
 
-				activity.drawing.drawString(highBarLeftText, pos + Vector(-138, -77), 316, 11, nil, nil, 0, 1);
-				activity.drawing.drawString(highBarCenterText, pos + Vector(20, -77), 316, 11, nil, nil, 1, 1);
-				activity.drawing.drawString(highBarRightText, pos + Vector(178, -77), 316, 11, nil, nil, 2, 1);
+				activity.drawing.drawString(highBarLeftText, pos + Vector(-138, -77), 316, 11, nil, nil, 0, 1, nil, screen);
+				activity.drawing.drawString(highBarCenterText, pos + Vector(20, -77), 316, 11, nil, nil, 1, 1, nil, screen);
+				activity.drawing.drawString(highBarRightText, pos + Vector(178, -77), 316, 11, nil, nil, 2, 1, nil, screen);
 
-				activity.drawing.drawString(lowBarCenterText, pos + Vector(20, 78), 316, 11, nil, nil, 1, 1);
+				activity.drawing.drawString(lowBarCenterText, pos + Vector(20, 78), 316, 11, nil, nil, 1, 1, nil, screen);
 
 				self.selectedItem = itemSelected;
 				self.mode = mode;
 			end
 		end
 	end
-	
-	if showIdle and panelActor and panelActor.Team == Activity.TEAM_1 then
-		local player = Activity.PLAYER_NONE;
-		local pos = panelActor.Pos;
-		activity.drawing.drawPanelIcon(player, pos, "VoidWanderers.rte/Actors/ControlPanels/Storage/Icon.png");
 
-		local text = "Capacity: " .. activity.storage.countUsedStorageInArray(activity.storageItems) .. " / " .. activity.playerVessel.storageCapacity;
-		activity.drawing.drawString(text, pos + Vector(0, -40), 100, 11, nil, nil, 1);
-	end
-
-	if self.inputBox ~= nil and panelActor ~= nil then
+	if self.inputBox ~= nil and self.isOn then
 		local count = activity.storage.countUsedStorageInArray(activity.storageItems);
 
 		if count < activity.playerVessel.storageCapacity then
@@ -428,10 +388,6 @@ function StoragePanel:Update()
 				self.inputTimer = nil;
 			end
 		end
-	end
-
-	if panelActor then
-		panelActor.Health = 100;
 	end
 end
 

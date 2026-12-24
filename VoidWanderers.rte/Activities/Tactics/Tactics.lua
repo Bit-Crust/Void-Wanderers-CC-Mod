@@ -600,7 +600,7 @@ function tactics.start(self, isNewScene)
 				end
 			end
 
-			if self:GetFogOfWarEnabled() then
+			if self.fogOfWarEnabled then
 				SceneMan:MakeAllUnseen(Vector(self.constants.FogOfWarResolution, self.constants.FogOfWarResolution), Activity.TEAM_2);
 				SceneMan:MakeAllUnseen(Vector(self.constants.FogOfWarResolution, self.constants.FogOfWarResolution), Activity.TEAM_1);
 

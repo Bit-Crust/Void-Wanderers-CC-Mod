@@ -64,6 +64,7 @@ function VoidWanderers:StartActivity(isNewGame)
 		self.modeToLaunch = "Strategy";
 	else
 		print("VoidWanderers:StartActivity: Detected load game");
+		self.fogOfWarEnabled = self:LoadNumber("fogOfWarEnabled") == 1;
 		local gameState = self.saveLoadHandler:ReadSavedStringAsTable("gameState");
 
 		if next(gameState) ~= nil then
@@ -327,6 +328,8 @@ function VoidWanderers:OnSave()
 		self.storage.writeBackups(self);
 		self.saveLoadHandler:SaveTableAsString("gameState", self.gameState);
 	end
+
+	self:SaveNumber("fogOfWarEnabled", self.fogOfWarEnabled and 1 or 0);
 
 	self:saveObject("missionData", self.mission);
 	self:saveObject("sceneScriptData", self.sceneScript);
@@ -670,6 +673,11 @@ function VoidWanderers:updateGameState()
 		gameState["BlackMarketTimer"].ElapsedSimTimeS = time;
 	end
 
+	if gameState["FogOfWar"] then
+		self.fogOfWarEnabled = gameState["FogOfWar"]:lower() == "true";
+		gameState["FogOfWar"] = nil;
+	end
+
 	for _, key in ipairs{ "Location", "Destination" } do
 		if registry.presets.Location[gameState[key]] == nil then
 			gameState[key] = nil;
@@ -722,7 +730,6 @@ function VoidWanderers:makeFreshGameState(playerFaction, cpus, difficulty, playe
 	gameState["PlayTimer"] = Timer();
 	gameState["BlackMarketTimer"] = Timer();
 	gameState["Difficulty"] = difficulty;
-	gameState["FogOfWar"] = self:GetFogOfWarEnabled() and "True" or "False";
 	gameState["AISkillPlayer"] = tostring(playerSkill);
 	gameState["AISkillCPU"] = tostring(cpuSkill);
 	gameState["PlayerGold"] = tostring(difficulty <= GameActivity.CAKEDIFFICULTY and 1000 or difficulty <= GameActivity.EASYDIFFICULTY and 750 or 500);

@@ -55,6 +55,7 @@ local function okButtonOnClick(element, form, activity)
 	end
 
 	activity.gameState = activity:makeFreshGameState(cpu[1], cpu, form.difficultySlider.Value, form.playerSkillSlider.Value, form.cpuSkillSlider.Value);
+	activity.fogOfWarEnabled = form.fogOfWarEnabled;
 	activity.gameState["Hardcore"] = form.isHardcore and activity.saveSlots.unusedHardcoreId(activity) or nil;
 	activity.sceneToLaunch = activity.gameState["Scene"];
 	activity.modeToLaunch = "Tactics";
@@ -70,6 +71,15 @@ local function hardcoreButtonOnClick(element, form, activity)
 	element.Palettes = form.isHardcore and activity.drawing.menuHighlightPalette or activity.drawing.menuNormalPalette;
 
 	local soundContainer = form.isHardcore and form.addSoundContainer or form.removeSoundContainer;
+	soundContainer:Play();
+end
+
+local function fogOfWarButtonOnClick(element, form, activity)
+	form.fogOfWarEnabled = not form.fogOfWarEnabled;
+	element.Text = form.fogOfWarEnabled and "Fog of war: ON" or "Fog of war: OFF";
+	element.Palettes = form.fogOfWarEnabled and activity.drawing.menuHighlightPalette or activity.drawing.menuNormalPalette;
+
+	local soundContainer = form.fogOfWarEnabled and form.addSoundContainer or form.removeSoundContainer;
 	soundContainer:Play();
 end
 
@@ -156,6 +166,7 @@ function NewGameForm:Load(document, activity)
 	self.removeSoundContainer = CreateSoundContainer("Error", "Base.rte");
 
 	self.isHardcore = false;
+	self.fogOfWarEnabled = activity:GetFogOfWarEnabled();
 	self.displayActors = {};
 	self.playableFactions = {};
 	self.factionsStatic = {};
@@ -297,7 +308,14 @@ function NewGameForm:Load(document, activity)
 		Levels = skillLevels,
 	};
 
-	activity.mode.addBar(activity, ui, { self.difficultySlider, self.playerSkillSlider, self.cpuSkillSlider, self.okButton }, true);
+	self.fogOfWarButton = {
+		Type = activity.drawing.elementTypes.BUTTON,
+		Text = self.fogOfWarEnabled and "Fog of war: ON" or "Fog of war: OFF",
+		Palettes = self.fogOfWarEnabled and activity.drawing.menuHighlightPalette or activity.drawing.menuNormalPalette,
+		OnClick = fogOfWarButtonOnClick,
+	};
+
+	activity.mode.addBar(activity, ui, { self.difficultySlider, self.playerSkillSlider, self.cpuSkillSlider, self.fogOfWarButton, self.okButton }, true);
 
 	local lineHeight = 11;
 	local nameTop = document.headerHeight - document.resolution.Y / 2;

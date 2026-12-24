@@ -54,7 +54,7 @@ local function okButtonOnClick(element, form, activity)
 		table.insert(cpu, form.factionsStatic[index]);
 	end
 
-	activity.gameState = activity:makeFreshGameState(cpu[1], cpu);
+	activity.gameState = activity:makeFreshGameState(cpu[1], cpu, form.difficultySlider.Value, form.playerSkillSlider.Value, form.cpuSkillSlider.Value);
 	activity.gameState["Hardcore"] = form.isHardcore and activity.saveSlots.unusedHardcoreId(activity) or nil;
 	activity.sceneToLaunch = activity.gameState["Scene"];
 	activity.modeToLaunch = "Tactics";
@@ -254,11 +254,56 @@ function NewGameForm:Load(document, activity)
 		OnClick = okButtonOnClick,
 	};
 
-	activity.mode.addBar(activity, ui, { self.okButton }, true);
+	local difficultyLevels = {
+		{ maximum = Activity.CAKEDIFFICULTY, name = "Cake" },
+		{ maximum = Activity.EASYDIFFICULTY, name = "Easy" },
+		{ maximum = Activity.MEDIUMDIFFICULTY, name = "Medium" },
+		{ maximum = Activity.HARDDIFFICULTY, name = "Hard" },
+		{ maximum = Activity.NUTSDIFFICULTY, name = "Nuts" },
+		{ maximum = Activity.MAXDIFFICULTY, name = "Nuts!" },
+	};
+
+	local skillLevels = {
+		{ maximum = Activity.INFERIORSKILL - 1, name = "Inferior" },
+		{ maximum = Activity.AVERAGESKILL - 1, name = "Average" },
+		{ maximum = Activity.GOODSKILL - 1, name = "Good" },
+		{ maximum = Activity.UNFAIRSKILL, name = "Unfair" },
+	};
+
+	self.difficultySlider = {
+		Type = activity.drawing.elementTypes.SLIDER,
+		Text = "DIFFICULTY",
+		Value = activity.Difficulty,
+		Minimum = Activity.MINDIFFICULTY,
+		Maximum = Activity.MAXDIFFICULTY,
+		Levels = difficultyLevels,
+	};
+
+	self.playerSkillSlider = {
+		Type = activity.drawing.elementTypes.SLIDER,
+		Text = "PLAYER AI SKILL",
+		Value = activity:GetTeamAISkill(Activity.TEAM_1),
+		Minimum = Activity.MINSKILL,
+		Maximum = Activity.UNFAIRSKILL,
+		Levels = skillLevels,
+	};
+
+	self.cpuSkillSlider = {
+		Type = activity.drawing.elementTypes.SLIDER,
+		Text = "ENEMY AI SKILL",
+		Value = activity:GetTeamAISkill(Activity.TEAM_2),
+		Minimum = Activity.MINSKILL,
+		Maximum = Activity.UNFAIRSKILL,
+		Levels = skillLevels,
+	};
+
+	activity.mode.addBar(activity, ui, { self.difficultySlider, self.playerSkillSlider, self.cpuSkillSlider, self.okButton }, true);
 
 	local lineHeight = 11;
 	local nameTop = document.headerHeight - document.resolution.Y / 2;
 	local descriptionHeight = descriptionLineCount * lineHeight;
+	local heightBesideDescription = document.resolution.Y - document.headerHeight - document.footerHeight - lineHeight - 8;
+	local hasRoomForDescription = heightBesideDescription - descriptionHeight >= self.slotHeight;
 
 	self.factionNameLabel = {
 		Type = activity.drawing.elementTypes.LABEL,
@@ -276,13 +321,14 @@ function NewGameForm:Load(document, activity)
 		Pinned = true,
 		RelPos = Vector(-descriptionWidth / 2, nameTop + lineHeight + 2),
 		Text = "",
+		Visible = hasRoomForDescription,
 		Width = descriptionWidth,
 		Height = descriptionHeight,
 	};
 
 	table.insert(ui, self.factionNameLabel);
 	table.insert(ui, self.factionDescriptionLabel);
-	document.headerHeight = document.headerHeight + lineHeight + descriptionHeight + 8;
+	document.headerHeight = document.headerHeight + lineHeight + (hasRoomForDescription and descriptionHeight or 0) + 8;
 
 	--The factions are a block of ten columns, widened only where the screen is too short for it.
 	local slotsMargin = 8;

@@ -715,17 +715,17 @@ function VoidWanderers:updateGameState()
 	end
 end
 
-function VoidWanderers:makeFreshGameState(playerFaction, cpus)
+function VoidWanderers:makeFreshGameState(playerFaction, cpus, difficulty, playerSkill, cpuSkill)
 	local gameState = {};
 	self.gameState = gameState;
 
 	gameState["PlayTimer"] = Timer();
 	gameState["BlackMarketTimer"] = Timer();
-	gameState["Difficulty"] = self.Difficulty;
+	gameState["Difficulty"] = difficulty;
 	gameState["FogOfWar"] = self:GetFogOfWarEnabled() and "True" or "False";
-	gameState["AISkillPlayer"] = tostring(self:GetTeamAISkill(Activity.TEAM_1));
-	gameState["AISkillCPU"] = tostring(self:GetTeamAISkill(Activity.TEAM_2));
-	gameState["PlayerGold"] = tostring(math.floor(self:GetStartingGold()));
+	gameState["AISkillPlayer"] = tostring(playerSkill);
+	gameState["AISkillCPU"] = tostring(cpuSkill);
+	gameState["PlayerGold"] = tostring(difficulty <= GameActivity.CAKEDIFFICULTY and 1000 or difficulty <= GameActivity.EASYDIFFICULTY and 750 or 500);
 	gameState["PlayerFaction"] = playerFaction;
 	gameState["Location"] = self.registry.presets.Location[self.constants.StartLocation] and self.constants.StartLocation or self.registry.presets.Location[1].id;
 	gameState["Planet"] = self.registry.presets.Location[gameState["Location"]].Planet;
@@ -757,7 +757,7 @@ function VoidWanderers:makeFreshGameState(playerFaction, cpus)
 	gameState["ShipX"] = tostring(locpos.X);
 	gameState["ShipY"] = tostring(locpos.Y);
 
-	gameState["PlayerVessel"] = self.Difficulty == GameActivity.MAXDIFFICULTY and "Mule" or "Lynx";
+	gameState["PlayerVessel"] = difficulty == GameActivity.MAXDIFFICULTY and "Mule" or "Lynx";
 	local vessel = self.registry.presets.Vessel[gameState["PlayerVessel"]];
 	gameState["PlayerVesselStorageCapacity"] = tostring(vessel.StartStorageCapacity);
 	gameState["PlayerVesselClonesCapacity"] = tostring(vessel.StartClonesCapacity);
@@ -772,15 +772,15 @@ function VoidWanderers:makeFreshGameState(playerFaction, cpus)
 	gameState["Scene"] = vessel.Scene;
 	gameState["Mode"] = "Vessel";
 
-	if self.Difficulty <= GameActivity.CAKEDIFFICULTY then
+	if difficulty <= GameActivity.CAKEDIFFICULTY then
 		gameState["MissionDifficultyBonus"] = -2;
-	elseif self.Difficulty <= GameActivity.EASYDIFFICULTY then
+	elseif difficulty <= GameActivity.EASYDIFFICULTY then
 		gameState["MissionDifficultyBonus"] = -1;
-	elseif self.Difficulty <= GameActivity.MEDIUMDIFFICULTY then
+	elseif difficulty <= GameActivity.MEDIUMDIFFICULTY then
 		gameState["MissionDifficultyBonus"] = -0;
-	elseif self.Difficulty <= GameActivity.HARDDIFFICULTY then
+	elseif difficulty <= GameActivity.HARDDIFFICULTY then
 		gameState["MissionDifficultyBonus"] = 1;
-	elseif self.Difficulty <= GameActivity.NUTSDIFFICULTY then
+	elseif difficulty <= GameActivity.NUTSDIFFICULTY then
 		gameState["MissionDifficultyBonus"] = 2;
 	else
 		gameState["MissionDifficultyBonus"] = 3;
@@ -802,11 +802,11 @@ function VoidWanderers:makeFreshGameState(playerFaction, cpus)
 				local computedReputation = 0;
 
 				if self.registry.presets.Faction[playerFaction].Nature ~= self.registry.presets.Faction[cpu].Nature then
-					computedReputation = computedReputation + self.constants.ReputationHuntThreshold * (self.Difficulty / 100);
+					computedReputation = computedReputation + self.constants.ReputationHuntThreshold * (difficulty / 100);
 				end
 
 				if self.registry.presets.Faction[cpu].IngroupPreference then
-					computedReputation = computedReputation + self.constants.ReputationHuntThreshold * (self.Difficulty / 100) * 2;
+					computedReputation = computedReputation + self.constants.ReputationHuntThreshold * (difficulty / 100) * 2;
 				end
 
 				gameState["Participant" .. i .. "Reputation"] = math.floor(computedReputation * (0.9 + 0.2 * math.random()));

@@ -103,6 +103,7 @@ end
 --One whose player is choosing another is in the AI's hands but still theirs.
 function FreeCam:IsTakeable(actor, player, held)
 	return actor.Team == Activity.TEAM_1
+		and actor:IsControllable()
 		and actor.PlayerControllable
 		and not actor:IsDead()
 		and not held[actor.UniqueID]
@@ -255,10 +256,10 @@ function FreeCam:PlaceAt(places, pos, unit)
 		end
 	end
 
-	if pointed then
-		return pointed;
-	end
+	return pointed or self:AreaAt(places, pos);
+end
 
+function FreeCam:AreaAt(places, pos)
 	for _, place in ipairs(places) do
 		if place.area and (place.area:IsInside(pos) or place.isZone and SceneMan:ShortestDistance(pos, place.pos, true).Magnitude < self.zoneRadius) then
 			return place;
@@ -414,9 +415,10 @@ function FreeCam:SurveyReturn()
 	return self.returnSurvey;
 end
 
---A press selects or uses what is pointed at, a drag boxes units in or moves a mount, and a hold commits the team.
+--A press selects or uses what is pointed at, a drag boxes units in or moves a mount, and a hold commits the team. Once the hold has
+--shown itself the press is no longer a drag, and is called off by leaving what it was begun on.
 --Returns whether the team has left the scene.
-function FreeCam:UpdatePress(player, state, controller, place, commit)
+function FreeCam:UpdatePress(player, state, controller, place, commitName, commit)
 	local activity = self.activity;
 	local vessel = activity.vessel;
 
@@ -439,17 +441,24 @@ function FreeCam:UpdatePress(player, state, controller, place, commit)
 		return false;
 	end
 
+	if press.commitName and press.commitName ~= commitName then
+		state.press = nil;
+		return false;
+	end
+
 	local span = SceneMan:ShortestDistance(press.from, state.pos, true);
-	press.moved = press.moved or span.Largest > self.tapSize;
+	press.moved = press.moved or not press.commitName and span.Largest > self.tapSize;
 
 	if press.moved and not press.mount then
 		self.orders:SelectWithin(player, press.from, span, press.adding and press.previousIDs or {});
 		PrimitiveMan:DrawBoxPrimitive(activity:ScreenOfPlayer(player), press.from, press.from + span, self.pointedColor);
 	end
 
-	press.isCommitting = commit ~= nil and not press.moved and not press.adding and press.timer:IsPastSimMS(self.holdTime);
+	if not press.moved and not press.adding and press.timer:IsPastSimMS(self.holdTime) then
+		press.commitName = commitName;
+	end
 
-	if press.isCommitting and press.timer:IsPastSimMS(activity.constants.TeamReturnDelay * 1000) then
+	if press.commitName and press.timer:IsPastSimMS(activity.constants.TeamReturnDelay * 1000) then
 		state.press = nil;
 		return commit();
 	elseif controller:IsState(Controller.PRIMARY_ACTION) then
@@ -471,7 +480,7 @@ function FreeCam:UpdatePress(player, state, controller, place, commit)
 		if place and place.panel and place.panel.UniqueID == press.panel then
 			self:Take(player, place.panel);
 		end
-	elseif not press.moved and not press.isCommitting then
+	elseif not press.moved and not press.commitName then
 		self.orders:Tap(player, press.from, press.adding);
 	end
 
@@ -714,12 +723,12 @@ function FreeCam:Draw(player, state, place, lines, palette, hints)
 		PrimitiveMan:DrawCirclePrimitive(screen, taken.Pos, taken.IndividualRadius, self.pointedColor);
 	end
 
-	if press and press.isCommitting then
+	if press and press.commitName then
 		local progress = math.min(1, press.timer.ElapsedSimTimeMS / (activity.constants.TeamReturnDelay * 1000));
 		PrimitiveMan:DrawArcPrimitive(screen, state.pos, 0, 360 * progress, 12, self.pointedColor, 3);
 	end
 
-	if not press or press.isCommitting then
+	if not press or press.commitName then
 		local top = place and place.radius and place.pos + Vector(0, place.radius + 2) or state.pos + Vector(0, 16);
 
 		for i, hint in ipairs(hints) do
@@ -748,12 +757,21 @@ function FreeCam:UpdateView(player, state, controller)
 	end
 
 	local selectable, soldier = orders:SoldiersAt(player, state.pos);
-	local place = self:PlaceAt(places, state.pos, selectable);
+	local place;
+
+	--A hold minds nothing it passes over within what it was begun on.
+	if state.press and state.press.commitName then
+		selectable, soldier = nil, nil;
+		place = self:AreaAt(places, state.pos);
+	else
+		place = self:PlaceAt(places, state.pos, selectable);
+	end
+
 	local units = orders:SelectedUnits(player);
 	local isBombing = self:IsBombing(place, soldier, units);
 	local commitName, commit = self:Commitment(state, place, isBombing);
 
-	if self:UpdatePress(player, state, controller, place, commit) then
+	if self:UpdatePress(player, state, controller, place, commitName, commit) then
 		return true;
 	elseif not state.isOpen then
 		return false;

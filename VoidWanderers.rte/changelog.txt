@@ -139,7 +139,9 @@
 	- quantum synthesis is paged and remembers the last item made
 	- brains of crab-like bodies can use their skills, and enemy brains raise shields when threatened
 	command
-	- added a free camera, with pages for units, orders, turrets, and deploying from the ship or returning and bombing on a mission; it replaces the beam, bomb and landing zone panels
+	- holding next or previous unit now opens a free camera, where what you point at decides what you can do; it replaces the beam, bomb and landing zone panels
+	- in it, let go over a unit to take control of it, hold fire on the landing deck or landing zone to deploy or return, or over open ground on a mission to bomb, and fire on a turret mount or ship panel to use it
+	- in it, next and previous unit step through squads and those places
 	- added orders for your own and allied units, one at a time or by dragging a box
 	- allied units answer to their officers, and can be paid for and taken into the crew
 	- rank is now veterancy, and sets the hue of a unit's badge; prestige sets its shape, and claiming it no longer makes a unit weaker

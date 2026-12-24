@@ -21,7 +21,6 @@ function Orders:Initialize(activity)
 		[Actor.AIMODE_BRAINHUNT] = "BRAIN HUNT",
 	};
 
-	self.tapSize = 10;
 	self.reach = 20;
 	self.doubleTapTime = 350;
 	self.ownColor = 117;
@@ -76,6 +75,14 @@ function Orders:SelectedUnits(player)
 	return units;
 end
 
+function Orders:SelectedIDs(player)
+	return self.players[player + 1].selectedIDs;
+end
+
+function Orders:Select(player, uniqueIDs)
+	self.players[player + 1].selectedIDs = uniqueIDs;
+end
+
 --Brains are not swept up with the rest, and are only selected when pointed at.
 function Orders:SelectAll(player)
 	local units = self.activity.units;
@@ -89,12 +96,12 @@ function Orders:SelectAll(player)
 	end
 end
 
-function Orders:SelectWithin(player, corner, span)
+function Orders:SelectWithin(player, corner, span, keptIDs)
 	local state = self.players[player + 1];
 	local selected = {};
 	state.selectedIDs = {};
 
-	for _, uniqueID in ipairs(state.adding and state.previousIDs or {}) do
+	for _, uniqueID in ipairs(keptIDs) do
 		table.insert(state.selectedIDs, uniqueID);
 		selected[uniqueID] = true;
 	end
@@ -173,7 +180,7 @@ function Orders:Groups(player)
 			local group = groupsByHead[headID];
 
 			if not group then
-				group = { headID = headID, ids = {}, pos = Vector(actor.Pos.X, actor.Pos.Y), isOwn = false };
+				group = { key = headID, ids = {}, pos = Vector(actor.Pos.X, actor.Pos.Y), isOwn = false };
 				groupsByHead[headID] = group;
 				table.insert(groups, group);
 			end
@@ -192,32 +199,10 @@ function Orders:Groups(player)
 			return a.isOwn;
 		end
 
-		return a.headID < b.headID;
+		return a.key < b.key;
 	end);
 
 	return groups;
-end
-
-function Orders:StepGroup(player, direction)
-	local groups = self:Groups(player);
-
-	if #groups == 0 then
-		return;
-	end
-
-	local first = self:SelectedUnits(player)[1];
-	local headID = first and self:Head(first).UniqueID;
-	local index = direction > 0 and 0 or 1;
-
-	for i, group in ipairs(groups) do
-		if group.headID == headID then
-			index = i;
-		end
-	end
-
-	local group = groups[(index - 1 + direction) % #groups + 1];
-	self.players[player + 1].selectedIDs = group.ids;
-	self.activity:SetObservationTarget(group.pos, player);
 end
 
 --The AI takes up an order only when it finds the unit's mode changed, so one given to a unit already in that mode, as in sending it
@@ -307,6 +292,11 @@ function Orders:FormSquad(units, leader)
 	end
 end
 
+function Orders:ChangeOrder(player, change)
+	local state = self.players[player + 1];
+	state.order = (state.order - 1 + change) % #self.list + 1;
+end
+
 --Returns the name of the order the units would be given at the position, its mode and whom it concerns.
 function Orders:OrderAt(player, units, pos)
 	local order = self.list[self.players[player + 1].order];
@@ -380,12 +370,12 @@ function Orders:SelectAlike(player, unit)
 	self.players[player + 1].selectedIDs = #squadIDs > 1 and squadIDs or alikeIDs;
 end
 
-function Orders:Tap(player, pos)
+function Orders:Tap(player, pos, isAdding)
 	local state = self.players[player + 1];
 	local unit = self:SoldiersAt(player, pos);
 	local uniqueID = unit and unit.UniqueID;
 
-	if state.adding then
+	if isAdding then
 		if unit then
 			local selectedIDs = {};
 			local wasSelected = false;
@@ -404,29 +394,22 @@ function Orders:Tap(player, pos)
 
 			state.selectedIDs = selectedIDs;
 		end
-	elseif unit and state.tappedID == uniqueID and state.tapTimer.ElapsedRealTimeMS < self.doubleTapTime then
+	elseif unit and state.tappedID == uniqueID and state.tapTimer.ElapsedSimTimeMS < self.doubleTapTime then
 		self:SelectAlike(player, unit);
 		uniqueID = nil;
 	else
 		state.selectedIDs = { uniqueID };
 	end
 
-	state.tappedID = not state.adding and uniqueID or nil;
+	state.tappedID = not isAdding and uniqueID or nil;
 	state.tapTimer:Reset();
-end
-
-function Orders:CancelBox(player)
-	self.players[player + 1].corner = nil;
 end
 
 --Takes back the latest of what the player has begun, and returns whether there was anything.
 function Orders:BackOut(player)
 	local state = self.players[player + 1];
 
-	if state.corner then
-		state.selectedIDs = state.previousIDs;
-		state.corner = nil;
-	elseif state.order > 1 then
+	if state.order > 1 then
 		state.order = 1;
 	elseif #self:SelectedUnits(player) > 0 then
 		state.selectedIDs = {};
@@ -435,112 +418,6 @@ function Orders:BackOut(player)
 	end
 
 	return true;
-end
-
---Returns the lines to show.
-function Orders:UpdatePage(player, pos, controller)
-	local state = self.players[player + 1];
-	local screen = self.activity:ScreenOfPlayer(player);
-	local isHoldingStep = controller:IsState(Controller.ACTOR_NEXT_PREP) or controller:IsState(Controller.ACTOR_PREV_PREP);
-	local step = controller:IsState(Controller.ACTOR_NEXT) and 1 or controller:IsState(Controller.ACTOR_PREV) and -1 or 0;
-
-	--The step comes on release, also of a key that was held for adding.
-	if step ~= 0 and not state.usedHold and not state.corner then
-		self:StepGroup(player, step);
-	end
-
-	if not isHoldingStep then
-		state.usedHold = false;
-	end
-
-	if controller:IsState(Controller.WEAPON_PICKUP) then
-		state.order = state.order % #self.list + 1;
-	elseif controller:IsState(Controller.WEAPON_DROP) then
-		state.order = (state.order - 2) % #self.list + 1;
-	end
-
-	--The controller reports no WEAPON_FIRE while Next or Prev is held, nor for a moment after.
-	if controller:IsState(Controller.PRESS_PRIMARY) and not state.corner then
-		state.corner = Vector(pos.X, pos.Y);
-		state.isBox = false;
-		state.adding = isHoldingStep;
-		state.usedHold = isHoldingStep;
-		state.previousIDs = state.selectedIDs;
-	end
-
-	if state.corner then
-		local span = SceneMan:ShortestDistance(state.corner, pos, true);
-		state.isBox = state.isBox or span.Largest > self.tapSize;
-
-		if state.isBox then
-			self:SelectWithin(player, state.corner, span);
-			PrimitiveMan:DrawBoxPrimitive(screen, state.corner, state.corner + span, self.ownColor);
-		end
-
-		if not controller:IsState(Controller.PRIMARY_ACTION) then
-			if not state.isBox then
-				self:Tap(player, state.corner);
-			end
-
-			state.corner = nil;
-		end
-	elseif controller:IsState(Controller.WEAPON_RELOAD) then
-		local units = self:SelectedUnits(player);
-
-		if #units > 0 then
-			self:Order(player, units, pos);
-		else
-			self:SelectAll(player);
-		end
-	end
-
-	local units = self:SelectedUnits(player);
-	self:Draw(screen, units);
-
-	if not state.corner then
-		self:DrawHint(player, screen, units, pos);
-	end
-
-	if #units == 0 then
-		return {
-			"NO UNITS SELECTED",
-			"Fire - Select, hold for a box",
-			"Reload - Select all",
-			"Next / Prev Unit - Step through squads",
-		};
-	end
-
-	local allies = 0;
-
-	for _, unit in ipairs(units) do
-		allies = allies + (self.activity.units.isAlly(unit) and 1 or 0);
-	end
-
-	return {
-		#units .. " UNIT" .. (#units > 1 and "S" or "") .. " SELECTED" .. (allies > 0 and ", " .. allies .. " ALLIED" or ""),
-		"< " .. self:OrderAt(player, units, pos) .. " >",
-		"Reload - Give order",
-		"Pick up / Drop - Change order",
-		"Hold Next Unit and Fire - Add or remove",
-	};
-end
-
---Says what a press would do where the player points.
-function Orders:DrawHint(player, screen, units, pos)
-	local selectable, soldier = self:SoldiersAt(player, pos);
-	local hint = nil;
-
-	if #units > 0 then
-		hint = self:OrderAt(player, units, pos);
-	elseif selectable then
-		hint = "SELECT";
-	elseif soldier and soldier.Team == Activity.TEAM_1 and self.activity.units.isAlly(soldier) then
-		hint = self.activity.command:Refusal(soldier);
-	end
-
-	if hint then
-		PrimitiveMan:DrawTextPrimitive(screen, pos + Vector(0, 9), hint, true, 1);
-	end
 end
 
 function Orders:Draw(screen, units)

@@ -106,12 +106,7 @@ function tactics.start(self, isNewGame)
 	self.command = dofile("VoidWanderers.rte/Activities/Tactics/Handlers/Command.lua");
 	self.command:Initialize(self);
 	self.freeCam = dofile("VoidWanderers.rte/Activities/Tactics/Handlers/FreeCam.lua");
-
-	if self.GS["Mode"] == "Vessel" then
-		self.freeCam:Initialize(self, { "UNITS", "ORDERS", "TURRETS", "DEPLOY" }, "ORDERS");
-	else
-		self.freeCam:Initialize(self, { "UNITS", "ORDERS", "RETURN", "BOMBS" }, "RETURN");
-	end
+	self.freeCam:Initialize(self);
 
 	self.panels = {};
 

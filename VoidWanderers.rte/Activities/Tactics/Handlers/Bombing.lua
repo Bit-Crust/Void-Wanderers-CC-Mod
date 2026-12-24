@@ -46,6 +46,16 @@ function Bombing:Load(bomb)
 	end
 end
 
+function Bombing:TakeOut()
+	local bomb = table.remove(self.payload);
+
+	if bomb then
+		local stock = self.activity.storage.getBombsArray(self.activity);
+		self.activity.storage.putBombToStorageArray(stock, bomb.Preset, bomb.Class, bomb.Module);
+		self.activity.storage.setBombsArray(self.activity, stock);
+	end
+end
+
 function Bombing:Unload()
 	local activity = self.activity;
 

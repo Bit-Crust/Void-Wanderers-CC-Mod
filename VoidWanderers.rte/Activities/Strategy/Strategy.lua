@@ -47,6 +47,7 @@ function strategy.start(self)
 		FrameMan:ClearScreenText(player);
 	end
 
+	document.pressSound = CreateSoundContainer("Button Press", "VoidWanderers.rte");
 	document.mouseFirePressed = false;
 	document.hoverOverIndex = nil;
 	document.pressHoldIndex = nil;
@@ -196,6 +197,8 @@ function strategy.drawElements(self, arePinned)
 				self.drawing.drawLabel(element);
 			elseif element.Type == self.drawing.elementTypes.SLIDER then
 				self.drawing.drawSlider(element);
+			elseif element.Type == self.drawing.elementTypes.TOGGLE then
+				self.drawing.drawToggle(element);
 			end
 		end
 	end
@@ -356,6 +359,10 @@ function strategy.update(self)
 		if element ~= nil then
 			if self.drawing.pressableTypes[element.Type] then
 				element.State = self.drawing.elementStates.PRESSED;
+
+				if pressStartIndex ~= document.pressStartIndex then
+					document.pressSound:Play();
+				end
 			end
 
 			if element.Type == self.drawing.elementTypes.SLIDER then
@@ -384,6 +391,11 @@ function strategy.update(self)
 
 			if clickedElement ~= nil then
 				local elementOnClick = clickedElement.OnClick;
+
+				if clickedElement.Type == self.drawing.elementTypes.TOGGLE then
+					dontpass = true;
+					clickedElement.Value = not clickedElement.Value;
+				end
 
 				if elementOnClick ~= nil then
 					dontpass = true;

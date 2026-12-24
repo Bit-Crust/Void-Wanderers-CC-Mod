@@ -1,7 +1,7 @@
 local Drawing = {};
 
-Drawing.elementTypes = { BUTTON = 0, LABEL = 1, PLANET = 2, SLIDER = 3 };
-Drawing.pressableTypes = { [Drawing.elementTypes.BUTTON] = true, [Drawing.elementTypes.SLIDER] = true };
+Drawing.elementTypes = { BUTTON = 0, LABEL = 1, PLANET = 2, SLIDER = 3, TOGGLE = 4 };
+Drawing.pressableTypes = { [Drawing.elementTypes.BUTTON] = true, [Drawing.elementTypes.SLIDER] = true, [Drawing.elementTypes.TOGGLE] = true };
 Drawing.elementStates = { IDLE = 0, MOUSE_OVER = 1, PRESSED = 2 };
 
 Drawing.menuNormalIdle = { 228, 50, 191 };
@@ -472,6 +472,20 @@ function Drawing.drawSlider(el, player)
 	local trackRight = right - Drawing.sliderMargin;
 	PrimitiveMan:DrawBoxPrimitive(player, Vector(trackLeft, bottom - 8), Vector(trackRight, bottom - 4), palette[2]);
 	PrimitiveMan:DrawBoxFillPrimitive(player, Vector(trackLeft, bottom - 8), Vector(trackLeft + (trackRight - trackLeft) * progress, bottom - 4), palette[2]);
+end
+
+function Drawing.drawToggle(el, player)
+	player = player or Activity.PLAYER_NONE;
+
+	local x = el.Pos.X;
+	local y = el.Pos.Y;
+	local w = el.Width;
+	local h = el.Height;
+	local palettes = el.Value and Drawing.menuHighlightPalette or Drawing.menuNormalPalette;
+	local text = el.Text .. (el.Value and ": ON" or ": OFF");
+
+	Drawing.drawMenuBox(player, x - w / 2, y - h / 2, x + w / 2 - 1, y + h / 2 - 1, palettes[el.State or Drawing.elementStates.IDLE]);
+	Drawing.drawString(Drawing.splitStringToFitWidth(text, w - 6), el.Pos - Vector(0, 1), w - 6, h - 6, nil, nil, 1, 1, nil, player);
 end
 
 function Drawing.drawButton(el, player)

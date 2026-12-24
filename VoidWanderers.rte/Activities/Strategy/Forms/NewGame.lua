@@ -55,32 +55,14 @@ local function startButtonOnClick(element, form, activity)
 	end
 
 	activity:startCampaign(cpu, form.difficultySlider.Value, form.playerSkillSlider.Value, form.cpuSkillSlider.Value);
-	activity.fogOfWarEnabled = form.fogOfWarEnabled;
-	activity.hardcoreId = form.isHardcore and activity.saveSlots.unusedHardcoreId(activity) or nil;
+	activity.fogOfWarEnabled = form.fogOfWarToggle.Value;
+	activity.hardcoreId = form.hardcoreToggle.Value and activity.saveSlots.unusedHardcoreId(activity) or nil;
 	activity.sceneToLaunch = activity.playerVessel:sceneName(activity);
 	activity.modeToLaunch = "Tactics";
 end
 
 local function backButtonOnClick(element, form, activity)
 	activity.formToLoad = "Start.lua";
-end
-
-local function hardcoreButtonOnClick(element, form, activity)
-	form.isHardcore = not form.isHardcore;
-	element.Text = form.isHardcore and "Hardcore: ON" or "Hardcore: OFF";
-	element.Palettes = form.isHardcore and activity.drawing.menuHighlightPalette or activity.drawing.menuNormalPalette;
-
-	local soundContainer = form.isHardcore and form.addSoundContainer or form.removeSoundContainer;
-	soundContainer:Play();
-end
-
-local function fogOfWarButtonOnClick(element, form, activity)
-	form.fogOfWarEnabled = not form.fogOfWarEnabled;
-	element.Text = form.fogOfWarEnabled and "Fog of war: ON" or "Fog of war: OFF";
-	element.Palettes = form.fogOfWarEnabled and activity.drawing.menuHighlightPalette or activity.drawing.menuNormalPalette;
-
-	local soundContainer = form.fogOfWarEnabled and form.addSoundContainer or form.removeSoundContainer;
-	soundContainer:Play();
 end
 
 local function factionButtonOnClick(element, form, activity)
@@ -165,8 +147,6 @@ function NewGameForm:Load(document, activity)
 	self.addSoundContainer = CreateSoundContainer("Confirm", "Base.rte");
 	self.removeSoundContainer = CreateSoundContainer("Error", "Base.rte");
 
-	self.isHardcore = false;
-	self.fogOfWarEnabled = activity:GetFogOfWarEnabled();
 	self.displayActors = {};
 	self.playableFactions = {};
 	self.factionsStatic = {};
@@ -303,21 +283,19 @@ function NewGameForm:Load(document, activity)
 		Levels = skillLevels,
 	};
 
-	self.fogOfWarButton = {
-		Type = activity.drawing.elementTypes.BUTTON,
-		Text = self.fogOfWarEnabled and "Fog of war: ON" or "Fog of war: OFF",
-		Palettes = self.fogOfWarEnabled and activity.drawing.menuHighlightPalette or activity.drawing.menuNormalPalette,
-		OnClick = fogOfWarButtonOnClick,
+	self.fogOfWarToggle = {
+		Type = activity.drawing.elementTypes.TOGGLE,
+		Text = "Fog of war",
+		Value = activity:GetFogOfWarEnabled(),
 	};
 
-	local hardcoreButton = {
-		Type = activity.drawing.elementTypes.BUTTON,
-		Text = "Hardcore: OFF",
-		Hint = "HARDCORE\nThe game is kept in one save only, which is saved over each time. If all players' brains die, it is deleted for good.",
-		OnClick = hardcoreButtonOnClick,
+	self.hardcoreToggle = {
+		Type = activity.drawing.elementTypes.TOGGLE,
+		Text = "Hardcore",
+		Value = false,
 	};
 
-	activity.mode.addBar(activity, ui, { self.difficultySlider, self.playerSkillSlider, self.cpuSkillSlider, self.fogOfWarButton, hardcoreButton }, true);
+	activity.mode.addBar(activity, ui, { self.difficultySlider, self.playerSkillSlider, self.cpuSkillSlider, self.fogOfWarToggle, self.hardcoreToggle }, true);
 
 	local lineHeight = 11;
 	local nameTop = document.headerHeight - document.resolution.Y / 2;

@@ -35,7 +35,7 @@ end
 local function placementPosition(form, document)
 	local cursor = inScene(document.cursor);
 
-	if form.snapToGrid then
+	if form.snapToGridToggle.Value then
 		local size = form.gridSize;
 		return inScene(Vector(math.floor(cursor.X / size + 0.5) * size, math.floor(cursor.Y / size + 0.5) * size));
 	end
@@ -235,22 +235,10 @@ local function backButtonOnClick(element, form, activity)
 	activity.formToLoad = "LocationEditor.lua";
 end
 
-local function showOthersOnClick(element, form, activity)
-	form.showOthers = not form.showOthers;
-	element.Palettes = form.showOthers and activity.drawing.menuHighlightPalette or nil;
-end
-
-local function snapToGridOnClick(element, form, activity)
-	form.snapToGrid = not form.snapToGrid;
-	element.Palettes = form.snapToGrid and activity.drawing.menuHighlightPalette or nil;
-end
-
 function SceneEditorForm:Load(document, activity)
 	local registry = activity.registry;
 
 	self.missionPoints = dofile("VoidWanderers.rte/Activities/Utility/MissionPoints.lua");
-	self.showOthers = true;
-	self.snapToGrid = true;
 	self.gridSize = 12;
 	self.pointTypeWidth = 150;
 	self.minPointTypeWidth = 80;
@@ -318,14 +306,17 @@ function SceneEditorForm:Load(document, activity)
 	document.mouse = Vector();
 	document.scroll = Vector(SceneMan.Scene.Width / 2, SceneMan.Scene.Height / 2);
 
-	local function barButton(text, onClick, palettes)
-		return { Type = activity.drawing.elementTypes.BUTTON, Text = text, OnClick = onClick, Palettes = palettes, Metadata = {} };
+	local function barButton(text, onClick)
+		return { Type = activity.drawing.elementTypes.BUTTON, Text = text, OnClick = onClick, Metadata = {} };
 	end
+
+	self.showOthersToggle = { Type = activity.drawing.elementTypes.TOGGLE, Text = "Show others", Value = true, Metadata = {} };
+	self.snapToGridToggle = { Type = activity.drawing.elementTypes.TOGGLE, Text = "Snap to grid " .. self.gridSize .. "px", Value = true, Metadata = {} };
 
 	activity.mode.addBar(activity, document.ui, {
 		barButton("SAVE", saveOnClick),
-		barButton("Show others", showOthersOnClick, activity.drawing.menuHighlightPalette),
-		barButton("Snap to grid " .. self.gridSize .. "px", snapToGridOnClick, activity.drawing.menuHighlightPalette),
+		self.showOthersToggle,
+		self.snapToGridToggle,
 		barButton("BACK", backButtonOnClick),
 	}, true);
 
@@ -609,20 +600,20 @@ function SceneEditorForm:Draw(document, activity)
 		local position = placementPosition(self, document);
 		drawing.drawString(position.X .. "-" .. position.Y, document.cursor + Vector(12, 12), 100, 100);
 
-		if self.snapToGrid then
+		if self.snapToGridToggle.Value then
 			PrimitiveMan:DrawCircleFillPrimitive(position, 1, colors.yellow);
 		end
 	end
 
 	if self.selectedGroup then
 		for _, groupName in ipairs(self.shownGroups) do
-			if groupName == self.selectedGroup or self.showOthers then
+			if groupName == self.selectedGroup or self.showOthersToggle.Value then
 				local sets = self.points[groupName];
 
 				for set, pointTypes in ipairs(sets) do
 					local inSelectedSet = groupName == self.selectedGroup and set == self.selectedSet;
 
-					if inSelectedSet or self.showOthers then
+					if inSelectedSet or self.showOthersToggle.Value then
 						for pointType, points in ipairs(pointTypes) do
 							local selected = inSelectedSet and pointType == self.selectedPointType;
 							local color = selected and colors.yellow or inSelectedSet and colors.green or colors.blue;

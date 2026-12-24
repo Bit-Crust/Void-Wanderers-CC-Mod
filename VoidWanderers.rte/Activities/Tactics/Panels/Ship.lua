@@ -8,27 +8,7 @@ function ShipPanel:Create()
 	local activity = self.activity;
 
 	self.pos = activity.vessel:systemCenters(activity, "Ship Control Panel")[1];
-	
-	self.presetName = "Ship Control Panel";
-	if self.pos ~= nil then
-		local panelActor = nil;
-
-		for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
-			if actor.PresetName == "Ship Control Panel" then
-				panelActor = actor;
-				break;
-			end
-		end end
-
-		if not panelActor then
-			panelActor = CreateActor(self.presetName);
-			panelActor.Pos = self.pos;
-			panelActor.Team = Activity.TEAM_1;
-			MovableMan:AddActor(panelActor);
-		end
-
-		self.actor = MOHandle(panelActor);
-	end
+	self.isOn = self.pos ~= nil;
 
 	self.modes = {
 		REPORT = 0,
@@ -66,16 +46,6 @@ function ShipPanel:Create()
 	self.reputationsPerPage = 12;
 end
 
-function ShipPanel:Destroy()
-	for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
-		if actor.PresetName == "Ship Control Panel" then
-			actor.ToDelete = true;
-		end
-	end end
-	
-	self.actor = nil;
-end
-
 --What an encounter has to say, and what may be answered. It is the encounter's own, so it is saved and ends with it.
 function ShipPanel:Transmit(encounter, message, options)
 	encounter.transmission = { message = message, options = options, selected = 1, chosen = 0, timer = Timer() };
@@ -83,25 +53,18 @@ end
 
 function ShipPanel:CallToBridge()
 	local activity = self.activity;
-	local bridgeEmpty = true;
-	local playerCandidate = Activity.PLAYER_NONE;
+	local freeCam = activity.freeCam;
 
-	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-		local actor = activity:GetControlledActor(player);
-
-		if actor and MovableMan:IsActor(actor) then
-			if actor.PresetName == "Ship Control Panel" then
-				bridgeEmpty = false;
-			elseif playerCandidate == Activity.PLAYER_NONE and activity:GetViewState(player) == Activity.NORMAL then
-				playerCandidate = player;
+	if self.isOn and not freeCam:PanelUser("ship") then
+		for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
+			if
+				activity.units.isPlayerAlive(activity, player)
+				and (activity:GetViewState(player) == Activity.NORMAL or freeCam.players[player + 1].panel)
+			then
+				freeCam:OpenPanel(player, "ship");
+				break;
 			end
 		end
-	end
-
-	local panelActor = self.actor and self.actor:actor();
-
-	if playerCandidate ~= Activity.PLAYER_NONE and bridgeEmpty and panelActor then
-		activity:SwitchToActor(panelActor, playerCandidate, Activity.TEAM_1);
 	end
 
 	self.mode = self.modes.REPORT;
@@ -115,20 +78,22 @@ function ShipPanel:SetRandomOrbitLocation()
 	activity.playerVessel.position = randPos.Floored;
 end
 
+function ShipPanel:DrawIdle(screen)
+	self.activity.drawing.drawPanelIcon(screen, self.pos, "VoidWanderers.rte/Actors/ControlPanels/Ship/Icon.png");
+end
+
 function ShipPanel:Update()
 	local activity = self.activity;
-	local panelActor = self.actor and self.actor:actor();
 
 	local resetLists = true;
 	local showIdle = true;
 
-	if panelActor then
+	if self.isOn then
 		local pos = self.pos;
 
 		for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-			local act = activity:GetControlledActor(player);
-
-			if act and act.PresetName == self.presetName and activity:GetViewState(player) == Activity.NORMAL then
+			if activity.freeCam:PanelUser("ship") == player then
+				local screen = activity:ScreenOfPlayer(player);
 				resetLists = false;
 				showIdle = false;
 
@@ -162,16 +127,16 @@ function ShipPanel:Update()
 					self.mode == self.modes.REPORT
 					or self.mode == self.modes.REPUTATION
 				then
-					activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 70, pos.X + 141, pos.Y + 71, activity.drawing.menuNormalIdle);
+					activity.drawing.drawMenuBox(screen, pos.X - 141, pos.Y - 70, pos.X + 141, pos.Y + 71, activity.drawing.menuNormalIdle);
 				else
-					activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 70, pos.X, pos.Y + 71, activity.drawing.menuNormalIdle);
-					activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X + 0, pos.Y - 70, pos.X + 141, pos.Y + 71, activity.drawing.menuNormalIdle);
+					activity.drawing.drawMenuBox(screen, pos.X - 141, pos.Y - 70, pos.X, pos.Y + 71, activity.drawing.menuNormalIdle);
+					activity.drawing.drawMenuBox(screen, pos.X + 0, pos.Y - 70, pos.X + 141, pos.Y + 71, activity.drawing.menuNormalIdle);
 					if self.mode == self.modes.PLANET then
 						local path = "VoidWanderers.rte/Actors/ControlPanels/Ship/GalaxyBackA.png";
-						PrimitiveMan:DrawPrimitives(activity.drawing.menuBlendMode, activity.drawing.menuBlendAmount, { BitmapPrimitive(Activity.PLAYER_NONE, pos + Vector(70, 0), path, 0, false, false) });
+						PrimitiveMan:DrawPrimitives(activity.drawing.menuBlendMode, activity.drawing.menuBlendAmount, { BitmapPrimitive(screen, pos + Vector(70, 0), path, 0, false, false) });
 					elseif self.mode == self.modes.LOCATION then
 						local path = activity.registry.presets.Planet[activity.planet].GlowPath;
-						PrimitiveMan:DrawPrimitives(activity.drawing.menuBlendMode, activity.drawing.menuBlendAmount, { BitmapPrimitive(Activity.PLAYER_NONE, pos + Vector(70, 0), path, 0, false, false) });
+						PrimitiveMan:DrawPrimitives(activity.drawing.menuBlendMode, activity.drawing.menuBlendAmount, { BitmapPrimitive(screen, pos + Vector(70, 0), path, 0, false, false) });
 					end
 				end
 
@@ -196,9 +161,9 @@ function ShipPanel:Update()
 
 						local lineOffset = topOfPage;
 
-						activity.drawing.drawString("AVAILABLE GOLD: " .. activity.economy.getPlayerGold(activity, 0), pos + Vector(0, lineOffset), 276, 11, nil, nil, 1);
+						activity.drawing.drawString("AVAILABLE GOLD: " .. activity.economy.getPlayerGold(activity, 0), pos + Vector(0, lineOffset), 276, 11, nil, nil, 1, nil, nil, screen);
 						lineOffset = lineOffset + 11;
-						activity.drawing.drawString("-----------------------------------------------------------------------", pos + Vector(0, lineOffset), 276, 11, nil, nil, 1);
+						activity.drawing.drawString("-----------------------------------------------------------------------", pos + Vector(0, lineOffset), 276, 11, nil, nil, 1, nil, nil, screen);
 						lineOffset = lineOffset + 11;
 
 						local fullReport = "";
@@ -209,7 +174,7 @@ function ShipPanel:Update()
 							fullReport = fullReport .. "\n";
 						end
 					
-						activity.drawing.drawString(fullReport, pos + Vector(0, lineOffset), 276, 110, nil, nil, 1, 0);
+						activity.drawing.drawString(fullReport, pos + Vector(0, lineOffset), 276, 110, nil, nil, 1, 0, nil, screen);
 
 						local isSaving = cont:IsState(Controller.PRESS_DOWN);
 						local hardcoreSlot = isSaving and activity.hardcoreId and activity.saveSlots.hardcoreSlot(activity);
@@ -257,7 +222,7 @@ function ShipPanel:Update()
 					else
 						local lineOffset = topOfPage;
 						local message = activity.drawing.splitStringToFitWidth(transmission.message, 276, false);
-						local offset = activity.drawing.drawString(message, pos + Vector(0, lineOffset), 276, 135, nil, nil, 1);
+						local offset = activity.drawing.drawString(message, pos + Vector(0, lineOffset), 276, 135, nil, nil, 1, nil, nil, screen);
 
 						if #transmission.options > 0 and transmission.timer:IsPastSimMS(1000) then
 							if up then
@@ -288,7 +253,7 @@ function ShipPanel:Update()
 						for i = 1, #transmission.options do
 							local prefix = transmission.selected == i and "> " or "";
 							message = prefix .. transmission.options[i];
-							offset = offset + activity.drawing.drawString(message, pos + Vector(-137, -55) + offset, 276, 135);
+							offset = offset + activity.drawing.drawString(message, pos + Vector(-137, -55) + offset, 276, 135, nil, nil, nil, nil, nil, screen);
 							offset.Y = offset.Y + 5;
 						end
 
@@ -372,10 +337,10 @@ function ShipPanel:Update()
 					local center = pos + Vector(70, 0);
 
 					local path = "VoidWanderers.rte/Actors/ControlPanels/Ship/" .. shippreset .. ".png";
-					PrimitiveMan:DrawPrimitives(activity.drawing.menuBlendMode, activity.drawing.menuBlendAmount, { BitmapPrimitive(Activity.PLAYER_NONE, center + shippos, path, 0, false, false) });
+					PrimitiveMan:DrawPrimitives(activity.drawing.menuBlendMode, activity.drawing.menuBlendAmount, { BitmapPrimitive(screen, center + shippos, path, 0, false, false) });
 
 					if destpos then
-						self:DrawDottedLine(center.X + destpos.X, center.Y + destpos.Y, center.X + shippos.X, center.Y + shippos.Y, Activity.PLAYER_NONE, 5);
+						self:DrawDottedLine(center.X + destpos.X, center.Y + destpos.Y, center.X + shippos.X, center.Y + shippos.Y, screen, 5);
 					end
 
 					local msn = activity.missionBoard.contractAt(activity, selectedLocation);
@@ -396,10 +361,10 @@ function ShipPanel:Update()
 					if locpos ~= nil then
 						if msn then
 							local path = "VoidWanderers.rte/Actors/ControlPanels/Ship/MissionDot.png";
-							PrimitiveMan:DrawPrimitives(activity.drawing.menuBlendMode, activity.drawing.menuBlendAmount, { BitmapPrimitive(Activity.PLAYER_NONE, pos + locpos + Vector(70, 0), path, 0, false, false) });
+							PrimitiveMan:DrawPrimitives(activity.drawing.menuBlendMode, activity.drawing.menuBlendAmount, { BitmapPrimitive(screen, pos + locpos + Vector(70, 0), path, 0, false, false) });
 						else
 							local path = "VoidWanderers.rte/Actors/ControlPanels/Ship/LocationDot.png";
-							PrimitiveMan:DrawPrimitives(activity.drawing.menuBlendMode, activity.drawing.menuBlendAmount, { BitmapPrimitive(Activity.PLAYER_NONE, pos + locpos + Vector(70, 0), path, 0, false, false) });
+							PrimitiveMan:DrawPrimitives(activity.drawing.menuBlendMode, activity.drawing.menuBlendAmount, { BitmapPrimitive(screen, pos + locpos + Vector(70, 0), path, 0, false, false) });
 						end
 
 					end
@@ -410,11 +375,11 @@ function ShipPanel:Update()
 						local text;
 						local offset = Vector(3, -topOfPage);
 						text = "TARGET: " .. activity.registry.presets.Faction[activity.factions.getPlayerFaction(activity, msntgt)].FriendlyName;
-						offset = offset - activity.drawing.drawString(text, pos + offset, 136, 33, nil, nil, nil, 2, nil);
+						offset = offset - activity.drawing.drawString(text, pos + offset, 136, 33, nil, nil, nil, 2, nil, screen);
 						text = "CONTRACTOR: " .. activity.registry.presets.Faction[activity.factions.getPlayerFaction(activity, msncon)].FriendlyName;
-						offset = offset - activity.drawing.drawString(text, pos + offset, 136, 33, nil, nil, nil, 2, nil);
+						offset = offset - activity.drawing.drawString(text, pos + offset, 136, 33, nil, nil, nil, 2, nil, screen);
 						text = "MISSION: " .. activity.registry.presets.Mission[msntype].FriendlyName;
-						offset = offset - activity.drawing.drawString(text, pos + offset, 136, 33, nil, nil, nil, 2, nil);
+						offset = offset - activity.drawing.drawString(text, pos + offset, 136, 33, nil, nil, nil, 2, nil, screen);
 
 						diff = msndiff;
 					else
@@ -425,19 +390,19 @@ function ShipPanel:Update()
 
 					if playable then
 						local text = "SECURITY: " .. string.upper(activity.constants.LocationDifficultyTexts[diff]);
-						activity.drawing.drawString(text, pos + Vector(70, topOfPage), 136, 11, nil, nil, 1, nil, nil);
+						activity.drawing.drawString(text, pos + Vector(70, topOfPage), 136, 11, nil, nil, 1, nil, nil, screen);
 					else
 						if activity.locations.isOfKind(activity, selectedLocation, "Trade Star") then
-							activity.drawing.drawString("TRADE STAR", pos + Vector(70, -71), 136, 11, nil, nil, 1, nil, nil);
+							activity.drawing.drawString("TRADE STAR", pos + Vector(70, -71), 136, 11, nil, nil, 1, nil, nil, screen);
 						elseif activity.locations.isOfKind(activity, selectedLocation, "Black Market") then
-							activity.drawing.drawString("BLACK MARKET", pos + Vector(70, -71), 136, 11, nil, nil, 1, nil, nil);
+							activity.drawing.drawString("BLACK MARKET", pos + Vector(70, -71), 136, 11, nil, nil, 1, nil, nil, screen);
 						elseif activity.locations.isOfKind(activity, selectedLocation, "Shipyard") then
-							activity.drawing.drawString("SHIPYARD", pos + Vector(70, -71), 136, 11, nil, nil, 1, nil, nil);
+							activity.drawing.drawString("SHIPYARD", pos + Vector(70, -71), 136, 11, nil, nil, 1, nil, nil, screen);
 						end
 					end
 					
 					local lineOffset = topOfPage;
-					activity.drawing.drawString("FLY TO LOCATION: ", pos + Vector(-138, lineOffset), 135, 40, nil, nil, nil, nil, nil);
+					activity.drawing.drawString("FLY TO LOCATION: ", pos + Vector(-138, lineOffset), 135, 40, nil, nil, nil, nil, nil, screen);
 					lineOffset = lineOffset + 22;
 
 					if #locations > 0 then
@@ -445,12 +410,12 @@ function ShipPanel:Update()
 							local pname = (activity.registry.presets.Location[locations[i]] and activity.registry.presets.Location[locations[i]].FriendlyName);
 							if pname ~= nil then
 								local prefix = (i == self.selectedLocation and "> " or "");
-								activity.drawing.drawString(prefix .. pname, pos + Vector(-138, lineOffset), 135, 11, nil, nil, nil, nil, nil);
+								activity.drawing.drawString(prefix .. pname, pos + Vector(-138, lineOffset), 135, 11, nil, nil, nil, nil, nil, screen);
 								lineOffset = lineOffset + 11;
 							end
 						end
 					else
-						activity.drawing.drawString("--NO OTHER LOCATIONS--", pos + Vector(-138, (lineOffset - topOfPage) / 2), 135, 11, nil, nil, 1, 1);
+						activity.drawing.drawString("--NO OTHER LOCATIONS--", pos + Vector(-138, (lineOffset - topOfPage) / 2), 135, 11, nil, nil, 1, 1, nil, screen);
 					end
 				end
 				if self.mode == self.modes.PLANET then
@@ -508,13 +473,13 @@ function ShipPanel:Update()
 					local locpos = planet and planet.Position;
 					if locpos ~= nil then
 						local path = "VoidWanderers.rte/Actors/ControlPanels/Ship/CurrentLocation.png";
-						PrimitiveMan:DrawPrimitives(activity.drawing.menuBlendMode, activity.drawing.menuBlendAmount, { BitmapPrimitive(Activity.PLAYER_NONE, pos + locpos + Vector(70, 0), path, 0, false, false) });
+						PrimitiveMan:DrawPrimitives(activity.drawing.menuBlendMode, activity.drawing.menuBlendAmount, { BitmapPrimitive(screen, pos + locpos + Vector(70, 0), path, 0, false, false) });
 					end
 
 					local shppos = (activity.registry.presets.Planet[planets[planetSelected]] and activity.registry.presets.Planet[planets[planetSelected]].Position);
 					if shppos ~= nil then
 						local path = "VoidWanderers.rte/Actors/ControlPanels/Ship/LocationDot.png";
-						PrimitiveMan:DrawPrimitives(activity.drawing.menuBlendMode, activity.drawing.menuBlendAmount, { BitmapPrimitive(Activity.PLAYER_NONE, pos + shppos + Vector(70, 0), path, 0, false, false) });
+						PrimitiveMan:DrawPrimitives(activity.drawing.menuBlendMode, activity.drawing.menuBlendAmount, { BitmapPrimitive(screen, pos + shppos + Vector(70, 0), path, 0, false, false) });
 					end
 
 					if locpos ~= nil and shppos ~= nil then
@@ -537,7 +502,7 @@ function ShipPanel:Update()
 							);
 
 							local path = "VoidWanderers.rte/Actors/ControlPanels/Ship/RouteDot.png";
-							PrimitiveMan:DrawPrimitives(activity.drawing.menuBlendMode, activity.drawing.menuBlendAmount, { BitmapPrimitive(Activity.PLAYER_NONE, dotPos, path, 0, false, false) });
+							PrimitiveMan:DrawPrimitives(activity.drawing.menuBlendMode, activity.drawing.menuBlendAmount, { BitmapPrimitive(screen, dotPos, path, 0, false, false) });
 
 							t = t + interval / math.min(math.abs(math.sqrt(
 								((x2 - x1) + (endOffsetX - startOffsetX) - math.sin(p + w * t) * w * scale) ^ 2 +
@@ -547,22 +512,22 @@ function ShipPanel:Update()
 					end
 					
 					local lineOffset = topOfPage;
-					activity.drawing.drawString("WARP TO ANOTHER PLANET:", pos + Vector(-138, lineOffset), 135, 11);
+					activity.drawing.drawString("WARP TO ANOTHER PLANET:", pos + Vector(-138, lineOffset), 135, 11, nil, nil, nil, nil, nil, screen);
 					lineOffset = lineOffset + 22;
 					if #planets > 0 then
 						for i = planetListStart, planetListStart + self.planetsPerPage - 1 do
 							local pname = (activity.registry.presets.Planet[planets[i]] and activity.registry.presets.Planet[planets[i]].FriendlyName);
 							if pname ~= nil then
 								if i == planetSelected then
-									activity.drawing.drawString("> " .. pname, pos + Vector(-138, lineOffset), 135, 11, nil, nil, nil, nil, nil);
+									activity.drawing.drawString("> " .. pname, pos + Vector(-138, lineOffset), 135, 11, nil, nil, nil, nil, nil, screen);
 								else
-									activity.drawing.drawString(pname, pos + Vector(-138, lineOffset), 135, 11, nil, nil, nil, nil, nil);
+									activity.drawing.drawString(pname, pos + Vector(-138, lineOffset), 135, 11, nil, nil, nil, nil, nil, screen);
 								end
 								lineOffset = lineOffset + 11;
 							end
 						end
 					else
-						activity.drawing.drawString("NO OTHER LOCATIONS", pos + Vector(-138, -49), 130, 12, nil, nil, nil, nil, nil);
+						activity.drawing.drawString("NO OTHER LOCATIONS", pos + Vector(-138, -49), 130, 12, nil, nil, nil, nil, nil, screen);
 					end
 
 					self.selectedPlanet = planetSelected;
@@ -644,11 +609,11 @@ function ShipPanel:Update()
 							local factionName = mission.SourceFaction;
 							if factionName ~= nil then
 								if i == missionSelected then
-									activity.drawing.drawString("> " .. mission.SourceFaction, pos + Vector(-137, lineOffset), 135, 11);
-									activity.drawing.drawString("    VS " .. mission.TargetFaction, pos + Vector(-137, lineOffset + 11), 135, 11);
+									activity.drawing.drawString("> " .. mission.SourceFaction, pos + Vector(-137, lineOffset), 135, 11, nil, nil, nil, nil, nil, screen);
+									activity.drawing.drawString("    VS " .. mission.TargetFaction, pos + Vector(-137, lineOffset + 11), 135, 11, nil, nil, nil, nil, nil, screen);
 								else
-									activity.drawing.drawString(mission.SourceFaction, pos + Vector(-137, lineOffset), 135, 11);
-									activity.drawing.drawString("    VS " .. mission.TargetFaction, pos + Vector(-137, lineOffset + 11), 135, 11);
+									activity.drawing.drawString(mission.SourceFaction, pos + Vector(-137, lineOffset), 135, 11, nil, nil, nil, nil, nil, screen);
+									activity.drawing.drawString("    VS " .. mission.TargetFaction, pos + Vector(-137, lineOffset + 11), 135, 11, nil, nil, nil, nil, nil, screen);
 								end
 								lineOffset = lineOffset + 22;
 							end
@@ -657,21 +622,21 @@ function ShipPanel:Update()
 
 					if mission then
 						local lineOffset = topOfPage;
-						activity.drawing.drawString("TARGET: " .. mission.TargetFaction, pos + Vector(3, lineOffset), 135, 11);
+						activity.drawing.drawString("TARGET: " .. mission.TargetFaction, pos + Vector(3, lineOffset), 135, 11, nil, nil, nil, nil, nil, screen);
 						lineOffset = lineOffset + 11;
-						activity.drawing.drawString("AT: " .. mission.Location, pos + Vector(3, lineOffset), 135, 11);
+						activity.drawing.drawString("AT: " .. mission.Location, pos + Vector(3, lineOffset), 135, 11, nil, nil, nil, nil, nil, screen);
 						lineOffset = lineOffset + 11;
-						activity.drawing.drawString("SECURITY: " .. activity.constants.LocationDifficultyTexts[mission.Difficulty], pos + Vector(3, lineOffset), 135, 11);
+						activity.drawing.drawString("SECURITY: " .. activity.constants.LocationDifficultyTexts[mission.Difficulty], pos + Vector(3, lineOffset), 135, 11, nil, nil, nil, nil, nil, screen);
 						lineOffset = lineOffset + 11;
 
-						activity.drawing.drawString("GOLD: " .. mission.GoldReward .. " oz", pos + Vector(3, lineOffset), 135, 11);
+						activity.drawing.drawString("GOLD: " .. mission.GoldReward .. " oz", pos + Vector(3, lineOffset), 135, 11, nil, nil, nil, nil, nil, screen);
 						lineOffset = lineOffset + 11;
-						activity.drawing.drawString("REPUTATION: " .. mission.RepReward, pos + Vector(3, lineOffset), 135, 11);
+						activity.drawing.drawString("REPUTATION: " .. mission.RepReward, pos + Vector(3, lineOffset), 135, 11, nil, nil, nil, nil, nil, screen);
 						lineOffset = lineOffset + 11;
 
 						local text = mission.Description;
 						text = activity.drawing.splitStringToFitWidth(text, 115, false);
-						activity.drawing.drawString(text, pos + Vector(70, (lineOffset + 68) / 2), 115, 66, nil, nil, 1, 1);
+						activity.drawing.drawString(text, pos + Vector(70, (lineOffset + 68) / 2), 115, 66, nil, nil, 1, 1, nil, screen);
 						lineOffset = lineOffset + 11;
 					end
 					
@@ -716,16 +681,16 @@ function ShipPanel:Update()
 
 						local text;
 						text = faction.Faction;
-						activity.drawing.drawString(text, pos + Vector(-138, lineOffset), 270, 11, nil, nil, 0);
+						activity.drawing.drawString(text, pos + Vector(-138, lineOffset), 270, 11, nil, nil, 0, nil, nil, screen);
 						text = (faction.Reputation > 0 and "+" or "") .. faction.Reputation;
-						activity.drawing.drawString(text, pos + Vector(138, lineOffset), 270, 11, nil, nil, 2);
+						activity.drawing.drawString(text, pos + Vector(138, lineOffset), 270, 11, nil, nil, 2, nil, nil, screen);
 
 						if faction.Reputation < activity.constants.ReputationHuntThreshold then
 							local diff = math.floor(math.abs(faction.Reputation / activity.constants.ReputationPerDifficulty));
 							diff = math.max(1, math.min(activity.constants.MaxDifficulty, diff));
 
 							local text = "Sent " .. activity.constants.VesselClasses[diff] .. "s!";
-							activity.drawing.drawString(text, pos + Vector(33, lineOffset + 6), 270, 11, true, nil, 0, 1);
+							activity.drawing.drawString(text, pos + Vector(33, lineOffset + 6), 270, 11, true, nil, 0, 1, nil, screen);
 						end
 
 						lineOffset = lineOffset + 11;
@@ -840,39 +805,39 @@ function ShipPanel:Update()
 					end
 
 					local lineOffset = topOfPage;
-					activity.drawing.drawString("LEVEL: " .. brain:GetNumberValue("VW_BrainLevel"), pos + Vector(-138, lineOffset), 270, 11);
-					activity.drawing.drawString(brain:GetNumberValue("VW_BrainExperience") .. " / " .. activity.constants.ExpPerLevel .. " EXP", pos + Vector(-3, lineOffset), 270, 11, nil, nil, 2);
+					activity.drawing.drawString("LEVEL: " .. brain:GetNumberValue("VW_BrainLevel"), pos + Vector(-138, lineOffset), 270, 11, nil, nil, nil, nil, nil, screen);
+					activity.drawing.drawString(brain:GetNumberValue("VW_BrainExperience") .. " / " .. activity.constants.ExpPerLevel .. " EXP", pos + Vector(-3, lineOffset), 270, 11, nil, nil, 2, nil, nil, screen);
 					lineOffset = lineOffset + 16;
 
 					if price <= sklpts or activity.sceneTimer:AlternateSim(1000) then
-						activity.drawing.drawString("POINTS: " .. sklpts, pos + Vector(-70, lineOffset), 270, 11, nil, nil, 1);
+						activity.drawing.drawString("POINTS: " .. sklpts, pos + Vector(-70, lineOffset), 270, 11, nil, nil, 1, nil, nil, screen);
 					end
 					lineOffset = lineOffset + 17;
 
 					for i = 1, #skills do
 						if i == selectedSkill then
-							activity.drawing.drawString("> " .. skills[i].Name, pos + Vector(-138, lineOffset), 130, 11);
+							activity.drawing.drawString("> " .. skills[i].Name, pos + Vector(-138, lineOffset), 130, 11, nil, nil, nil, nil, nil, screen);
 						else
-							activity.drawing.drawString(skills[i].Name, pos + Vector(-138, lineOffset), 130, 11);
+							activity.drawing.drawString(skills[i].Name, pos + Vector(-138, lineOffset), 130, 11, nil, nil, nil, nil, nil, screen);
 						end
 						lineOffset = lineOffset + 11;
 					end
 					
 					local lineOffset = topOfPage;
-					activity.drawing.drawString("Current level: ", pos + Vector(3, lineOffset), 270, 11);
-					activity.drawing.drawString(current .. " / " .. maximum, pos + Vector(138, lineOffset), 270, 11, nil, nil, 2);
+					activity.drawing.drawString("Current level: ", pos + Vector(3, lineOffset), 270, 11, nil, nil, nil, nil, nil, screen);
+					activity.drawing.drawString(current .. " / " .. maximum, pos + Vector(138, lineOffset), 270, 11, nil, nil, 2, nil, nil, screen);
 					lineOffset = lineOffset + 16;
 
 					if current < maximum then
-						activity.drawing.drawString("Skill price: " .. skills[selectedSkill].Price .. " pts", pos + Vector(70, lineOffset), 135, 11, nil, nil, 1);
+						activity.drawing.drawString("Skill price: " .. skills[selectedSkill].Price .. " pts", pos + Vector(70, lineOffset), 135, 11, nil, nil, 1, nil, nil, screen);
 					else
-						activity.drawing.drawString("Skill already maxxed", pos + Vector(70, lineOffset), 135, 11, nil, nil, 1);
+						activity.drawing.drawString("Skill already maxxed", pos + Vector(70, lineOffset), 135, 11, nil, nil, 1, nil, nil, screen);
 					end
 					lineOffset = lineOffset + 17;
 					
 					local text = skills[selectedSkill].Description;
 					text = activity.drawing.splitStringToFitWidth(text, 115, false);
-					activity.drawing.drawString(text, pos + Vector(70, lineOffset), 115, 110, nil, nil, 1);
+					activity.drawing.drawString(text, pos + Vector(70, lineOffset), 115, 110, nil, nil, 1, nil, nil, screen);
 					lineOffset = lineOffset + 11;
 
 					self.selectedSkillUpgrade = selectedSkill;
@@ -882,7 +847,7 @@ function ShipPanel:Update()
 					highBarRightText = "P" .. player + 1;
 					highBarLeftText = "BRAIN SKILLS";
 				elseif self.mode == self.modes.BRAIN then
-					activity.drawing.drawString("NO BRAIN", pos + Vector(-70, 0), 135, 11, nil, nil, 1, 1);
+					activity.drawing.drawString("NO BRAIN", pos + Vector(-70, 0), 135, 11, nil, nil, 1, 1, nil, screen);
 					lowBarCenterText = "L/R - Mode";
 
 					highBarRightText = "P" .. player + 1;
@@ -1006,42 +971,42 @@ function ShipPanel:Update()
 					end
 
 					local lineOffset = topOfPage;
-					activity.drawing.drawString("SELECT UPGRADE: ", pos + Vector(-138, lineOffset), 270, 11);
+					activity.drawing.drawString("SELECT UPGRADE: ", pos + Vector(-138, lineOffset), 270, 11, nil, nil, nil, nil, nil, screen);
 					lineOffset = lineOffset + 16;
 
 					if price > activity.economy.getPlayerGold(activity, 0) then
 						if activity.sceneTimer:AlternateSim(1000) then
-							activity.drawing.drawString("FUNDS: " .. activity.economy.getPlayerGold(activity, 0) .. " oz", pos + Vector(-70, lineOffset), 135, 11, nil, nil, 1);
+							activity.drawing.drawString("FUNDS: " .. activity.economy.getPlayerGold(activity, 0) .. " oz", pos + Vector(-70, lineOffset), 135, 11, nil, nil, 1, nil, nil, screen);
 						end
 					else
-						activity.drawing.drawString("FUNDS: " .. activity.economy.getPlayerGold(activity, 0) .. " oz", pos + Vector(-70, lineOffset), 135, 11, nil, nil, 1);
+						activity.drawing.drawString("FUNDS: " .. activity.economy.getPlayerGold(activity, 0) .. " oz", pos + Vector(-70, lineOffset), 135, 11, nil, nil, 1, nil, nil, screen);
 					end
 					lineOffset = lineOffset + 17;
 
 					for i = 1, #upgrades do
 						if i == selectedUpgrade then
-							activity.drawing.drawString("> " .. upgrades[i].Name, pos + Vector(-138, lineOffset), 135, 11);
+							activity.drawing.drawString("> " .. upgrades[i].Name, pos + Vector(-138, lineOffset), 135, 11, nil, nil, nil, nil, nil, screen);
 						else
-							activity.drawing.drawString(upgrades[i].Name, pos + Vector(-138, lineOffset), 135, 11);
+							activity.drawing.drawString(upgrades[i].Name, pos + Vector(-138, lineOffset), 135, 11, nil, nil, nil, nil, nil, screen);
 						end
 						lineOffset = lineOffset + 11;
 					end
 
 					local lineOffset = topOfPage;
-					activity.drawing.drawString("Current: ", pos + Vector(3, lineOffset), 135, 11);
-					activity.drawing.drawString(current .. " / " .. maximum, pos + Vector(138, lineOffset), 135, 11, nil, nil, 2);
+					activity.drawing.drawString("Current: ", pos + Vector(3, lineOffset), 135, 11, nil, nil, nil, nil, nil, screen);
+					activity.drawing.drawString(current .. " / " .. maximum, pos + Vector(138, lineOffset), 135, 11, nil, nil, 2, nil, nil, screen);
 					lineOffset = lineOffset + 16;
 
 					if current < maximum then
-						activity.drawing.drawString("Upgrade price: " .. price .. " oz", pos + Vector(70, lineOffset), 125, 11, nil, nil, 1);
+						activity.drawing.drawString("Upgrade price: " .. price .. " oz", pos + Vector(70, lineOffset), 125, 11, nil, nil, 1, nil, nil, screen);
 					else
-						activity.drawing.drawString("Upgrade already maxxed", pos + Vector(70, lineOffset), 125, 11, nil, nil, 1);
+						activity.drawing.drawString("Upgrade already maxxed", pos + Vector(70, lineOffset), 125, 11, nil, nil, 1, nil, nil, screen);
 					end
 					lineOffset = lineOffset + 17;
 
 					local text = upgrades[selectedUpgrade].Description .. (amount > 1 and " ( x" .. amount .. " )" or "");
 					text = activity.drawing.splitStringToFitWidth(text, 115, false);
-					activity.drawing.drawString(text, pos + Vector(70, lineOffset), 115, 88, nil, nil, 1);
+					activity.drawing.drawString(text, pos + Vector(70, lineOffset), 115, 88, nil, nil, 1, nil, nil, screen);
 					lineOffset = lineOffset + 11;
 
 					self.selectedUpgrade = selectedUpgrade;
@@ -1142,9 +1107,6 @@ function ShipPanel:Update()
 								activity.playerVessel[key] = units;
 							end
 
-							for _, panel in pairs(activity.panels) do
-								panel:Destroy();
-							end
 							local actors = {};
 
 							for _, set in ipairs{ MovableMan.Actors, MovableMan.Particles } do for actor in set do
@@ -1160,39 +1122,39 @@ function ShipPanel:Update()
 					end
 
 					local lineOffset = topOfPage;
-					activity.drawing.drawString("SELECT SHIP:", pos + Vector(-138, lineOffset), 135, 11);
+					activity.drawing.drawString("SELECT SHIP:", pos + Vector(-138, lineOffset), 135, 11, nil, nil, nil, nil, nil, screen);
 					lineOffset = lineOffset + 11;
 
 					for i = 1, #vessels do
 						local id = vessels[i];
 
 						if i == vesselSelected then
-							activity.drawing.drawString("> " .. activity.registry.presets.Vessel[id].FriendlyName, pos + Vector(-138, lineOffset), 135, 11);
+							activity.drawing.drawString("> " .. activity.registry.presets.Vessel[id].FriendlyName, pos + Vector(-138, lineOffset), 135, 11, nil, nil, nil, nil, nil, screen);
 						else
-							activity.drawing.drawString(activity.registry.presets.Vessel[id].FriendlyName, pos + Vector(-138, lineOffset), 135, 11);
+							activity.drawing.drawString(activity.registry.presets.Vessel[id].FriendlyName, pos + Vector(-138, lineOffset), 135, 11, nil, nil, nil, nil, nil, screen);
 						end
 						lineOffset = lineOffset + 11;
 					end
 					
 					local lineOffset = -topOfPage;
-					activity.drawing.drawString("BASE PRICE: ", pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0, 2);
-					activity.drawing.drawString(tostring(price) .. " oz", pos + Vector(-3, lineOffset), 135, 11, nil, nil, 2, 2);
+					activity.drawing.drawString("BASE PRICE: ", pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0, 2, nil, screen);
+					activity.drawing.drawString(tostring(price) .. " oz", pos + Vector(-3, lineOffset), 135, 11, nil, nil, 2, 2, nil, screen);
 					lineOffset = lineOffset - 11;
 
-					activity.drawing.drawString("YOUR PRICE: ", pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0, 2);
-					activity.drawing.drawString(tostring(total) .. " oz", pos + Vector(-3, lineOffset), 135, 11, nil, nil, 2, 2);
+					activity.drawing.drawString("YOUR PRICE: ", pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0, 2, nil, screen);
+					activity.drawing.drawString(tostring(total) .. " oz", pos + Vector(-3, lineOffset), 135, 11, nil, nil, 2, 2, nil, screen);
 					lineOffset = lineOffset - 11;
 
-					activity.drawing.drawString("FUNDS: ", pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0, 2);
-					activity.drawing.drawString(activity.economy.getPlayerGold(activity, 0) .. " oz", pos + Vector(-3, lineOffset), 135, 11, nil, nil, 2, 2);
+					activity.drawing.drawString("FUNDS: ", pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0, 2, nil, screen);
+					activity.drawing.drawString(activity.economy.getPlayerGold(activity, 0) .. " oz", pos + Vector(-3, lineOffset), 135, 11, nil, nil, 2, 2, nil, screen);
 					lineOffset = lineOffset - 11;
 					
 					local lineOffset = topOfPage;
-					activity.drawing.drawString("SPECIFICATIONS:", pos + Vector(70, lineOffset), 135, 11, nil, nil, 1);
+					activity.drawing.drawString("SPECIFICATIONS:", pos + Vector(70, lineOffset), 135, 11, nil, nil, 1, nil, nil, screen);
 					lineOffset = lineOffset + 17;
 					for i = 1, #specLines do
-						activity.drawing.drawString(upgrades[i].label .. ": ", pos + Vector(9, lineOffset), 123, 11, nil, nil, 0);
-						activity.drawing.drawString(specLines[i], pos + Vector(132, lineOffset), 123, 11, nil, nil, 2);
+						activity.drawing.drawString(upgrades[i].label .. ": ", pos + Vector(9, lineOffset), 123, 11, nil, nil, 0, nil, nil, screen);
+						activity.drawing.drawString(specLines[i], pos + Vector(132, lineOffset), 123, 11, nil, nil, 2, nil, nil, screen);
 						lineOffset = lineOffset + 11;
 					end
 
@@ -1237,14 +1199,14 @@ function ShipPanel:Update()
 					lowBarCenterText = self.messageText;
 				end
 
-				activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 84, pos.X + 141, pos.Y - 70, highBarPalette);
-				activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y + 71, pos.X + 141, pos.Y + 85, lowBarPalette);
+				activity.drawing.drawMenuBox(screen, pos.X - 141, pos.Y - 84, pos.X + 141, pos.Y - 70, highBarPalette);
+				activity.drawing.drawMenuBox(screen, pos.X - 141, pos.Y + 71, pos.X + 141, pos.Y + 85, lowBarPalette);
 
-				activity.drawing.drawString(highBarLeftText, pos + Vector(-138, -77), 276, 11, nil, nil, 0, 1);
-				activity.drawing.drawString(highBarCenterText, pos + Vector(0, -77), 276, 11, nil, nil, 1, 1);
-				activity.drawing.drawString(highBarRightText, pos + Vector(138, -77), 276, 11, nil, nil, 2, 1);
+				activity.drawing.drawString(highBarLeftText, pos + Vector(-138, -77), 276, 11, nil, nil, 0, 1, nil, screen);
+				activity.drawing.drawString(highBarCenterText, pos + Vector(0, -77), 276, 11, nil, nil, 1, 1, nil, screen);
+				activity.drawing.drawString(highBarRightText, pos + Vector(138, -77), 276, 11, nil, nil, 2, 1, nil, screen);
 
-				activity.drawing.drawString(lowBarCenterText, pos + Vector(0, 78), 276, 11, nil, nil, 1, 1);
+				activity.drawing.drawString(lowBarCenterText, pos + Vector(0, 78), 276, 11, nil, nil, 1, 1, nil, screen);
 			end
 		end
 	end
@@ -1258,21 +1220,13 @@ function ShipPanel:Update()
 		self.selectedUpgrade = 1;
 		self.selectedShip = 1;
 	end
-	
-	if showIdle and panelActor and panelActor.Team == Activity.TEAM_1 then
-		local player = Activity.PLAYER_NONE;
-		local pos = panelActor.Pos;
-		activity.drawing.drawPanelIcon(player, pos, "VoidWanderers.rte/Actors/ControlPanels/Ship/Icon.png");
 
+	if showIdle and self.isOn then
 		local transmission = activity.encounter and activity.encounter.transmission;
 
 		if transmission and transmission.chosen == 0 and #transmission.options > 0 then
-			activity:AddObjectivePoint("INCOMING TRANSMISSION", pos + Vector(0, -30), Activity.TEAM_1, GameActivity.ARROWDOWN);
+			activity:AddObjectivePoint("INCOMING TRANSMISSION", self.pos + Vector(0, -30), Activity.TEAM_1, GameActivity.ARROWDOWN);
 		end
-	end
-
-	if panelActor then
-		panelActor.Health = 100;
 	end
 end
 

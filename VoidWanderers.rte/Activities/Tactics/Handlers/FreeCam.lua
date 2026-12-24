@@ -60,12 +60,57 @@ function FreeCam:Open(player)
 	FrameMan:ClearScreenText(activity:ScreenOfPlayer(player));
 
 	state.isOpen = true;
+	state.panel = nil;
+	state.returnsToUnit = false;
 	state.isHolding = false;
 	--Whatever hold led here is spent.
 	state.usedHold = true;
 	state.steppedKey = nil;
 	state.press = nil;
 	self.orders:Clear(player);
+end
+
+--Who is at a panel, if anyone. Only one player can be.
+function FreeCam:PanelUser(key)
+	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
+		local state = self.players[player + 1];
+
+		if state.isOpen and state.panel == key then
+			return player;
+		end
+	end
+
+	return nil;
+end
+
+--Whoever comes to a panel straight from a unit goes straight back to one. One already in use is only gone to.
+function FreeCam:OpenPanel(player, key)
+	local state = self.players[player + 1];
+	local isFree = not self:PanelUser(key);
+
+	if not state.isOpen then
+		self:Open(player);
+		state.returnsToUnit = isFree;
+	end
+
+	local pos = self.activity.panels[key].pos;
+
+	state.panel = isFree and key or nil;
+	state.press = nil;
+	state.awaitsRelease = true;
+	state.pos = Vector(pos.X, pos.Y);
+	self.activity:SetObservationTarget(state.pos, player);
+end
+
+function FreeCam:ClosePanel(player)
+	local state = self.players[player + 1];
+
+	state.steppedKey = state.panel;
+	state.panel = nil;
+
+	if state.returnsToUnit then
+		self:Close(player);
+	end
 end
 
 --Takes back the latest of what the player has begun, and returns whether there was anything.
@@ -230,14 +275,12 @@ function FreeCam:Places(player)
 		return places;
 	end
 
-	local held = self:HeldByOthers(player);
-
 	for _, panelName in ipairs(self.panelNames) do
-		local handle = activity.panels[panelName.key].actor;
-		local actor = handle and handle:actor();
+		local panel = activity.panels[panelName.key];
+		local user = self:PanelUser(panelName.key);
 
-		if actor and self:IsTakeable(actor, player, held) then
-			table.insert(places, { key = panelName.key, name = panelName.name, pos = actor.Pos, radius = self.panelRadius, panel = actor });
+		if panel.isOn and (not user or user == player) then
+			table.insert(places, { key = panelName.key, name = panelName.name, pos = panel.pos, radius = self.panelRadius, panel = panel });
 		end
 	end
 
@@ -280,7 +323,7 @@ function FreeCam:Step(player, places, direction)
 	end
 
 	local first = self.orders:SelectedUnits(player)[1];
-	local key = first and self.orders:Head(first).UniqueID or state.steppedKey;
+	local key = state.panel or first and self.orders:Head(first).UniqueID or state.steppedKey;
 	local index = direction > 0 and 0 or 1;
 
 	for i, stop in ipairs(stops) do
@@ -294,6 +337,8 @@ function FreeCam:Step(player, places, direction)
 	self.orders:Select(player, stop.ids);
 	self.activity:SetObservationTarget(stop.pos, player);
 	state.steppedKey = stop.key;
+	state.panel = nil;
+	state.returnsToUnit = false;
 end
 
 --The unit that would be taken were Next or Prev let go of now.
@@ -432,7 +477,7 @@ function FreeCam:UpdatePress(player, state, controller, place, commitName, commi
 			timer = Timer(),
 			adding = state.isHolding,
 			mount = place and place.mount,
-			panel = place and place.panel and place.panel.UniqueID,
+			panel = place and place.panel and place.key,
 			previousIDs = self.orders:SelectedIDs(player),
 		};
 	end
@@ -479,8 +524,8 @@ function FreeCam:UpdatePress(player, state, controller, place, commitName, commi
 			vessel:mountTurret(activity, press.mount, choice.Count and choice or nil);
 		end
 	elseif press.panel and not press.moved then
-		if place and place.panel and place.panel.UniqueID == press.panel then
-			self:Take(player, place.panel);
+		if place and place.key == press.panel then
+			self:OpenPanel(player, press.panel);
 		end
 	elseif not press.moved and not press.commitName then
 		self.orders:Tap(player, press.from, press.adding);
@@ -685,6 +730,8 @@ function FreeCam:DrawPlaces(screen, state, places, pointed)
 			local isEmpty = activity.vessel:turretMount(place.mount).turret == nil;
 			local icon = (isEmpty and "Empty" or "") .. (place.mount == moving and "Move" or "") .. "Icon.png";
 			activity.drawing.drawPanelIcon(screen, place.mount == moving and state.pos or place.pos, "VoidWanderers.rte/GUIs/TurretMounts/" .. icon, self.mountRadius);
+		elseif place.panel then
+			place.panel:DrawIdle(screen);
 		elseif place.area then
 			for box in place.area.Boxes do
 				PrimitiveMan:DrawBoxPrimitive(screen, box.Corner, box.Corner + Vector(box.Width, box.Height), color);
@@ -741,6 +788,41 @@ function FreeCam:Draw(player, state, place, lines, palette, hints)
 	self:DrawLines(screen, lines, palette);
 end
 
+--The view is held on the panel, which reads the player's controller itself.
+function FreeCam:UpdatePanel(player, state, controller, places)
+	local activity = self.activity;
+	local screen = activity:ScreenOfPlayer(player);
+	local isUsable = false;
+
+	for _, place in ipairs(places) do
+		isUsable = isUsable or place.key == state.panel;
+	end
+
+	if not isUsable or controller:IsState(Controller.PRESS_SECONDARY) then
+		self:ClosePanel(player);
+		return;
+	end
+
+	--The controller reports no WEAPON_FIRE while a pie menu is open, so a press made in one would seem a fresh one here.
+	if controller:IsState(Controller.PRIMARY_ACTION) and state.awaitsRelease then
+		activity.firePressState[player] = activity.pressStates.STALE;
+	else
+		state.awaitsRelease = false;
+	end
+
+	--The engine has already moved both by the player's input.
+	local pos = activity.panels[state.panel].pos;
+	state.pos = Vector(pos.X, pos.Y);
+	activity:SetObservationTarget(state.pos, player);
+	CameraMan:SetScrollTarget(state.pos, 0.1, screen);
+
+	if self:UnitToTake(player, state) then
+		self:Draw(player, state, nil, {}, nil, self:Hints(player, state));
+	else
+		PrimitiveMan:DrawTextPrimitive(screen, state.pos + Vector(0, 88), "PIE MENU - BACK", true, 1);
+	end
+end
+
 --Returns whether the team has left the scene.
 function FreeCam:UpdateView(player, state, controller)
 	local activity = self.activity;
@@ -749,6 +831,11 @@ function FreeCam:UpdateView(player, state, controller)
 	local places = self:Places(player);
 
 	self:UpdateHold(player, state, controller, places);
+
+	if state.isOpen and state.panel then
+		self:UpdatePanel(player, state, controller, places);
+		return false;
+	end
 
 	if state.isOpen and controller:IsState(Controller.PRESS_SECONDARY) and not self:BackOut(player) and activity.units.isPlayerAlive(activity, player) then
 		self:Close(player);
@@ -775,7 +862,7 @@ function FreeCam:UpdateView(player, state, controller)
 
 	if self:UpdatePress(player, state, controller, place, commitName, commit) then
 		return true;
-	elseif not state.isOpen then
+	elseif not state.isOpen or state.panel then
 		return false;
 	end
 

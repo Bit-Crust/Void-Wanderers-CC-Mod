@@ -44,6 +44,7 @@ function strategy.start(self)
 	for player = Activity.PLAYER_NONE + 1, Activity.MAXPLAYERCOUNT - 1 do
 		self:SetPlayerBrain(nil, player);
 		self:SetPlayerHadBrain(player, false);
+		self:SetViewState(Activity.NORMAL, player);
 		FrameMan:ClearScreenText(player);
 	end
 

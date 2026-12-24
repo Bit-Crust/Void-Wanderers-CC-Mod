@@ -141,6 +141,8 @@
 	command
 	- pressing both next and previous unit while selecting an actor now opens a free camera, where what you point at decides what you can do; it replaces the beam, bomb and landing zone panels
 	- in it, hold next or previous unit and let go to take control of the nearest unit, hold fire on the landing deck or landing zone to deploy or return, or over open ground on a mission to bomb, and fire on a turret mount or ship panel to use it
+	- the ship's panels are no longer units, so next and previous unit don't stop at them outside the free camera; the pie menu button leaves a panel
+	- the ship's panels are only shown in the free camera, and an open one only to whoever is using it
 	- in it, next and previous unit step through squads and those places
 	- added orders for your own and allied units, one at a time or by dragging a box
 	- allied units answer to their officers, and can be paid for and taken into the crew

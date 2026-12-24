@@ -71,22 +71,14 @@ function vessel:update(activity)
 end
 
 function vessel:updatePanels(activity)
-	activity.panels.ship:Update();
+	local panels = activity.panels;
 
-	for _, system in ipairs{
-		{ panel = activity.panels.storage, enabled = self.itemStorageEnabled },
-		{ panel = activity.panels.clones, enabled = self.cloneStorageEnabled },
-	} do
-		if system.enabled then
-			if not system.panel.actor then
-				system.panel:Create();
-			end
+	panels.storage.isOn = panels.storage.pos ~= nil and self.itemStorageEnabled;
+	panels.clones.isOn = panels.clones.pos ~= nil and self.cloneStorageEnabled;
 
-			system.panel:Update();
-		elseif system.panel.actor then
-			system.panel:Destroy();
-		end
-	end
+	panels.ship:Update();
+	panels.storage:Update();
+	panels.clones:Update();
 end
 
 --Who would go down with a deployment now, the living and dead of the crew on the landing deck, who would stay aboard, and whether
@@ -173,10 +165,6 @@ function vessel:beamDown(activity, survey)
 
 	activity.areBrainsOnMission = survey.brains == activity.units.countLivingPlayers(activity);
 	activity.isOnMission = true;
-
-	for _, panel in pairs(activity.panels) do
-		panel:Destroy();
-	end
 
 	activity.sceneToLaunch = activity.location;
 	activity.modeToLaunch = "Tactics";

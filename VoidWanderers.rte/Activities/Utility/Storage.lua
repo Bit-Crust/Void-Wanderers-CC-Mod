@@ -60,14 +60,8 @@ function Storage.getStorageArray(activity, makefilters)
 	return arr, arr2;
 end
 
-function Storage.findStore(activity, panelName, presetName)
-	local handle = activity.panels and activity.panels[panelName].actor;
-	local panelActor = handle and handle:actor();
-
-	if panelActor then
-		return panelActor;
-	end
-
+--What is stored is the inventory of an actor kept in the off-scene holder, whatever the scene, and is saved with it.
+function Storage.getStore(activity, presetName)
 	if activity.offSceneHolder then
 		for object in activity.offSceneHolder.Inventory do
 			if object.PresetName == presetName then
@@ -76,22 +70,16 @@ function Storage.findStore(activity, panelName, presetName)
 		end
 	end
 
-	return nil;
-end
-
-function Storage.getStore(activity, panelName, presetName)
-	local store = Storage.findStore(activity, panelName, presetName);
-
-	if not store then
-		store = CreateActor(presetName, "VoidWanderers.rte");
-		activity:holdOffScene(store);
-	end
+	local store = CreateActor(presetName, "VoidWanderers.rte");
+	--Loading gives a held actor back its team, and everyone in its inventory the same.
+	store.Team = Activity.TEAM_1;
+	activity:holdOffScene(store);
 
 	return store;
 end
 
 function Storage.getItemStore(activity)
-	return Storage.getStore(activity, "storage", "Storage Control Panel");
+	return Storage.getStore(activity, "Item Storage");
 end
 -----------------------------------------------------------------------
 --	Puts in storage an item out of every scene, owned by Lua as made or as taken out of the scene.
@@ -861,7 +849,7 @@ function Storage.makeClone(activity, clone)
 end
 
 function Storage.getCloneStore(activity)
-	return Storage.getStore(activity, "clones", "Clones Control Panel");
+	return Storage.getStore(activity, "Clone Storage");
 end
 
 function Storage.storeClone(activity, actor)

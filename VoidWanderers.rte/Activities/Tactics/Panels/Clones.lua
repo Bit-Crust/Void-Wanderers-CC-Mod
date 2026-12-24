@@ -11,28 +11,7 @@ function ClonesPanel:Create()
 	self.deployPos = activity.vessel:systemCenters(activity, "Clones Deploy")[1];
 	self.inputPos = activity.vessel:systemCenters(activity, "Clones Input")[1];
 
-	if self.pos ~= nil then
-		local panelActor = nil;
-
-		for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
-			if actor.PresetName == "Clones Control Panel" then
-				panelActor = actor;
-				break;
-			end
-		end end
-
-		if not panelActor then
-			panelActor = activity:takeFromOffScene(function(object)
-				return object.PresetName == "Clones Control Panel";
-			end) or CreateActor("Clones Control Panel", "VoidWanderers.rte");
-
-			panelActor.Pos = self.pos;
-			panelActor.Team = Activity.TEAM_1;
-			MovableMan:AddMO(panelActor);
-		end
-
-		self.actor = MOHandle(panelActor);
-	end
+	self.isOn = self.pos ~= nil;
 
 	self.modes = {
 		SELL = 0,
@@ -73,35 +52,25 @@ function ClonesPanel:Create()
 	activity.clones = activity.storage.getClonesArray(activity);
 end
 
-function ClonesPanel:Destroy()
-	local panelActors = {};
+function ClonesPanel:DrawIdle(screen)
+	local activity = self.activity;
+	activity.drawing.drawPanelIcon(screen, self.pos, "VoidWanderers.rte/Actors/ControlPanels/Clones/Icon.png");
 
-	for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
-		if actor.PresetName == "Clones Control Panel" then
-			table.insert(panelActors, actor);
-		end
-	end end
-
-	for _, panelActor in ipairs(panelActors) do
-		self.activity:holdOffScene(MovableMan:RemoveActor(panelActor));
-	end
-
-	self.actor = nil;
+	local text = "Capacity: " .. activity.storage.countUsedClonesInArray(activity.clones) .. "/" .. activity.playerVessel.clonesCapacity;
+	activity.drawing.drawString(text, self.pos + Vector(0, -40), 100, 11, nil, nil, 1, nil, nil, screen);
 end
 
 function ClonesPanel:Update()
 	local activity = self.activity;
-	local panelActor = self.actor and self.actor:actor();
 
 	local showIdle = true;
 
 	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-		local act = activity:GetControlledActor(player);
-
-		if act and MovableMan:IsActor(act) and act.PresetName == "Clones Control Panel" and activity:GetViewState(player) == Activity.NORMAL then
+		if activity.freeCam:PanelUser("clones") == player then
+			local screen = activity:ScreenOfPlayer(player);
 			showIdle = false;
 
-			local pos = Vector(act.Pos.X, act.Pos.Y);
+			local pos = self.pos;
 			local mode = self.mode;
 
 			local cont = activity:GetPlayerController(player);
@@ -203,8 +172,8 @@ function ClonesPanel:Update()
 				lowBarPalette = activity.drawing.menuDangerIdle;
 			end
 
-			activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 70, pos.X + 0, pos.Y + 70, menuPalette);
-			activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X + 1, pos.Y - 70, pos.X + 140, pos.Y + 70, menuPalette);
+			activity.drawing.drawMenuBox(screen, pos.X - 141, pos.Y - 70, pos.X + 0, pos.Y + 70, menuPalette);
+			activity.drawing.drawMenuBox(screen, pos.X + 1, pos.Y - 70, pos.X + 140, pos.Y + 70, menuPalette);
 
 			if isDiscarding then
 				local itemsPerPage = self.linesPerPage;
@@ -278,9 +247,9 @@ function ClonesPanel:Update()
 
 				local lineOffset = topOfPage;
 				local text = "Capacity: ";
-				activity.drawing.drawString(text, pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0);
+				activity.drawing.drawString(text, pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0, nil, nil, screen);
 				local text = activity.storage.countUsedClonesInArray(activity.clones) .. "/" .. activity.playerVessel.clonesCapacity;
-				activity.drawing.drawString(text, pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2);
+				activity.drawing.drawString(text, pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2, nil, nil, screen);
 				lineOffset = lineOffset + 22;
 
 				local listStart = cloneSelected - (cloneSelected - 1) % itemsPerPage;
@@ -291,11 +260,11 @@ function ClonesPanel:Update()
 					if clone then
 						local name = activity.clones[i].Name ~= "" and activity.clones[i].Name or activity.clones[i].Preset;
 						local prefix = i == cloneSelected and "> " or "";
-						activity.drawing.drawString(prefix .. name, pos + Vector(-138, lineOffset), 135, 11);
+						activity.drawing.drawString(prefix .. name, pos + Vector(-138, lineOffset), 135, 11, nil, nil, nil, nil, nil, screen);
 						
 						if isSelling then
 							local prefix = "\198 " .. tostring(cloneValues[i]) .. " oz";
-							activity.drawing.drawString(prefix, pos + Vector(-2, lineOffset), 135, 11, false, nil, 2);
+							activity.drawing.drawString(prefix, pos + Vector(-2, lineOffset), 135, 11, false, nil, 2, nil, nil, screen);
 						end
 
 						lineOffset = lineOffset + 11;
@@ -334,56 +303,56 @@ function ClonesPanel:Update()
 					local veterancy = activity.units.getVeterancyFromXP(xp);
 
 					if veterancy ~= 0 or prestige ~= 0 then
-						activity.drawing.drawBadge(Activity.PLAYER_NONE, pos + Vector(9, lineOffset + 9), veterancy, prestige);
+						activity.drawing.drawBadge(screen, pos + Vector(9, lineOffset + 9), veterancy, prestige);
 					end
 
 					local text;
 					text = name;
-					activity.drawing.drawString(text, pos + Vector(94, lineOffset), 135, 11, nil, nil, 1);
+					activity.drawing.drawString(text, pos + Vector(94, lineOffset), 135, 11, nil, nil, 1, nil, nil, screen);
 					lineOffset = lineOffset + 16;
 					text = "Inventory: ";
-					activity.drawing.drawString(text, pos + Vector(50, lineOffset), 135, 11, nil, nil, 0);
+					activity.drawing.drawString(text, pos + Vector(50, lineOffset), 135, 11, nil, nil, 0, nil, nil, screen);
 					text = #clone.Items .. "/" .. activity.constants.MaxStoredActorInventory;
-					activity.drawing.drawString(text, pos + Vector(138, lineOffset), 135, 11, nil, nil, 2);
+					activity.drawing.drawString(text, pos + Vector(138, lineOffset), 135, 11, nil, nil, 2, nil, nil, screen);
 					lineOffset = lineOffset + 11;
 					text = "Veterancy: ";
-					activity.drawing.drawString(text, pos + Vector(50, lineOffset), 135, 11, nil, nil, 0);
+					activity.drawing.drawString(text, pos + Vector(50, lineOffset), 135, 11, nil, nil, 0, nil, nil, screen);
 					text = tostring(veterancy);
-					activity.drawing.drawString(text, pos + Vector(138, lineOffset), 135, 11, nil, nil, 2);
+					activity.drawing.drawString(text, pos + Vector(138, lineOffset), 135, 11, nil, nil, 2, nil, nil, screen);
 					lineOffset = lineOffset + 11;
 					text = "Prestige: ";
-					activity.drawing.drawString(text, pos + Vector(50, lineOffset), 135, 11, nil, nil, 0);
+					activity.drawing.drawString(text, pos + Vector(50, lineOffset), 135, 11, nil, nil, 0, nil, nil, screen);
 					text = tostring(prestige);
-					activity.drawing.drawString(text, pos + Vector(138, lineOffset), 135, 11, nil, nil, 2);
+					activity.drawing.drawString(text, pos + Vector(138, lineOffset), 135, 11, nil, nil, 2, nil, nil, screen);
 					lineOffset = lineOffset + 16;
 
 					local bodyCenter = pos + Vector(26, -40);
 					local path = "VoidWanderers.rte/Actors/ControlPanels/Clones/HumanTorsoSymbol.png";
-					PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, bodyCenter, path, 0, false, false);
+					PrimitiveMan:DrawBitmapPrimitive(screen, bodyCenter, path, 0, false, false);
 
 					if head then
 						local path = "VoidWanderers.rte/Actors/ControlPanels/Clones/HumanHeadSymbol.png";
-						PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, bodyCenter + Vector(0, -18), path, 0, false, false);
+						PrimitiveMan:DrawBitmapPrimitive(screen, bodyCenter + Vector(0, -18), path, 0, false, false);
 					end
 
 					if fgArm then
 						local path = "VoidWanderers.rte/Actors/ControlPanels/Clones/HumanFGArmSymbol.png";
-						PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, bodyCenter + Vector(-12, -5), path, 0, false, false);
+						PrimitiveMan:DrawBitmapPrimitive(screen, bodyCenter + Vector(-12, -5), path, 0, false, false);
 					end
 
 					if bgArm then
 						local path = "VoidWanderers.rte/Actors/ControlPanels/Clones/HumanBGArmSymbol.png";
-						PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, bodyCenter + Vector(12, -5), path, 0, false, false);
+						PrimitiveMan:DrawBitmapPrimitive(screen, bodyCenter + Vector(12, -5), path, 0, false, false);
 					end
 
 					if fgLeg then
 						local path = "VoidWanderers.rte/Actors/ControlPanels/Clones/HumanFGLegSymbol.png";
-						PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, bodyCenter + Vector(-5, 14), path, 0, false, false);
+						PrimitiveMan:DrawBitmapPrimitive(screen, bodyCenter + Vector(-5, 14), path, 0, false, false);
 					end
 
 					if bgLeg then
 						local path = "VoidWanderers.rte/Actors/ControlPanels/Clones/HumanBGLegSymbol.png";
-						PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, bodyCenter + Vector(5, 14), path, 0, false, false);
+						PrimitiveMan:DrawBitmapPrimitive(screen, bodyCenter + Vector(5, 14), path, 0, false, false);
 					end
 
 					local listings = cloneInventoryValues[cloneSelected];
@@ -394,22 +363,22 @@ function ClonesPanel:Update()
 							local item = clone.Items[i];
 
 							if item then
-								activity.drawing.drawString(item.Preset, pos + Vector(4, lineOffset), 135, 11, true, nil, 0);
+								activity.drawing.drawString(item.Preset, pos + Vector(4, lineOffset), 135, 11, true, nil, 0, nil, nil, screen);
 							
 								if isSelling then
-									activity.drawing.drawString("\213 " .. listings[i] .. " oz", pos + Vector(138, lineOffset), 135, 11, true, nil, 2);
+									activity.drawing.drawString("\213 " .. listings[i] .. " oz", pos + Vector(138, lineOffset), 135, 11, true, nil, 2, nil, nil, screen);
 								end
 
 								lineOffset = lineOffset + 8;
 							end
 						end
 					else
-						activity.drawing.drawString("-- NO ITEMS --", pos + Vector(70, (lineOffset - topOfPage) / 2), 135, 11, true, nil, 1, 1);
+						activity.drawing.drawString("-- NO ITEMS --", pos + Vector(70, (lineOffset - topOfPage) / 2), 135, 11, true, nil, 1, 1, nil, screen);
 					end
 
 					self.inventorySelectedItem = itemSelected;
 				else
-					activity.drawing.drawString("-- NO CLONES --", pos + Vector(70, 0), 135, 11, nil, nil, 1, 1);
+					activity.drawing.drawString("-- NO CLONES --", pos + Vector(70, 0), 135, 11, nil, nil, 1, 1, nil, screen);
 				end
 
 				self.selectedClone = cloneSelected;
@@ -511,9 +480,9 @@ function ClonesPanel:Update()
 				
 				local lineOffset = topOfPage;
 				local text = "Capacity: ";
-				activity.drawing.drawString(text, pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0);
+				activity.drawing.drawString(text, pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0, nil, nil, screen);
 				local text = activity.storage.countUsedClonesInArray(activity.clones) .. "/" .. activity.playerVessel.clonesCapacity;
-				activity.drawing.drawString(text, pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2);
+				activity.drawing.drawString(text, pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2, nil, nil, screen);
 				lineOffset = lineOffset + 22;
 
 				for i = listStart, listStart + clonesPerPage - 1 do
@@ -522,7 +491,7 @@ function ClonesPanel:Update()
 					if clone then
 						local name = activity.clones[i].Name ~= "" and activity.clones[i].Name or activity.clones[i].Preset;
 						local prefix = i == cloneSelected and "> " or "";
-						activity.drawing.drawString(prefix .. name, pos + Vector(-138, lineOffset), 135, 11);
+						activity.drawing.drawString(prefix .. name, pos + Vector(-138, lineOffset), 135, 11, nil, nil, nil, nil, nil, screen);
 						lineOffset = lineOffset + 11;
 					end
 				end
@@ -559,56 +528,56 @@ function ClonesPanel:Update()
 					local veterancy = activity.units.getVeterancyFromXP(xp);
 
 					if veterancy ~= 0 or prestige ~= 0 then
-						activity.drawing.drawBadge(Activity.PLAYER_NONE, pos + Vector(9, lineOffset + 9), veterancy, prestige);
+						activity.drawing.drawBadge(screen, pos + Vector(9, lineOffset + 9), veterancy, prestige);
 					end
 
 					local text;
 					text = name;
-					activity.drawing.drawString(text, pos + Vector(94, lineOffset), 135, 11, nil, nil, 1);
+					activity.drawing.drawString(text, pos + Vector(94, lineOffset), 135, 11, nil, nil, 1, nil, nil, screen);
 					lineOffset = lineOffset + 16;
 					text = "Inventory: ";
-					activity.drawing.drawString(text, pos + Vector(50, lineOffset), 135, 11, nil, nil, 0);
+					activity.drawing.drawString(text, pos + Vector(50, lineOffset), 135, 11, nil, nil, 0, nil, nil, screen);
 					text = #clone.Items .. "/" .. activity.constants.MaxStoredActorInventory;
-					activity.drawing.drawString(text, pos + Vector(138, lineOffset), 135, 11, nil, nil, 2);
+					activity.drawing.drawString(text, pos + Vector(138, lineOffset), 135, 11, nil, nil, 2, nil, nil, screen);
 					lineOffset = lineOffset + 11;
 					text = "Veterancy: ";
-					activity.drawing.drawString(text, pos + Vector(50, lineOffset), 135, 11, nil, nil, 0);
+					activity.drawing.drawString(text, pos + Vector(50, lineOffset), 135, 11, nil, nil, 0, nil, nil, screen);
 					text = tostring(veterancy);
-					activity.drawing.drawString(text, pos + Vector(138, lineOffset), 135, 11, nil, nil, 2);
+					activity.drawing.drawString(text, pos + Vector(138, lineOffset), 135, 11, nil, nil, 2, nil, nil, screen);
 					lineOffset = lineOffset + 11;
 					text = "Prestige: ";
-					activity.drawing.drawString(text, pos + Vector(50, lineOffset), 135, 11, nil, nil, 0);
+					activity.drawing.drawString(text, pos + Vector(50, lineOffset), 135, 11, nil, nil, 0, nil, nil, screen);
 					text = tostring(prestige);
-					activity.drawing.drawString(text, pos + Vector(138, lineOffset), 135, 11, nil, nil, 2);
+					activity.drawing.drawString(text, pos + Vector(138, lineOffset), 135, 11, nil, nil, 2, nil, nil, screen);
 					lineOffset = lineOffset + 16;
 
 					local bodyCenter = pos + Vector(26, -40);
 					local path = "VoidWanderers.rte/Actors/ControlPanels/Clones/HumanTorsoSymbol.png";
-					PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, bodyCenter, path, 0, false, false);
+					PrimitiveMan:DrawBitmapPrimitive(screen, bodyCenter, path, 0, false, false);
 
 					if head then
 						local path = "VoidWanderers.rte/Actors/ControlPanels/Clones/HumanHeadSymbol.png";
-						PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, bodyCenter + Vector(0, -18), path, 0, false, false);
+						PrimitiveMan:DrawBitmapPrimitive(screen, bodyCenter + Vector(0, -18), path, 0, false, false);
 					end
 
 					if fgArm then
 						local path = "VoidWanderers.rte/Actors/ControlPanels/Clones/HumanFGArmSymbol.png";
-						PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, bodyCenter + Vector(-12, -5), path, 0, false, false);
+						PrimitiveMan:DrawBitmapPrimitive(screen, bodyCenter + Vector(-12, -5), path, 0, false, false);
 					end
 
 					if bgArm then
 						local path = "VoidWanderers.rte/Actors/ControlPanels/Clones/HumanBGArmSymbol.png";
-						PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, bodyCenter + Vector(12, -5), path, 0, false, false);
+						PrimitiveMan:DrawBitmapPrimitive(screen, bodyCenter + Vector(12, -5), path, 0, false, false);
 					end
 
 					if fgLeg then
 						local path = "VoidWanderers.rte/Actors/ControlPanels/Clones/HumanFGLegSymbol.png";
-						PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, bodyCenter + Vector(-5, 14), path, 0, false, false);
+						PrimitiveMan:DrawBitmapPrimitive(screen, bodyCenter + Vector(-5, 14), path, 0, false, false);
 					end
 
 					if bgLeg then
 						local path = "VoidWanderers.rte/Actors/ControlPanels/Clones/HumanBGLegSymbol.png";
-						PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, bodyCenter + Vector(5, 14), path, 0, false, false);
+						PrimitiveMan:DrawBitmapPrimitive(screen, bodyCenter + Vector(5, 14), path, 0, false, false);
 					end
 
 					if #clone.Items > 0 then
@@ -618,17 +587,17 @@ function ClonesPanel:Update()
 							local item = clone.Items[i];
 
 							if item then
-								activity.drawing.drawString(clone.Items[i].Preset, pos + Vector(4, lineOffset), 135, 11, true, nil, 0);
+								activity.drawing.drawString(clone.Items[i].Preset, pos + Vector(4, lineOffset), 135, 11, true, nil, 0, nil, nil, screen);
 								lineOffset = lineOffset + 8;
 							end
 						end
 					else
-						activity.drawing.drawString("-- NO ITEMS --", pos + Vector(70, (lineOffset - topOfPage) / 2), 135, 11, true, nil, 1, 1);
+						activity.drawing.drawString("-- NO ITEMS --", pos + Vector(70, (lineOffset - topOfPage) / 2), 135, 11, true, nil, 1, 1, nil, screen);
 					end
 
 					self.inventorySelectedItem = itemSelected;
 				else
-					activity.drawing.drawString("-- NO CLONES --", pos + Vector(70, 0), 135, 11, nil, nil, 1, 1);
+					activity.drawing.drawString("-- NO CLONES --", pos + Vector(70, 0), 135, 11, nil, nil, 1, 1, nil, screen);
 				end
 
 				self.selectedClone = cloneSelected;
@@ -678,7 +647,7 @@ function ClonesPanel:Update()
 
 				local name = clone.Name ~= "" and clone.Name or clone.Preset;
 				local text = name .. ": " .. #clone.Items .. "/" .. activity.constants.MaxStoredActorInventory;
-				activity.drawing.drawString(text, pos + Vector(-138, lineOffset), 135, 11);
+				activity.drawing.drawString(text, pos + Vector(-138, lineOffset), 135, 11, nil, nil, nil, nil, nil, screen);
 				lineOffset = lineOffset + 22;
 
 				local itemsPerPage = self.linesPerPage;
@@ -690,7 +659,7 @@ function ClonesPanel:Update()
 					if item then
 						local prefix = self.inventorySelectedItem == i and "> " or "";
 						local text = prefix .. item.Preset;
-						activity.drawing.drawString(text, pos + Vector(-138, lineOffset), 135, 11);
+						activity.drawing.drawString(text, pos + Vector(-138, lineOffset), 135, 11, nil, nil, nil, nil, nil, screen);
 						lineOffset = lineOffset + 11;
 					end
 				end
@@ -698,7 +667,7 @@ function ClonesPanel:Update()
 				local lineOffset = topOfPage;
 
 				local text = "Storage: " .. activity.storage.countUsedStorageInArray(activity.storageItems) .. "/" .. activity.playerVessel.storageCapacity;
-				activity.drawing.drawString(text, pos + Vector(4, lineOffset), 135, 11);
+				activity.drawing.drawString(text, pos + Vector(4, lineOffset), 135, 11, nil, nil, nil, nil, nil, screen);
 				lineOffset = lineOffset + 22;
 				
 				local itemsPerPage = self.linesPerPage;
@@ -708,8 +677,8 @@ function ClonesPanel:Update()
 					local item = activity.storageItems[i];
 
 					if item then
-						activity.drawing.drawString(item.Preset, pos + Vector(4, lineOffset), 135, 11, nil, nil, 0);
-						activity.drawing.drawString(tostring(item.Count), pos + Vector(138, lineOffset), 135, 11, nil, nil, 2);
+						activity.drawing.drawString(item.Preset, pos + Vector(4, lineOffset), 135, 11, nil, nil, 0, nil, nil, screen);
+						activity.drawing.drawString(tostring(item.Count), pos + Vector(138, lineOffset), 135, 11, nil, nil, 2, nil, nil, screen);
 						lineOffset = lineOffset + 11;
 					end
 				end
@@ -776,7 +745,7 @@ function ClonesPanel:Update()
 				local name = clone.Name ~= "" and clone.Name or clone.Preset;
 
 				local text = name .. ": " .. #clone.Items .. "/" .. activity.constants.MaxStoredActorInventory;
-				activity.drawing.drawString(text, pos + Vector(-138, lineOffset), 135, 11);
+				activity.drawing.drawString(text, pos + Vector(-138, lineOffset), 135, 11, nil, nil, nil, nil, nil, screen);
 				lineOffset = lineOffset + 22;
 
 				local itemsPerPage = self.linesPerPage;
@@ -788,7 +757,7 @@ function ClonesPanel:Update()
 					if item then
 						local prefix = "";
 						local text = prefix .. item.Preset;
-						activity.drawing.drawString(text, pos + Vector(-138, lineOffset), 135, 11);
+						activity.drawing.drawString(text, pos + Vector(-138, lineOffset), 135, 11, nil, nil, nil, nil, nil, screen);
 						lineOffset = lineOffset + 11;
 					end
 				end
@@ -796,7 +765,7 @@ function ClonesPanel:Update()
 				local lineOffset = topOfPage;
 
 				local text = "Storage: " .. activity.storage.countUsedStorageInArray(activity.storageItems) .. "/" .. activity.playerVessel.storageCapacity;
-				activity.drawing.drawString(text, pos + Vector(4, lineOffset), 135, 11);
+				activity.drawing.drawString(text, pos + Vector(4, lineOffset), 135, 11, nil, nil, nil, nil, nil, screen);
 				lineOffset = lineOffset + 22;
 				
 				local itemsPerPage = self.linesPerPage;
@@ -808,8 +777,8 @@ function ClonesPanel:Update()
 					if item then
 						local prefix = self.storageSelectedItem == i and "> " or "";
 						local text = prefix .. item.Preset;
-						activity.drawing.drawString(text, pos + Vector(4, lineOffset), 135, 11, nil, nil, 0);
-						activity.drawing.drawString(tostring(item.Count), pos + Vector(138, lineOffset), 135, 11, nil, nil, 2);
+						activity.drawing.drawString(text, pos + Vector(4, lineOffset), 135, 11, nil, nil, 0, nil, nil, screen);
+						activity.drawing.drawString(tostring(item.Count), pos + Vector(138, lineOffset), 135, 11, nil, nil, 2, nil, nil, screen);
 						lineOffset = lineOffset + 11;
 					end
 				end
@@ -822,31 +791,22 @@ function ClonesPanel:Update()
 				lowBarCenterText = self.messageText;
 			end
 			
-			activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y - 84, pos.X + 140, pos.Y - 71, highBarPalette);
-			activity.drawing.drawMenuBox(Activity.PLAYER_NONE, pos.X - 141, pos.Y + 71, pos.X + 140, pos.Y + 84, lowBarPalette);
+			activity.drawing.drawMenuBox(screen, pos.X - 141, pos.Y - 84, pos.X + 140, pos.Y - 71, highBarPalette);
+			activity.drawing.drawMenuBox(screen, pos.X - 141, pos.Y + 71, pos.X + 140, pos.Y + 84, lowBarPalette);
 
-			activity.drawing.drawString(highBarLeftText, pos + Vector(-138, -77), 276, 11, nil, nil, 0, 1);
-			activity.drawing.drawString(highBarCenterText, pos + Vector(0, -77), 276, 11, nil, nil, 1, 1);
-			activity.drawing.drawString(highBarRightText, pos + Vector(138, -77), 276, 11, nil, nil, 2, 1);
+			activity.drawing.drawString(highBarLeftText, pos + Vector(-138, -77), 276, 11, nil, nil, 0, 1, nil, screen);
+			activity.drawing.drawString(highBarCenterText, pos + Vector(0, -77), 276, 11, nil, nil, 1, 1, nil, screen);
+			activity.drawing.drawString(highBarRightText, pos + Vector(138, -77), 276, 11, nil, nil, 2, 1, nil, screen);
 
-			activity.drawing.drawString(lowBarCenterText, pos + Vector(0, 78), 276, 11, nil, nil, 1, 1);
+			activity.drawing.drawString(lowBarCenterText, pos + Vector(0, 78), 276, 11, nil, nil, 1, 1, nil, screen);
 
 			self.mode = mode;
 		end
 	end
-	
-	if showIdle and panelActor and panelActor.Team == Activity.TEAM_1 then
-		local player = Activity.PLAYER_NONE;
-		local pos = panelActor.Pos;
-		activity.drawing.drawPanelIcon(player, pos, "VoidWanderers.rte/Actors/ControlPanels/Clones/Icon.png");
-
-		local text = "Capacity: " .. activity.storage.countUsedClonesInArray(activity.clones) .. "/" .. activity.playerVessel.clonesCapacity;
-		activity.drawing.drawString(text, pos + Vector(0, -40), 100, 11, nil, nil, 1);
-	end
 
 	if
 		self.inputPos ~= nil
-		and panelActor ~= nil
+		and self.isOn
 		and not activity.isOnMission
 		and not activity.randomEncounterAttackLaunched
 	then
@@ -884,7 +844,7 @@ function ClonesPanel:Update()
 						moving = false;
 					end
 
-					if not moving and actor.PresetName ~= "Clones Control Panel" and not activity.units.isBrain(actor) then
+					if not moving and not activity.units.isBrain(actor) then
 						toResetTimer = false;
 
 						if actorDead then
@@ -898,7 +858,7 @@ function ClonesPanel:Update()
 									< activity.playerVessel.clonesCapacity
 							then
 								if actor:IsPlayerControlled() then
-									activity:SwitchToActor(panelActor, controller.Player, Activity.TEAM_1);
+									activity.freeCam:OpenPanel(controller.Player, "clones");
 								end
 
 								if actor.GoldCarried > 0 then
@@ -959,10 +919,6 @@ function ClonesPanel:Update()
 		if toResetTimer then
 			self.inputTimer = nil;
 		end
-	end
-
-	if panelActor then
-		panelActor.Health = 100;
 	end
 end
 

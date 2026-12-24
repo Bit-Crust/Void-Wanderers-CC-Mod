@@ -39,7 +39,7 @@ function NewGameForm:spawnDisplayActor(activity, faction, element, offset)
 	return actor;
 end
 
-local function okButtonOnClick(element, form, activity)
+local function startButtonOnClick(element, form, activity)
 	local cpu = {};
 	
 	for index = 1, form.playableFactionCount do
@@ -149,14 +149,14 @@ local function factionButtonOnClick(element, form, activity)
 	local playerSelected = firstHole ~= 1;
 
 	if firstHole == 0 then
-		form.phaseLabel.Text = "START NEW GAME\nALL FACTIONS SELECTED, REARRANGE OR CONTINUE";
+		form.phaseLabel.Text = "START NEW GAME\nALL FACTIONS SELECTED, REARRANGE OR START";
 	elseif playerSelected then
 		form.phaseLabel.Text = "START NEW GAME\nSELECT CPU " .. (firstHole - 1) .. " FACTION";
 	else
 		form.phaseLabel.Text = "START NEW GAME\nSELECT PLAYER FACTION";
 	end
 
-	form.okButton.Visible = validParticipants >= 5 and playerSelected;
+	form.startButton.Visible = validParticipants >= 5 and playerSelected;
 end
 
 function NewGameForm:Load(document, activity)
@@ -243,6 +243,13 @@ function NewGameForm:Load(document, activity)
 		Centered = true,
 	};
 
+	self.startButton = {
+		Type = activity.drawing.elementTypes.BUTTON,
+		Text = "Start",
+		Visible = false,
+		OnClick = startButtonOnClick,
+	};
+
 	activity.mode.addBar(activity, ui, {
 		{
 			Type = activity.drawing.elementTypes.BUTTON,
@@ -250,20 +257,8 @@ function NewGameForm:Load(document, activity)
 			OnClick = backButtonOnClick,
 		},
 		self.phaseLabel,
-		{
-			Type = activity.drawing.elementTypes.BUTTON,
-			Text = "Hardcore: OFF",
-			Hint = "HARDCORE\nThe game is kept in one save only, which is saved over each time. If all players' brains die, it is deleted for good.",
-			OnClick = hardcoreButtonOnClick,
-		},
+		self.startButton,
 	});
-
-	self.okButton = {
-		Type = activity.drawing.elementTypes.BUTTON,
-		Text = "OK",
-		Visible = false,
-		OnClick = okButtonOnClick,
-	};
 
 	local difficultyLevels = {
 		{ maximum = Activity.CAKEDIFFICULTY, name = "Cake" },
@@ -315,7 +310,14 @@ function NewGameForm:Load(document, activity)
 		OnClick = fogOfWarButtonOnClick,
 	};
 
-	activity.mode.addBar(activity, ui, { self.difficultySlider, self.playerSkillSlider, self.cpuSkillSlider, self.fogOfWarButton, self.okButton }, true);
+	local hardcoreButton = {
+		Type = activity.drawing.elementTypes.BUTTON,
+		Text = "Hardcore: OFF",
+		Hint = "HARDCORE\nThe game is kept in one save only, which is saved over each time. If all players' brains die, it is deleted for good.",
+		OnClick = hardcoreButtonOnClick,
+	};
+
+	activity.mode.addBar(activity, ui, { self.difficultySlider, self.playerSkillSlider, self.cpuSkillSlider, self.fogOfWarButton, hardcoreButton }, true);
 
 	local lineHeight = 11;
 	local nameTop = document.headerHeight - document.resolution.Y / 2;

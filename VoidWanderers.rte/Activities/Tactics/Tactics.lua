@@ -141,6 +141,52 @@ local function boardCrew(self)
 	self.deployedActors = nil;
 end
 
+--The engine's update comes before the activity's and tries the whole team for each player it finds without a unit, sounding an
+--error for every one already taken, so units are handed out before its first. A panel is for whoever would be left without one.
+local function assignUnits(self)
+	local held = {};
+	local unitless = {};
+
+	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
+		local controlled = self:GetControlledActor(player);
+
+		if MovableMan:IsActor(controlled) then
+			held[controlled.UniqueID] = true;
+		elseif self.units.isPlayerAlive(self, player) then
+			table.insert(unitless, player);
+		end
+	end
+
+	for _, player in ipairs(unitless) do
+		local unit = nil;
+		local panel = nil;
+
+		for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
+			if
+				actor.Team == Activity.TEAM_1
+				and actor:IsControllable()
+				and actor.PlayerControllable
+				and not actor:IsDead()
+				and not held[actor.UniqueID]
+				and not self:IsOtherPlayerBrain(actor, player)
+			then
+				if actor:IsInGroup("Control Panels") then
+					panel = panel or actor;
+				else
+					unit = unit or actor;
+				end
+			end
+		end end
+
+		unit = unit or panel;
+
+		if unit then
+			self:SwitchToActor(unit, player, Activity.TEAM_1);
+			held[unit.UniqueID] = true;
+		end
+	end
+end
+
 function tactics.start(self, isNewScene)
 	print("VoidWanderers:Tactics:start");
 
@@ -155,13 +201,11 @@ function tactics.start(self, isNewScene)
 	self.soundHandler:Initialize(self);
 	self.command = dofile("VoidWanderers.rte/Activities/Tactics/Handlers/Command.lua");
 	self.command:Initialize(self);
-	self.freeCam = dofile("VoidWanderers.rte/Activities/Tactics/Handlers/FreeCam.lua");
-	self.freeCam:Initialize(self);
 
 	self.panels = {};
 
-	for key, name in pairs({ ship = "Ship", storage = "Storage", clones = "Clones", itemShop = "ItemShop", cloneShop = "CloneShop" }) do
-		self.panels[key] = dofile("VoidWanderers.rte/Activities/Tactics/Panels/" .. name .. ".lua");
+	for key, name in pairs({ ship = "Ship", storage = "Storage", clones = "Clones", itemShop = "ItemShop", cloneShop = "CloneShop", beam = "Beam", turrets = "Turrets", lz = "LZ", bombs = "Bombs" }) do
+		self.panels[key] = setmetatable(dofile("VoidWanderers.rte/Activities/Tactics/Panels/" .. name .. ".lua"), { __index = dofile("VoidWanderers.rte/Activities/Tactics/Panels/Panel.lua") });
 		self.panels[key]:Initialize(self);
 	end
 
@@ -171,6 +215,7 @@ function tactics.start(self, isNewScene)
 
 	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 		self.holdTimer[player + 1] = Timer();
+		self:SetViewState(Activity.NORMAL, player);
 	end
 	
 	self.AllowsUserSaving = not self.hardcoreId;
@@ -252,6 +297,8 @@ function tactics.start(self, isNewScene)
 		self.panels.ship:Create();
 		self.panels.storage:Create();
 		self.panels.clones:Create();
+		self.panels.beam:Create();
+		self.panels.turrets:Create();
 
 		local location = self.registry.presets.Location[self.location];
 
@@ -281,6 +328,9 @@ function tactics.start(self, isNewScene)
 		self.landingZone:Initialize(self);
 		self.bombing = dofile("VoidWanderers.rte/Activities/Tactics/Handlers/Bombing.lua");
 		self.bombing:Initialize(self);
+		self.panels.lz:Create();
+		self.panels.lz:Open();
+		self.panels.bombs:Create();
 
 		if isNewScene then
 			self.deployedTroops = #self.deployedActors;
@@ -558,7 +608,7 @@ function tactics.start(self, isNewScene)
 		end
 	end
 
-	self.freeCam:AssignUnits();
+	assignUnits(self);
 
 	self.loadoutIcons = {
 		{ path = "VoidWanderers.rte/GUIs/Icons/Elite.png", groups = { "Artifacts" } },
@@ -943,12 +993,14 @@ function tactics.update(self)
 	end
 	tracy.ZoneEnd();
 
+	self.command:Update();
+
 	if self.mission then
 		self.bombing:Update();
+		self.panels.bombs:Update();
+		self.panels.lz:Open();
+		self.panels.lz:Update();
 	end
-
-	self.command:Update();
-	self.freeCam:Update();
 
 	tracy.ZoneBeginN("Mission");
 	if self.mission then
@@ -1056,13 +1108,15 @@ function tactics.update(self)
 				self.soundHandler:StartMusic(self.constants.MusicTypes.COMMERCE);
 			end
 
+			self.panels.itemShop:Open();
 			self.panels.itemShop:Update();
+			self.panels.cloneShop:Open();
 			self.panels.cloneShop:Update();
 		else
 			if self.atShop then
 				self.atShop = false;
-				self.panels.itemShop.isOn = false;
-				self.panels.cloneShop.isOn = false;
+				self.panels.itemShop:Close();
+				self.panels.cloneShop:Close();
 				self.soundHandler:StartMusic(self.constants.MusicTypes.SHIP_CALM);
 			end
 		end

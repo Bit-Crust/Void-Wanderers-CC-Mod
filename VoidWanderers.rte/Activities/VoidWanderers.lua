@@ -627,7 +627,7 @@ function VoidWanderers:startCampaign(factions, difficulty, playerSkill, cpuSkill
 	self.pirateFees = {};
 	self.blackMarkets = {};
 	self.unlocks = { Blueprint = {}, Blackprint = {}, Quantum = {} };
-	self.playerVessel = self:makePlayerVessel(difficulty == GameActivity.MAXDIFFICULTY and "Mule" or "Lynx", self.locations.positionOf(self, self.location).Floored);
+	self.playerVessel = self:makePlayerVessel("Lynx", self.locations.positionOf(self, self.location).Floored);
 
 	self.economy.unlockRandomQuantumItems(self, 1);
 

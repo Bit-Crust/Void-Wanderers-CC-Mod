@@ -34,6 +34,7 @@ function ItemShopPanel:Create()
 	texts[self.modes.BOMB] = "Bombs";
 	self.modeTexts = texts;
 
+	self.messageText = nil;
 	self.messageTimer = Timer();
 	self.messageTimer:SetSimTimeLimitS(3);
 

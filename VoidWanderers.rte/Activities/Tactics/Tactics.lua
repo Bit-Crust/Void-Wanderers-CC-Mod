@@ -536,7 +536,7 @@ function tactics.start(self, isNewScene)
 			if arrival then
 				local brain = self.spawning.makeBrain(self, self.playerFaction, false);
 				local commanderPoints = self.sceneAreas.centers(self.sceneData, self.sceneAreas.pointAreaName("Garrison", self.vessel.set, "Commander"));
-				brain.Pos = commanderPoints[player % #commanderPoints + 1] + Vector(0, 20);
+				brain.Pos = commanderPoints[player % #commanderPoints + 1];
 				brain.Team = Activity.TEAM_1;
 				brain.AIMode = Actor.AIMODE_SENTRY;
 				brain:SetNumberValue("VW_BrainOfPlayer", player + 1);

@@ -17,6 +17,7 @@ function CloneShopPanel:Create()
 	texts[self.modes.TURRET] = "Turrets";
 	self.modeTexts = texts;
 
+	self.messageText = nil;
 	self.messageTimer = Timer();
 	self.messageTimer:SetSimTimeLimitS(3);
 

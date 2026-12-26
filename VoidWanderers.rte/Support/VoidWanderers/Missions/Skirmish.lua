@@ -5,8 +5,9 @@ local mission = {};
 --	Points:		Deployment<n>: Ambient Enemy, Enemy LZ.
 --	Events:		Ambient Enemy points are seeded alternately for teams 3 and 4, each a random
 --				participant. Periodically a dropship of either lands at an Enemy LZ while it
---				has fewer than 5 active units. From difficulty 2, periodically a dropship of
---				3 units of the angriest participant as team 2 lands, which may carry prints.
+--				has fewer than 5 active units. From difficulty 2, if any participant is hostile,
+--				periodically a dropship of 3 units of the angriest lands as team 2, which may
+--				carry prints.
 --				After 90 seconds each team's active units go after the nearest units of
 --				another: 2 after 1, 3 after 4, 4 after 3, falling back to lower teams.
 -----------------------------------------------------------------------
@@ -26,8 +27,7 @@ function mission:create(activity)
 	self.teamParticipants = { team2Player, team3Player, team4Player };
 	self.defaultHostilities = { Activity.TEAM_1, Activity.TEAM_4, Activity.TEAM_3 };
 
-	for team = Activity.TEAM_2, Activity.MAXTEAMCOUNT - 1 do
-		local participant = self.teamParticipants[team];
+	for _, participant in pairs(self.teamParticipants) do
 		local faction = activity.factions.getPlayerFaction(activity, participant);
 		local techLevel = activity.factions.getTechLevelFromDifficulty(activity, faction, self.difficulty);
 		activity.spawning.createAIUnitPresets(activity, participant, techLevel);
@@ -132,7 +132,7 @@ function mission:update(activity)
 		end
 	end
 
-	if self.difficulty >= 2 and self.interventionTimer:IsPastSimTimeLimit() then
+	if self.teamParticipants[Activity.TEAM_2] and self.difficulty >= 2 and self.interventionTimer:IsPastSimTimeLimit() then
 		self.interventionTimer:SetSimTimeLimitS(activity.constants.AmbientReinforcementsInterval + math.random(30));
 		self.interventionTimer:Reset();
 
@@ -149,8 +149,9 @@ function mission:update(activity)
 					actor.Team = Activity.TEAM_2;
 
 					if math.random(100) <= self.difficulty then
-						local presetName = math.random() < 0.25 and "Blackprint" or "Blueprint";
-						actor:AddInventoryItem(CreateHeldDevice(presetName, "VoidWanderers.rte"));
+						local participant = self.teamParticipants[Activity.TEAM_2];
+						local print = math.random() < 0.25 and activity.spawning.createBlackPrint(activity) or activity.spawning.createBluePrint(activity, participant);
+						actor:AddInventoryItem(print);
 					end
 
 					craft:AddInventoryItem(actor);
@@ -167,7 +168,7 @@ function mission:update(activity)
 	if self.hostilitiesTimer:IsPastSimTimeLimit() then
 		local enemyTeams = {};
 
-		for team = Activity.TEAM_2, Activity.MAXTEAMCOUNT - 1 do
+		for team in pairs(self.teamParticipants) do
 			local enemyTeam = self.defaultHostilities[team];
 
 			while enemyTeam >= Activity.TEAM_1 and (enemyTeam == team or totalUnits[enemyTeam] == 0) do

@@ -120,20 +120,14 @@ function VoidWanderers:prepareSeating(saveName)
 	end
 end
 
---A game whose brains would all be dead is lost at once, so it is left to the players it was saved with.
 function VoidWanderers:offerSeats(seating)
 	local areOthers = false;
-	local isAnyAlive = false;
 
 	for i, isPlaying in ipairs(self:playing()) do
 		areOthers = areOthers or isPlaying ~= seating.playing[i];
-		isAnyAlive = isAnyAlive or seating.playing[i] and not self.deadPlayers[i];
 	end
 
 	if not areOthers then
-		return;
-	elseif not isAnyAlive then
-		ConsoleMan:PrintString("ERROR: Void Wanderers loaded the game with the players it was saved with, as the brains of those here are dead");
 		return;
 	end
 
@@ -824,13 +818,6 @@ function VoidWanderers:startCampaign(factions, difficulty, playerSkill, cpuSkill
 		table.insert(units, unit);
 	end
 
-	local brainItems = self:brainItems();
 	local hasCloneStorage = self.playerVessel.clonesCapacity > 0;
 	self.arrivals = { crew = hasCloneStorage and {} or units, clones = hasCloneStorage and units or {}, items = {}, brains = {} };
-
-	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-		if self:PlayerActive(player) and self:PlayerHuman(player) then
-			self.arrivals.brains[player + 1] = { Items = brainItems };
-		end
-	end
 end

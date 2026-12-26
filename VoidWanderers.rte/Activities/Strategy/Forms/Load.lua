@@ -3,7 +3,7 @@ local LoadForm = {};
 local function saveOnClick(element, form, activity)
 	local saved = element.Metadata.saved;
 
-	if saved.isEmpty or saved.isOthers then
+	if saved.isEmpty then
 		return;
 	end
 

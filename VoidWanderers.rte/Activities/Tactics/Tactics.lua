@@ -120,76 +120,133 @@ local function brainPoint(self, player)
 	return commanderPoints[player % #commanderPoints + 1];
 end
 
---A resumed game may have other players than it was saved with. The brain of one who has left is held off scene until they are back,
---and one who is new to the game is given a brain, each to be where the other brains are.
+local function hasLivingBrain(actor)
+	return actor.Health > 0 and not (IsAHuman(actor) and ToAHuman(actor).Head == nil);
+end
+
+--The dead are among the particles, and are loaded there.
+local function findBodies(isBrain)
+	local bodies = {};
+
+	for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors, MovableMan.Particles, MovableMan.AddedParticles } do for object in set do
+		if IsActor(object) and isBrain(object) then
+			local actor = ToActor(object);
+			table.insert(bodies, hasLivingBrain(actor) and 1 or #bodies + 1, actor);
+		end
+	end end
+
+	return bodies;
+end
+
+--Takes a player's brain, living or dead, out of wherever it is, as an object owned by Lua. A body without a head is only a body.
+local function takeBrain(self, isBrain)
+	local bodies = findBodies(isBrain);
+	local carriers = self:savedActors();
+
+	if self.offSceneHolder then
+		for object in self.offSceneHolder.Inventory do
+			table.insert(carriers, ToActor(object));
+		end
+	end
+
+	local brain = nil;
+
+	for _, body in ipairs(bodies) do
+		if IsAHuman(body) and ToAHuman(body).Head == nil then
+			body:RemoveNumberValue("VW_BrainOfPlayer");
+			self.units.setBrain(body, false);
+		elseif not brain then
+			brain = self:takeOutOfScene(body);
+		end
+	end
+
+	brain = brain or self:takeFromOffScene(isBrain);
+
+	for _, carrier in ipairs(carriers) do
+		brain = brain or self:takeFromInventory(carrier, isBrain);
+	end
+
+	return brain;
+end
+
+--Whoever plays a campaign that is started or resumed has a brain, whatever became of theirs before: their own if there is still a
+--body with it, or else a new one. It is where the other brains are, unless its body lies in the scene. The brain of one who is not
+--playing is held off scene until they are. Returns whose brains were given to them.
 local function seatBrains(self)
 	local areBrainsHere = not self.isOnMission or self.areBrainsOnMission;
+	local arrivals = self.arrivals and self.arrivals.brains or {};
+	local seated = {};
+
+	self.deadPlayers = {};
 
 	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
+		local isPlaying = self:PlayerActive(player) and self:PlayerHuman(player);
+		local isInPlace = false;
+		local bodyPos = nil;
+
 		local function isBrain(object)
 			return object:GetNumberValue("VW_BrainOfPlayer") - 1 == player;
 		end
 
-		local function findHeld()
-			if self.offSceneHolder then
-				for object in self.offSceneHolder.Inventory do
-					if isBrain(object) then
-						return object;
-					end
-				end
-			end
-
-			return nil;
+		for _, body in ipairs(findBodies(isBrain)) do
+			isInPlace = isInPlace or hasLivingBrain(body);
+			bodyPos = bodyPos or body.Pos * 1;
 		end
-
-		local present = nil;
-		local carrier = nil;
 
 		for _, actor in ipairs(self:savedActors()) do
-			present = present or isBrain(actor) and actor or nil;
-
-			for item in actor.Inventory do
-				carrier = carrier or isBrain(item) and actor or nil;
+			if actor.Team == Activity.TEAM_1 then
+				for item in actor.Inventory do
+					isInPlace = isInPlace or isBrain(item) and hasLivingBrain(ToActor(item));
+				end
 			end
 		end
 
-		if not (self:PlayerActive(player) and self:PlayerHuman(player)) then
-			if carrier then
-				self:holdOffScene(self:takeFromInventory(carrier, isBrain));
-			elseif present and present.Health > 0 then
-				self:holdOffScene(self:takeOutOfScene(present));
+		if self.offSceneHolder and not areBrainsHere then
+			for object in self.offSceneHolder.Inventory do
+				isInPlace = isInPlace or isBrain(object) and not object:NumberValueExists("VW_Absent");
+			end
+		end
+
+		if not (isPlaying and isInPlace) then
+			local brain = takeBrain(self, isBrain);
+
+			if not brain then
+				--What is left of a body without a head is not where a new one is put.
+				bodyPos = nil;
+
+				if arrivals[player + 1] or isPlaying then
+					brain = makePlayerBrain(self, player, arrivals[player + 1] or { Items = self:brainItems() });
+				end
 			end
 
-			local held = findHeld();
+			if brain then
+				local actor = ToActor(brain);
+				actor:RemoveNumberValue("VW_AboardX");
+				actor:RemoveNumberValue("VW_AboardY");
+				actor:RemoveNumberValue("VW_Absent");
 
-			if held then
-				held:SetNumberValue("VW_Absent", 1);
-				held:RemoveNumberValue("VW_AboardX");
-				held:RemoveNumberValue("VW_AboardY");
-			end
-		elseif self.units.isPlayerAlive(self, player) and not present then
-			local held = findHeld();
+				if actor.Health <= 0 then
+					actor:RemoveWounds(actor.WoundCount);
+					actor.Health = actor.MaxHealth;
+					actor.Status = Actor.STABLE;
+				end
 
-			if not held then
-				local brain = makePlayerBrain(self, player, { Items = self:brainItems() });
-
-				if areBrainsHere then
-					brain.Pos = brainPoint(self, player);
-					MovableMan:AddActor(brain);
+				if not isPlaying then
+					actor:SetNumberValue("VW_Absent", 1);
+					self:holdOffScene(brain);
+				elseif areBrainsHere then
+					actor.Team = self:GetTeamOfPlayer(player);
+					actor.Pos = bodyPos or brainPoint(self, player);
+					self:putIntoScene(brain);
+					seated[player + 1] = true;
 				else
 					self:holdOffScene(brain);
-				end
-			elseif held:NumberValueExists("VW_Absent") then
-				held:RemoveNumberValue("VW_Absent");
-
-				if areBrainsHere then
-					local brain = self:takeFromOffScene(isBrain);
-					brain.Pos = brainPoint(self, player);
-					self:putIntoScene(brain);
 				end
 			end
 		end
 	end
+
+	return seated;
 end
 
 --Puts a new campaign's crew, clones and items where the vessel keeps them.
@@ -629,11 +686,17 @@ function tactics.start(self, isNewScene)
 
 	local previouslyControlledActors = not isNewScene and self.saveLoadHandler:ReadSavedStringAsTable("controlledActors") or {};
 
-	if not isNewScene then
-		seatBrains(self);
-	end
-
+	local seated = (self.arrivals or not isNewScene) and seatBrains(self) or {};
 	self.playerBrains = {};
+
+	--The engine gives a loaded game's brains to its players in no order, and lets nobody control another's, so all are taken back
+	--before any is given. It denies units to whoever had a brain and has none, so one whose brain is not in this scene never had any.
+	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
+		if self.units.isPlayerAlive(self, player) then
+			self:SetPlayerBrain(nil, player);
+			self:SetPlayerHadBrain(player, false);
+		end
+	end
 
 	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 		if self.deadPlayers[player + 1] then
@@ -641,22 +704,10 @@ function tactics.start(self, isNewScene)
 			self:SetPlayerBrain(nil, player);
 			self:SetPlayerHadBrain(player, true);
 		elseif self.units.isPlayerAlive(self, player) then
-			local arrival = self.arrivals and self.arrivals.brains[player + 1];
-
-			if arrival then
-				local brain = makePlayerBrain(self, player, arrival);
-				brain.Pos = brainPoint(self, player);
-				MovableMan:AddActor(brain);
-			end
-
-			--The engine denies units to whoever had a brain and has none, so one whose brain is not in this scene never had any.
-			self:SetPlayerBrain(nil, player);
-			self:SetPlayerHadBrain(player, false);
-
 			for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors, MovableMan.Particles, MovableMan.AddedParticles } do for object in set do
 				if IsActor(object) and object:GetNumberValue("VW_BrainOfPlayer") - 1 == player then
 					local actor = ToActor(object);
-					givePlayerBrain(self, actor, player, not previouslyControlledActors[player + 1] and not actor:IsDead());
+					givePlayerBrain(self, actor, player, (isNewScene or seated[player + 1]) and not actor:IsDead());
 				end
 			end end
 		end
@@ -674,7 +725,7 @@ function tactics.start(self, isNewScene)
 		for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 			local actor = previouslyControlledActors[player + 1];
 
-			if self:PlayerActive(player) and self:PlayerHuman(player) and type(actor) == "userdata" and IsActor(actor) then
+			if self:PlayerActive(player) and self:PlayerHuman(player) and not seated[player + 1] and type(actor) == "userdata" and IsActor(actor) then
 				self:SwitchToActor(actor, player, Activity.TEAM_1);
 			end
 

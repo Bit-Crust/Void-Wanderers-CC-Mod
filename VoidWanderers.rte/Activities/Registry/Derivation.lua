@@ -96,6 +96,11 @@ function Derivation.isDevice(entity)
 	return entity.ClassName == "HDFirearm" or entity.ClassName == "TDExplosive" or entity.ClassName == "HeldDevice";
 end
 
+--The game's own modules say Bombs - Payloads, and some mods say only Payloads.
+function Derivation.isPayload(entity)
+	return entity:HasObjectInGroup("Bombs - Payloads") or entity:HasObjectInGroup("Payloads");
+end
+
 function Derivation.defineFactionCatalog(registry, faction)
 	local constants = registry.activity.constants;
 	local weaponTypes = constants.WeaponTypes;
@@ -110,7 +115,7 @@ function Derivation.defineFactionCatalog(registry, faction)
 			entity = ToMOSRotating(entity);
 			local price = entity:GetGoldValue(0, 1, 1);
 
-			if entity:HasObjectInGroup("Bombs - Payloads") then
+			if Derivation.isPayload(entity) then
 				table.insert(offers.Bomb, { name = name, price = price, reputation = price * 16, power = 0 });
 			else
 				table.insert(offers.Device, Derivation.deviceOffer(entity, name, price, constants));
@@ -261,7 +266,8 @@ function Derivation.defineArtifacts(registry, module)
 
 			if (preset.Buyable and preset.RandomWeight ~= 0) or preset:HasObjectInGroup("Artifact") then
 				if Derivation.isDevice(preset) then
-					table.insert(preset:HasObjectInGroup("Payloads") and bombs or artifacts, { AddOffer = { { [preset:HasObjectInGroup("Payloads") and "Bomb" or "Device"] = name } } });
+					local isPayload = Derivation.isPayload(preset);
+					table.insert(isPayload and bombs or artifacts, { AddOffer = { { [isPayload and "Bomb" or "Device"] = name } } });
 				elseif preset.ClassName == "AHuman" or preset.ClassName == "ACrab" then
 					table.insert(artifacts, { AddOffer = { { Actor = name } } });
 				end

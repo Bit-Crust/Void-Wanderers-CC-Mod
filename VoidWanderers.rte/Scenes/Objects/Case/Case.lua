@@ -12,7 +12,7 @@ local function withdrawAll(self)
 	self.offeredTo = {};
 end
 
-local function releaseContents(self)
+local function releaseContents(self, team)
 	local preset = PresetMan:GetPreset(self:GetStringValue("spawnClass"), self:GetStringValue("spawnPreset"), self:GetStringValue("spawnModule"));
 	local item = preset and ToHeldDevice(preset):Clone();
 
@@ -20,6 +20,7 @@ local function releaseContents(self)
 		item.AngularVel = 0;
 		item.Vel = Vector(0, -3);
 		item.Pos = self.Pos + Vector(0, -5);
+		item.Team = team;
 
 		MovableMan:AddParticle(item);
 	else
@@ -147,7 +148,7 @@ function Update(self)
 					withdrawAll(self);
 
 					self:SetNumberValue("VW_Opened", 1);
-					releaseContents(self);
+					releaseContents(self, actor.Team);
 					self:GibThis();
 					return;
 				else
@@ -182,6 +183,6 @@ function Destroy(self)
 			MovableMan:AddItem(item);
 		end
 	else
-		releaseContents(self);
+		releaseContents(self, Activity.NOTEAM);
 	end
 end

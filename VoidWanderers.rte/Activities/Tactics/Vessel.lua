@@ -73,21 +73,12 @@ end
 function vessel:updatePanels(activity)
 	local panels = activity.panels;
 
-	for _, system in ipairs{
-		{ panel = panels.ship, enabled = true },
-		{ panel = panels.storage, enabled = self.itemStorageEnabled },
-		{ panel = panels.clones, enabled = self.cloneStorageEnabled },
-		{ panel = panels.beam, enabled = self.beamEnabled },
-		{ panel = panels.turrets, enabled = not self:turretsManned() },
-	} do
-		if system.enabled then
-			system.panel:Open();
-		else
-			system.panel:Close();
-		end
+	panels.storage.isOn = panels.storage.pos ~= nil and self.itemStorageEnabled;
+	panels.clones.isOn = panels.clones.pos ~= nil and self.cloneStorageEnabled;
 
-		system.panel:Update();
-	end
+	panels.ship:Update();
+	panels.storage:Update();
+	panels.clones:Update();
 end
 
 --Who would go down with a deployment now, the living and dead of the crew on the landing deck, who would stay aboard, and whether

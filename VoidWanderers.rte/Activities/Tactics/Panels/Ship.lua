@@ -1,9 +1,14 @@
-local ShipPanel = { presetName = "Ship Control Panel" };
+local ShipPanel = {};
+
+function ShipPanel:Initialize(activity)
+	self.activity = activity;
+end
 
 function ShipPanel:Create()
 	local activity = self.activity;
 
-	self.pos = activity.vessel:systemCenters(activity, self.presetName)[1];
+	self.pos = activity.vessel:systemCenters(activity, "Ship Control Panel")[1];
+	self.isOn = self.pos ~= nil;
 
 	self.modes = {
 		REPORT = 0,
@@ -48,11 +53,15 @@ end
 
 function ShipPanel:CallToBridge()
 	local activity = self.activity;
+	local freeCam = activity.freeCam;
 
-	if self.isOn and not self:Holder(1) then
+	if self.isOn and not freeCam:PanelUser("ship") then
 		for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-			if MovableMan:IsActor(activity:GetControlledActor(player)) and activity:GetViewState(player) == Activity.NORMAL then
-				self:GiveTo(player);
+			if
+				activity.units.isPlayerAlive(activity, player)
+				and (activity:GetViewState(player) == Activity.NORMAL or freeCam.players[player + 1].panel)
+			then
+				freeCam:OpenPanel(player, "ship");
 				break;
 			end
 		end
@@ -82,10 +91,8 @@ function ShipPanel:Update()
 	if self.isOn then
 		local pos = self.pos;
 
-		self:DrawIdleToOthers(1);
-
 		for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-			if self:User(1) == player then
+			if activity.freeCam:PanelUser("ship") == player then
 				local screen = activity:ScreenOfPlayer(player);
 				resetLists = false;
 				showIdle = false;

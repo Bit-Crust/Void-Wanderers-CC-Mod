@@ -58,7 +58,6 @@ PointSetKind {
 	{ PresetName = "Systems" },
 	{ AddPointType = PointType { { Name = "Engine" } } },
 	{ AddPointType = PointType { { Name = "Ship Control Panel" }, { IsSingle = true } } },
-	{ AddPointType = PointType { { Name = "Beam Control Panel" }, { IsSingle = true } } },
 	{ AddPointType = PointType { { Name = "Beam Box" }, { IsBox = true }, { IsSingle = true } } },
 	{ AddPointType = PointType { { Name = "Storage Control Panel" }, { IsSingle = true } } },
 	{ AddPointType = PointType { { Name = "Storage Input" }, { IsBox = true }, { IsSingle = true } } },

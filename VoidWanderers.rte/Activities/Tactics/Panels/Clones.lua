@@ -1,11 +1,17 @@
-local ClonesPanel = { presetName = "Clones Control Panel" };
+local ClonesPanel = {};
+
+function ClonesPanel:Initialize(activity)
+	self.activity = activity;
+end
 
 function ClonesPanel:Create()
 	local activity = self.activity;
 
-	self.pos = activity.vessel:systemCenters(activity, self.presetName)[1];
+	self.pos = activity.vessel:systemCenters(activity, "Clones Control Panel")[1];
 	self.deployPos = activity.vessel:systemCenters(activity, "Clones Deploy")[1];
 	self.inputPos = activity.vessel:systemCenters(activity, "Clones Input")[1];
+
+	self.isOn = self.pos ~= nil;
 
 	self.modes = {
 		SELL = 0,
@@ -59,12 +65,8 @@ function ClonesPanel:Update()
 
 	local showIdle = true;
 
-	if self.isOn then
-		self:DrawIdleToOthers(1);
-	end
-
 	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-		if self:User(1) == player then
+		if activity.freeCam:PanelUser("clones") == player then
 			local screen = activity:ScreenOfPlayer(player);
 			showIdle = false;
 
@@ -842,7 +844,7 @@ function ClonesPanel:Update()
 						moving = false;
 					end
 
-					if not moving and not actor:IsInGroup("Control Panels") and not activity.units.isBrain(actor) then
+					if not moving and not activity.units.isBrain(actor) then
 						toResetTimer = false;
 
 						if actorDead then
@@ -856,7 +858,7 @@ function ClonesPanel:Update()
 									< activity.playerVessel.clonesCapacity
 							then
 								if actor:IsPlayerControlled() then
-									self:GiveTo(controller.Player);
+									activity.freeCam:OpenPanel(controller.Player, "clones");
 								end
 
 								if actor.GoldCarried > 0 then

@@ -5,10 +5,14 @@ function FreeCam:Initialize(activity)
 
 	--The engine opens its actor selection after as long a hold (GameActivity::Update).
 	self.holdTime = 250;
+	--Lua is not given INPUT_WEAPON_RELOAD, whose number is one less than that of INPUT_START. The Start key itself is not used.
+	--TODO: For the next release, InputElements should have the weapon elements in Lua.
+	self.reloadElement = InputElements.INPUT_START - 1;
 	self.tapSize = 10;
 	self.mountRadius = 18;
 	self.panelRadius = 24;
 	self.zoneRadius = 60;
+	self.halvesRadius = 18;
 	self.placeColor = 50;
 	self.pointedColor = 117;
 
@@ -62,12 +66,17 @@ function FreeCam:Open(player)
 	state.isOpen = true;
 	state.panel = nil;
 	state.returnsToUnit = false;
-	state.isHolding = false;
 	--Whatever hold led here is spent.
 	state.usedHold = true;
-	state.steppedKey = nil;
 	state.press = nil;
-	self.orders:Clear(player);
+	state.isOrdering = false;
+
+	--Going back from the actor selection takes up where the view was left.
+	if not state.isSelecting then
+		self.orders:Clear(player);
+	end
+
+	state.isSelecting = false;
 end
 
 --Who is at a panel, if anyone. Only one player can be.
@@ -105,7 +114,6 @@ end
 function FreeCam:ClosePanel(player)
 	local state = self.players[player + 1];
 
-	state.steppedKey = state.panel;
 	state.panel = nil;
 
 	if state.returnsToUnit then
@@ -124,6 +132,9 @@ function FreeCam:BackOut(player)
 		end
 
 		state.press = nil;
+		return true;
+	elseif state.isOrdering then
+		state.isOrdering = false;
 		return true;
 	end
 
@@ -174,26 +185,6 @@ function FreeCam:FindUnit(player)
 	return unit;
 end
 
---As in the engine's actor selection, however far.
-function FreeCam:NearestUnit(player, pos)
-	local held = self:HeldByOthers(player);
-	local unit, unitDistance;
-
-	for actor in MovableMan.Actors do
-		if self:IsTakeable(actor, player, held) then
-			local distance = SceneMan:ShortestDistance(pos, actor.Pos, true).Magnitude;
-
-			if not unit or distance < unitDistance then
-				unit = actor;
-				unitDistance = distance;
-			end
-		end
-	end
-
-	return unit;
-end
-
---Whoever has no brain in the scene needs an actor to control, or the engine picks one and leaves the actor selection.
 function FreeCam:Take(player, unit)
 	local state = self.players[player + 1];
 
@@ -314,70 +305,36 @@ function FreeCam:AreaAt(places, pos)
 	return nil;
 end
 
-function FreeCam:Step(player, places, direction)
+--The engine only opens its actor selection from a unit, not from an observing view.
+function FreeCam:SelectUnit(player)
+	local activity = self.activity;
 	local state = self.players[player + 1];
-	local stops = self.orders:Groups(player);
 
-	for _, place in ipairs(places) do
-		table.insert(stops, { key = place.key, ids = {}, pos = place.pos });
-	end
-
-	local first = self.orders:SelectedUnits(player)[1];
-	local key = state.panel or first and self.orders:Head(first).UniqueID or state.steppedKey;
-	local index = direction > 0 and 0 or 1;
-
-	for i, stop in ipairs(stops) do
-		if stop.key == key then
-			index = i;
-		end
-	end
-
-	local stop = stops[(index - 1 + direction) % #stops + 1];
-
-	self.orders:Select(player, stop.ids);
-	self.activity:SetObservationTarget(stop.pos, player);
-	state.steppedKey = stop.key;
-	state.panel = nil;
-	state.returnsToUnit = false;
-end
-
---The unit that would be taken were Next or Prev let go of now.
-function FreeCam:UnitToTake(player, state)
-	if
-		state.isHolding
-		and not state.usedHold
-		and not state.press
-		and state.holdTimer:IsPastSimMS(self.holdTime)
-		and self.activity.units.isPlayerAlive(self.activity, player)
-	then
-		return self:NearestUnit(player, state.pos);
-	end
-
-	return nil;
-end
-
---A press of Next or Prev steps, and a hold takes the nearest unit once let go of, as in the engine's actor selection.
-function FreeCam:UpdateHold(player, state, controller, places)
-	if controller:IsState(Controller.ACTOR_NEXT_PREP) or controller:IsState(Controller.ACTOR_PREV_PREP) then
-		state.isHolding = true;
-		--Pressing the other as well calls off the taking.
-		state.usedHold = state.usedHold or controller:IsState(Controller.ACTOR_BRAIN);
+	--Whoever has no brain in the scene needs an actor to control, or the engine picks one and leaves the actor selection.
+	if not MovableMan:IsActor(activity:GetControlledActor(player)) and not self:Close(player) then
 		return;
 	end
 
-	local step = controller:IsState(Controller.ACTOR_NEXT) and 1 or controller:IsState(Controller.ACTOR_PREV) and -1 or 0;
+	activity:SetActorSelectCursor(state.pos, player);
+	activity:SetViewState(Activity.ACTORSELECT, player);
+	state.isOpen = false;
+	state.isSelecting = true;
+	state.panel = nil;
+end
 
-	if step ~= 0 and not state.usedHold and not state.press then
-		local unit = self:UnitToTake(player, state);
+--A hold of Next or Prev goes over to the engine's actor selection.
+function FreeCam:UpdateHold(player, state, controller)
+	if controller:IsState(Controller.ACTOR_NEXT_PREP) or controller:IsState(Controller.ACTOR_PREV_PREP) then
+		--Pressing the other as well calls off the selection, as does whatever fire has begun.
+		state.usedHold = state.usedHold or state.press ~= nil or controller:IsState(Controller.ACTOR_BRAIN);
 
-		if unit then
-			self:Take(player, unit);
-		elseif not state.holdTimer:IsPastSimMS(self.holdTime) then
-			self:Step(player, places, step);
+		if not state.usedHold and state.holdTimer:IsPastSimMS(self.holdTime) and self.activity.units.isPlayerAlive(self.activity, player) then
+			self:SelectUnit(player);
 		end
+
+		return;
 	end
 
-	state.isHolding = false;
 	state.usedHold = false;
 	state.holdTimer:Reset();
 end
@@ -471,11 +428,11 @@ function FreeCam:UpdatePress(player, state, controller, place, commitName, commi
 
 	--The controller reports no WEAPON_FIRE while Next or Prev is held, nor for a moment after.
 	if controller:IsState(Controller.PRESS_PRIMARY) and not state.press then
-		state.usedHold = state.isHolding;
+		state.isOrdering = false;
 		state.press = {
 			from = Vector(state.pos.X, state.pos.Y),
 			timer = Timer(),
-			adding = state.isHolding,
+			adding = UInputMan:ElementHeld(player, self.reloadElement),
 			mount = place and place.mount,
 			panel = place and place.panel and place.key,
 			previousIDs = self.orders:SelectedIDs(player),
@@ -498,7 +455,6 @@ function FreeCam:UpdatePress(player, state, controller, place, commitName, commi
 
 	if press.moved and not press.mount then
 		self.orders:SelectWithin(player, press.from, span, press.adding and press.previousIDs or {});
-		PrimitiveMan:DrawBoxPrimitive(activity:ScreenOfPlayer(player), press.from, press.from + span, self.pointedColor);
 	end
 
 	if not press.moved and not press.adding and press.timer:IsPastSimMS(self.holdTime) then
@@ -559,11 +515,14 @@ function FreeCam:UpdateChoices(player, state, controller, place, units, isBombin
 		end
 	end
 
+	--The order is given once Reload is let go of, as holding it has fire add to the selection. The controller only reports the press.
 	if controller:IsState(Controller.WEAPON_RELOAD) then
+		state.isOrdering = #units > 0;
+	elseif state.isOrdering and not UInputMan:ElementHeld(player, self.reloadElement) then
+		state.isOrdering = false;
+
 		if #units > 0 then
 			self.orders:Order(player, units, state.pos);
-		else
-			self.orders:SelectAll(player);
 		end
 	end
 end
@@ -591,10 +550,6 @@ end
 function FreeCam:Hints(player, state, place, units, selectable, soldier, commitName, isBombing)
 	local activity = self.activity;
 	local hints = {};
-
-	if self:UnitToTake(player, state) then
-		return { "LET GO - TAKE CONTROL" };
-	end
 
 	--The landing deck and zone are named by the arrows over them.
 	if place and place.radius then
@@ -700,7 +655,7 @@ function FreeCam:Lines(player, state, place, units, isBombing)
 			table.insert(lines, "Change weapon - Change order");
 		end
 
-		table.insert(lines, "Hold Next / Prev Unit and Fire - Add or remove");
+		table.insert(lines, "Hold Reload and Fire - Add or remove");
 	elseif isBombing and (#bombing.payload > 0 or #bombing:Stock() > 0) then
 		table.insert(lines, "BOMBS LOADED: " .. #bombing.payload .. " / " .. bombing:Capacity());
 		self:ListLines(lines, bombing:Stock(), state.bombChoice);
@@ -708,8 +663,6 @@ function FreeCam:Lines(player, state, place, units, isBombing)
 		table.insert(lines, "Pick up / Drop - Load or take one out");
 	elseif not place then
 		table.insert(lines, "Fire - Select, drag for a box");
-		table.insert(lines, "Reload - Select all");
-		table.insert(lines, "Next / Prev Unit - Step through squads and places");
 		table.insert(lines, "Hold Next / Prev Unit - Control nearest unit");
 
 		if activity.units.isPlayerAlive(activity, player) then
@@ -759,18 +712,38 @@ function FreeCam:DrawLines(screen, lines, palette)
 	end
 end
 
-function FreeCam:Draw(player, state, place, lines, palette, hints)
+--A half for each of Prev and Next, thick while it is held. Both together open the view.
+function FreeCam:DrawHalves(player, pos)
+	local screen = self.activity:ScreenOfPlayer(player);
+
+	--The controller reports only Next while both are held.
+	local isPrevHeld = UInputMan:ElementHeld(player, InputElements.INPUT_PREV);
+	local isNextHeld = UInputMan:ElementHeld(player, InputElements.INPUT_NEXT);
+
+	PrimitiveMan:DrawArcPrimitive(screen, pos, 95, 265, self.halvesRadius, self.pointedColor, isPrevHeld and 3 or 1);
+	PrimitiveMan:DrawArcPrimitive(screen, pos, -85, 85, self.halvesRadius, self.pointedColor, isNextHeld and 3 or 1);
+end
+
+function FreeCam:Draw(player, state, places, place, units, selectable, soldier, commitName, isBombing)
 	local activity = self.activity;
 	local screen = activity:ScreenOfPlayer(player);
 	local press = state.press;
-	local taken = self:UnitToTake(player, state);
 
-	PrimitiveMan:DrawCirclePrimitive(screen, state.pos, 7, self.pointedColor);
+	self:DrawPlaces(screen, state, places, place);
+	self.orders:Draw(screen, units);
 
-	if taken then
-		PrimitiveMan:DrawLinePrimitive(screen, state.pos, state.pos + SceneMan:ShortestDistance(state.pos, taken.Pos, true), self.pointedColor);
-		PrimitiveMan:DrawCirclePrimitive(screen, taken.Pos, taken.IndividualRadius, self.pointedColor);
+	if isBombing and #activity.bombing.payload > 0 then
+		self:DrawTarget(screen, state.pos.X, activity.bombing:Range(state.pos.X));
 	end
+
+	if press and press.moved and not press.mount then
+		PrimitiveMan:DrawBoxPrimitive(screen, press.from, press.from + SceneMan:ShortestDistance(press.from, state.pos, true), self.pointedColor);
+	end
+
+	--The engine's rings on units are PieMenu:Wobble() and :FreezeAtRadius(30), until :SetAnimationModeToNormal().
+	-- the above note is for the implementation of pie menu wobbles should we ever find them useful for our display
+
+	PrimitiveMan:DrawCirclePrimitive(screen, state.pos, activity.CursorTimer:AlternateReal(150) and 6 or 8, self.pointedColor);
 
 	if press and press.commitName then
 		local progress = math.min(1, press.timer.ElapsedSimTimeMS / (activity.constants.TeamReturnDelay * 1000));
@@ -778,14 +751,14 @@ function FreeCam:Draw(player, state, place, lines, palette, hints)
 	end
 
 	if not press or press.commitName then
-		local top = place and place.radius and place.pos + Vector(0, place.radius + 2) or state.pos + Vector(0, 16);
+		local top = place and place.radius and place.pos + Vector(0, place.radius + 2) or state.pos + Vector(0, self.halvesRadius + 4);
 
-		for i, hint in ipairs(hints) do
+		for i, hint in ipairs(self:Hints(player, state, place, units, selectable, soldier, commitName, isBombing)) do
 			PrimitiveMan:DrawTextPrimitive(screen, top + Vector(0, (i - 1) * 9), hint, true, 1);
 		end
 	end
 
-	self:DrawLines(screen, lines, palette);
+	self:DrawLines(screen, self:Lines(player, state, place, units, isBombing));
 end
 
 --The view is held on the panel, which reads the player's controller itself.
@@ -816,21 +789,16 @@ function FreeCam:UpdatePanel(player, state, controller, places)
 	activity:SetObservationTarget(state.pos, player);
 	CameraMan:SetScrollTarget(state.pos, 0.1, screen);
 
-	if self:UnitToTake(player, state) then
-		self:Draw(player, state, nil, {}, nil, self:Hints(player, state));
-	else
-		PrimitiveMan:DrawTextPrimitive(screen, state.pos + Vector(0, 88), "PIE MENU - BACK", true, 1);
-	end
+	PrimitiveMan:DrawTextPrimitive(screen, state.pos + Vector(0, 88), "PIE MENU - BACK", true, 1);
 end
 
 --Returns whether the team has left the scene.
 function FreeCam:UpdateView(player, state, controller)
 	local activity = self.activity;
 	local orders = self.orders;
-	local screen = activity:ScreenOfPlayer(player);
 	local places = self:Places(player);
 
-	self:UpdateHold(player, state, controller, places);
+	self:UpdateHold(player, state, controller);
 
 	if state.isOpen and state.panel then
 		self:UpdatePanel(player, state, controller, places);
@@ -873,15 +841,7 @@ function FreeCam:UpdateView(player, state, controller)
 	units = orders:SelectedUnits(player);
 	isBombing = self:IsBombing(place, soldier, units);
 
-	self:DrawPlaces(screen, state, places, place);
-	orders:Draw(screen, units);
-
-	if isBombing and #activity.bombing.payload > 0 then
-		self:DrawTarget(screen, state.pos.X, activity.bombing:Range(state.pos.X));
-	end
-
-	local lines, palette = self:Lines(player, state, place, units, isBombing);
-	self:Draw(player, state, place, lines, palette, self:Hints(player, state, place, units, selectable, soldier, commitName, isBombing));
+	self:Draw(player, state, places, place, units, selectable, soldier, commitName, isBombing);
 
 	return false;
 end
@@ -907,6 +867,8 @@ function FreeCam:Update()
 				activity:GetBanner(GUIBanner.RED, player):ClearText();
 			end
 
+			state.isSelecting = state.isSelecting and viewState == Activity.ACTORSELECT;
+
 			if state.isOpen then
 				if viewState == Activity.DEATHWATCH then
 					activity:SetObservationTarget(state.pos, player);
@@ -931,10 +893,7 @@ function FreeCam:Update()
 				then
 					self:Open(player);
 				else
-					self:DrawLines(activity:ScreenOfPlayer(player), {
-						"Let go - Control nearest unit",
-						"Press the other too - Free camera",
-					}, activity.drawing.menuNormalIdle);
+					self:DrawHalves(player, CameraMan:GetScrollTarget(activity:ScreenOfPlayer(player)));
 				end
 			end
 

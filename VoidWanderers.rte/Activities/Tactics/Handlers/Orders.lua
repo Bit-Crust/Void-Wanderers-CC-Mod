@@ -89,18 +89,6 @@ function Orders:Clear(player)
 end
 
 --Brains are not swept up with the rest, and are only selected when pointed at.
-function Orders:SelectAll(player)
-	local units = self.activity.units;
-	local state = self.players[player + 1];
-	state.selectedIDs = {};
-
-	for actor in MovableMan.Actors do
-		if self:IsSelectable(actor, player) and not units.isBrain(actor) and not units.isAlly(actor) then
-			table.insert(state.selectedIDs, actor.UniqueID);
-		end
-	end
-end
-
 function Orders:SelectWithin(player, corner, span, keptIDs)
 	local state = self.players[player + 1];
 	local selected = {};
@@ -172,42 +160,6 @@ function Orders:Head(unit)
 	end
 
 	return head;
-end
-
---Squads and loners, the player's own before allied ones.
-function Orders:Groups(player)
-	local groups = {};
-	local groupsByHead = {};
-
-	for actor in MovableMan.Actors do
-		if self:IsSelectable(actor, player) then
-			local headID = self:Head(actor).UniqueID;
-			local group = groupsByHead[headID];
-
-			if not group then
-				group = { key = headID, ids = {}, pos = Vector(actor.Pos.X, actor.Pos.Y), isOwn = false };
-				groupsByHead[headID] = group;
-				table.insert(groups, group);
-			end
-
-			if actor.UniqueID == headID then
-				group.pos = Vector(actor.Pos.X, actor.Pos.Y);
-			end
-
-			group.isOwn = group.isOwn or not self.activity.units.isAlly(actor);
-			table.insert(group.ids, actor.UniqueID);
-		end
-	end
-
-	table.sort(groups, function(a, b)
-		if a.isOwn ~= b.isOwn then
-			return a.isOwn;
-		end
-
-		return a.key < b.key;
-	end);
-
-	return groups;
 end
 
 --The AI takes up an order only when it finds the unit's mode changed, so one given to a unit already in that mode, as in sending it

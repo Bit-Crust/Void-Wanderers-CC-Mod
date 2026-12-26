@@ -1,16 +1,10 @@
-local CloneShopPanel = {};
-
-function CloneShopPanel:Initialize(activity)
-	self.activity = activity;
-end
+local CloneShopPanel = { presetName = "Clone Shop Control Panel" };
 
 function CloneShopPanel:Create()
 	local activity = self.activity;
 
-	self.pos = activity.vessel:systemCenters(activity, "Clone Shop Control Panel")[1];
+	self.pos = activity.vessel:systemCenters(activity, self.presetName)[1];
 	self.deployPos = activity.vessel:systemCenters(activity, "Clone Shop Deploy")[1];
-
-	self.isOn = self.pos ~= nil;
 
 	self.itemsPerPage = 10;
 	self.modes = { EVERYTHING = -1, LIGHT = 0, HEAVY = 1, ARMOR = 2, TURRET = 3 };
@@ -23,6 +17,7 @@ function CloneShopPanel:Create()
 	texts[self.modes.TURRET] = "Turrets";
 	self.modeTexts = texts;
 
+	self.messageText = nil;
 	self.messageTimer = Timer();
 	self.messageTimer:SetSimTimeLimitS(3);
 
@@ -46,10 +41,16 @@ function CloneShopPanel:DrawIdle(screen)
 end
 
 function CloneShopPanel:Update()
+	if not self.isOn then
+		return;
+	end
+
 	local activity = self.activity;
 
+	self:DrawIdleToOthers(1);
+
 	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-		if activity.freeCam:PanelUser("cloneShop") == player then
+		if self:User(1) == player then
 			local screen = activity:ScreenOfPlayer(player);
 			local pos = self.pos;
 

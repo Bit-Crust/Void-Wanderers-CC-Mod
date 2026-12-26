@@ -46,102 +46,103 @@ function mission:create(activity)
 end
 
 function mission:update(activity)
-	if self.stage == activity.constants.MissionStages.ACTIVE then
-		local count = 0;
-		
-		for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
-			if actor.Team == Activity.TEAM_2 and activity.units.isCommonUnit(actor) then
-				count = count + 1;
+	local count = 0;
 
-				if 
-					not self.retaliationInitiated 
-					and actor.Status == Actor.STABLE
-					and actor.Health > 0
-					and actor.WoundCount > 0
-					and math.random(100) > actor.Health
-				then
-					self.retaliationInitiated = true;
-					self.alarmPos = Vector(actor.Pos.X, actor.Pos.Y);
-					self.reinforcementsTimer:Reset();
-					self.counterAttackTimer:Reset();
-				end
-			end
-		end end
+	for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
+		if actor.Team == Activity.TEAM_2 and activity.units.isCommonUnit(actor) then
+			count = count + 1;
 
-		if self.retaliationInitiated then
-			if self.reinforcementsTimer:IsPastSimTimeLimit() then
+			if
+				not self.retaliationInitiated
+				and actor.Status == Actor.STABLE
+				and actor.Health > 0
+				and actor.WoundCount > 0
+				and math.random(100) > actor.Health
+			then
+				self.retaliationInitiated = true;
+				self.alarmPos = Vector(actor.Pos.X, actor.Pos.Y);
 				self.reinforcementsTimer:Reset();
+				self.counterAttackTimer:Reset();
+			end
+		end
+	end end
 
-				if self.reinforcementsRemaining > 0 then
-					self.reinforcementsRemaining = self.reinforcementsRemaining - 1;
+	if self.retaliationInitiated and count > 0 then
+		if self.reinforcementsTimer:IsPastSimTimeLimit() then
+			self.reinforcementsTimer:Reset();
 
-					local count = math.random(2, 3);
-					local landingZone = self.landingZones[math.random(#self.landingZones)];
-					local faction = activity.factions.getPlayerFaction(activity, self.missionTarget);
-					local ship = activity.spawning.makeActor(activity, activity.registry.presets.Faction[faction].Craft.class, activity.registry.presets.Faction[faction].Craft.preset, activity.registry.presets.Faction[faction].Craft.module);
+			if self.reinforcementsRemaining > 0 then
+				self.reinforcementsRemaining = self.reinforcementsRemaining - 1;
 
-					if ship then
-						for i = 1, count do
-							local actor = activity.spawning.makeUnit(activity, self.missionTarget);
+				local count = math.random(2, 3);
+				local landingZone = self.landingZones[math.random(#self.landingZones)];
+				local faction = activity.factions.getPlayerFaction(activity, self.missionTarget);
+				local ship = activity.spawning.makeActor(activity, activity.registry.presets.Faction[faction].Craft.class, activity.registry.presets.Faction[faction].Craft.preset, activity.registry.presets.Faction[faction].Craft.module);
 
-							if actor then
-								actor.Team = Activity.TEAM_2;
+				if ship then
+					for i = 1, count do
+						local actor = activity.spawning.makeUnit(activity, self.missionTarget);
 
-								local waypoints = {};
+						if actor then
+							actor.Team = Activity.TEAM_2;
 
-								if self.alarmPos and math.random() < 0.5 then
-									table.insert(waypoints, self.alarmPos);
-								end
+							local waypoints = {};
 
-								if math.random() < 0.5 then
-									table.insert(waypoints, landingZone);
-								end
-
-								if math.random() < 0.5 then
-									table.insert(waypoints, SceneMan:MovePointToGround(Vector(math.random(0, SceneMan.SceneWidth - 1), 0), 0, 10));
-								end
-
-								if #waypoints > 0 then
-									actor.AIMode = Actor.AIMODE_GOTO;
-
-									for _, waypoint in ipairs(waypoints) do
-										actor:AddAISceneWaypoint(waypoint);
-									end
-								end
-
-								ship:AddInventoryItem(actor);
+							if self.alarmPos and math.random() < 0.5 then
+								table.insert(waypoints, self.alarmPos);
 							end
-						end
 
-						ship.Pos = Vector(landingZone.X, -20);
-						ship.Team = Activity.TEAM_2;
-						ship.AIMode = Actor.AIMODE_DELIVER;
-						MovableMan:AddActor(ship);
+							if math.random() < 0.5 then
+								table.insert(waypoints, landingZone);
+							end
+
+							if math.random() < 0.5 then
+								table.insert(waypoints, SceneMan:MovePointToGround(Vector(math.random(0, SceneMan.SceneWidth - 1), 0), 0, 10));
+							end
+
+							if #waypoints > 0 then
+								actor.AIMode = Actor.AIMODE_GOTO;
+
+								for _, waypoint in ipairs(waypoints) do
+									actor:AddAISceneWaypoint(waypoint);
+								end
+							end
+
+							ship:AddInventoryItem(actor);
+						end
 					end
+
+					ship.Pos = Vector(landingZone.X, -20);
+					ship.Team = Activity.TEAM_2;
+					ship.AIMode = Actor.AIMODE_DELIVER;
+					MovableMan:AddActor(ship);
 				end
 			end
+		end
 
+		if not self.counterAttackEnacted and self.counterAttackTimer:IsPastSimTimeLimit() then
+			self.counterAttackEnacted = true;
 
-			if not self.counterAttackEnacted and self.counterAttackTimer:IsPastSimTimeLimit() then
-				self.counterAttackEnacted = true;
+			activity.soundHandler:StartMusic(activity.constants.MusicTypes.MISSION_INTENSE);
 
-				activity.soundHandler:StartMusic(activity.constants.MusicTypes.MISSION_INTENSE);
-
-				for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
-					if actor.Team == Activity.TEAM_2 and activity.units.isCommonUnit(actor) then
-						if math.random(0, 1) == 1 then
-							activity.units.huntForActors(actor, Activity.TEAM_1);
-						end
+			for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
+				if actor.Team == Activity.TEAM_2 and activity.units.isCommonUnit(actor) then
+					if math.random(0, 1) == 1 then
+						activity.units.huntForActors(actor, Activity.TEAM_1);
 					end
-				end end
-			end
+				end
+			end end
 		end
+	end
 
-		self.status = "Enemies left: " .. tostring(count);
+	self.enemyCount = count;
+end
 
-		if count == 0 then
-			self.stage = activity.constants.MissionStages.COMPLETED;
-		end
+function mission:objective(activity)
+	self.status = "Enemies left: " .. self.enemyCount;
+
+	if self.enemyCount == 0 then
+		return activity.constants.MissionStages.COMPLETED;
 	end
 end
 

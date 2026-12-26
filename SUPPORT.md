@@ -154,7 +154,7 @@ A scene's mission points are areas, kept in a file of their own: `VoidWanderers.
 | `Devices` | where the objects to be destroyed are placed | Zombies, Destroy |
 | `Squad` | a commander and its troopers | Squad |
 | `Firefight` | two fighting teams and their waypoints | Standoff |
-| `Vessel` | a vessel's `Interior`, its `Space Deck` outside where nobody suffocates, its `Left Gates` and `Right Gates`, and where a holorecord may be found | the kinds `Vessel` and `Abandoned Vessel`, for `Interior`; Stragglers, Infestation and Standoff also need `Explore` |
+| `Vessel` | a vessel's `Interior`, its `Space Deck` outside where nobody suffocates, its `Left Gates` and `Right Gates`, and where a holorecord may be found | the kinds `Vessel` and `Abandoned Vessel`, for `Interior`; `Abandoned Vessel` also needs `Explore` |
 | `Systems` | what makes a vessel work: its control panels, engines and inputs, the `Beam Box` its crew leaves from and returns to, where its brains appear, and where stored clones come out | the kind `Vessel`; Infestation also needs `Clones Deploy` |
 
 A scene can have any number of sets of a kind, one for each distinct base, vessel or other such place, or for another layout of the same one. A mission picks one at random from the sets that have every point type it requires.
@@ -244,6 +244,7 @@ LocationKind {
 	{ Adrift = true },
 	{ Classed = true },
 	{ AddRequirement = Requirement { { PointSetKind = "Garrison" }, { AddPointType = "Base" } } },
+	{ AddRequirement = Requirement { { PointSetKind = "Vessel" }, { AddPointType = "Explore" } } },
 	{ SceneScriptPath = "VoidWanderers.rte/Activities/Tactics/SceneScripts/AbandonedVessel.lua" },
 };
 ```
@@ -257,7 +258,7 @@ LocationKind {
 | `SceneScriptPath` | a script run alongside any mission at its locations | none |
 
 - **A vessel's class** is its size. There is a class for each difficulty of an ambush, and the ship to board afterwards is of the smallest class that is up to it, or else of the largest there is.
-- **A vessel's `Interior`** is also where boarders appear, at any spot free of terrain and of other objects. In a wreck, so do skeletons, smoke and explosions.
+- **A vessel's `Interior`** is also where boarders appear, at any spot free of terrain and of other objects. In a wreck, so do skeletons, smoke and explosions, and its holorecord is at an `Explore` point.
 - **A vessel with no missions** is never boarded. That suits one only the player can own, such as the Mule.
 
 ## Vessels
@@ -311,6 +312,13 @@ Mission {
 | `AddRequirement` | a `Requirement`: a `PointSetKind` it uses, and an `AddPointType` for each type of point a set must have to be picked. With none, any set of the kind will do | none |
 
 The mission's script finds the sets picked in `self.pointSets`, which maps the name of each kind to its set's number. A mission requiring a kind of set or a type of point that doesn't exist is left out.
+
+The script gives a table of functions, each called with the activity:
+
+- **`create`** sets up the scene when the team deploys.
+- **`update`** runs every frame for as long as the team is there, whether or not the mission is over. A mission that is only a setup leaves it out.
+- **`objective`** runs after `update` until the mission is over. It sets `self.status`, shows any markers, and returns `activity.constants.MissionStages.COMPLETED` or `FAILED` once that is decided. A mission without an objective leaves it out.
+- **`craftEnteredOrbit`**, if there is one, is also given a craft that has just reached orbit.
 
 ### Kinds of point set
 

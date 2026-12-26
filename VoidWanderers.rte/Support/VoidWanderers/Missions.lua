@@ -118,7 +118,6 @@ Mission {
 	{ Contract = false },
 	{ Briefing = "A mutiny has split a faction's crew aboard the vessel. Some of them may be friendly." },
 	{ AddRequirement = Requirement { { PointSetKind = "Deployment" }, { AddPointType = "Beam Target" }, { AddPointType = "Ambient Enemy" } } },
-	{ AddRequirement = Requirement { { PointSetKind = "Vessel" }, { AddPointType = "Explore" } } },
 };
 
 Mission {
@@ -129,7 +128,6 @@ Mission {
 	{ Briefing = "Zombies keep appearing aboard the wreck." },
 	{ AddRequirement = Requirement { { PointSetKind = "Deployment" }, { AddPointType = "Beam Target" }, { AddPointType = "Ambient Enemy" } } },
 	{ AddRequirement = Requirement { { PointSetKind = "Systems" }, { AddPointType = "Clones Deploy" } } },
-	{ AddRequirement = Requirement { { PointSetKind = "Vessel" }, { AddPointType = "Explore" } } },
 };
 
 Mission {
@@ -140,7 +138,6 @@ Mission {
 	{ Briefing = "Two factions fight each other aboard the wreck." },
 	{ AddRequirement = Requirement { { PointSetKind = "Deployment" }, { AddPointType = "Beam Target" } } },
 	{ AddRequirement = Requirement { { PointSetKind = "Firefight" }, { AddPointType = "Team 1" }, { AddPointType = "Team 2" } } },
-	{ AddRequirement = Requirement { { PointSetKind = "Vessel" }, { AddPointType = "Explore" } } },
 };
 
 Mission {

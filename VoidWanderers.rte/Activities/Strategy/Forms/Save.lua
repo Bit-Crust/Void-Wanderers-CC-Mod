@@ -20,23 +20,32 @@ local function backButtonOnClick(element, form, activity)
 	resumeFromPending(activity, {});
 end
 
+--A hardcore game already in a slot has no other to be saved to.
 function SaveForm:Load(document, activity)
 	local ui = {};
 
 	local slots = {};
+	local hardcoreSlot = activity.hardcoreId and activity.saveSlots.hardcoreSlot(activity);
 
 	for i = 1, activity.constants.MaxSaveGames do
-		local saved = activity.saveSlots.read(activity, i);
+		if hardcoreSlot and i ~= hardcoreSlot then
+			table.insert(slots, {
+				Type = activity.drawing.elementTypes.BUTTON,
+				Palettes = activity.drawing.menuDangerPalette,
+			});
+		else
+			local saved = activity.saveSlots.read(activity, i);
 
-		table.insert(slots, {
-			Type = activity.drawing.elementTypes.BUTTON,
-			Text = saved.text,
-			Palettes = saved.palettes,
-			OnClick = saveSlotOnClick,
-			Metadata = {
-				slotId = i,
-			},
-		});
+			table.insert(slots, {
+				Type = activity.drawing.elementTypes.BUTTON,
+				Text = saved.text,
+				Palettes = saved.palettes,
+				OnClick = saveSlotOnClick,
+				Metadata = {
+					slotId = i,
+				},
+			});
+		end
 	end
 
 	activity.mode.addGrid(activity, ui, slots, 0, 150, 180, 70, 4);

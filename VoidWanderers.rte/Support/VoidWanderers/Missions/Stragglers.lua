@@ -3,7 +3,6 @@ local mission = {};
 -----------------------------------------------------------------------
 --	Location script of abandoned vessels.
 --	Points:		Deployment<n>: Ambient Enemy.
---				Vessel<n>: Explore.
 --	Events:		A mutiny: Ambient Enemy points are seeded with one random participant's units
 --				split among all four teams, the team 1 share allied and employed by nobody.
 --				Zero to four officers each hold a point with their own. The better the
@@ -100,11 +99,6 @@ function mission:create(activity)
 	end
 
 	activity.missionHandler:WreckDoors(0.33);
-	activity.missionHandler:InitExplorationPoints();
-end
-
-function mission:update(activity)
-	activity.missionHandler:ProcessExplorationPoints();
 end
 
 return mission;

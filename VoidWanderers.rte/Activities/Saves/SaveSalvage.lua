@@ -25,18 +25,16 @@ SaveSalvage.brainValues = {
 --stayed 0. Before any experience was given, whoever had left their brain docked is not known of.
 function SaveSalvage.findPlayers(old)
 	local players = {};
-	local areAllKnown = false;
 
 	for key, value in pairs(old) do
-		local player, field = key:match("^Brain(%d)(.+)$");
+		local player = key:match("^Brain(%d)");
 
 		if player and value ~= "0" then
 			players[tonumber(player) + 1] = true;
-			areAllKnown = areAllKnown or field == "Exp" or field == "Level";
 		end
 	end
 
-	return players, areAllKnown;
+	return players;
 end
 
 --What was numbered from one on, under a prefix, up to the first that is missing.
@@ -133,6 +131,7 @@ end
 --A brain could be docked, as a jar that was never saved, and what it carried was kept aside until it was given a body again.
 function SaveSalvage.readBrains(old, crew, clones)
 	local dockedBrains = {};
+	local players = SaveSalvage.findPlayers(old);
 
 	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 		local prefix = "Brain" .. player;
@@ -158,7 +157,7 @@ function SaveSalvage.readBrains(old, crew, clones)
 			end
 		end
 
-		if not hasBody then
+		if not hasBody and players[player + 1] then
 			dockedBrains[player + 1] = { Items = SaveSalvage.readList(old, prefix .. "Item"), Values = values };
 		end
 	end

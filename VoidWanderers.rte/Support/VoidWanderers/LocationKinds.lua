@@ -7,6 +7,7 @@ LocationKind {
 	{ Adrift = true },
 	{ Classed = true },
 	{ AddRequirement = Requirement { { PointSetKind = "Garrison" }, { AddPointType = "Base" } } },
+	{ AddRequirement = Requirement { { PointSetKind = "Vessel" }, { AddPointType = "Explore" } } },
 	{ SceneScriptPath = "VoidWanderers.rte/Activities/Tactics/SceneScripts/AbandonedVessel.lua" },
 };
 

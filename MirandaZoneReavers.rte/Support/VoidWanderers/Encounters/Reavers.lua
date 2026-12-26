@@ -225,7 +225,7 @@ function encounter:update(activity)
 				activity.vessel:deployTurrets(activity);
 
 				-- Disable consoles
-				activity.panels.storage:Destroy();
+				activity.vessel.itemStorageEnabled = false;
 				activity.vessel.beamEnabled = false;
 			end
 		end
@@ -445,9 +445,6 @@ function encounter:update(activity)
 			-- Finish encounter
 			self.encounterConcluded = true;
 			activity.missionBoard.saveMissionReport(activity, activity.reportData);
-			-- Rebuild destroyed consoles
-			activity.panels.storage:Create();
-			--activity.panels.clones:Create()
 		else
 			for actor in MovableMan.Actors do
 				local boundsDist = self.gateDistance - actor.IndividualRadius;

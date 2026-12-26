@@ -169,7 +169,9 @@ function MissionHandler:GiveMissionRewards()
 	local reportData = activity.reportData;
 
 	print("MISSION COMPLETED");
-	activity.participants[mission.missionContractor].reputation = activity.participants[mission.missionContractor].reputation + mission.reputationReward;
+	if mission.missionContractor then
+		activity.participants[mission.missionContractor].reputation = activity.participants[mission.missionContractor].reputation + mission.reputationReward;
+	end
 	if mission.missionTarget then
 		activity.participants[mission.missionTarget].reputation = activity.participants[mission.missionTarget].reputation - math.ceil(mission.reputationReward * activity.constants.ReputationPenaltyRatio);
 	end
@@ -187,7 +189,7 @@ function MissionHandler:GiveMissionRewards()
 		reportData[#reportData + 1] = tostring(mission.goldReward) .. "oz of gold received";
 	end
 
-	local exppts = math.floor((mission.reputationReward + mission.goldReward) / 8);
+	local exppts = mission.experienceReward or math.floor((mission.reputationReward + mission.goldReward) / 8);
 
 	local levelUp = false;
 
@@ -252,13 +254,14 @@ function MissionHandler:GiveMissionRewards()
 				.. activity.registry.presets.Faction[activity.factions.getPlayerFaction(activity, mission.missionTarget)].FriendlyName
 				.. " reputation";
 		end
-		if activity.missionCombo > 1 then
-			reportData[#reportData + 1] = "Completion streak: "
-				.. activity.missionCombo
-				.. " / XP multiplier: "
-				.. math.floor(comboMult * 10 + 0.5) * 0.1
-				.. "x";
-		end
+	end
+
+	if activity.missionCombo > 1 then
+		reportData[#reportData + 1] = "Completion streak: "
+			.. activity.missionCombo
+			.. " / XP multiplier: "
+			.. math.floor(comboMult * 10 + 0.5) * 0.1
+			.. "x";
 	end
 end
 
@@ -278,12 +281,6 @@ function MissionHandler:GiveMissionPenalties()
 	reportData[#reportData + 1] = "MISSION FAILED";
 
 	activity.missionCombo = 0;
-	local loss = math.floor((mission.reputationReward + mission.goldReward) * 0.005);
-	for actor in MovableMan.Actors do
-		if activity.units.isCommonUnit(actor) and actor.Team == Activity.TEAM_1 then
-			activity.experienceHandler:GiveXP(actor, -(loss + actor:GetNumberValue("VW_XP") * 0.1));
-		end
-	end
 	if mission.reputationReward > 0 then
 		reportData[#reportData + 1] = "-"
 			.. math.ceil(mission.reputationReward * activity.constants.MissionFailedReputationPenaltyRatio)
@@ -331,141 +328,6 @@ function MissionHandler:WreckDoors(chance)
 			MovableMan:AddParticle(MovableMan:RemoveActor(door));
 			door:GibThis();
 		end
-	end
-end
-
-function MissionHandler:InitExplorationPoints()
-	local mission = self.activity.mission;
-	local set = mission.pointSets.Vessel;
-	local pts = self.activity.missionPoints.getPointsArray(self.activity.pts, "Vessel", set, "Explore");
-	mission.explorationPoint = pts[math.random(#pts)];
-
-	mission.explorationRecovered = false;
-
-	local hologram = CreateMOSRotating("Hologram", "VoidWanderers.rte");
-	hologram.Pos = mission.explorationPoint * 1;
-	self:DecideHologramReward(hologram);
-	MovableMan:AddParticle(hologram);
-	mission.explorationHologram = MOHandle(hologram);
-end
-
---Decided when the hologram is placed and saved with it, so that loading a save does not draw another.
-function MissionHandler:DecideHologramReward(hologram)
-	local activity = self.activity;
-	local difficulty = activity.mission.difficulty;
-	local rewards = { "Gold", "Experience", "Reputation", "Blueprint", "Nothing" };
-	local reward = rewards[math.random(#rewards)];
-
-	if reward == "Gold" then
-		hologram:SetNumberValue("VW_RewardAmount", math.floor(math.random(difficulty * 200, difficulty * 400)));
-	elseif reward == "Experience" then
-		hologram:SetNumberValue("VW_RewardAmount", math.floor(math.random(difficulty * 25, difficulty * 50)));
-	elseif reward == "Reputation" then
-		hologram:SetNumberValue("VW_RewardAmount", math.floor(math.random(difficulty * 50, difficulty * 100)));
-		hologram:SetNumberValue("VW_RewardParticipant", math.random(#activity.participants));
-	elseif reward == "Blueprint" then
-		local lockedItems = activity.economy.getLockedQuantumItems(activity);
-
-		if #lockedItems > 0 then
-			local item = lockedItems[math.random(#lockedItems)];
-			hologram:SetStringValue("VW_RewardClass", item.class);
-			hologram:SetStringValue("VW_RewardPreset", item.preset);
-			hologram:SetStringValue("VW_RewardModule", item.module);
-		else
-			reward = "Nothing";
-		end
-	end
-
-	hologram:SetStringValue("VW_Reward", reward);
-end
-
-function MissionHandler:GrantHologramReward(hologram)
-	local activity = self.activity;
-	local reward = hologram:GetStringValue("VW_Reward");
-	local amount = hologram:GetNumberValue("VW_RewardAmount");
-
-	if reward == "Gold" then
-		activity.economy.changePlayerGold(activity, amount);
-
-		return {
-			"Bank account access codes found.",
-			tostring(amount) .. "oz of gold received."
-		};
-	elseif reward == "Experience" then
-		local levelUp = activity.experienceHandler:AwardBrainExperience(amount);
-
-		return {
-			"Captain's log found.",
-			"+" .. amount .. " exp",
-			levelUp and "LEVEL UP!" or ""
-		};
-	elseif reward == "Reputation" then
-		local plr = hologram:GetNumberValue("VW_RewardParticipant");
-		activity.participants[plr].reputation = activity.participants[plr].reputation + amount;
-
-		return {
-			"Intelligence data found.",
-			"+" .. amount .. " " .. activity.factions.getPlayerFaction(activity, plr) .. " reputation."
-		};
-	elseif reward == "Blueprint" then
-		local preset = hologram:GetStringValue("VW_RewardPreset");
-		activity.factions.unlockEntity(activity, "Quantum", hologram:GetStringValue("VW_RewardClass"), preset, hologram:GetStringValue("VW_RewardModule"));
-
-		return {
-			"Quantum schematic found.",
-			preset .. " unlocked. "
-		};
-	end
-end
-
-function MissionHandler:ProcessExplorationPoints()
-	local activity = self.activity;
-	local mission = activity.mission;
-	local pos = mission.explorationPoint;
-
-	if pos ~= nil then
-		if not mission.explorationRecovered then
-			for actor in MovableMan.Actors do
-				if actor.Team == Activity.TEAM_1 and SceneMan:ShortestDistance(actor.Pos, pos, true).Magnitude < 25 then
-					if activity.units.isCommander(actor) then
-						local hologram = mission.explorationHologram();
-						local text = hologram and self:GrantHologramReward(hologram) or { "Nothing of value was found." };
-
-						for i = 1, #text do
-							activity.reportData[#activity.reportData + 1] = text[i];
-						end
-
-						activity.missionBoard.saveMissionReport(activity, activity.reportData);
-
-						mission.explorationText = text;
-						mission.explorationRecovered = true;
-
-						if hologram then
-							MovableMan:RemoveParticle(hologram);
-						end
-
-						mission.explorationTextTimer = Timer();
-						mission.explorationTextTimer:SetSimTimeLimitS(10);
-						mission.stage = activity.constants.MissionStages.COMPLETED;
-
-						break;
-					else
-						local text = "Only a commander can decrypt this holorecord";
-						activity:AddObjectivePoint(text, pos + Vector(0, -30), Activity.TEAM_1, GameActivity.ARROWDOWN);
-					end
-				end
-			end
-		end
-	end
-
-	if mission.explorationTextTimer and not mission.explorationTextTimer:IsPastSimTimeLimit() then
-		local text = "";
-
-		for i = 1, #mission.explorationText do
-			text = text .. mission.explorationText[i] .. "\n";
-		end
-
-		activity:AddObjectivePoint(text, pos + Vector(0, -30), Activity.TEAM_1, GameActivity.ARROWDOWN);
 	end
 end
 

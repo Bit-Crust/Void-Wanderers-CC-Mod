@@ -1,14 +1,9 @@
-local ShipPanel = {};
-
-function ShipPanel:Initialize(activity)
-	self.activity = activity;
-end
+local ShipPanel = { presetName = "Ship Control Panel" };
 
 function ShipPanel:Create()
 	local activity = self.activity;
 
-	self.pos = activity.vessel:systemCenters(activity, "Ship Control Panel")[1];
-	self.isOn = self.pos ~= nil;
+	self.pos = activity.vessel:systemCenters(activity, self.presetName)[1];
 
 	self.modes = {
 		REPORT = 0,
@@ -53,15 +48,11 @@ end
 
 function ShipPanel:CallToBridge()
 	local activity = self.activity;
-	local freeCam = activity.freeCam;
 
-	if self.isOn and not freeCam:PanelUser("ship") then
+	if self.isOn and not self:Holder(1) then
 		for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-			if
-				activity.units.isPlayerAlive(activity, player)
-				and (activity:GetViewState(player) == Activity.NORMAL or freeCam.players[player + 1].panel)
-			then
-				freeCam:OpenPanel(player, "ship");
+			if MovableMan:IsActor(activity:GetControlledActor(player)) and activity:GetViewState(player) == Activity.NORMAL then
+				self:GiveTo(player);
 				break;
 			end
 		end
@@ -91,8 +82,10 @@ function ShipPanel:Update()
 	if self.isOn then
 		local pos = self.pos;
 
+		self:DrawIdleToOthers(1);
+
 		for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-			if activity.freeCam:PanelUser("ship") == player then
+			if self:User(1) == player then
 				local screen = activity:ScreenOfPlayer(player);
 				resetLists = false;
 				showIdle = false;
@@ -156,8 +149,7 @@ function ShipPanel:Update()
 
 					if not transmission then
 						highBarCenterText = "REPORT";
-						local isJustSaved = self.savedTimer and not self.savedTimer:IsPastSimTimeLimit();
-						lowBarCenterText = isJustSaved and "Game saved" or "Press DOWN to save game";
+						lowBarCenterText = "Press DOWN to save game";
 
 						local lineOffset = topOfPage;
 
@@ -177,18 +169,9 @@ function ShipPanel:Update()
 						activity.drawing.drawString(fullReport, pos + Vector(0, lineOffset), 276, 110, nil, nil, 1, 0, nil, screen);
 
 						local isSaving = cont:IsState(Controller.PRESS_DOWN);
-						local hardcoreSlot = isSaving and activity.hardcoreId and activity.saveSlots.hardcoreSlot(activity);
 
-						--The game is saved as it is, and stowed for the save form's way back to it only should that save fail to load.
-						if hardcoreSlot then
-							if activity.saveSlots.writeSlot(activity, hardcoreSlot) then
-								self.savedTimer = Timer();
-								self.savedTimer:SetSimTimeLimitS(3);
-							else
-								self.messageText = "Failed to save game";
-								self.messageTimer:Reset();
-							end
-						elseif isSaving and activity.saveSlots.save(activity, activity.saveSlots.pendingName) then
+						--The game is stowed for the save form's way back to it.
+						if isSaving and activity.saveSlots.save(activity, activity.saveSlots.pendingName) then
 							local items = {};
 
 							for item in MovableMan.Items do

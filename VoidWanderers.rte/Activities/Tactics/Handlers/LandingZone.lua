@@ -145,7 +145,7 @@ function LandingZone:Return(survey)
 	activity.actorsToDeploy = actors;
 	activity.actorsToLeaveAboard = nil;
 
-	if activity.mission.stage and activity.mission.stage ~= activity.constants.MissionStages.COMPLETED then
+	if activity.mission.missionContractor and activity.mission.stage ~= activity.constants.MissionStages.COMPLETED then
 		activity.missionHandler:GiveMissionPenalties();
 	end
 

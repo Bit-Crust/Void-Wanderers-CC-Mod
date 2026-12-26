@@ -6,6 +6,7 @@ local SaveSlots = {};
 --TODO: For the next release, SaveGame and LoadGame should take the module a game is kept in.
 SaveSlots.directory = "UserSavesConquest.rte/Void Wanderers";
 SaveSlots.pendingName = "Pending";
+SaveSlots.seatsName = "Seats";
 
 function SaveSlots.slotName(slot)
 	return "Slot " .. slot;
@@ -72,12 +73,16 @@ function SaveSlots.isMultiplayer()
 end
 
 --The engine makes no folder of a save's path.
-function SaveSlots.save(activity, name)
+function SaveSlots.saveGame(name)
 	if not LuaMan:DirectoryExists(SaveSlots.directory) then
 		LuaMan:DirectoryCreate(SaveSlots.directory, true);
 	end
 
-	if not ActivityMan:SaveGame("../" .. SaveSlots.directory .. "/" .. name) then
+	return ActivityMan:SaveGame("../" .. SaveSlots.directory .. "/" .. name);
+end
+
+function SaveSlots.save(activity, name)
+	if not SaveSlots.saveGame(name) then
 		return false;
 	end
 
@@ -104,6 +109,12 @@ end
 
 function SaveSlots.load(name)
 	return ActivityMan:LoadGame("../" .. SaveSlots.directory .. "/" .. name);
+end
+
+--Loading a game leaves its scene, with everything in it, as a preset of the module the engine believes the save to be in, named by
+--the save's path without its first folder.
+function SaveSlots.scenePreset(name)
+	return "UserSavedGames.rte/" .. SaveSlots.directory .. "/" .. name;
 end
 
 --A slot's former save is set aside while the new one is made, and kept only if the new one has no summary.
@@ -199,7 +210,7 @@ function SaveSlots.describe(activity, saved, name, reason, planet, time, gold)
 		.. "\n" .. (activity.registry.presets.Planet[planet] and activity.registry.presets.Planet[planet].FriendlyName or planet or "N/A")
 		.. "\n" .. activity.formatting.convertTimeToString(tonumber(time) or 0)
 		.. "\n" .. "\198 " .. (gold or "NaN") .. " oz";
-	saved.palettes = (saved.isDangerous or saved.isOthers) and activity.drawing.menuDangerPalette or saved.isLegacy and activity.drawing.menuLegacyPalette or nil;
+	saved.palettes = saved.isDangerous and activity.drawing.menuDangerPalette or saved.isLegacy and activity.drawing.menuLegacyPalette or nil;
 
 	return saved;
 end
@@ -251,22 +262,7 @@ function SaveSlots.readLegacy(activity, slot)
 		return nil;
 	end
 
-	local players, areAllKnown = activity.saveSalvage.findPlayers(old);
 	local salvaged = activity.saveSalvage.salvage(activity, old);
-
-	local isPlayersOwn = true;
-	local playerNumbers = {};
-
-	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-		local isPlaying = activity:PlayerActive(player) and activity:PlayerHuman(player);
-
-		if players[player + 1] then
-			table.insert(playerNumbers, player + 1);
-			isPlayersOwn = isPlayersOwn and isPlaying;
-		elseif areAllKnown then
-			isPlayersOwn = isPlayersOwn and not isPlaying;
-		end
-	end
 
 	local playerFaction = activity.registry.presets.Faction[salvaged.playerFaction];
 	local isBroken = not salvaged.playerGold or not playerFaction or not salvaged.playerVessel;
@@ -286,12 +282,8 @@ function SaveSlots.readLegacy(activity, slot)
 
 	reason = reason == "" and "LEGACY" or reason .. ", LEGACY";
 
-	if not isPlayersOwn then
-		reason = "LEGACY, FOR PLAYER" .. (#playerNumbers > 1 and "S " or " ") .. table.concat(playerNumbers, ", ");
-	end
-
 	local name = isBroken and ("Broken slot #" .. slot) or playerFaction.FriendlyName;
-	local saved = { salvaged = salvaged, isLegacy = true, isDangerous = isBroken, isOthers = not isPlayersOwn };
+	local saved = { salvaged = salvaged, isLegacy = true, isDangerous = isBroken };
 
 	return SaveSlots.describe(activity, saved, name, reason, salvaged.planet, salvaged.playTime, salvaged.playerGold);
 end

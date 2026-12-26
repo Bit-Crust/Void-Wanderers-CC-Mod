@@ -524,7 +524,7 @@ function Units.isAlly(actor)
 	return actor:NumberValueExists("VW_Ally");
 end
 
---A brain left aboard is out of the scene, where no handle finds it.
+--A brain left aboard is out of the scene, where no handle finds it. One whose player has left the game is kept there too.
 function Units.getPlayerBrain(activity, player)
 	local handle = activity.playerBrains[player + 1];
 	local brain = handle and handle();
@@ -535,7 +535,7 @@ function Units.getPlayerBrain(activity, player)
 
 	if activity.offSceneHolder then
 		for object in activity.offSceneHolder.Inventory do
-			if object:GetNumberValue("VW_BrainOfPlayer") - 1 == player then
+			if object:GetNumberValue("VW_BrainOfPlayer") - 1 == player and not object:NumberValueExists("VW_Absent") then
 				return ToActor(object);
 			end
 		end

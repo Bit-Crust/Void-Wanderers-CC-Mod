@@ -1,15 +1,9 @@
-local ItemShopPanel = {};
-
-function ItemShopPanel:Initialize(activity)
-	self.activity = activity;
-end
+local ItemShopPanel = { presetName = "Item Shop Control Panel" };
 
 function ItemShopPanel:Create()
 	local activity = self.activity;
 
-	self.pos = activity.vessel:systemCenters(activity, "Item Shop Control Panel")[1];
-
-	self.isOn = self.pos ~= nil;
+	self.pos = activity.vessel:systemCenters(activity, self.presetName)[1];
 
 	self.itemsPerPage = 10;
 	self.modes = {
@@ -40,6 +34,7 @@ function ItemShopPanel:Create()
 	texts[self.modes.BOMB] = "Bombs";
 	self.modeTexts = texts;
 
+	self.messageText = nil;
 	self.messageTimer = Timer();
 	self.messageTimer:SetSimTimeLimitS(3);
 
@@ -63,10 +58,16 @@ function ItemShopPanel:DrawIdle(screen)
 end
 
 function ItemShopPanel:Update()
+	if not self.isOn then
+		return;
+	end
+
 	local activity = self.activity;
 
+	self:DrawIdleToOthers(1);
+
 	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-		if activity.freeCam:PanelUser("itemShop") == player then
+		if self:User(1) == player then
 			local screen = activity:ScreenOfPlayer(player);
 			local pos = self.pos;
 

@@ -88,6 +88,167 @@ local function trackBrains(self)
 	end
 end
 
+local function makePlayerBrain(self, player, arrival)
+	local brain = self.spawning.makeBrain(self, self.playerFaction, false);
+	brain.Team = Activity.TEAM_1;
+	brain.AIMode = Actor.AIMODE_SENTRY;
+	brain:SetNumberValue("VW_BrainOfPlayer", player + 1);
+	brain:SetNumberValue("VW_ShieldEnabled", 1);
+
+	for name, value in pairs(arrival.Values or {}) do
+		brain:SetNumberValue(name, value);
+	end
+
+	for _, item in ipairs(arrival.Items) do
+		local object = self.spawning.makeItem(item.Class, item.Preset, item.Module);
+
+		if object then
+			brain:AddInventoryItem(object);
+		end
+	end
+
+	return brain;
+end
+
+local function brainPoint(self, player)
+	if self.isOnMission then
+		return self.landingZone:FindUnitPoint();
+	end
+
+	local commanderPoints = self.sceneAreas.centers(self.sceneData, self.sceneAreas.pointAreaName("Garrison", self.vessel.set, "Commander"));
+
+	return commanderPoints[player % #commanderPoints + 1];
+end
+
+local function hasLivingBrain(actor)
+	return actor.Health > 0 and not (IsAHuman(actor) and ToAHuman(actor).Head == nil);
+end
+
+--The dead are among the particles, and are loaded there.
+local function findBodies(isBrain)
+	local bodies = {};
+
+	for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors, MovableMan.Particles, MovableMan.AddedParticles } do for object in set do
+		if IsActor(object) and isBrain(object) then
+			local actor = ToActor(object);
+			table.insert(bodies, hasLivingBrain(actor) and 1 or #bodies + 1, actor);
+		end
+	end end
+
+	return bodies;
+end
+
+--Takes a player's brain, living or dead, out of wherever it is, as an object owned by Lua. A body without a head is only a body.
+local function takeBrain(self, isBrain)
+	local bodies = findBodies(isBrain);
+	local carriers = self:savedActors();
+
+	if self.offSceneHolder then
+		for object in self.offSceneHolder.Inventory do
+			table.insert(carriers, ToActor(object));
+		end
+	end
+
+	local brain = nil;
+
+	for _, body in ipairs(bodies) do
+		if IsAHuman(body) and ToAHuman(body).Head == nil then
+			body:RemoveNumberValue("VW_BrainOfPlayer");
+			self.units.setBrain(body, false);
+		elseif not brain then
+			brain = self:takeOutOfScene(body);
+		end
+	end
+
+	brain = brain or self:takeFromOffScene(isBrain);
+
+	for _, carrier in ipairs(carriers) do
+		brain = brain or self:takeFromInventory(carrier, isBrain);
+	end
+
+	return brain;
+end
+
+--Whoever plays a campaign that is started or resumed has a brain, whatever became of theirs before: their own if there is still a
+--body with it, or else a new one. It is where the other brains are, unless its body lies in the scene. The brain of one who is not
+--playing is held off scene until they are. Returns whose brains were given to them.
+local function seatBrains(self)
+	local areBrainsHere = not self.isOnMission or self.areBrainsOnMission;
+	local arrivals = self.arrivals and self.arrivals.brains or {};
+	local seated = {};
+
+	self.deadPlayers = {};
+
+	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
+		local isPlaying = self:PlayerActive(player) and self:PlayerHuman(player);
+		local isInPlace = false;
+		local bodyPos = nil;
+
+		local function isBrain(object)
+			return object:GetNumberValue("VW_BrainOfPlayer") - 1 == player;
+		end
+
+		for _, body in ipairs(findBodies(isBrain)) do
+			isInPlace = isInPlace or hasLivingBrain(body);
+			bodyPos = bodyPos or body.Pos * 1;
+		end
+
+		for _, actor in ipairs(self:savedActors()) do
+			if actor.Team == Activity.TEAM_1 then
+				for item in actor.Inventory do
+					isInPlace = isInPlace or isBrain(item) and hasLivingBrain(ToActor(item));
+				end
+			end
+		end
+
+		if self.offSceneHolder and not areBrainsHere then
+			for object in self.offSceneHolder.Inventory do
+				isInPlace = isInPlace or isBrain(object) and not object:NumberValueExists("VW_Absent");
+			end
+		end
+
+		if not (isPlaying and isInPlace) then
+			local brain = takeBrain(self, isBrain);
+
+			if not brain then
+				--What is left of a body without a head is not where a new one is put.
+				bodyPos = nil;
+
+				if arrivals[player + 1] or isPlaying then
+					brain = makePlayerBrain(self, player, arrivals[player + 1] or { Items = self:brainItems() });
+				end
+			end
+
+			if brain then
+				local actor = ToActor(brain);
+				actor:RemoveNumberValue("VW_AboardX");
+				actor:RemoveNumberValue("VW_AboardY");
+				actor:RemoveNumberValue("VW_Absent");
+
+				if actor.Health <= 0 then
+					actor:RemoveWounds(actor.WoundCount);
+					actor.Health = actor.MaxHealth;
+					actor.Status = Actor.STABLE;
+				end
+
+				if not isPlaying then
+					actor:SetNumberValue("VW_Absent", 1);
+					self:holdOffScene(brain);
+				elseif areBrainsHere then
+					actor.Team = self:GetTeamOfPlayer(player);
+					actor.Pos = bodyPos or brainPoint(self, player);
+					self:putIntoScene(brain);
+					seated[player + 1] = true;
+				else
+					self:holdOffScene(brain);
+				end
+			end
+		end
+	end
+
+	return seated;
+end
+
 --Puts a new campaign's crew, clones and items where the vessel keeps them.
 local function boardArrivals(self)
 	for _, unit in ipairs(self.arrivals.crew) do
@@ -115,7 +276,7 @@ end
 --Those who stayed aboard are put back where they stood, and those who come back from a scene onto the landing deck.
 local function boardCrew(self)
 	local function isUnit(object)
-		return object.ClassName == "AHuman" or object.ClassName == "ACrab";
+		return (object.ClassName == "AHuman" or object.ClassName == "ACrab") and not object:NumberValueExists("VW_Absent");
 	end
 
 	local unit = self:takeFromOffScene(isUnit);
@@ -141,6 +302,52 @@ local function boardCrew(self)
 	self.deployedActors = nil;
 end
 
+--The engine's update comes before the activity's and tries the whole team for each player it finds without a unit, sounding an
+--error for every one already taken, so units are handed out before its first. A panel is for whoever would be left without one.
+local function assignUnits(self)
+	local held = {};
+	local unitless = {};
+
+	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
+		local controlled = self:GetControlledActor(player);
+
+		if MovableMan:IsActor(controlled) then
+			held[controlled.UniqueID] = true;
+		elseif self.units.isPlayerAlive(self, player) then
+			table.insert(unitless, player);
+		end
+	end
+
+	for _, player in ipairs(unitless) do
+		local unit = nil;
+		local panel = nil;
+
+		for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
+			if
+				actor.Team == Activity.TEAM_1
+				and actor:IsControllable()
+				and actor.PlayerControllable
+				and not actor:IsDead()
+				and not held[actor.UniqueID]
+				and not self:IsOtherPlayerBrain(actor, player)
+			then
+				if actor:IsInGroup("Control Panels") then
+					panel = panel or actor;
+				else
+					unit = unit or actor;
+				end
+			end
+		end end
+
+		unit = unit or panel;
+
+		if unit then
+			self:SwitchToActor(unit, player, Activity.TEAM_1);
+			held[unit.UniqueID] = true;
+		end
+	end
+end
+
 function tactics.start(self, isNewScene)
 	print("VoidWanderers:Tactics:start");
 
@@ -155,13 +362,11 @@ function tactics.start(self, isNewScene)
 	self.soundHandler:Initialize(self);
 	self.command = dofile("VoidWanderers.rte/Activities/Tactics/Handlers/Command.lua");
 	self.command:Initialize(self);
-	self.freeCam = dofile("VoidWanderers.rte/Activities/Tactics/Handlers/FreeCam.lua");
-	self.freeCam:Initialize(self);
 
 	self.panels = {};
 
-	for key, name in pairs({ ship = "Ship", storage = "Storage", clones = "Clones", itemShop = "ItemShop", cloneShop = "CloneShop" }) do
-		self.panels[key] = dofile("VoidWanderers.rte/Activities/Tactics/Panels/" .. name .. ".lua");
+	for key, name in pairs({ ship = "Ship", storage = "Storage", clones = "Clones", itemShop = "ItemShop", cloneShop = "CloneShop", beam = "Beam", turrets = "Turrets", lz = "LZ", bombs = "Bombs" }) do
+		self.panels[key] = setmetatable(dofile("VoidWanderers.rte/Activities/Tactics/Panels/" .. name .. ".lua"), { __index = dofile("VoidWanderers.rte/Activities/Tactics/Panels/Panel.lua") });
 		self.panels[key]:Initialize(self);
 	end
 
@@ -171,6 +376,7 @@ function tactics.start(self, isNewScene)
 
 	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 		self.holdTimer[player + 1] = Timer();
+		self:SetViewState(Activity.NORMAL, player);
 	end
 	
 	self.AllowsUserSaving = not self.hardcoreId;
@@ -252,6 +458,8 @@ function tactics.start(self, isNewScene)
 		self.panels.ship:Create();
 		self.panels.storage:Create();
 		self.panels.clones:Create();
+		self.panels.beam:Create();
+		self.panels.turrets:Create();
 
 		local location = self.registry.presets.Location[self.location];
 
@@ -281,6 +489,9 @@ function tactics.start(self, isNewScene)
 		self.landingZone:Initialize(self);
 		self.bombing = dofile("VoidWanderers.rte/Activities/Tactics/Handlers/Bombing.lua");
 		self.bombing:Initialize(self);
+		self.panels.lz:Create();
+		self.panels.lz:Open();
+		self.panels.bombs:Create();
 
 		if isNewScene then
 			self.deployedTroops = #self.deployedActors;
@@ -473,7 +684,19 @@ function tactics.start(self, isNewScene)
 		end
 	end
 
+	local previouslyControlledActors = not isNewScene and self.saveLoadHandler:ReadSavedStringAsTable("controlledActors") or {};
+
+	local seated = (self.arrivals or not isNewScene) and seatBrains(self) or {};
 	self.playerBrains = {};
+
+	--The engine gives a loaded game's brains to its players in no order, and lets nobody control another's, so all are taken back
+	--before any is given. It denies units to whoever had a brain and has none, so one whose brain is not in this scene never had any.
+	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
+		if self.units.isPlayerAlive(self, player) then
+			self:SetPlayerBrain(nil, player);
+			self:SetPlayerHadBrain(player, false);
+		end
+	end
 
 	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 		if self.deadPlayers[player + 1] then
@@ -481,40 +704,10 @@ function tactics.start(self, isNewScene)
 			self:SetPlayerBrain(nil, player);
 			self:SetPlayerHadBrain(player, true);
 		elseif self.units.isPlayerAlive(self, player) then
-			local arrival = self.arrivals and self.arrivals.brains[player + 1];
-
-			if arrival then
-				local brain = self.spawning.makeBrain(self, self.playerFaction, false);
-				local commanderPoints = self.sceneAreas.centers(self.sceneData, self.sceneAreas.pointAreaName("Garrison", self.vessel.set, "Commander"));
-				brain.Pos = commanderPoints[player % #commanderPoints + 1] + Vector(0, 20);
-				brain.Team = Activity.TEAM_1;
-				brain.AIMode = Actor.AIMODE_SENTRY;
-				brain:SetNumberValue("VW_BrainOfPlayer", player + 1);
-				brain:SetNumberValue("VW_ShieldEnabled", 1);
-
-				for name, value in pairs(arrival.Values or {}) do
-					brain:SetNumberValue(name, value);
-				end
-
-				for _, item in ipairs(arrival.Items) do
-					local object = self.spawning.makeItem(item.Class, item.Preset, item.Module);
-
-					if object then
-						brain:AddInventoryItem(object);
-					end
-				end
-
-				MovableMan:AddActor(brain);
-			end
-
-			--The engine denies units to whoever had a brain and has none, so one whose brain is not in this scene never had any.
-			self:SetPlayerBrain(nil, player);
-			self:SetPlayerHadBrain(player, false);
-
 			for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors, MovableMan.Particles, MovableMan.AddedParticles } do for object in set do
 				if IsActor(object) and object:GetNumberValue("VW_BrainOfPlayer") - 1 == player then
 					local actor = ToActor(object);
-					givePlayerBrain(self, actor, player, isNewScene and not actor:IsDead());
+					givePlayerBrain(self, actor, player, (isNewScene or seated[player + 1]) and not actor:IsDead());
 				end
 			end end
 		end
@@ -529,12 +722,10 @@ function tactics.start(self, isNewScene)
 			self.units.setAlly(actor, self.units.isAlly(actor));
 		end end
 
-		local previouslyControlledActors = self.saveLoadHandler:ReadSavedStringAsTable("controlledActors");
-
 		for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 			local actor = previouslyControlledActors[player + 1];
 
-			if type(actor) == "userdata" and IsActor(actor) then
+			if self:PlayerActive(player) and self:PlayerHuman(player) and not seated[player + 1] and type(actor) == "userdata" and IsActor(actor) then
 				self:SwitchToActor(actor, player, Activity.TEAM_1);
 			end
 
@@ -558,7 +749,7 @@ function tactics.start(self, isNewScene)
 		end
 	end
 
-	self.freeCam:AssignUnits();
+	assignUnits(self);
 
 	self.loadoutIcons = {
 		{ path = "VoidWanderers.rte/GUIs/Icons/Elite.png", groups = { "Artifacts" } },
@@ -943,19 +1134,28 @@ function tactics.update(self)
 	end
 	tracy.ZoneEnd();
 
+	self.command:Update();
+
 	if self.mission then
 		self.bombing:Update();
+		self.panels.bombs:Update();
+		self.panels.lz:Open();
+		self.panels.lz:Update();
 	end
-
-	self.command:Update();
-	self.freeCam:Update();
 
 	tracy.ZoneBeginN("Mission");
 	if self.mission then
 		local mission = self.mission;
-		mission:update(self);
 
-		if mission.missionContractor and mission.stage ~= self.constants.MissionStages.ACTIVE then
+		if mission.update then
+			mission:update(self);
+		end
+
+		if mission.objective and mission.stage == self.constants.MissionStages.ACTIVE then
+			mission.stage = mission:objective(self) or mission.stage;
+		end
+
+		if mission.stage ~= self.constants.MissionStages.ACTIVE then
 			if not mission.resultTimer then
 				mission.resultTimer = Timer();
 				mission.resultTimer:SetSimTimeLimitS(self.constants.MissionResultShowInterval);
@@ -1056,13 +1256,15 @@ function tactics.update(self)
 				self.soundHandler:StartMusic(self.constants.MusicTypes.COMMERCE);
 			end
 
+			self.panels.itemShop:Open();
 			self.panels.itemShop:Update();
+			self.panels.cloneShop:Open();
 			self.panels.cloneShop:Update();
 		else
 			if self.atShop then
 				self.atShop = false;
-				self.panels.itemShop.isOn = false;
-				self.panels.cloneShop.isOn = false;
+				self.panels.itemShop:Close();
+				self.panels.cloneShop:Close();
 				self.soundHandler:StartMusic(self.constants.MusicTypes.SHIP_CALM);
 			end
 		end

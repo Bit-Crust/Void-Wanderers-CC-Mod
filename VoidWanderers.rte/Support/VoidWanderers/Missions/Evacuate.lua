@@ -8,13 +8,11 @@ local mission = {};
 --	Events:		Given open sky, a contractor craft comes for the commander, and another if it is
 --				lost. The player's commander reaching them hands them over and quickens the
 --				enemy. Dropships of 2-3 of the target's units land at Garrison LZs one per
---				interval without end, hunting the commander, except while enough enemies are
---				alive. On the commander's death allies die, gib or go berserk.
+--				interval, hunting the commander until they are gone, except while enough
+--				enemies are alive. On the commander's death allies die, gib or go berserk.
 -----------------------------------------------------------------------
 function mission:create(activity)
 	print("EVACUATE CREATE");
-
-	self.status = "COMMANDER ALIVE";
 
 	local difficulty = self.difficulty;
 	local garrisonIndex = self.pointSets["Garrison"];
@@ -71,154 +69,167 @@ function mission:create(activity)
 end
 
 function mission:update(activity)
-	if self.stage == activity.constants.MissionStages.ACTIVE then
-		-- a commander just taken aboard can't be reached until the hatch closes, but is not dead.
-		local commander = self.commanderHandle();
-		local commanderIsDead = self.commanderHandle.dead or (commander and commander.Health <= 0);
-		local commanderOnFoot = not commanderIsDead and self.commanderHandle:actor();
-		local craft = self.evacuationCraftHandle and self.evacuationCraftHandle:actor();
+	-- a commander just taken aboard can't be reached until the hatch closes, but is not dead.
+	local commander = self.commanderHandle();
+	local commanderIsDead = not self.evacuationAccomplished and (self.commanderHandle.dead or commander ~= nil and commander.Health <= 0);
+	local commanderOnFoot = not commanderIsDead and self.commanderHandle:actor();
+	local craft = self.evacuationCraftHandle and self.evacuationCraftHandle:actor();
 
-		if commanderOnFoot and activity.units.isAlly(commander) then
-			for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-				local savior = activity:PlayerActive(player) and activity:PlayerHuman(player) and activity:GetControlledActor(player);
+	if commanderOnFoot and activity.units.isAlly(commander) then
+		for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
+			local savior = activity:PlayerActive(player) and activity:PlayerHuman(player) and activity:GetControlledActor(player);
 
-				if savior and activity.units.isCommander(savior) then
-					local distance = SceneMan:ShortestDistance(savior.Pos, commander.Pos, SceneMan.SceneWrapsX);
+			if savior and activity.units.isCommander(savior) then
+				local distance = SceneMan:ShortestDistance(savior.Pos, commander.Pos, SceneMan.SceneWrapsX);
 
-					if distance:MagnitudeIsLessThan(1 + commander.IndividualRadius + savior.IndividualRadius) then
-						self.enemyTimer:SetSimTimeLimitS(self.enemyTimer:GetSimTimeLimitS() * 2 / 3);
+				if distance:MagnitudeIsLessThan(1 + commander.IndividualRadius + savior.IndividualRadius) then
+					self.enemyTimer:SetSimTimeLimitS(self.enemyTimer:GetSimTimeLimitS() * 2 / 3);
 
-						commander:ClearAIWaypoints();
-						commander.AIMode = Actor.AIMODE_SENTRY;
-						activity.units.setAlly(commander, false);
-						activity:SwitchToActor(commander, player, savior.Team);
-						break;
-					end
-				end
-			end
-		end
-
-		if self.enemyTimer:IsPastSimTimeLimit() then
-			self.enemyTimer:Reset();
-
-			local quarry = commanderOnFoot or craft;
-			local enemyCount = 0;
-
-			for actor in MovableMan.Actors do
-				if actor.Team == Activity.TEAM_2 and activity.units.isCommonUnit(actor) then
-					enemyCount = enemyCount + 1;
-
-					if quarry and actor.AIMode ~= Actor.AIMODE_GOTO then
-						activity.units.hunt(actor, { quarry });
-					end
-				end
-			end
-
-			if enemyCount < self.enemyLimit then
-				local count = math.random(2, 3);
-				local landingZone = self.landingZones[math.random(#self.landingZones)];
-				local faction = activity.factions.getPlayerFaction(activity, self.missionTarget);
-				local craftEntry = activity.registry.presets.Faction[faction].Craft;
-				local dropship = activity.spawning.makeActor(activity, craftEntry.class, craftEntry.preset, craftEntry.module);
-
-				if dropship then
-					for i = 1, count do
-						local actor = activity.spawning.makeUnit(activity, self.missionTarget);
-
-						if actor then
-							actor.Team = Activity.TEAM_2;
-
-							if quarry then
-								actor:AddAISceneWaypoint(quarry.Pos);
-								actor.AIMode = Actor.AIMODE_GOTO;
-							end
-
-							if i == 3 and math.random() < 0.5 then
-								actor:AddInventoryItem(CreateTDExplosive("Timed Explosive"));
-							end
-
-							dropship:AddInventoryItem(actor);
-						end
-					end
-
-					dropship.Pos = Vector(landingZone.X, -10);
-					dropship.Team = Activity.TEAM_2;
-					dropship.AIMode = Actor.AIMODE_DELIVER;
-					MovableMan:AddActor(dropship);
-				end
-			end
-		end
-
-		if craft then
-			self.evacuationCraftTimer:Reset();
-		elseif commanderOnFoot and self.evacuationCraftTimer:IsPastSimTimeLimit() then
-			local clearOverhead = 0 > SceneMan:CastObstacleRay(commander.Pos, Vector(0, -commander.Pos.Y), Vector(), Vector(), commander.ID, commander.Team, rte.airID, 10);
-
-			if clearOverhead then
-				local faction = activity.factions.getPlayerFaction(activity, self.missionContractor);
-				local craftEntry = activity.registry.presets.Faction[faction].Craft;
-				craft = activity.spawning.makeActor(activity, craftEntry.class, craftEntry.preset, craftEntry.module) or CreateACDropShip("Dropship MK1", "Base.rte");
-				craft.Pos = Vector(commander.Pos.X, -10);
-				craft.Team = commander.Team;
-				craft.AIMode = Actor.AIMODE_STAY;
-				MovableMan:AddActor(craft);
-				activity.units.setAlly(craft, true, self.missionContractor);
-				self.evacuationCraftHandle = MOHandle(craft);
-
-				if activity.units.isAlly(commander) then
 					commander:ClearAIWaypoints();
-					commander:AddAIMOWaypoint(craft);
-					commander.AIMode = Actor.AIMODE_GOTO;
+					commander.AIMode = Actor.AIMODE_SENTRY;
+					activity.units.setAlly(commander, false);
+					activity:SwitchToActor(commander, player, savior.Team);
+					break;
+				end
+			end
+		end
+	end
+
+	local quarry = commanderOnFoot or craft;
+
+	if quarry and self.enemyTimer:IsPastSimTimeLimit() then
+		self.enemyTimer:Reset();
+
+		local enemyCount = 0;
+
+		for actor in MovableMan.Actors do
+			if actor.Team == Activity.TEAM_2 and activity.units.isCommonUnit(actor) then
+				enemyCount = enemyCount + 1;
+
+				if actor.AIMode ~= Actor.AIMODE_GOTO then
+					activity.units.hunt(actor, { quarry });
 				end
 			end
 		end
 
-		if craft and craft:HasObjectInGroup(self.commanderHandle.tag) then
-			craft.AIMode = Actor.AIMODE_RETURN;
+		if enemyCount < self.enemyLimit then
+			local count = math.random(2, 3);
+			local landingZone = self.landingZones[math.random(#self.landingZones)];
+			local faction = activity.factions.getPlayerFaction(activity, self.missionTarget);
+			local craftEntry = activity.registry.presets.Faction[faction].Craft;
+			local dropship = activity.spawning.makeActor(activity, craftEntry.class, craftEntry.preset, craftEntry.module);
 
-			if craft.Status == Actor.STABLE then
-				craft:CloseHatch();
+			if dropship then
+				for i = 1, count do
+					local actor = activity.spawning.makeUnit(activity, self.missionTarget);
+
+					if actor then
+						actor.Team = Activity.TEAM_2;
+
+						actor:AddAISceneWaypoint(quarry.Pos);
+						actor.AIMode = Actor.AIMODE_GOTO;
+
+						if i == 3 and math.random() < 0.5 then
+							actor:AddInventoryItem(CreateTDExplosive("Timed Explosive"));
+						end
+
+						dropship:AddInventoryItem(actor);
+					end
+				end
+
+				dropship.Pos = Vector(landingZone.X, -10);
+				dropship.Team = Activity.TEAM_2;
+				dropship.AIMode = Actor.AIMODE_DELIVER;
+				MovableMan:AddActor(dropship);
 			end
+		end
+	end
 
-			activity:AddObjectivePoint("EVACUATE", craft.AboveHUDPos, Activity.TEAM_1, GameActivity.ARROWUP);
-		elseif craft and commanderOnFoot then
-			if activity.units.isAlly(commander) and commander.AIMode ~= Actor.AIMODE_GOTO then
+	if craft then
+		self.evacuationCraftTimer:Reset();
+	elseif commanderOnFoot and self.evacuationCraftTimer:IsPastSimTimeLimit() then
+		local clearOverhead = 0 > SceneMan:CastObstacleRay(commander.Pos, Vector(0, -commander.Pos.Y), Vector(), Vector(), commander.ID, commander.Team, rte.airID, 10);
+
+		if clearOverhead then
+			local faction = activity.factions.getPlayerFaction(activity, self.missionContractor);
+			local craftEntry = activity.registry.presets.Faction[faction].Craft;
+			craft = activity.spawning.makeActor(activity, craftEntry.class, craftEntry.preset, craftEntry.module) or CreateACDropShip("Dropship MK1", "Base.rte");
+			craft.Pos = Vector(commander.Pos.X, -10);
+			craft.Team = commander.Team;
+			craft.AIMode = Actor.AIMODE_STAY;
+			MovableMan:AddActor(craft);
+			activity.units.setAlly(craft, true, self.missionContractor);
+			self.evacuationCraftHandle = MOHandle(craft);
+
+			if activity.units.isAlly(commander) then
 				commander:ClearAIWaypoints();
 				commander:AddAIMOWaypoint(craft);
 				commander.AIMode = Actor.AIMODE_GOTO;
 			end
+		end
+	end
 
-			activity.units.openHatchFor(craft, commander);
-			activity:AddObjectivePoint("BOARD SHIP", commander.AboveHUDPos, Activity.TEAM_1, GameActivity.ARROWUP);
-		elseif commanderOnFoot then
-			activity:AddObjectivePoint("EVACUATE", commander.AboveHUDPos, Activity.TEAM_1, GameActivity.ARROWDOWN);
+	if craft and craft:HasObjectInGroup(self.commanderHandle.tag) then
+		craft.AIMode = Actor.AIMODE_RETURN;
+
+		if craft.Status == Actor.STABLE then
+			craft:CloseHatch();
+		end
+	elseif craft and commanderOnFoot then
+		if activity.units.isAlly(commander) and commander.AIMode ~= Actor.AIMODE_GOTO then
+			commander:ClearAIWaypoints();
+			commander:AddAIMOWaypoint(craft);
+			commander.AIMode = Actor.AIMODE_GOTO;
 		end
 
-		if self.evacuationAccomplished then
-			self.stage = activity.constants.MissionStages.COMPLETED;
-		elseif commanderIsDead then
-			for actor in MovableMan.Actors do
-				if activity.units.isAlly(actor) then
-					if actor.ClassName == "ACDropShip" then
-						actor.Health = 0;
-					elseif math.random() * actor.MaxHealth * 1.5 > actor.Health then
-						if math.random() < 0.5 then
-							if math.random() < 0.5 and IsAHuman(actor) and ToAHuman(actor).Head then
-								ToAHuman(actor).Head:GibThis();
-							else
-								actor:GibThis();
-							end
+		activity.units.openHatchFor(craft, commander);
+	end
+
+	if commanderIsDead and not self.routed then
+		self.routed = true;
+
+		for actor in MovableMan.Actors do
+			if activity.units.isAlly(actor) then
+				if actor.ClassName == "ACDropShip" then
+					actor.Health = 0;
+				elseif math.random() * actor.MaxHealth * 1.5 > actor.Health then
+					if math.random() < 0.5 then
+						if math.random() < 0.5 and IsAHuman(actor) and ToAHuman(actor).Head then
+							ToAHuman(actor).Head:GibThis();
 						else
-							actor.Health = 0;
+							actor:GibThis();
 						end
 					else
-						activity.units.huntForActors(actor, Activity.NOTEAM);
+						actor.Health = 0;
 					end
+				else
+					activity.units.huntForActors(actor, Activity.NOTEAM);
 				end
 			end
-
-			self.stage = activity.constants.MissionStages.FAILED;
 		end
+	end
+
+	self.commanderIsDead = commanderIsDead;
+end
+
+function mission:objective(activity)
+	self.status = "COMMANDER ALIVE";
+
+	local commanderOnFoot = not self.commanderIsDead and self.commanderHandle:actor();
+	local craft = self.evacuationCraftHandle and self.evacuationCraftHandle:actor();
+
+	if craft and craft:HasObjectInGroup(self.commanderHandle.tag) then
+		activity:AddObjectivePoint("EVACUATE", craft.AboveHUDPos, Activity.TEAM_1, GameActivity.ARROWUP);
+	elseif craft and commanderOnFoot then
+		activity:AddObjectivePoint("BOARD SHIP", commanderOnFoot.AboveHUDPos, Activity.TEAM_1, GameActivity.ARROWUP);
+	elseif commanderOnFoot then
+		activity:AddObjectivePoint("EVACUATE", commanderOnFoot.AboveHUDPos, Activity.TEAM_1, GameActivity.ARROWDOWN);
+	end
+
+	if self.evacuationAccomplished then
+		return activity.constants.MissionStages.COMPLETED;
+	elseif self.commanderIsDead then
+		return activity.constants.MissionStages.FAILED;
 	end
 end
 

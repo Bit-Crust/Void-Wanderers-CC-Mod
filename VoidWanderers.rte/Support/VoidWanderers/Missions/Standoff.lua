@@ -3,7 +3,6 @@ local mission = {};
 -----------------------------------------------------------------------
 --	Location script of abandoned vessels.
 --	Points:		Firefight<n>: Team 1, Team 2, Waypoint 1, Waypoint 2.
---				Vessel<n>: Explore.
 --	Events:		Two random participants fight from their Team points; every second unit
 --				walks its group's waypoints. A group may have a brain. The group of a
 --				participant with 500 reputation, the better of the two, is allied.
@@ -103,13 +102,9 @@ function mission:create(activity)
 
 	self.objectiveTimer = Timer();
 	self.objectiveTimer:SetSimTimeLimitS(10);
-
-	activity.missionHandler:InitExplorationPoints();
 end
 
 function mission:update(activity)
-	activity.missionHandler:ProcessExplorationPoints();
-
 	if (self.allyPlayer[1] or self.allyPlayer[2]) and not self.objectiveTimer:IsPastSimTimeLimit() then
 		activity.drawing.showScreenText("TRY TO SAVE AS MANY ALLIED UNITS AS POSSIBLE!");
 	end

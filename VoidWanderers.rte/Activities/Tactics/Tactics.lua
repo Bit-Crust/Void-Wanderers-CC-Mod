@@ -1005,7 +1005,10 @@ function tactics.update(self)
 	tracy.ZoneBeginN("Mission");
 	if self.mission then
 		local mission = self.mission;
-		mission:update(self);
+
+		if mission.update then
+			mission:update(self);
+		end
 
 		if mission.objective and mission.stage == self.constants.MissionStages.ACTIVE then
 			mission.stage = mission:objective(self) or mission.stage;

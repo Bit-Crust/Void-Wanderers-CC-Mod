@@ -5,7 +5,6 @@ local mission = {};
 --	Points:		Deployment<n>: Ambient Enemy for the first zombies.
 --				Systems<n>: Clones Deploy for the rest.
 --				Garrison<n>: Base.
---				Vessel<n>: Explore.
 --	Events:		Zombies spawn over time, each making for a random spot aboard. One may carry
 --				a blackprint.
 -----------------------------------------------------------------------
@@ -57,8 +56,6 @@ function mission:create(activity)
 	self.zombieTimer = Timer();
 	self.zombieTimer:SetSimTimeLimitS(0);
 	self.zombiesRemaining = math.random(15, 20) + difficulty;
-
-	activity.missionHandler:InitExplorationPoints();
 end
 
 function mission:spawnZombie(activity, pos)
@@ -90,8 +87,6 @@ function mission:spawnZombie(activity, pos)
 end
 
 function mission:update(activity)
-	activity.missionHandler:ProcessExplorationPoints();
-
 	if self.cloneSpawn and self.zombiesRemaining > 0 and self.zombieTimer:IsPastSimTimeLimit() then
 		self.zombieTimer:SetSimTimeLimitS(self.zombieInterval + math.random(-2, 2));
 		self.zombieTimer:Reset();

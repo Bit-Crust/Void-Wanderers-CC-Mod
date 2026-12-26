@@ -107,6 +107,86 @@ function sceneScript:create(activity)
 	self.explosionSafeDistance = 250;
 	self.explosionTimer = Timer();
 	self.explosionTimer:SetSimTimeLimitS(self.explosionInterval + math.random(-self.explosionVariance, self.explosionVariance));
+
+	local vesselSet = activity.missionPoints.getRandomMissionPointsSet(activity.pts, "Vessel", { "Explore" });
+	local hologramPosts = activity.missionPoints.getPointsArray(activity.pts, "Vessel", vesselSet, "Explore");
+
+	if #hologramPosts > 0 then
+		self.hologramPos = hologramPosts[math.random(#hologramPosts)];
+
+		local hologram = CreateMOSRotating("Hologram", "VoidWanderers.rte");
+		hologram.Pos = self.hologramPos;
+		self:decideHologramReward(activity, hologram);
+		MovableMan:AddParticle(hologram);
+		self.hologramHandle = MOHandle(hologram);
+	end
+end
+
+--Decided when the hologram is placed and saved with it, so that loading a save does not draw another.
+function sceneScript:decideHologramReward(activity, hologram)
+	local difficulty = activity.mission.difficulty;
+	local rewards = { "Gold", "Experience", "Reputation", "Blueprint", "Nothing" };
+	local reward = rewards[math.random(#rewards)];
+
+	if reward == "Gold" then
+		hologram:SetNumberValue("VW_RewardAmount", math.floor(math.random(difficulty * 200, difficulty * 400)));
+	elseif reward == "Experience" then
+		hologram:SetNumberValue("VW_RewardAmount", math.floor(math.random(difficulty * 25, difficulty * 50)));
+	elseif reward == "Reputation" then
+		hologram:SetNumberValue("VW_RewardAmount", math.floor(math.random(difficulty * 50, difficulty * 100)));
+		hologram:SetNumberValue("VW_RewardParticipant", math.random(#activity.participants));
+	elseif reward == "Blueprint" then
+		local lockedItems = activity.economy.getLockedQuantumItems(activity);
+
+		if #lockedItems > 0 then
+			local item = lockedItems[math.random(#lockedItems)];
+			hologram:SetStringValue("VW_RewardClass", item.class);
+			hologram:SetStringValue("VW_RewardPreset", item.preset);
+			hologram:SetStringValue("VW_RewardModule", item.module);
+		else
+			reward = "Nothing";
+		end
+	end
+
+	hologram:SetStringValue("VW_Reward", reward);
+end
+
+function sceneScript:grantHologramReward(activity, hologram)
+	local reward = hologram:GetStringValue("VW_Reward");
+	local amount = hologram:GetNumberValue("VW_RewardAmount");
+
+	if reward == "Gold" then
+		activity.economy.changePlayerGold(activity, amount);
+
+		return {
+			"Bank account access codes found.",
+			tostring(amount) .. "oz of gold received."
+		};
+	elseif reward == "Experience" then
+		local levelUp = activity.experienceHandler:AwardBrainExperience(amount);
+
+		return {
+			"Captain's log found.",
+			"+" .. amount .. " exp",
+			levelUp and "LEVEL UP!" or ""
+		};
+	elseif reward == "Reputation" then
+		local plr = hologram:GetNumberValue("VW_RewardParticipant");
+		activity.participants[plr].reputation = activity.participants[plr].reputation + amount;
+
+		return {
+			"Intelligence data found.",
+			"+" .. amount .. " " .. activity.factions.getPlayerFaction(activity, plr) .. " reputation."
+		};
+	elseif reward == "Blueprint" then
+		local preset = hologram:GetStringValue("VW_RewardPreset");
+		activity.factions.unlockEntity(activity, "Quantum", hologram:GetStringValue("VW_RewardClass"), preset, hologram:GetStringValue("VW_RewardModule"));
+
+		return {
+			"Quantum schematic found.",
+			preset .. " unlocked. "
+		};
+	end
 end
 
 function sceneScript:update(activity)
@@ -170,6 +250,38 @@ function sceneScript:update(activity)
 			self.explosionTimer:SetSimTimeLimitS(self.explosionInterval + math.random(-self.explosionVariance, self.explosionVariance));
 			self.explosionTimer:Reset();
 		end
+	end
+
+	if self.hologramPos and not self.hologramText then
+		for actor in MovableMan.Actors do
+			if actor.Team == Activity.TEAM_1 and SceneMan:ShortestDistance(actor.Pos, self.hologramPos, true).Magnitude < 25 then
+				if activity.units.isCommander(actor) then
+					local hologram = self.hologramHandle();
+					local lines = hologram and self:grantHologramReward(activity, hologram) or { "Nothing of value was found." };
+
+					for _, line in ipairs(lines) do
+						table.insert(activity.reportData, line);
+					end
+
+					activity.missionBoard.saveMissionReport(activity, activity.reportData);
+
+					if hologram then
+						MovableMan:RemoveParticle(hologram);
+					end
+
+					self.hologramText = table.concat(lines, "\n");
+					self.hologramTextTimer = Timer();
+					self.hologramTextTimer:SetSimTimeLimitS(10);
+					break;
+				else
+					activity:AddObjectivePoint("Only a commander can decrypt this holorecord", self.hologramPos + Vector(0, -30), Activity.TEAM_1, GameActivity.ARROWDOWN);
+				end
+			end
+		end
+	end
+
+	if self.hologramText and not self.hologramTextTimer:IsPastSimTimeLimit() then
+		activity:AddObjectivePoint(self.hologramText, self.hologramPos + Vector(0, -30), Activity.TEAM_1, GameActivity.ARROWDOWN);
 	end
 end
 

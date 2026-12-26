@@ -88,6 +88,110 @@ local function trackBrains(self)
 	end
 end
 
+local function makePlayerBrain(self, player, arrival)
+	local brain = self.spawning.makeBrain(self, self.playerFaction, false);
+	brain.Team = Activity.TEAM_1;
+	brain.AIMode = Actor.AIMODE_SENTRY;
+	brain:SetNumberValue("VW_BrainOfPlayer", player + 1);
+	brain:SetNumberValue("VW_ShieldEnabled", 1);
+
+	for name, value in pairs(arrival.Values or {}) do
+		brain:SetNumberValue(name, value);
+	end
+
+	for _, item in ipairs(arrival.Items) do
+		local object = self.spawning.makeItem(item.Class, item.Preset, item.Module);
+
+		if object then
+			brain:AddInventoryItem(object);
+		end
+	end
+
+	return brain;
+end
+
+local function brainPoint(self, player)
+	if self.isOnMission then
+		return self.landingZone:FindUnitPoint();
+	end
+
+	local commanderPoints = self.sceneAreas.centers(self.sceneData, self.sceneAreas.pointAreaName("Garrison", self.vessel.set, "Commander"));
+
+	return commanderPoints[player % #commanderPoints + 1];
+end
+
+--A resumed game may have other players than it was saved with. The brain of one who has left is held off scene until they are back,
+--and one who is new to the game is given a brain, each to be where the other brains are.
+local function seatBrains(self)
+	local areBrainsHere = not self.isOnMission or self.areBrainsOnMission;
+
+	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
+		local function isBrain(object)
+			return object:GetNumberValue("VW_BrainOfPlayer") - 1 == player;
+		end
+
+		local function findHeld()
+			if self.offSceneHolder then
+				for object in self.offSceneHolder.Inventory do
+					if isBrain(object) then
+						return object;
+					end
+				end
+			end
+
+			return nil;
+		end
+
+		local present = nil;
+		local carrier = nil;
+
+		for _, actor in ipairs(self:savedActors()) do
+			present = present or isBrain(actor) and actor or nil;
+
+			for item in actor.Inventory do
+				carrier = carrier or isBrain(item) and actor or nil;
+			end
+		end
+
+		if not (self:PlayerActive(player) and self:PlayerHuman(player)) then
+			if carrier then
+				self:holdOffScene(self:takeFromInventory(carrier, isBrain));
+			elseif present and present.Health > 0 then
+				self:holdOffScene(self:takeOutOfScene(present));
+			end
+
+			local held = findHeld();
+
+			if held then
+				held:SetNumberValue("VW_Absent", 1);
+				held:RemoveNumberValue("VW_AboardX");
+				held:RemoveNumberValue("VW_AboardY");
+			end
+		elseif self.units.isPlayerAlive(self, player) and not present then
+			local held = findHeld();
+
+			if not held then
+				local brain = makePlayerBrain(self, player, { Items = self:brainItems() });
+
+				if areBrainsHere then
+					brain.Pos = brainPoint(self, player);
+					MovableMan:AddActor(brain);
+				else
+					self:holdOffScene(brain);
+				end
+			elseif held:NumberValueExists("VW_Absent") then
+				held:RemoveNumberValue("VW_Absent");
+
+				if areBrainsHere then
+					local brain = self:takeFromOffScene(isBrain);
+					brain.Pos = brainPoint(self, player);
+					self:putIntoScene(brain);
+				end
+			end
+		end
+	end
+end
+
 --Puts a new campaign's crew, clones and items where the vessel keeps them.
 local function boardArrivals(self)
 	for _, unit in ipairs(self.arrivals.crew) do
@@ -115,7 +219,7 @@ end
 --Those who stayed aboard are put back where they stood, and those who come back from a scene onto the landing deck.
 local function boardCrew(self)
 	local function isUnit(object)
-		return object.ClassName == "AHuman" or object.ClassName == "ACrab";
+		return (object.ClassName == "AHuman" or object.ClassName == "ACrab") and not object:NumberValueExists("VW_Absent");
 	end
 
 	local unit = self:takeFromOffScene(isUnit);
@@ -523,6 +627,12 @@ function tactics.start(self, isNewScene)
 		end
 	end
 
+	local previouslyControlledActors = not isNewScene and self.saveLoadHandler:ReadSavedStringAsTable("controlledActors") or {};
+
+	if not isNewScene then
+		seatBrains(self);
+	end
+
 	self.playerBrains = {};
 
 	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
@@ -534,26 +644,8 @@ function tactics.start(self, isNewScene)
 			local arrival = self.arrivals and self.arrivals.brains[player + 1];
 
 			if arrival then
-				local brain = self.spawning.makeBrain(self, self.playerFaction, false);
-				local commanderPoints = self.sceneAreas.centers(self.sceneData, self.sceneAreas.pointAreaName("Garrison", self.vessel.set, "Commander"));
-				brain.Pos = commanderPoints[player % #commanderPoints + 1];
-				brain.Team = Activity.TEAM_1;
-				brain.AIMode = Actor.AIMODE_SENTRY;
-				brain:SetNumberValue("VW_BrainOfPlayer", player + 1);
-				brain:SetNumberValue("VW_ShieldEnabled", 1);
-
-				for name, value in pairs(arrival.Values or {}) do
-					brain:SetNumberValue(name, value);
-				end
-
-				for _, item in ipairs(arrival.Items) do
-					local object = self.spawning.makeItem(item.Class, item.Preset, item.Module);
-
-					if object then
-						brain:AddInventoryItem(object);
-					end
-				end
-
+				local brain = makePlayerBrain(self, player, arrival);
+				brain.Pos = brainPoint(self, player);
 				MovableMan:AddActor(brain);
 			end
 
@@ -564,7 +656,7 @@ function tactics.start(self, isNewScene)
 			for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors, MovableMan.Particles, MovableMan.AddedParticles } do for object in set do
 				if IsActor(object) and object:GetNumberValue("VW_BrainOfPlayer") - 1 == player then
 					local actor = ToActor(object);
-					givePlayerBrain(self, actor, player, isNewScene and not actor:IsDead());
+					givePlayerBrain(self, actor, player, not previouslyControlledActors[player + 1] and not actor:IsDead());
 				end
 			end end
 		end
@@ -579,12 +671,10 @@ function tactics.start(self, isNewScene)
 			self.units.setAlly(actor, self.units.isAlly(actor));
 		end end
 
-		local previouslyControlledActors = self.saveLoadHandler:ReadSavedStringAsTable("controlledActors");
-
 		for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 			local actor = previouslyControlledActors[player + 1];
 
-			if type(actor) == "userdata" and IsActor(actor) then
+			if self:PlayerActive(player) and self:PlayerHuman(player) and type(actor) == "userdata" and IsActor(actor) then
 				self:SwitchToActor(actor, player, Activity.TEAM_1);
 			end
 

@@ -67,6 +67,9 @@ function VoidWanderers:StartActivity(isNewGame)
 	self.saveSlotChoice = not isNewGame and VoidWanderersSaveSlotChoice or nil;
 	VoidWanderersSaveSlotChoice = nil;
 
+	local seating = not isNewGame and VoidWanderersSeating or nil;
+	VoidWanderersSeating = nil;
+
 	-- If this is a new game, IE restart or initial start, then open the correct form and scene
 	-- Otherwise, the engine has already restored the saved scene and its MOs, so only the tactics script resumes
 	if isNewGame then
@@ -77,6 +80,10 @@ function VoidWanderers:StartActivity(isNewGame)
 	else
 		print("VoidWanderers:StartActivity: Detected load game");
 
+		if seating and seating.savedStrings then
+			self:takeSeats(seating);
+		end
+
 		for name, value in pairs(self.saveLoadHandler:ReadSavedStringAsTable("campaign")) do
 			self[name] = value;
 		end
@@ -85,7 +92,82 @@ function VoidWanderers:StartActivity(isNewGame)
 		self.magazineCapacitiesToRestore = true;
 		self.goldCarriedToRestore = true;
 		self.modeToResume = "Tactics";
+
+		if seating and not seating.savedStrings then
+			self:offerSeats(seating);
+		end
 	end
+end
+-----------------------------------------------------------------------
+-- A loaded game has the players it was saved with, and the engine lets no others in. For whoever is at the load form to play it
+-- instead, their own activity is saved before the game is loaded. The loaded game then hands over what it saved, and loads that
+-- activity, which has its players and screens, and which puts the scene the game left as a preset in place of its own.
+-- TODO: For the next release, LoadGame should take the players who are to play the game.
+-----------------------------------------------------------------------
+function VoidWanderers:playing()
+	local playing = {};
+
+	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
+		playing[player + 1] = self:PlayerActive(player) and self:PlayerHuman(player);
+	end
+
+	return playing;
+end
+
+function VoidWanderers:prepareSeating(saveName)
+	if self.saveSlots.saveGame(self.saveSlots.seatsName) then
+		VoidWanderersSeating = { saveName = saveName, playing = self:playing() };
+	end
+end
+
+--A game whose brains would all be dead is lost at once, so it is left to the players it was saved with.
+function VoidWanderers:offerSeats(seating)
+	local areOthers = false;
+	local isAnyAlive = false;
+
+	for i, isPlaying in ipairs(self:playing()) do
+		areOthers = areOthers or isPlaying ~= seating.playing[i];
+		isAnyAlive = isAnyAlive or seating.playing[i] and not self.deadPlayers[i];
+	end
+
+	if not areOthers then
+		return;
+	elseif not isAnyAlive then
+		ConsoleMan:PrintString("ERROR: Void Wanderers loaded the game with the players it was saved with, as the brains of those here are dead");
+		return;
+	end
+
+	seating.savedStrings = {};
+
+	for _, name in ipairs{ "campaign", "playerVesselData", "missionData", "sceneScriptData", self.legacyCF.renamedSaveKeys.sceneScriptData, "encounterData", "vesselData", "reportData", "controlledActors" } do
+		seating.savedStrings[name] = self:LoadString(name);
+	end
+
+	seating.difficulty = self.Difficulty;
+	seating.sceneName = SceneMan.Scene.PresetName;
+	seating.saveSlotChoice = self.saveSlotChoice;
+
+	VoidWanderersSeating = seating;
+	self.isAwaitingSeats = true;
+	self.saveToLoad = {
+		name = self.saveSlots.seatsName,
+		onFailure = function()
+			self.isAwaitingSeats = false;
+		end,
+	};
+end
+
+function VoidWanderers:takeSeats(seating)
+	for name, value in pairs(seating.savedStrings) do
+		self:SaveString(name, value);
+	end
+
+	self.Difficulty = seating.difficulty;
+	self.saveSlotChoice = seating.saveSlotChoice;
+
+	SceneMan:LoadScene(self.saveSlots.scenePreset(seating.saveName), true, true);
+	--Missions and saves know the scene by the name it had before it was saved.
+	SceneMan.Scene.PresetName = seating.sceneName;
 end
 
 function VoidWanderers:PauseActivity(pause)
@@ -108,6 +190,11 @@ function VoidWanderers:EndActivity()
 end
 
 function VoidWanderers:UpdateActivity()
+	if self.isAwaitingSeats then
+		self:requestLoad();
+		return;
+	end
+
 	if self.magazineCapacitiesToRestore then
 		self.magazineCapacitiesToRestore = nil;
 
@@ -210,6 +297,7 @@ function VoidWanderers:UpdateActivity()
 	if self.modeToResume then
 		self:launchMode(self.modeToResume, false);
 		self.modeToResume = nil;
+		self.saveSlots.remove(self.saveSlots.seatsName);
 	end
 
 	if self.formToLoad then
@@ -231,6 +319,10 @@ function VoidWanderers:UpdateActivity()
 		self.saveSlots.remove(self.saveSlots.pendingName);
 	end
 
+	self:requestLoad();
+end
+
+function VoidWanderers:requestLoad()
 	--Loading a game starts its activity at once, deleting this one while the engine is still calling into its script, after which
 	--it reads that script's path, now freed, to time it (LuaStateWrapper::RunScriptFunctionObject); every hook of an activity,
 	--global script or object is called so. A pathing request's callback is called by MovableMan's update, holding nothing of the
@@ -270,6 +362,7 @@ function VoidWanderers:loadSave(saveToLoad)
 		end
 
 		VoidWanderersSaveSlotChoice = nil;
+		VoidWanderersSeating = nil;
 
 		if saveToLoad.onFailure then
 			saveToLoad.onFailure();
@@ -605,6 +698,29 @@ function VoidWanderers:makePlayerVessel(presetId, position)
 	return vessel;
 end
 
+function VoidWanderers:describeItem(choice)
+	local offer = self.registry.factionOffers[self.playerFaction].Device[choice.Item];
+
+	return { Preset = offer.preset, Class = offer.class, Module = offer.module };
+end
+
+--What a player's brain starts with.
+function VoidWanderers:brainItems()
+	local brainItems = {};
+
+	if self.registry.presets.Faction[self.playerFaction].Brain.class ~= "ACrab" then
+		for _, weaponType in ipairs{ self.constants.WeaponTypes.PISTOL, self.constants.WeaponTypes.PISTOL, self.constants.WeaponTypes.TOOL } do
+			local weapons = self.factions.makeListOfMostPowerfulWeapons(self, self.playerFaction, weaponType, math.huge);
+
+			if weapons then
+				table.insert(brainItems, self:describeItem(weapons[#weapons]));
+			end
+		end
+	end
+
+	return brainItems;
+end
+
 --The first faction is the player's own.
 function VoidWanderers:startCampaign(factions, difficulty, playerSkill, cpuSkill)
 	local playerFaction = factions[1];
@@ -686,11 +802,6 @@ function VoidWanderers:startCampaign(factions, difficulty, playerSkill, cpuSkill
 
 	local offers = self.registry.factionOffers[playerFaction];
 
-	local function describeItem(choice)
-		local offer = offers.Device[choice.Item];
-		return { Preset = offer.preset, Class = offer.class, Module = offer.module };
-	end
-
 	local units = {};
 
 	for i = 1, math.max(4, self.playerVessel.clonesCapacity) do
@@ -706,25 +817,14 @@ function VoidWanderers:startCampaign(factions, difficulty, playerSkill, cpuSkill
 
 		for _, choices in pairs{ primary or false, secondary or false, tool or false, grenades or false } do
 			if choices then
-				table.insert(unit.Items, describeItem(choices[math.random(#choices)]));
+				table.insert(unit.Items, self:describeItem(choices[math.random(#choices)]));
 			end
 		end
 
 		table.insert(units, unit);
 	end
 
-	local brainItems = {};
-
-	if self.registry.presets.Faction[playerFaction].Brain.class ~= "ACrab" then
-		for _, weaponType in ipairs{ self.constants.WeaponTypes.PISTOL, self.constants.WeaponTypes.PISTOL, self.constants.WeaponTypes.TOOL } do
-			local weapons = self.factions.makeListOfMostPowerfulWeapons(self, playerFaction, weaponType, math.huge);
-
-			if weapons then
-				table.insert(brainItems, describeItem(weapons[#weapons]));
-			end
-		end
-	end
-
+	local brainItems = self:brainItems();
 	local hasCloneStorage = self.playerVessel.clonesCapacity > 0;
 	self.arrivals = { crew = hasCloneStorage and {} or units, clones = hasCloneStorage and units or {}, items = {}, brains = {} };
 

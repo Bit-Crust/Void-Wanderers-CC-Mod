@@ -6,6 +6,7 @@ local SaveSlots = {};
 --TODO: For the next release, SaveGame and LoadGame should take the module a game is kept in.
 SaveSlots.directory = "UserSavesConquest.rte/Void Wanderers";
 SaveSlots.pendingName = "Pending";
+SaveSlots.seatsName = "Seats";
 
 function SaveSlots.slotName(slot)
 	return "Slot " .. slot;
@@ -58,12 +59,16 @@ function SaveSlots.rename(name, newName)
 end
 
 --The engine makes only the last folder of a save's path.
-function SaveSlots.save(activity, name)
+function SaveSlots.saveGame(name)
 	if not LuaMan:DirectoryExists(SaveSlots.directory) then
 		LuaMan:DirectoryCreate(SaveSlots.directory, true);
 	end
 
-	if not ActivityMan:SaveGame("../" .. SaveSlots.directory .. "/" .. name) then
+	return ActivityMan:SaveGame("../" .. SaveSlots.directory .. "/" .. name);
+end
+
+function SaveSlots.save(activity, name)
+	if not SaveSlots.saveGame(name) then
 		return false;
 	end
 
@@ -104,6 +109,12 @@ function SaveSlots.load(name)
 	SaveSlots.renewFiles(name);
 
 	return ActivityMan:LoadGame("../" .. SaveSlots.directory .. "/" .. name);
+end
+
+--Loading a game leaves its scene, with everything in it, as a preset of the module the engine believes the save to be in, named by
+--the save's path without its first folder.
+function SaveSlots.scenePreset(name)
+	return "UserSavedGames.rte/" .. SaveSlots.savePath(name);
 end
 
 --A slot's former save is set aside while the new one is made, and kept only if the new one has no summary.

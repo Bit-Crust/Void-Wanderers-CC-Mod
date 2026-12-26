@@ -16,6 +16,15 @@ function LZPanel:Create()
 		SceneMan:WrapPosition(pos);
 		self.positions[number] = pos;
 	end
+
+	--A scene resumed by fewer players still has the panels of those who left.
+	for number = count + 1, Activity.MAXPLAYERCOUNT do
+		local panel = self:Find(number);
+
+		if panel then
+			panel.ToDelete = true;
+		end
+	end
 end
 
 function LZPanel:Positions()

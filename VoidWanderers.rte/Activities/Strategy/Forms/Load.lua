@@ -19,6 +19,7 @@ local function saveOnClick(element, form, activity)
 		activity.modeToLaunch = "Tactics";
 	else
 		VoidWanderersSaveSlotChoice = element.Metadata.slotChoice;
+		activity:prepareSeating(saved.name);
 		activity.saveToLoad = { name = saved.name };
 	end
 end

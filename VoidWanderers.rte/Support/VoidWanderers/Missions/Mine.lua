@@ -62,99 +62,66 @@ end
 function mission:update(activity)
 	local minerCount = 0;
 
-	if self.stage == activity.constants.MissionStages.ACTIVE then
-		for actor in MovableMan.Actors do
-			if actor.Team == Activity.TEAM_1 and activity.units.isAlly(actor) and actor:HasObjectInGroup("Tools - Diggers") then
-				minerCount = minerCount + 1;
-				activity:AddObjectivePoint("PROTECT", actor.AboveHUDPos, Activity.TEAM_1, GameActivity.ARROWDOWN);
+	for actor in MovableMan.Actors do
+		if actor.Team == Activity.TEAM_1 and activity.units.isAlly(actor) and actor:HasObjectInGroup("Tools - Diggers") then
+			minerCount = minerCount + 1;
 
-				if not IsACraft(actor) then
-					actor.AIMode = Actor.AIMODE_GOLDDIG;
-				end
-			elseif actor.Team == Activity.TEAM_2 and (IsAHuman(actor) or IsACrab(actor)) then
-				activity.units.huntForActors(actor, Activity.TEAM_1);
+			if not IsACraft(actor) then
+				actor.AIMode = Actor.AIMODE_GOLDDIG;
 			end
+		elseif actor.Team == Activity.TEAM_2 and (IsAHuman(actor) or IsACrab(actor)) then
+			activity.units.huntForActors(actor, Activity.TEAM_1);
+		end
+	end
+
+	local enoughMiners = minerCount >= self.minersNeeded;
+
+	self.minerCount = minerCount;
+	self.alliesAreSpent = self.allyDropshipsRemaining == 0;
+
+	if enoughMiners then
+		self.allyTimer:Reset();
+	elseif not self.alliesAreSpent and self.allyTimer:IsPastSimTimeLimit() then
+		self.allyTimer:Reset();
+
+		if self.allyDropshipsRemaining < 3 then
+			self.allyWarningTimer = Timer();
+			self.allyWarningTimer:SetSimTimeLimitS(10);
 		end
 
-		local enoughMiners = minerCount >= self.minersNeeded;
-		local alliesAreSpent = self.allyDropshipsRemaining == 0;
+		local landingZone = self.landingZones[math.random(#self.landingZones)];
+		local faction = activity.factions.getPlayerFaction(activity, self.missionContractor);
+		local craftEntry = activity.registry.presets.Faction[faction].Craft;
+		local craft = activity.spawning.makeActor(activity, craftEntry.class, craftEntry.preset, craftEntry.module);
 
-		if enoughMiners then
-			self.allyTimer:Reset();
-			self.status = "HOLD FOR " .. math.max(0, math.ceil(self.holdTimer:LeftTillSimTimeLimitS())) .. " SECONDS";
-		elseif not alliesAreSpent and self.allyTimer:AlternateSim(1000) then
-			self.status = "MINERS ARRIVE IN T-" .. math.max(0, math.ceil(self.allyTimer:LeftTillSimTimeLimitS()));
-		else
-			self.status = "MINERS: " .. minerCount .. "/" .. self.minersNeeded;
-		end
+		if craft then
+			self.allyDropshipsRemaining = self.allyDropshipsRemaining - 1;
 
-		if not alliesAreSpent and self.allyWarningTimer and not self.allyWarningTimer:IsPastSimTimeLimit() then
-			local plural = self.allyDropshipsRemaining > 1 and "S" or "";
-			activity.drawing.showScreenText("ONLY " .. self.allyDropshipsRemaining .. " ALLY DROP SHIP" .. plural .. " LEFT!");
-		end
+			local miner = activity.spawning.makeUnitWithPreset(activity, self.missionContractor, activity.constants.PresetTypes.ENGINEER);
 
-		if not enoughMiners and not alliesAreSpent and self.allyTimer:IsPastSimTimeLimit() then
-			self.allyTimer:Reset();
-
-			if self.allyDropshipsRemaining < 3 then
-				self.allyWarningTimer = Timer();
-				self.allyWarningTimer:SetSimTimeLimitS(10);
+			if miner then
+				miner.Team = Activity.TEAM_1;
+				miner.AIMode = Actor.AIMODE_GOLDDIG;
+				activity.units.setAlly(miner, true, self.missionContractor);
+				craft:AddInventoryItem(miner);
 			end
 
-			local landingZone = self.landingZones[math.random(#self.landingZones)];
-			local faction = activity.factions.getPlayerFaction(activity, self.missionContractor);
-			local craftEntry = activity.registry.presets.Faction[faction].Craft;
-			local craft = activity.spawning.makeActor(activity, craftEntry.class, craftEntry.preset, craftEntry.module);
+			if math.random() < 0.5 then
+				local recruit = activity.spawning.spawnRandomInfantry(activity, Activity.TEAM_1, nil, faction, Actor.AIMODE_GOLDDIG);
 
-			if craft then
-				self.allyDropshipsRemaining = self.allyDropshipsRemaining - 1;
-
-				local miner = activity.spawning.makeUnitWithPreset(activity, self.missionContractor, activity.constants.PresetTypes.ENGINEER);
-
-				if miner then
-					miner.Team = Activity.TEAM_1;
-					miner.AIMode = Actor.AIMODE_GOLDDIG;
-					activity.units.setAlly(miner, true, self.missionContractor);
-					craft:AddInventoryItem(miner);
-				end
-
-				if math.random() < 0.5 then
-					local recruit = activity.spawning.spawnRandomInfantry(activity, Activity.TEAM_1, nil, faction, Actor.AIMODE_GOLDDIG);
-
-					if recruit then
-						recruit:AddInventoryItem(CreateHDFirearm("Heavy Digger", "Base.rte"));
-						activity.units.setAlly(recruit, true, self.missionContractor);
-						craft:AddInventoryItem(recruit);
-					end
-				end
-
-				craft.Pos = Vector(landingZone.X, -10);
-				craft.Team = Activity.TEAM_1;
-				craft.AIMode = Actor.AIMODE_DELIVER;
-				craft:SetGoldValue(0);
-				activity.units.setAlly(craft, true, self.missionContractor);
-				MovableMan:AddActor(craft);
-			end
-		end
-
-		if enoughMiners and self.holdTimer:IsPastSimTimeLimit() then
-			self.stage = activity.constants.MissionStages.COMPLETED;
-			self.enemyInterval = math.floor(self.enemyInterval * 1.5);
-
-			for actor in MovableMan.Actors do
-				if activity.units.isAlly(actor) and actor.GoldCarried > 0 then
-					activity.economy.changePlayerGold(activity, actor.GoldCarried);
-					actor.GoldCarried = 0;
+				if recruit then
+					recruit:AddInventoryItem(CreateHDFirearm("Heavy Digger", "Base.rte"));
+					activity.units.setAlly(recruit, true, self.missionContractor);
+					craft:AddInventoryItem(recruit);
 				end
 			end
-		elseif not enoughMiners and alliesAreSpent then
-			self.stage = activity.constants.MissionStages.FAILED;
 
-			for actor in MovableMan.Actors do
-				if activity.units.isAlly(actor) then
-					actor.Health = 0;
-				end
-			end
+			craft.Pos = Vector(landingZone.X, -10);
+			craft.Team = Activity.TEAM_1;
+			craft.AIMode = Actor.AIMODE_DELIVER;
+			craft:SetGoldValue(0);
+			activity.units.setAlly(craft, true, self.missionContractor);
+			MovableMan:AddActor(craft);
 		end
 	end
 
@@ -202,6 +169,44 @@ function mission:update(activity)
 			-- Don't stop at zero dropships, just delay the enemy whenever they lose one
 			self.enemyDropshipsReady = self.enemyDropshipsReady + 1;
 		end
+	end
+end
+
+function mission:objective(activity)
+	local enoughMiners = self.minerCount >= self.minersNeeded;
+
+	for actor in MovableMan.Actors do
+		if actor.Team == Activity.TEAM_1 and activity.units.isAlly(actor) and actor:HasObjectInGroup("Tools - Diggers") then
+			activity:AddObjectivePoint("PROTECT", actor.AboveHUDPos, Activity.TEAM_1, GameActivity.ARROWDOWN);
+		end
+	end
+
+	if enoughMiners then
+		self.status = "HOLD FOR " .. math.max(0, math.ceil(self.holdTimer:LeftTillSimTimeLimitS())) .. " SECONDS";
+	elseif not self.alliesAreSpent and self.allyTimer:AlternateSim(1000) then
+		self.status = "MINERS ARRIVE IN T-" .. math.max(0, math.ceil(self.allyTimer:LeftTillSimTimeLimitS()));
+	else
+		self.status = "MINERS: " .. self.minerCount .. "/" .. self.minersNeeded;
+	end
+
+	if self.allyDropshipsRemaining > 0 and self.allyWarningTimer and not self.allyWarningTimer:IsPastSimTimeLimit() then
+		local plural = self.allyDropshipsRemaining > 1 and "S" or "";
+		activity.drawing.showScreenText("ONLY " .. self.allyDropshipsRemaining .. " ALLY DROP SHIP" .. plural .. " LEFT!");
+	end
+
+	if enoughMiners and self.holdTimer:IsPastSimTimeLimit() then
+		self.enemyInterval = math.floor(self.enemyInterval * 1.5);
+
+		for actor in MovableMan.Actors do
+			if activity.units.isAlly(actor) and actor.GoldCarried > 0 then
+				activity.economy.changePlayerGold(activity, actor.GoldCarried);
+				actor.GoldCarried = 0;
+			end
+		end
+
+		return activity.constants.MissionStages.COMPLETED;
+	elseif not enoughMiners and self.alliesAreSpent then
+		return activity.constants.MissionStages.FAILED;
 	end
 end
 

@@ -169,7 +169,9 @@ function MissionHandler:GiveMissionRewards()
 	local reportData = activity.reportData;
 
 	print("MISSION COMPLETED");
-	activity.participants[mission.missionContractor].reputation = activity.participants[mission.missionContractor].reputation + mission.reputationReward;
+	if mission.missionContractor then
+		activity.participants[mission.missionContractor].reputation = activity.participants[mission.missionContractor].reputation + mission.reputationReward;
+	end
 	if mission.missionTarget then
 		activity.participants[mission.missionTarget].reputation = activity.participants[mission.missionTarget].reputation - math.ceil(mission.reputationReward * activity.constants.ReputationPenaltyRatio);
 	end
@@ -187,7 +189,7 @@ function MissionHandler:GiveMissionRewards()
 		reportData[#reportData + 1] = tostring(mission.goldReward) .. "oz of gold received";
 	end
 
-	local exppts = math.floor((mission.reputationReward + mission.goldReward) / 8);
+	local exppts = mission.experienceReward or math.floor((mission.reputationReward + mission.goldReward) / 8);
 
 	local levelUp = false;
 
@@ -252,13 +254,14 @@ function MissionHandler:GiveMissionRewards()
 				.. activity.registry.presets.Faction[activity.factions.getPlayerFaction(activity, mission.missionTarget)].FriendlyName
 				.. " reputation";
 		end
-		if activity.missionCombo > 1 then
-			reportData[#reportData + 1] = "Completion streak: "
-				.. activity.missionCombo
-				.. " / XP multiplier: "
-				.. math.floor(comboMult * 10 + 0.5) * 0.1
-				.. "x";
-		end
+	end
+
+	if activity.missionCombo > 1 then
+		reportData[#reportData + 1] = "Completion streak: "
+			.. activity.missionCombo
+			.. " / XP multiplier: "
+			.. math.floor(comboMult * 10 + 0.5) * 0.1
+			.. "x";
 	end
 end
 
@@ -278,12 +281,6 @@ function MissionHandler:GiveMissionPenalties()
 	reportData[#reportData + 1] = "MISSION FAILED";
 
 	activity.missionCombo = 0;
-	local loss = math.floor((mission.reputationReward + mission.goldReward) * 0.005);
-	for actor in MovableMan.Actors do
-		if activity.units.isCommonUnit(actor) and actor.Team == Activity.TEAM_1 then
-			activity.experienceHandler:GiveXP(actor, -(loss + actor:GetNumberValue("VW_XP") * 0.1));
-		end
-	end
 	if mission.reputationReward > 0 then
 		reportData[#reportData + 1] = "-"
 			.. math.ceil(mission.reputationReward * activity.constants.MissionFailedReputationPenaltyRatio)
@@ -446,7 +443,6 @@ function MissionHandler:ProcessExplorationPoints()
 
 						mission.explorationTextTimer = Timer();
 						mission.explorationTextTimer:SetSimTimeLimitS(10);
-						mission.stage = activity.constants.MissionStages.COMPLETED;
 
 						break;
 					else

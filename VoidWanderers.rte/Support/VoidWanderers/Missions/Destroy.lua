@@ -58,81 +58,85 @@ function mission:create(activity)
 end
 
 function mission:update(activity)
-	if self.stage == activity.constants.MissionStages.ACTIVE then
-		for i = #self.relays, 1, -1 do
-			if not self.relays[i].handle:actor() then
-				table.remove(self.relays, i);
-			end
+	for i = #self.relays, 1, -1 do
+		if not self.relays[i].handle:actor() then
+			table.remove(self.relays, i);
 		end
+	end
 
-		self.status = "DEVICES: " .. #self.relays;
+	for _, relay in ipairs(self.relays) do
+		local device = relay.handle:actor();
 
-		for _, relay in ipairs(self.relays) do
-			local device = relay.handle:actor();
+		if device.Health < 100 and not relay.alarmRaised then
+			relay.alarmRaised = true;
 
-			if not SceneMan:IsUnseen(device.Pos.X, device.Pos.Y, Activity.TEAM_1) then
-				activity:AddObjectivePoint("DESTROY", device.Pos + Vector(0, -10), Activity.TEAM_1, GameActivity.ARROWDOWN);
+			if not self.retaliationInitiated then
+				self.retaliationInitiated = true;
+				self.reinforcementsTimer:Reset();
 			end
-
-			if device.Health < 100 and not relay.alarmRaised then
-				relay.alarmRaised = true;
-
-				if not self.retaliationInitiated then
-					self.retaliationInitiated = true;
-					self.reinforcementsTimer:Reset();
-				end
-
-				for actor in MovableMan.Actors do
-					if actor.Team == Activity.TEAM_2 and (IsAHuman(actor) or IsACrab(actor)) then
-						local distance = SceneMan:ShortestDistance(device.Pos, actor.Pos, SceneMan.SceneWrapsX);
-
-						if distance:MagnitudeIsLessThan(self.alarmRange) then
-							activity.units.huntForActors(actor, Activity.TEAM_1);
-						end
-					end
-				end
-			end
-		end
-
-		if #self.relays == 1 and not self.lastStandEnacted then
-			self.lastStandEnacted = true;
 
 			for actor in MovableMan.Actors do
 				if actor.Team == Activity.TEAM_2 and (IsAHuman(actor) or IsACrab(actor)) then
-					activity.units.huntForActors(actor);
-				end
-			end
-		end
+					local distance = SceneMan:ShortestDistance(device.Pos, actor.Pos, SceneMan.SceneWrapsX);
 
-		if self.retaliationInitiated and self.reinforcementsRemaining > 0 and self.reinforcementsTimer:IsPastSimTimeLimit() then
-			self.reinforcementsTimer:Reset();
-			self.reinforcementsRemaining = self.reinforcementsRemaining - 1;
-
-			local landingZone = self.landingZones[math.random(#self.landingZones)];
-			local faction = activity.factions.getPlayerFaction(activity, self.missionTarget);
-			local craftEntry = activity.registry.presets.Faction[faction].Craft;
-			local craft = activity.spawning.makeActor(activity, craftEntry.class, craftEntry.preset, craftEntry.module);
-
-			if craft then
-				for i = 1, 3 do
-					local actor = activity.spawning.makeUnit(activity, self.missionTarget);
-
-					if actor then
-						actor.Team = Activity.TEAM_2;
-						craft:AddInventoryItem(actor);
+					if distance:MagnitudeIsLessThan(self.alarmRange) then
+						activity.units.huntForActors(actor, Activity.TEAM_1);
 					end
 				end
-
-				craft.Pos = Vector(landingZone.X, -10);
-				craft.Team = Activity.TEAM_2;
-				craft.AIMode = Actor.AIMODE_DELIVER;
-				MovableMan:AddActor(craft);
 			end
 		end
+	end
 
-		if #self.relays == 0 then
-			self.stage = activity.constants.MissionStages.COMPLETED;
+	if #self.relays == 1 and not self.lastStandEnacted then
+		self.lastStandEnacted = true;
+
+		for actor in MovableMan.Actors do
+			if actor.Team == Activity.TEAM_2 and (IsAHuman(actor) or IsACrab(actor)) then
+				activity.units.huntForActors(actor);
+			end
 		end
+	end
+
+	if self.retaliationInitiated and self.reinforcementsRemaining > 0 and self.reinforcementsTimer:IsPastSimTimeLimit() then
+		self.reinforcementsTimer:Reset();
+		self.reinforcementsRemaining = self.reinforcementsRemaining - 1;
+
+		local landingZone = self.landingZones[math.random(#self.landingZones)];
+		local faction = activity.factions.getPlayerFaction(activity, self.missionTarget);
+		local craftEntry = activity.registry.presets.Faction[faction].Craft;
+		local craft = activity.spawning.makeActor(activity, craftEntry.class, craftEntry.preset, craftEntry.module);
+
+		if craft then
+			for i = 1, 3 do
+				local actor = activity.spawning.makeUnit(activity, self.missionTarget);
+
+				if actor then
+					actor.Team = Activity.TEAM_2;
+					craft:AddInventoryItem(actor);
+				end
+			end
+
+			craft.Pos = Vector(landingZone.X, -10);
+			craft.Team = Activity.TEAM_2;
+			craft.AIMode = Actor.AIMODE_DELIVER;
+			MovableMan:AddActor(craft);
+		end
+	end
+end
+
+function mission:objective(activity)
+	self.status = "DEVICES: " .. #self.relays;
+
+	for _, relay in ipairs(self.relays) do
+		local device = relay.handle:actor();
+
+		if not SceneMan:IsUnseen(device.Pos.X, device.Pos.Y, Activity.TEAM_1) then
+			activity:AddObjectivePoint("DESTROY", device.Pos + Vector(0, -10), Activity.TEAM_1, GameActivity.ARROWDOWN);
+		end
+	end
+
+	if #self.relays == 0 then
+		return activity.constants.MissionStages.COMPLETED;
 	end
 end
 

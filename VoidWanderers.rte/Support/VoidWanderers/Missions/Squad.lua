@@ -71,116 +71,125 @@ function mission:create(activity)
 end
 
 function mission:update(activity)
-	if self.stage == activity.constants.MissionStages.ACTIVE then
-		local brain = self.brainHandle:actor();
-		local brainIsDead = not brain or brain:IsDead();
+	local brain = self.brainHandle:actor();
+	local brainIsDead = not brain or brain:IsDead();
 
-		for i = #self.squad, 1, -1 do
-			if not self.squad[i].handle:actor() then
-				table.remove(self.squad, i);
-			end
+	for i = #self.squad, 1, -1 do
+		if not self.squad[i].handle:actor() then
+			table.remove(self.squad, i);
 		end
+	end
 
-		if brainIsDead then
-			for actor in MovableMan.Actors do
-				if actor.Team == Activity.TEAM_2 and activity.units.isBrain(actor) and not actor:IsDead() then
-					self.brainHandle = MOHandle(actor);
-					brain = actor;
-					brain:ClearAIWaypoints();
-					brainIsDead = false;
-					break;
-				end
-			end
-
-			if not brainIsDead then
-				for i = #self.squad, 1, -1 do
-					local member = self.squad[i];
-					local actor = member.handle:actor();
-
-					if member.handle.tag == self.brainHandle.tag then
-						table.remove(self.squad, i);
-					elseif actor.AIMode == Actor.AIMODE_GOTO then
-						actor:ClearAIWaypoints();
-						actor:AddAIMOWaypoint(brain);
-						member.strayTimer:Reset();
-					end
-				end
-			end
-		end
-
-		local enemyCount = 0;
-		local showKillPrompt = self.killPromptTimer.ElapsedSimTimeS % 4 < 1;
-		local playerIsNear = false;
-
+	if brainIsDead then
 		for actor in MovableMan.Actors do
-			if IsAHuman(actor) or IsACrab(actor) then
-				if actor.Team == Activity.TEAM_2 then
-					enemyCount = enemyCount + 1;
-
-					if showKillPrompt and not SceneMan:IsUnseen(actor.Pos.X, actor.Pos.Y, Activity.TEAM_1) then
-						activity:AddObjectivePoint("KILL", actor.AboveHUDPos, Activity.TEAM_1, GameActivity.ARROWDOWN);
-					end
-				elseif actor.Team == Activity.TEAM_1 and not brainIsDead then
-					local distance = SceneMan:ShortestDistance(brain.Pos, actor.Pos, SceneMan.SceneWrapsX);
-					playerIsNear = playerIsNear or distance:MagnitudeIsLessThan(self.holdRadius);
-				end
+			if actor.Team == Activity.TEAM_2 and activity.units.isBrain(actor) and not actor:IsDead() then
+				self.brainHandle = MOHandle(actor);
+				brain = actor;
+				brain:ClearAIWaypoints();
+				brainIsDead = false;
+				break;
 			end
 		end
 
-		self.status = "Enemies left: " .. enemyCount;
-
-		if not brainIsDead and playerIsNear then
-			if #self.squad == 0 then
-				brain.AIMode = Actor.AIMODE_BRAINHUNT;
-			elseif brain.AIMode ~= Actor.AIMODE_SENTRY then
-				brain.AIMode = Actor.AIMODE_SENTRY;
-				self.assaultTimer:SetSimTimeLimitS(25);
-				self.assaultTimer:Reset();
-			end
-
-			if self.assaultTimer:IsPastSimTimeLimit() then
-				for _, member in ipairs(self.squad) do
-					member.handle:actor().AIMode = Actor.AIMODE_BRAINHUNT;
-				end
-			end
-		end
-
-		if not brainIsDead and not playerIsNear then
-			local strayCount = 0;
-
+		if not brainIsDead then
 			for i = #self.squad, 1, -1 do
 				local member = self.squad[i];
 				local actor = member.handle:actor();
-				local distance = SceneMan:ShortestDistance(brain.Pos, actor.Pos, SceneMan.SceneWrapsX);
 
-				if distance:MagnitudeIsLessThan(self.squadRadius) then
+				if member.handle.tag == self.brainHandle.tag then
+					table.remove(self.squad, i);
+				elseif actor.AIMode == Actor.AIMODE_GOTO then
+					actor:ClearAIWaypoints();
+					actor:AddAIMOWaypoint(brain);
 					member.strayTimer:Reset();
-				else
-					strayCount = strayCount + 1;
-
-					if member.strayTimer:IsPastSimMS(self.strayLimit * 1000) then
-						actor.AIMode = Actor.AIMODE_BRAINHUNT;
-						table.remove(self.squad, i);
-					elseif actor.AIMode ~= Actor.AIMODE_GOTO then
-						actor.AIMode = Actor.AIMODE_GOTO;
-						actor:ClearAIWaypoints();
-						actor:AddAIMOWaypoint(brain);
-					end
 				end
 			end
+		end
+	end
 
-			brain.AIMode = strayCount > 1 and Actor.AIMODE_SENTRY or Actor.AIMODE_BRAINHUNT;
+	local playerIsNear = false;
+
+	for actor in MovableMan.Actors do
+		if not brainIsDead and actor.Team == Activity.TEAM_1 and (IsAHuman(actor) or IsACrab(actor)) then
+			local distance = SceneMan:ShortestDistance(brain.Pos, actor.Pos, SceneMan.SceneWrapsX);
+			playerIsNear = playerIsNear or distance:MagnitudeIsLessThan(self.holdRadius);
+		end
+	end
+
+	if not brainIsDead and playerIsNear then
+		if #self.squad == 0 then
+			brain.AIMode = Actor.AIMODE_BRAINHUNT;
+		elseif brain.AIMode ~= Actor.AIMODE_SENTRY then
+			brain.AIMode = Actor.AIMODE_SENTRY;
+			self.assaultTimer:SetSimTimeLimitS(25);
+			self.assaultTimer:Reset();
 		end
 
-		if brainIsDead then
-			for actor in MovableMan.Actors do
-				if actor.Team == Activity.TEAM_2 then
+		if self.assaultTimer:IsPastSimTimeLimit() then
+			for _, member in ipairs(self.squad) do
+				member.handle:actor().AIMode = Actor.AIMODE_BRAINHUNT;
+			end
+		end
+	end
+
+	if not brainIsDead and not playerIsNear then
+		local strayCount = 0;
+
+		for i = #self.squad, 1, -1 do
+			local member = self.squad[i];
+			local actor = member.handle:actor();
+			local distance = SceneMan:ShortestDistance(brain.Pos, actor.Pos, SceneMan.SceneWrapsX);
+
+			if distance:MagnitudeIsLessThan(self.squadRadius) then
+				member.strayTimer:Reset();
+			else
+				strayCount = strayCount + 1;
+
+				if member.strayTimer:IsPastSimMS(self.strayLimit * 1000) then
 					actor.AIMode = Actor.AIMODE_BRAINHUNT;
+					table.remove(self.squad, i);
+				elseif actor.AIMode ~= Actor.AIMODE_GOTO then
+					actor.AIMode = Actor.AIMODE_GOTO;
+					actor:ClearAIWaypoints();
+					actor:AddAIMOWaypoint(brain);
 				end
 			end
-
-			self.stage = activity.constants.MissionStages.COMPLETED;
 		end
+
+		brain.AIMode = strayCount > 1 and Actor.AIMODE_SENTRY or Actor.AIMODE_BRAINHUNT;
+	end
+
+	if brainIsDead and not self.lastStandEnacted then
+		self.lastStandEnacted = true;
+
+		for actor in MovableMan.Actors do
+			if actor.Team == Activity.TEAM_2 then
+				actor.AIMode = Actor.AIMODE_BRAINHUNT;
+			end
+		end
+	end
+
+	self.brainIsDead = brainIsDead;
+end
+
+function mission:objective(activity)
+	local enemyCount = 0;
+	local showKillPrompt = self.killPromptTimer.ElapsedSimTimeS % 4 < 1;
+
+	for actor in MovableMan.Actors do
+		if actor.Team == Activity.TEAM_2 and (IsAHuman(actor) or IsACrab(actor)) then
+			enemyCount = enemyCount + 1;
+
+			if showKillPrompt and not SceneMan:IsUnseen(actor.Pos.X, actor.Pos.Y, Activity.TEAM_1) then
+				activity:AddObjectivePoint("KILL", actor.AboveHUDPos, Activity.TEAM_1, GameActivity.ARROWDOWN);
+			end
+		end
+	end
+
+	self.status = "Enemies left: " .. enemyCount;
+
+	if self.brainIsDead then
+		return activity.constants.MissionStages.COMPLETED;
 	end
 end
 

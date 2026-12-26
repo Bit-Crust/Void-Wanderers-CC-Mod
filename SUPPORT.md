@@ -312,6 +312,13 @@ Mission {
 
 The mission's script finds the sets picked in `self.pointSets`, which maps the name of each kind to its set's number. A mission requiring a kind of set or a type of point that doesn't exist is left out.
 
+The script gives a table of functions, each called with the activity:
+
+- **`create`** sets up the scene when the team deploys.
+- **`update`** runs every frame for as long as the team is there, whether or not the mission is over.
+- **`objective`** runs after `update` until the mission is over. It sets `self.status`, shows any markers, and returns `activity.constants.MissionStages.COMPLETED` or `FAILED` once that is decided. A mission without an objective leaves it out.
+- **`craftEnteredOrbit`**, if there is one, is also given a craft that has just reached orbit.
+
 ### Kinds of point set
 
 A mission can require the kinds of set Void Wanderers defines, or ones of its own.

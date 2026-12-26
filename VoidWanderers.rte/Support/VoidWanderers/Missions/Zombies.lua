@@ -44,49 +44,58 @@ function mission:create(activity)
 end
 
 function mission:update(activity)
-	if self.stage == activity.constants.MissionStages.ACTIVE then
-		local vats = {};
-		local zombieCount = 0;
+	local vats = {};
+	local zombieCount = 0;
 
-		for _, handle in ipairs(self.vatHandles) do
-			table.insert(vats, handle());
-		end
+	for _, handle in ipairs(self.vatHandles) do
+		table.insert(vats, handle());
+	end
 
-		self.status = "VATS: " .. #vats;
+	for actor in MovableMan.Actors do
+		if actor.Team == Activity.NOTEAM and IsAHuman(actor) then
+			zombieCount = zombieCount + 1;
 
-		for actor in MovableMan.Actors do
-			if actor.Team == Activity.NOTEAM and IsAHuman(actor) then
-				zombieCount = zombieCount + 1;
+			local isNewborn = actor.Age < TimerMan.DeltaTimeMS * 1.5;
+			local isUnarmed = ToAHuman(actor).EquippedItem == nil and actor:IsInventoryEmpty();
 
-				local isNewborn = actor.Age < TimerMan.DeltaTimeMS * 1.5;
-				local isUnarmed = ToAHuman(actor).EquippedItem == nil and actor:IsInventoryEmpty();
+			if isNewborn and isUnarmed and #self.weaponLists > 0 then
+				local weapons = self.weaponLists[math.random(#self.weaponLists)];
+				local weapon = weapons[math.random(#weapons)];
+				local itemEntry = activity.registry.factionOffers[weapon.Faction].Device[weapon.Item];
+				local item = activity.spawning.makeItem(itemEntry.class, itemEntry.preset, itemEntry.module);
 
-				if isNewborn and isUnarmed and #self.weaponLists > 0 then
-					local weapons = self.weaponLists[math.random(#self.weaponLists)];
-					local weapon = weapons[math.random(#weapons)];
-					local itemEntry = activity.registry.factionOffers[weapon.Faction].Device[weapon.Item];
-					local item = activity.spawning.makeItem(itemEntry.class, itemEntry.preset, itemEntry.module);
-
-					if item then
-						actor:AddInventoryItem(item);
-					end
+				if item then
+					actor:AddInventoryItem(item);
 				end
 			end
 		end
+	end
 
-		local vatsAreEmitting = zombieCount < self.maxZombiesPerVat * #vats;
+	local vatsAreEmitting = zombieCount < self.maxZombiesPerVat * #vats;
 
-		for _, vat in ipairs(vats) do
+	for _, vat in ipairs(vats) do
+		if vat:IsEmitting() ~= vatsAreEmitting then
+			vat:EnableEmission(vatsAreEmitting);
+		end
+	end
+end
+
+function mission:objective(activity)
+	local vatCount = 0;
+
+	for _, handle in ipairs(self.vatHandles) do
+		local vat = handle();
+
+		if vat then
+			vatCount = vatCount + 1;
 			activity:AddObjectivePoint("DESTROY", vat.Pos + Vector(0, -10), Activity.TEAM_1, GameActivity.ARROWDOWN);
-
-			if vat:IsEmitting() ~= vatsAreEmitting then
-				vat:EnableEmission(vatsAreEmitting);
-			end
 		end
+	end
 
-		if #vats == 0 then
-			self.stage = activity.constants.MissionStages.COMPLETED;
-		end
+	self.status = "VATS: " .. vatCount;
+
+	if vatCount == 0 then
+		return activity.constants.MissionStages.COMPLETED;
 	end
 end
 

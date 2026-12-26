@@ -1007,7 +1007,11 @@ function tactics.update(self)
 		local mission = self.mission;
 		mission:update(self);
 
-		if mission.missionContractor and mission.stage ~= self.constants.MissionStages.ACTIVE then
+		if mission.objective and mission.stage == self.constants.MissionStages.ACTIVE then
+			mission.stage = mission:objective(self) or mission.stage;
+		end
+
+		if mission.stage ~= self.constants.MissionStages.ACTIVE then
 			if not mission.resultTimer then
 				mission.resultTimer = Timer();
 				mission.resultTimer:SetSimTimeLimitS(self.constants.MissionResultShowInterval);

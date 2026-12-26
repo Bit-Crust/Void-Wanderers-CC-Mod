@@ -6,7 +6,6 @@ local SaveSlots = {};
 --TODO: For the next release, SaveGame and LoadGame should take the module a game is kept in.
 SaveSlots.directory = "UserSavesConquest.rte/Void Wanderers";
 SaveSlots.pendingName = "Pending";
-SaveSlots.seatsName = "Seats";
 
 function SaveSlots.slotName(slot)
 	return "Slot " .. slot;
@@ -72,17 +71,25 @@ function SaveSlots.isMultiplayer()
 	return false;
 end
 
+function SaveSlots.playerNumbers(activity)
+	local numbers = {};
+
+	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
+		if activity:PlayerActive(player) and activity:PlayerHuman(player) then
+			table.insert(numbers, player + 1);
+		end
+	end
+
+	return table.concat(numbers, ", ");
+end
+
 --The engine makes no folder of a save's path.
-function SaveSlots.saveGame(name)
+function SaveSlots.save(activity, name)
 	if not LuaMan:DirectoryExists(SaveSlots.directory) then
 		LuaMan:DirectoryCreate(SaveSlots.directory, true);
 	end
 
-	return ActivityMan:SaveGame("../" .. SaveSlots.directory .. "/" .. name);
-end
-
-function SaveSlots.save(activity, name)
-	if not SaveSlots.saveGame(name) then
+	if not ActivityMan:SaveGame("../" .. SaveSlots.directory .. "/" .. name) then
 		return false;
 	end
 
@@ -96,6 +103,7 @@ function SaveSlots.save(activity, name)
 		Time = math.floor(activity.playTimer.ElapsedRealTimeS),
 		Planet = activity.planet,
 		Hardcore = activity.hardcoreId,
+		Players = SaveSlots.playerNumbers(activity),
 	};
 
 	for i, module in ipairs(SaveSlots.loadedModules()) do
@@ -109,12 +117,6 @@ end
 
 function SaveSlots.load(name)
 	return ActivityMan:LoadGame("../" .. SaveSlots.directory .. "/" .. name);
-end
-
---Loading a game leaves its scene, with everything in it, as a preset of the module the engine believes the save to be in, named by
---the save's path without its first folder.
-function SaveSlots.scenePreset(name)
-	return "UserSavedGames.rte/" .. SaveSlots.directory .. "/" .. name;
 end
 
 --A slot's former save is set aside while the new one is made, and kept only if the new one has no summary.
@@ -210,7 +212,7 @@ function SaveSlots.describe(activity, saved, name, reason, planet, time, gold)
 		.. "\n" .. (activity.registry.presets.Planet[planet] and activity.registry.presets.Planet[planet].FriendlyName or planet or "N/A")
 		.. "\n" .. activity.formatting.convertTimeToString(tonumber(time) or 0)
 		.. "\n" .. "\198 " .. (gold or "NaN") .. " oz";
-	saved.palettes = saved.isDangerous and activity.drawing.menuDangerPalette or saved.isLegacy and activity.drawing.menuLegacyPalette or nil;
+	saved.palettes = (saved.isDangerous or saved.isOthers) and activity.drawing.menuDangerPalette or saved.isLegacy and activity.drawing.menuLegacyPalette or nil;
 
 	return saved;
 end
@@ -249,7 +251,15 @@ function SaveSlots.readSave(activity, name)
 		reason = reason == "" and "HARDCORE" or reason .. ", HARDCORE";
 	end
 
-	local saved = { name = name, isDangerous = #missing > 0 };
+	--A loaded game has the players it was saved with, and the engine lets no others in.
+	--TODO: For the next release, LoadGame should take the players who are to play the game.
+	local isOthers = summary.Players and summary.Players ~= SaveSlots.playerNumbers(activity);
+
+	if isOthers then
+		reason = "FOR PLAYER" .. (summary.Players:find(",") and "S " or " ") .. summary.Players .. (reason == "" and "" or ", " .. reason);
+	end
+
+	local saved = { name = name, isDangerous = #missing > 0, isOthers = isOthers };
 
 	return SaveSlots.describe(activity, saved, summary.Name or name, reason, summary.Planet, summary.Time, summary.Gold);
 end

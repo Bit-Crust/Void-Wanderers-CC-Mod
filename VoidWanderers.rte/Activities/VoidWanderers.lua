@@ -67,9 +67,6 @@ function VoidWanderers:StartActivity(isNewGame)
 	self.saveSlotChoice = not isNewGame and VoidWanderersSaveSlotChoice or nil;
 	VoidWanderersSaveSlotChoice = nil;
 
-	local seating = not isNewGame and VoidWanderersSeating or nil;
-	VoidWanderersSeating = nil;
-
 	-- If this is a new game, IE restart or initial start, then open the correct form and scene
 	-- Otherwise, the engine has already restored the saved scene and its MOs, so only the tactics script resumes
 	if isNewGame then
@@ -80,10 +77,6 @@ function VoidWanderers:StartActivity(isNewGame)
 	else
 		print("VoidWanderers:StartActivity: Detected load game");
 
-		if seating and seating.savedStrings then
-			self:takeSeats(seating);
-		end
-
 		for name, value in pairs(self.saveLoadHandler:ReadSavedStringAsTable("campaign")) do
 			self[name] = value;
 		end
@@ -92,76 +85,7 @@ function VoidWanderers:StartActivity(isNewGame)
 		self.magazineCapacitiesToRestore = true;
 		self.goldCarriedToRestore = true;
 		self.modeToResume = "Tactics";
-
-		if seating and not seating.savedStrings then
-			self:offerSeats(seating);
-		end
 	end
-end
------------------------------------------------------------------------
--- A loaded game has the players it was saved with, and the engine lets no others in. For whoever is at the load form to play it
--- instead, their own activity is saved before the game is loaded. The loaded game then hands over what it saved, and loads that
--- activity, which has its players and screens, and which puts the scene the game left as a preset in place of its own.
--- TODO: For the next release, LoadGame should take the players who are to play the game.
------------------------------------------------------------------------
-function VoidWanderers:playing()
-	local playing = {};
-
-	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-		playing[player + 1] = self:PlayerActive(player) and self:PlayerHuman(player);
-	end
-
-	return playing;
-end
-
-function VoidWanderers:prepareSeating(saveName)
-	if self.saveSlots.saveGame(self.saveSlots.seatsName) then
-		VoidWanderersSeating = { saveName = saveName, playing = self:playing() };
-	end
-end
-
-function VoidWanderers:offerSeats(seating)
-	local areOthers = false;
-
-	for i, isPlaying in ipairs(self:playing()) do
-		areOthers = areOthers or isPlaying ~= seating.playing[i];
-	end
-
-	if not areOthers then
-		return;
-	end
-
-	seating.savedStrings = {};
-
-	for _, name in ipairs{ "campaign", "playerVesselData", "missionData", "sceneScriptData", self.legacyCF.renamedSaveKeys.sceneScriptData, "encounterData", "vesselData", "reportData", "controlledActors" } do
-		seating.savedStrings[name] = self:LoadString(name);
-	end
-
-	seating.difficulty = self.Difficulty;
-	seating.sceneName = SceneMan.Scene.PresetName;
-	seating.saveSlotChoice = self.saveSlotChoice;
-
-	VoidWanderersSeating = seating;
-	self.isAwaitingSeats = true;
-	self.saveToLoad = {
-		name = self.saveSlots.seatsName,
-		onFailure = function()
-			self.isAwaitingSeats = false;
-		end,
-	};
-end
-
-function VoidWanderers:takeSeats(seating)
-	for name, value in pairs(seating.savedStrings) do
-		self:SaveString(name, value);
-	end
-
-	self.Difficulty = seating.difficulty;
-	self.saveSlotChoice = seating.saveSlotChoice;
-
-	SceneMan:LoadScene(self.saveSlots.scenePreset(seating.saveName), true, true);
-	--Missions and saves know the scene by the name it had before it was saved.
-	SceneMan.Scene.PresetName = seating.sceneName;
 end
 
 function VoidWanderers:PauseActivity(pause)
@@ -184,11 +108,6 @@ function VoidWanderers:EndActivity()
 end
 
 function VoidWanderers:UpdateActivity()
-	if self.isAwaitingSeats then
-		self:requestLoad();
-		return;
-	end
-
 	if self.magazineCapacitiesToRestore then
 		self.magazineCapacitiesToRestore = nil;
 
@@ -291,7 +210,6 @@ function VoidWanderers:UpdateActivity()
 	if self.modeToResume then
 		self:launchMode(self.modeToResume, false);
 		self.modeToResume = nil;
-		self.saveSlots.remove(self.saveSlots.seatsName);
 	end
 
 	if self.formToLoad then
@@ -313,10 +231,6 @@ function VoidWanderers:UpdateActivity()
 		self.saveSlots.remove(self.saveSlots.pendingName);
 	end
 
-	self:requestLoad();
-end
-
-function VoidWanderers:requestLoad()
 	--Loading a game starts its activity at once, deleting this one while the engine is still calling into its script, after which
 	--it reads that script's path, now freed, to time it (LuaStateWrapper::RunScriptFunctionObject); every hook of an activity,
 	--global script or object is called so. A pathing request's callback is called by MovableMan's update, holding nothing of the
@@ -356,7 +270,6 @@ function VoidWanderers:loadSave(saveToLoad)
 		end
 
 		VoidWanderersSaveSlotChoice = nil;
-		VoidWanderersSeating = nil;
 
 		if saveToLoad.onFailure then
 			saveToLoad.onFailure();

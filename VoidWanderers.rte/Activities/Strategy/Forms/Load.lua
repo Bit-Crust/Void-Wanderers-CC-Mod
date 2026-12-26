@@ -3,7 +3,7 @@ local LoadForm = {};
 local function saveOnClick(element, form, activity)
 	local saved = element.Metadata.saved;
 
-	if saved.isEmpty then
+	if saved.isEmpty or saved.isOthers then
 		return;
 	end
 
@@ -19,8 +19,6 @@ local function saveOnClick(element, form, activity)
 		activity.modeToLaunch = "Tactics";
 	else
 		VoidWanderersSaveSlotChoice = element.Metadata.slotChoice;
-		--TODO: For the next release, a loaded game's layers should last as long as its scene preset. They are gone once it has loaded, so
-		--placing the scene again for other players (prepareSeating) aborts the game; it is loaded with the players it was saved with.
 		activity.saveToLoad = { name = saved.name };
 	end
 end

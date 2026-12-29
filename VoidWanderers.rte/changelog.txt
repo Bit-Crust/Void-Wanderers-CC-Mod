@@ -164,6 +164,7 @@
 	- fixed conscript, crate and case purchase options staying on a unit after leaving the scene, or after whatever offered them died or broke open
 	- fixed buying from one offer sometimes buying from another one nearby instead
 	- dead allies no longer offer to be conscripted
+	- units given two handguns to start with now get two of the same one instead of a mixed pair
 	- fixed carrying erroring or moving some other object once the carried object was destroyed
 	for modders
 	- old faction files still work

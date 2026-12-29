@@ -810,9 +810,16 @@ function VoidWanderers:startCampaign(factions, difficulty, playerSkill, cpuSkill
 		local secondary = pistols and (primary ~= pistols or math.random(2) == 1) and pistols or shields;
 		local tool = diggers and (math.random(2) == 1 or i == 4) and diggers or grenades;
 
-		for _, choices in pairs{ primary or false, secondary or false, tool or false, grenades or false } do
-			if choices then
-				table.insert(unit.Items, self:describeItem(choices[math.random(#choices)]));
+		local weapon = primary and primary[math.random(#primary)];
+		local sidearm = secondary and secondary[math.random(#secondary)];
+
+		if weapon and sidearm then
+			sidearm = self.spawning.matchSidearm(self, weapon, sidearm);
+		end
+
+		for _, choice in pairs{ weapon or false, sidearm or false, tool and tool[math.random(#tool)] or false, grenades and grenades[math.random(#grenades)] or false } do
+			if choice then
+				table.insert(unit.Items, self:describeItem(choice));
 			end
 		end
 

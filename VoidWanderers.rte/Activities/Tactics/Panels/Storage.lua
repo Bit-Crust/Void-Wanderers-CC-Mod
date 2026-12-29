@@ -362,14 +362,15 @@ function StoragePanel:Update()
 
 					local activated = item:IsActivated();
 
-					if not item.UnPickupable and not activated then
+					if not item.UnPickupable and not activated and (not foundItem or item.UniqueID == self.inputID) then
 						foundItem = item;
 					end
 				end
 			end
 
 			if foundItem then
-				if not self.inputTimer then
+				if not self.inputTimer or foundItem.UniqueID ~= self.inputID then
+					self.inputID = foundItem.UniqueID;
 					self.inputTimer = Timer();
 					self.inputTimer:SetSimTimeLimitS(self.inputDelay);
 				end

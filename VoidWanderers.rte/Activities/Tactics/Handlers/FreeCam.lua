@@ -425,6 +425,7 @@ end
 function FreeCam:UpdatePress(player, state, controller, place, commitName, commit)
 	local activity = self.activity;
 	local vessel = activity.vessel;
+	local screen = activity:ScreenOfPlayer(player);
 
 	--The controller reports no WEAPON_FIRE while Next or Prev is held, nor for a moment after.
 	if controller:IsState(Controller.PRESS_PRIMARY) and not state.press then
@@ -455,16 +456,23 @@ function FreeCam:UpdatePress(player, state, controller, place, commitName, commi
 
 	if press.moved and not press.mount then
 		self.orders:SelectWithin(player, press.from, span, press.adding and press.previousIDs or {});
+		PrimitiveMan:DrawBoxPrimitive(screen, press.from, press.from + span, self.pointedColor);
 	end
 
 	if not press.moved and not press.adding and press.timer:IsPastSimMS(self.holdTime) then
 		press.commitName = commitName;
 	end
 
-	if press.commitName and press.timer:IsPastSimMS(activity.constants.TeamReturnDelay * 1000) then
+	local commitTime = activity.constants.TeamReturnDelay * 1000;
+
+	if press.commitName and press.timer:IsPastSimMS(commitTime) then
 		state.press = nil;
 		return commit();
 	elseif controller:IsState(Controller.PRIMARY_ACTION) then
+		if press.commitName then
+			PrimitiveMan:DrawArcPrimitive(screen, state.pos, 0, 360 * press.timer.ElapsedSimTimeMS / commitTime, 12, self.pointedColor, 3);
+		end
+
 		return false;
 	end
 
@@ -724,43 +732,6 @@ function FreeCam:DrawHalves(player, pos)
 	PrimitiveMan:DrawArcPrimitive(screen, pos, -85, 85, self.halvesRadius, self.pointedColor, isNextHeld and 3 or 1);
 end
 
-function FreeCam:Draw(player, state, places, place, units, selectable, soldier, commitName, isBombing)
-	local activity = self.activity;
-	local screen = activity:ScreenOfPlayer(player);
-	local press = state.press;
-
-	self:DrawPlaces(screen, state, places, place);
-	self.orders:Draw(screen, units);
-
-	if isBombing and #activity.bombing.payload > 0 then
-		self:DrawTarget(screen, state.pos.X, activity.bombing:Range(state.pos.X));
-	end
-
-	if press and press.moved and not press.mount then
-		PrimitiveMan:DrawBoxPrimitive(screen, press.from, press.from + SceneMan:ShortestDistance(press.from, state.pos, true), self.pointedColor);
-	end
-
-	--The engine's rings on units are PieMenu:Wobble() and :FreezeAtRadius(30), until :SetAnimationModeToNormal().
-	-- the above note is for the implementation of pie menu wobbles should we ever find them useful for our display
-
-	PrimitiveMan:DrawCirclePrimitive(screen, state.pos, activity.CursorTimer:AlternateReal(150) and 6 or 8, self.pointedColor);
-
-	if press and press.commitName then
-		local progress = math.min(1, press.timer.ElapsedSimTimeMS / (activity.constants.TeamReturnDelay * 1000));
-		PrimitiveMan:DrawArcPrimitive(screen, state.pos, 0, 360 * progress, 12, self.pointedColor, 3);
-	end
-
-	if not press or press.commitName then
-		local top = place and place.radius and place.pos + Vector(0, place.radius + 2) or state.pos + Vector(0, self.halvesRadius + 4);
-
-		for i, hint in ipairs(self:Hints(player, state, place, units, selectable, soldier, commitName, isBombing)) do
-			PrimitiveMan:DrawTextPrimitive(screen, top + Vector(0, (i - 1) * 9), hint, true, 1);
-		end
-	end
-
-	self:DrawLines(screen, self:Lines(player, state, place, units, isBombing));
-end
-
 --The view is held on the panel, which reads the player's controller itself.
 function FreeCam:UpdatePanel(player, state, controller, places)
 	local activity = self.activity;
@@ -796,6 +767,7 @@ end
 function FreeCam:UpdateView(player, state, controller)
 	local activity = self.activity;
 	local orders = self.orders;
+	local screen = activity:ScreenOfPlayer(player);
 	local places = self:Places(player);
 
 	self:UpdateHold(player, state, controller);
@@ -824,6 +796,8 @@ function FreeCam:UpdateView(player, state, controller)
 		place = self:PlaceAt(places, state.pos, selectable);
 	end
 
+	self:DrawPlaces(screen, state, places, place);
+
 	local units = orders:SelectedUnits(player);
 	local isBombing = self:IsBombing(place, soldier, units);
 	local commitName, commit = self:Commitment(state, place, isBombing);
@@ -841,7 +815,26 @@ function FreeCam:UpdateView(player, state, controller)
 	units = orders:SelectedUnits(player);
 	isBombing = self:IsBombing(place, soldier, units);
 
-	self:Draw(player, state, places, place, units, selectable, soldier, commitName, isBombing);
+	orders:DrawUnits(screen, units);
+
+	if isBombing and #activity.bombing.payload > 0 then
+		self:DrawTarget(screen, state.pos.X, activity.bombing:Range(state.pos.X));
+	end
+
+	--The engine's rings on units are PieMenu:Wobble() and :FreezeAtRadius(30), until :SetAnimationModeToNormal().
+	-- the above note is for the implementation of pie menu wobbles should we ever find them useful for our display
+
+	PrimitiveMan:DrawCirclePrimitive(screen, state.pos, activity.CursorTimer:AlternateReal(150) and 6 or 8, self.pointedColor);
+
+	if not state.press or state.press.commitName then
+		local top = place and place.radius and place.pos + Vector(0, place.radius + 2) or state.pos + Vector(0, self.halvesRadius + 4);
+
+		for i, hint in ipairs(self:Hints(player, state, place, units, selectable, soldier, commitName, isBombing)) do
+			PrimitiveMan:DrawTextPrimitive(screen, top + Vector(0, (i - 1) * 9), hint, true, 1);
+		end
+	end
+
+	self:DrawLines(screen, self:Lines(player, state, place, units, isBombing));
 
 	return false;
 end
@@ -875,6 +868,7 @@ function FreeCam:Update()
 					activity:SetViewState(Activity.OBSERVE, player);
 				elseif viewState ~= Activity.OBSERVE then
 					state.isOpen = false;
+					state.press = nil;
 				else
 					local pos = CameraMan:GetScrollTarget(activity:ScreenOfPlayer(player));
 					state.pos = Vector(pos.X, pos.Y);
@@ -892,8 +886,6 @@ function FreeCam:Update()
 					or not controller:IsState(Controller.ACTOR_NEXT_PREP) and not controller:IsState(Controller.ACTOR_PREV_PREP)
 				then
 					self:Open(player);
-				else
-					self:DrawHalves(player, CameraMan:GetScrollTarget(activity:ScreenOfPlayer(player)));
 				end
 			end
 
@@ -903,6 +895,15 @@ function FreeCam:Update()
 				end
 
 				anyOpen = anyOpen or state.isOpen;
+			end
+
+			if not state.isOpen and not isNaming then
+				local screen = activity:ScreenOfPlayer(player);
+				self:DrawPlaces(screen, state, self:Places(player));
+
+				if activity:GetViewState(player) == Activity.ACTORSELECT then
+					self:DrawHalves(player, CameraMan:GetScrollTarget(screen));
+				end
 			end
 		end
 	end

@@ -377,7 +377,7 @@ function Orders:BackOut(player)
 	return true;
 end
 
-function Orders:Draw(screen, units)
+function Orders:DrawUnits(screen, units)
 	for _, unit in ipairs(units) do
 		local pending = self.pending[unit.UniqueID];
 		local leader = self:Leader(unit);

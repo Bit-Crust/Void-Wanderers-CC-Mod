@@ -1,17 +1,11 @@
-local ClonesPanel = {};
-
-function ClonesPanel:Initialize(activity)
-	self.activity = activity;
-end
+local ClonesPanel = { presetName = "Clones Control Panel" };
 
 function ClonesPanel:Create()
 	local activity = self.activity;
 
-	self.pos = activity.vessel:systemCenters(activity, "Clones Control Panel")[1];
+	self.pos = activity.vessel:systemCenters(activity, self.presetName)[1];
 	self.deployPos = activity.vessel:systemCenters(activity, "Clones Deploy")[1];
 	self.inputPos = activity.vessel:systemCenters(activity, "Clones Input")[1];
-
-	self.isOn = self.pos ~= nil;
 
 	self.modes = {
 		SELL = 0,
@@ -65,8 +59,12 @@ function ClonesPanel:Update()
 
 	local showIdle = true;
 
+	if self.isOn then
+		self:DrawIdleToOthers(1);
+	end
+
 	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-		if activity.freeCam:PanelUser("clones") == player then
+		if self:User(1) == player then
 			local screen = activity:ScreenOfPlayer(player);
 			showIdle = false;
 
@@ -811,11 +809,9 @@ function ClonesPanel:Update()
 		and not activity.randomEncounterAttackLaunched
 	then
 		local count = activity.storage.countUsedClonesInArray(activity.clones);
-		local toResetTimer = true;
-		
-		if count < activity.playerVessel.clonesCapacity then
-			local foundActor = false;
+		local foundActor = nil;
 
+		if count < activity.playerVessel.clonesCapacity then
 			for actor in MovableMan:GetMOsInRadius(self.inputPos, self.inputRange, Activity.NOTEAM, true) do
 				if IsActor(actor) and actor.Team == Activity.TEAM_1 then
 					actor = ToActor(actor);
@@ -844,79 +840,70 @@ function ClonesPanel:Update()
 						moving = false;
 					end
 
-					if not moving and not activity.units.isBrain(actor) then
-						toResetTimer = false;
-
+					if not moving and not actor:IsInGroup("Control Panels") and not activity.units.isBrain(actor) then
 						if actorDead then
 							actor.Vel = actor.Vel * 0.95 + Vector(0, -0.01) - (actor.Pos - self.inputPos) / 200;
 						end
 
-						if self.inputTimer then
-							if
-								self.inputTimer:IsPastSimTimeLimit()
-								and activity.storage.countUsedClonesInArray(activity.clones)
-									< activity.playerVessel.clonesCapacity
-							then
-								if actor:IsPlayerControlled() then
-									activity.freeCam:OpenPanel(controller.Player, "clones");
-								end
-
-								if actor.GoldCarried > 0 then
-									activity.economy.changePlayerGold(activity, actor.GoldCarried);
-									actor.GoldCarried = 0;
-								end
-
-								local stored = activity:takeOutOfScene(actor);
-
-								if MovableMan:ValidMO(actor) then
-									actor.ToDelete = true;
-								end
-
-								local storedID = stored.UniqueID;
-								activity.storage.storeClone(activity, stored);
-
-								local presets, classes, modules = activity.units.getInventory(activity, activity.storage.findClone(activity, storedID));
-
-								for i = activity.constants.MaxStoredActorInventory + 1, #presets do
-									local item = activity.storage.takeCloneItem(activity, storedID, presets[i], modules[i]);
-
-									if item then
-										if activity.storage.countUsedStorageInArray(activity.storageItems) < activity.playerVessel.storageCapacity then
-											activity.storage.putItemToStorageArray(activity.storageItems, presets[i], classes[i], modules[i]);
-											activity.storage.storeItem(activity, item);
-										else
-											item.Pos = self.inputPos;
-											MovableMan:AddMO(item);
-										end
-									end
-								end
-
-								activity.storageItems, activity.storageFilters = activity.storage.getStorageArray(activity, true);
-								activity.clones = activity.storage.getClonesArray(activity);
-
-								self.inputTimer = nil;
-							end
-
+						if not foundActor or actor.UniqueID == self.inputID then
 							foundActor = actor;
-						else
-							self.inputTimer = Timer();
-							self.inputTimer:SetSimTimeLimitS(self.inputDelay);
 						end
 					end
 				end
 			end
-
-			if showIdle then
-				if foundActor and self.inputTimer then
-					local text = "Store in " .. math.ceil(self.inputTimer:LeftTillSimTimeLimitS());
-					activity:AddObjectivePoint(text, foundActor.EyePos + Vector(0, -10), Activity.TEAM_1, GameActivity.ARROWDOWN);
-				end
-			end
-		else
-			toResetTimer = true;
 		end
 
-		if toResetTimer then
+		if foundActor then
+			if not self.inputTimer or foundActor.UniqueID ~= self.inputID then
+				self.inputID = foundActor.UniqueID;
+				self.inputTimer = Timer();
+				self.inputTimer:SetSimTimeLimitS(self.inputDelay);
+			end
+
+			if self.inputTimer:IsPastSimTimeLimit() then
+				if foundActor:IsPlayerControlled() then
+					self:GiveTo(foundActor:GetController().Player);
+				end
+
+				if foundActor.GoldCarried > 0 then
+					activity.economy.changePlayerGold(activity, foundActor.GoldCarried);
+					foundActor.GoldCarried = 0;
+				end
+
+				local stored = activity:takeOutOfScene(foundActor);
+
+				if MovableMan:ValidMO(foundActor) then
+					foundActor.ToDelete = true;
+				end
+
+				local storedID = stored.UniqueID;
+				activity.storage.storeClone(activity, stored);
+
+				local presets, classes, modules = activity.units.getInventory(activity, activity.storage.findClone(activity, storedID));
+
+				for i = activity.constants.MaxStoredActorInventory + 1, #presets do
+					local item = activity.storage.takeCloneItem(activity, storedID, presets[i], modules[i]);
+
+					if item then
+						if activity.storage.countUsedStorageInArray(activity.storageItems) < activity.playerVessel.storageCapacity then
+							activity.storage.putItemToStorageArray(activity.storageItems, presets[i], classes[i], modules[i]);
+							activity.storage.storeItem(activity, item);
+						else
+							item.Pos = self.inputPos;
+							MovableMan:AddMO(item);
+						end
+					end
+				end
+
+				activity.storageItems, activity.storageFilters = activity.storage.getStorageArray(activity, true);
+				activity.clones = activity.storage.getClonesArray(activity);
+
+				self.inputTimer = nil;
+			elseif showIdle then
+				local text = "Store in " .. math.ceil(self.inputTimer:LeftTillSimTimeLimitS());
+				activity:AddObjectivePoint(text, foundActor.EyePos + Vector(0, -10), Activity.TEAM_1, GameActivity.ARROWDOWN);
+			end
+		else
 			self.inputTimer = nil;
 		end
 	end

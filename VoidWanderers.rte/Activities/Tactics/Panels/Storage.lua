@@ -1,18 +1,12 @@
-local StoragePanel = {};
-
-function StoragePanel:Initialize(activity)
-	self.activity = activity;
-end
+local StoragePanel = { presetName = "Storage Control Panel" };
 
 function StoragePanel:Create()
 	local activity = self.activity;
 
-	self.pos = activity.vessel:systemCenters(activity, "Storage Control Panel")[1];
+	self.pos = activity.vessel:systemCenters(activity, self.presetName)[1];
 
 	local corners = activity.vessel:systemCorners(activity, "Storage Input");
 	self.inputBox = corners[2] and Box(corners[1], corners[2]) or nil;
-
-	self.isOn = self.pos ~= nil;
 
 	self.itemsPerPage = 10;
 	self.inputDelay = 3;
@@ -70,8 +64,10 @@ function StoragePanel:Update()
 	if self.isOn then
 		local pos = self.pos;
 
+		self:DrawIdleToOthers(1);
+
 		for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-			if activity.freeCam:PanelUser("storage") == player then
+			if self:User(1) == player then
 				local screen = activity:ScreenOfPlayer(player);
 				showIdle = false;
 
@@ -362,14 +358,15 @@ function StoragePanel:Update()
 
 					local activated = item:IsActivated();
 
-					if not item.UnPickupable and not activated then
+					if not item.UnPickupable and not activated and (not foundItem or item.UniqueID == self.inputID) then
 						foundItem = item;
 					end
 				end
 			end
 
 			if foundItem then
-				if not self.inputTimer then
+				if not self.inputTimer or foundItem.UniqueID ~= self.inputID then
+					self.inputID = foundItem.UniqueID;
 					self.inputTimer = Timer();
 					self.inputTimer:SetSimTimeLimitS(self.inputDelay);
 				end

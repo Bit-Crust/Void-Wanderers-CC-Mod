@@ -59,10 +59,6 @@ function mission:create(activity)
 	end
 end
 
-function mission:keepsAtTask(activity, actor)
-	return self.stage == activity.constants.MissionStages.ACTIVE and actor:HasObjectInGroup("Tools - Diggers");
-end
-
 function mission:update(activity)
 	local minerCount = 0;
 

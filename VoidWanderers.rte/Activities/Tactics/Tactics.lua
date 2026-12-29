@@ -30,64 +30,6 @@ local function findRevivedBrain(self, player)
 	return nil;
 end
 
---Only a brain that was in this scene can have died in it; one left aboard is not looked for on the ground. One carried off to
---orbit is gone with its craft.
-local function trackBrains(self)
-	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-		local handle = self.playerBrains[player + 1];
-
-		if self:PlayerActive(player) and self:PlayerHuman(player) and self.deadPlayers[player + 1] then
-			local brain = findRevivedBrain(self, player);
-
-			if brain then
-				self.deadPlayers[player + 1] = nil;
-				givePlayerBrain(self, brain, player, true);
-			end
-		elseif self.units.isPlayerAlive(self, player) and handle then
-			local brain = handle();
-			local team = self:GetTeamOfPlayer(player);
-
-			if handle.dead or brain and brain:IsDead() then
-				self.deadPlayers[player + 1] = true;
-				self.playerBrains[player + 1] = nil;
-				self:SetPlayerBrain(nil, player);
-			else
-				--The engine gives a craft's team to whatever it carries, and whoever takes it in is not to change sides.
-				if brain and brain.Team ~= team then
-					brain.Team = team;
-				end
-
-				--A craft takes in a copy and deletes the original, which the engine then forgets as the player's brain and takes the
-				--player's control away. Whatever holds the brain is made the player's brain instead, as the engine's evacuation
-				--expects, unless it is a craft of another team, which SetPlayerBrain and SwitchToActor would give the player's team.
-				local holder;
-
-				for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
-					if not holder and not actor.ToDelete and actor:HasObjectInGroup(handle.tag) then
-						holder = actor;
-					end
-				end end
-
-				local engineBrain = self:GetPlayerBrain(player);
-
-				if holder and holder.Team == team then
-					if not engineBrain or engineBrain.UniqueID ~= holder.UniqueID then
-						self:SetPlayerBrain(holder, player);
-
-						if not self:GetControlledActor(player) then
-							self:SwitchToActor(holder, player, team);
-						end
-					end
-				elseif holder and self:PlayerHadBrain(player) then
-					--Without a brain, units are still given to whoever never had one.
-					self:SetPlayerBrain(nil, player);
-					self:SetPlayerHadBrain(player, false);
-				end
-			end
-		end
-	end
-end
-
 local function makePlayerBrain(self, player, arrival)
 	local brain = self.spawning.makeBrain(self, self.playerFaction, false);
 	brain.Team = Activity.TEAM_1;
@@ -170,8 +112,9 @@ local function takeBrain(self, isBrain)
 end
 
 --Whoever plays a campaign that is started or resumed has a brain, whatever became of theirs before: their own if there is still a
---body with it, or else a new one. It is where the other brains are, unless its body lies in the scene. The brain of one who is not
---playing is held off scene until they are. Returns whose brains were given to them.
+--body with it, or else a new one. It is where the other brains are, unless its body lies in the scene, but one lost on a mission is
+--only given back in the ship. The brain of one who is not playing is held off scene until they are. Returns whose brains were given to
+--them.
 local function seatBrains(self)
 	local areBrainsHere = not self.isOnMission or self.areBrainsOnMission;
 	local arrivals = self.arrivals and self.arrivals.brains or {};
@@ -207,7 +150,7 @@ local function seatBrains(self)
 			end
 		end
 
-		if not (isPlaying and isInPlace) then
+		if not (isPlaying and (isInPlace or self.isOnMission and self.lostBrains[player + 1])) then
 			local brain = takeBrain(self, isBrain);
 
 			if not brain then
@@ -215,7 +158,8 @@ local function seatBrains(self)
 				bodyPos = nil;
 
 				if arrivals[player + 1] or isPlaying then
-					brain = makePlayerBrain(self, player, arrivals[player + 1] or { Items = self:brainItems() });
+					brain = makePlayerBrain(self, player, arrivals[player + 1] or { Items = self:brainItems(), Values = self.lostBrains[player + 1] });
+					self.lostBrains[player + 1] = nil;
 				end
 			end
 
@@ -347,6 +291,132 @@ local function assignUnits(self)
 			held[unit.UniqueID] = true;
 		end
 	end
+end
+
+--What becomes of whoever loses their brain. In a hardcore game they are out until it is revived. In any other its body is gibbed,
+--they go on with what units there are, and a brain with all that it had learned awaits them aboard the ship.
+local function loseBrain(self, player, body)
+	self.playerBrains[player + 1] = nil;
+	self:SetPlayerBrain(nil, player);
+
+	if self.hardcoreId then
+		self.deadPlayers[player + 1] = true;
+		return;
+	end
+
+	local controlled = self:GetControlledActor(player);
+	local hasUnit = MovableMan:IsActor(controlled) and controlled:IsPlayerControlled() and not (body and controlled.UniqueID == body.UniqueID);
+
+	self.lostBrains[player + 1] = self.brainRecords[player + 1] or {};
+	self.brainLossTimers[player + 1] = Timer();
+	self.brainLossTimers[player + 1]:SetSimTimeLimitS(self.constants.BrainReturnDelay);
+
+	--The engine makes whoever had a brain and has none let go of their unit and watch, but not whoever never had one.
+	self:SetPlayerHadBrain(player, not hasUnit);
+
+	if body and MovableMan:ValidMO(body) then
+		--Gibbing would play it again.
+		body.DeathSound = nil;
+		body:GibThis();
+	end
+
+	FrameMan:SetScreenText(self.isOnMission and "BRAIN LOST\nReturn to the ship to restore it" or "BRAIN LOST", self:ScreenOfPlayer(player), 0, self.constants.BrainReturnDelay * 1000, true);
+end
+
+--Once its death has been seen, a brain lost in the ship is replaced, and whoever lost theirs elsewhere is given another unit.
+local function moveOnFromLosses(self)
+	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
+		local timer = self.brainLossTimers[player + 1];
+
+		if timer and timer:IsPastSimTimeLimit() then
+			local isWatching = self:GetViewState(player) == Activity.OBSERVE;
+			self.brainLossTimers[player + 1] = nil;
+
+			if not self.isOnMission then
+				local brain = makePlayerBrain(self, player, { Items = self:brainItems(), Values = self.lostBrains[player + 1] });
+				self.lostBrains[player + 1] = nil;
+				brain.Pos = brainPoint(self, player);
+				self:putIntoScene(brain);
+				givePlayerBrain(self, brain, player, isWatching);
+				brain:FlashWhite(500);
+			elseif isWatching then
+				self:SetPlayerHadBrain(player, false);
+				self:SetViewState(Activity.NORMAL, player);
+				self:GetBanner(GUIBanner.RED, player):ClearText();
+				assignUnits(self);
+			end
+		end
+	end
+end
+
+--Only a brain that was in this scene can have died in it; one left aboard is not looked for on the ground. One carried off to
+--orbit is gone with its craft.
+local function trackBrains(self)
+	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
+		local handle = self.playerBrains[player + 1];
+
+		if self:PlayerActive(player) and self:PlayerHuman(player) and self.deadPlayers[player + 1] then
+			local brain = findRevivedBrain(self, player);
+
+			if brain then
+				self.deadPlayers[player + 1] = nil;
+				givePlayerBrain(self, brain, player, true);
+			end
+		elseif self.units.isPlayerAlive(self, player) and handle then
+			local brain = handle();
+			local team = self:GetTeamOfPlayer(player);
+
+			if handle.dead or brain and brain.Status >= Actor.DYING then
+				loseBrain(self, player, brain);
+			else
+				if brain then
+					local record = {};
+
+					for _, name in ipairs(self.units.brainValues) do
+						if brain:NumberValueExists(name) then
+							record[name] = brain:GetNumberValue(name);
+						end
+					end
+
+					self.brainRecords[player + 1] = record;
+				end
+
+				--The engine gives a craft's team to whatever it carries, and whoever takes it in is not to change sides.
+				if brain and brain.Team ~= team then
+					brain.Team = team;
+				end
+
+				--A craft takes in a copy and deletes the original, which the engine then forgets as the player's brain and takes the
+				--player's control away. Whatever holds the brain is made the player's brain instead, as the engine's evacuation
+				--expects, unless it is a craft of another team, which SetPlayerBrain and SwitchToActor would give the player's team.
+				local holder;
+
+				for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
+					if not holder and not actor.ToDelete and actor:HasObjectInGroup(handle.tag) then
+						holder = actor;
+					end
+				end end
+
+				local engineBrain = self:GetPlayerBrain(player);
+
+				if holder and holder.Team == team then
+					if not engineBrain or engineBrain.UniqueID ~= holder.UniqueID then
+						self:SetPlayerBrain(holder, player);
+
+						if not self:GetControlledActor(player) then
+							self:SwitchToActor(holder, player, team);
+						end
+					end
+				elseif holder and self:PlayerHadBrain(player) then
+					--Without a brain, units are still given to whoever never had one.
+					self:SetPlayerBrain(nil, player);
+					self:SetPlayerHadBrain(player, false);
+				end
+			end
+		end
+	end
+
+	moveOnFromLosses(self);
 end
 
 function tactics.start(self, isNewScene)
@@ -687,7 +757,12 @@ function tactics.start(self, isNewScene)
 
 	local previouslyControlledActors = not isNewScene and self.saveLoadHandler:ReadSavedStringAsTable("controlledActors") or {};
 
-	local seated = (self.arrivals or not isNewScene) and seatBrains(self) or {};
+	self.lostBrains = self.lostBrains or {};
+	self.brainRecords = {};
+	self.brainLossTimers = {};
+
+	local isComingAboard = not self.isOnMission and not self.hardcoreId;
+	local seated = (self.arrivals or not isNewScene or isComingAboard) and seatBrains(self) or {};
 	self.playerBrains = {};
 
 	--The engine gives a loaded game's brains to its players in no order, and lets nobody control another's, so all are taken back

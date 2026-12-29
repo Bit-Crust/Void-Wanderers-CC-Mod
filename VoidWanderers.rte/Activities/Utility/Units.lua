@@ -564,6 +564,14 @@ function Units.isBrain(actor)
 	return actor:NumberValueExists("VW_Brain");
 end
 
+--What a player's brain keeps when it is lost and restored.
+Units.brainValues = {
+	"Identity", "VW_BrainLevel", "VW_BrainExperience", "VW_SkillPoints",
+	"VW_ToughSkill", "VW_ShieldSkill", "VW_TelekinesisSkill", "VW_ScannerSkill", "VW_HealSkill",
+	"VW_SelfHealSkill", "VW_RepairSkill", "VW_SplitterSkill", "VW_QuantumSkill",
+	"VW_QuantumStorage", "VW_ScannerEnabled", "VW_ShieldEnabled",
+};
+
 function Units.isPlayerBrain(actor)
 	return actor:GetNumberValue("VW_BrainOfPlayer") > 0;
 end

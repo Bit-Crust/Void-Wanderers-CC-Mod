@@ -311,7 +311,8 @@ local function assignUnits(self)
 	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
 		local controlled = self:GetControlledActor(player);
 
-		if MovableMan:IsActor(controlled) then
+		--What the engine still has as controlled may be of the scene left, its memory since taken by an actor of this one.
+		if MovableMan:IsActor(controlled) and controlled:IsPlayerControlled() and controlled:GetController().Player == player then
 			held[controlled.UniqueID] = true;
 		elseif self.units.isPlayerAlive(self, player) then
 			table.insert(unitless, player);

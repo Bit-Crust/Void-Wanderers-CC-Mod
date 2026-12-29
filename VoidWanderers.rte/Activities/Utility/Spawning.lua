@@ -118,6 +118,20 @@ function Spawning.spawnRandomInfantry(activity, team, pos, faction, aimode)
 	return actor;
 end
 
+--What can be held in the off hand is drawn there beside a one-handed weapon, and both fire at once, so a weapon that can be held in
+--pairs is given with another of itself instead of a different one.
+function Spawning.matchSidearm(activity, weapon, sidearm)
+	local function heldDevice(choice)
+		local offer = activity.registry.factionOffers[choice.Faction].Device[choice.Item];
+
+		return ToHeldDevice(PresetMan:GetPreset(offer.class, offer.preset, offer.module));
+	end
+
+	local held = heldDevice(weapon);
+
+	return held:IsOneHanded() and held:IsDualWieldable() and heldDevice(sidearm):IsDualWieldable() and weapon or sidearm;
+end
+
 function Spawning.createAIUnitPresets(activity, participant, maxTech)
 	local idealPresetActorTypes = {
 		activity.constants.ActorTypes.LIGHT,
@@ -271,12 +285,19 @@ function Spawning.createAIUnitPresets(activity, participant, maxTech)
 
 					local weapons3, weights3 = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, idealPresetTertiaryTypes[preset], maxTech);
 
-					if weapons1 ~= nil then
-						table.insert(items, weapons1[activity.selection.weightedSelection(weights1)]);
+					local weapon = weapons1 and weapons1[activity.selection.weightedSelection(weights1)];
+					local sidearm = weapons2 and weapons2[activity.selection.weightedSelection(weights2)];
+
+					if weapon and sidearm then
+						sidearm = Spawning.matchSidearm(activity, weapon, sidearm);
 					end
 
-					if weapons2 ~= nil then
-						table.insert(items, weapons2[activity.selection.weightedSelection(weights2)]);
+					if weapon then
+						table.insert(items, weapon);
+					end
+
+					if sidearm then
+						table.insert(items, sidearm);
 					end
 
 					if weapons3 ~= nil then

@@ -280,6 +280,7 @@ function SaveSalvage.salvage(activity, old)
 		playerFaction = old["Player0Faction"],
 		fogOfWarEnabled = (old["FogOfWar"] or ""):lower() == "true",
 		deadPlayers = {},
+		lostBrains = {},
 		isOnMission = false,
 		areBrainsOnMission = false,
 		contractDifficultyBonus = tonumber(old["MissionDifficultyBonus"]) or 0,

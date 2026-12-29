@@ -132,8 +132,9 @@
 	- saves from older versions still load, for the same players who made them; they are read from VoidWanderers.rte/CampaignData, so keep that folder when updating
 	- added hardcore games, which keep one save and lose it when the last brain dies
 	brains
-	- brain death is now lasting, and the game ends once no player has a living brain; brains can no longer be docked
-	- a brain revived with a medikit goes back to its player
+	- a brain that dies is gone for the rest of the mission, but is restored with its skills when you return to the ship, or shortly after if it died there; you can go on with your other units until then
+	- only hardcore games can be lost: there, brain death is lasting, a dead brain can be revived with a medikit, and the game ends once no player has a living brain
+	- brains can no longer be docked
 	- the pda is now a pie menu, showing what each skill costs, what it is aimed at and whether it can be used
 	- healing others is now morale, and self-healing is now nanomedicine, which works on anyone near
 	- quantum synthesis is paged and remembers the last item made

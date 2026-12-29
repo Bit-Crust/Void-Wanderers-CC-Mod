@@ -1,9 +1,9 @@
 local LZPanel = { presetName = "LZ Control Panel" };
 
---A team whose brains are aboard may lose every unit, so each of its players has a panel to be left with.
+--A team may lose every unit, so each of its players has a panel to be left with, unless they are out of the game by then.
 function LZPanel:Create()
 	local activity = self.activity;
-	local count = activity.areBrainsOnMission and 1 or activity.units.countLivingPlayers(activity);
+	local count = activity.hardcoreId and activity.areBrainsOnMission and 1 or activity.units.countLivingPlayers(activity);
 	local spacing = 60;
 
 	self.modes = { RETURN = 0, BOMB = 1 };

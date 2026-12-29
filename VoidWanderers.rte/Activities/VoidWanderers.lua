@@ -54,7 +54,7 @@ function VoidWanderers:StartActivity(isNewGame)
 	self.campaignProperties = {
 		"playTimer", "blackMarketTimer",
 		"playerSkill", "cpuSkill", "fogOfWarEnabled", "hardcoreId",
-		"playerGold", "playerFaction", "deadPlayers",
+		"playerGold", "playerFaction", "deadPlayers", "lostBrains",
 		"planet", "location", "destination",
 		"locationDifficulty", "locationInhabitants", "locationSecurity",
 		"isOnMission", "areBrainsOnMission", "deployedTroops",
@@ -641,6 +641,7 @@ function VoidWanderers:startCampaign(factions, difficulty, playerSkill, cpuSkill
 	self.playerGold = difficulty <= GameActivity.CAKEDIFFICULTY and 1000 or difficulty <= GameActivity.EASYDIFFICULTY and 750 or 500;
 	self.playerFaction = playerFaction;
 	self.deadPlayers = {};
+	self.lostBrains = {};
 	self.location = locations[self.constants.StartLocation] and self.constants.StartLocation or locations[1].id;
 	self.planet = locations[self.location].Planet;
 	self.locationSecurity = {};

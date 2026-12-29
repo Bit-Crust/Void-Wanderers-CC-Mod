@@ -61,6 +61,7 @@ Constants.MissionFailedReputationPenaltyRatio = 0.3;
 Constants.EnableIcons = true;
 
 Constants.TeamReturnDelay = 2;
+Constants.BrainReturnDelay = 3;
 
 Constants.CratesRate = 0.25; -- Percentage of cases among available case spawn points
 Constants.ActorCratesRate = 0.1; -- Percentage of actor-cases among all deployed cases

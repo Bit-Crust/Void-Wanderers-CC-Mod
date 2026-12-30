@@ -3,7 +3,6 @@ Location {
 	{ Kind = "Site" },
 	{ Planet = "Earth" },
 	{ Position = Vector(23, -22) },
-	{ Security = 20 },
 	{ AddMission = "Assault" },
 	{ AddMission = "Assassinate" },
 	{ AddMission = "Zombies" },

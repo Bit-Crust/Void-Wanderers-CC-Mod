@@ -4,7 +4,6 @@ Location {
 	{ Planet = "CC-11Y" },
 	{ Position = Vector(25, -25) },
 	{ Description = "This fortress provides security in this area for many miles around. Conquer it and become the grand ruler of these plains." },
-	{ Security = 20 },
 	{ AddMission = "Assault" },
 	{ AddMission = "Assassinate" },
 	{ AddMission = "Dropships" },

@@ -41,7 +41,6 @@ function encounter:create(activity)
 	self.playerGoldScalar = math.sqrt(1 + activity.economy.getPlayerGold(activity, 0) * 0.001);
 
 	self.distance = math.random(300, 400);
-	self.triggerDistance = math.random(400, 500);
 	self.difficulty = math.floor(vessel.onboard * 0.2);
 	
 	local message = "";
@@ -61,6 +60,7 @@ function encounter:create(activity)
 
 	self.scanTimeMax = math.ceil(25 / math.sqrt(vessel.onboard));
 	self.scanTime = math.random(math.min(activity.units.countActors(Activity.TEAM_1) * 5 + 10, self.scanTimeMax - 1), self.scanTimeMax);
+	self.vessel = vessel;
 
 	local gates = activity.sceneAreas.area(activity.sceneData, "Vessel 1 Right Gates");
 
@@ -87,16 +87,20 @@ function encounter:create(activity)
 
 	local screenRight = Vector(SceneMan.SceneWidth, centerGates.Y);
 	self.gateDistance = SceneMan:ShortestDistance(centerGates, screenRight, false).Magnitude;
+	self.gates = gates;
 
-	self.attackLaunched = false;
 	self.scanLaunched = false;
 	self.scanProgress = 0;
+
 	self.runLaunched = false;
 	self.fightSelected = false;
-	self.abortChase = false;
-	self.isInitialized = true;
-	self.vessel = vessel;
-	self.gates = gates;
+
+	self.patience = 20;
+	self.reactionTime = RangeRand(1.5, 2.5);
+	self.doubt = 0;
+	self.boosted = false;
+
+	self.attackLaunched = false;
 
 	activity.vessel.flightDisabled = true;
 
@@ -112,9 +116,8 @@ function encounter:update(activity)
 	local variant = self.transmission.chosen;
 	if variant == 1 then
 		activity.panels.ship:Transmit(self, "BATTLE STATIONS!!!", {});
-		self.fightSelected = true;
 		self.runLaunched = true;
-		self.chaseTimer = Timer();
+		self.fightSelected = true;
 		
 		activity.vessel.flightDisabled = false;
 	end
@@ -126,11 +129,7 @@ function encounter:update(activity)
 
 	if variant == 3 then
 		activity.panels.ship:Transmit(self, "Let's pray we're faster...", {});
-		self.boostTriggered = false;
 		self.runLaunched = true;
-		self.runTimer = Timer();
-		self.runTimer:SetSimTimeLimitS(40);
-		self.chaseTimer = Timer();
 		
 		activity.vessel.flightDisabled = false;
 	end
@@ -157,9 +156,10 @@ function encounter:update(activity)
 		if math.random() < 1 - (1 - prob / 100) ^ (TimerMan.DeltaTimeSecs / self.scanTime) then
 			activity.panels.ship:Transmit(self, "BATTLE STATIONS!!!", {});
 			self.runLaunched = true;
+			self.fightSelected = false;
 			self.scanLaunched = false;
-			self.fightSelected = true;
-			self.chaseTimer = Timer();
+
+			activity.vessel.flightDisabled = false;
 		elseif self.scanProgress >= self.scanTime then
 			activity.reportData = {};
 			activity.reportData[#activity.reportData + 1] = prob > 90 and "They must be blind..."
@@ -173,61 +173,49 @@ function encounter:update(activity)
 	if self.runLaunched == true then
 		activity.drawing.showScreenText("\nDistance: " .. math.floor(self.distance) .. "km");
 
-		if self.chaseTimer:IsPastSimMS(350) then
-			if self.fightSelected then
-				self.distance = self.distance - vessel.speed;
+		local direction = self.fightSelected and -1 or 1;
+		local closingSpeed = (vessel.speed - direction * activity.playerVessel.speed) / 0.35;
+		self.distance = self.distance - closingSpeed * TimerMan.DeltaTimeSecs;
+		self.patience = self.patience - TimerMan.DeltaTimeSecs;
+
+		local willCatch = closingSpeed * self.patience >= self.distance;
+
+		if willCatch or self.fightSelected then
+			self.doubt = 0;
+		else
+			self.doubt = self.doubt + TimerMan.DeltaTimeSecs;
+		end
+
+		if self.doubt > self.reactionTime then
+			if not self.boosted then
+				local boost = math.ceil(vessel.speed * RangeRand(0.4, 0.65) + self.playerGoldScalar * 0.01);
+				vessel.speed = vessel.speed + boost;
+
+				self.boosted = true;
+				self.doubt = 0;
+				self.transmission.message = (math.random() < 0.5 and "Oh crap" or "O kurwa")
+					.. ", they overloaded their reactor to boost the engines!!!";
 			else
-				self.distance = self.distance
-					- vessel.speed
-					+ activity.playerVessel.speed;
+				activity.reportData = {};
+				activity.reportData[#activity.reportData + 1] = "They stopped chasing us. Lucky we are.";
+				activity.missionBoard.saveMissionReport(activity, activity.reportData);
+
+				self.encounterConcluded = true;
 			end
-			self.chaseTimer:Reset();
+		end
 
-			-- Boost reavers if they're too far
-			if not self.boostTriggered then
-				if
-					self.distance > self.triggerDistance
-					or vessel.speed == activity.playerVessel.speed
-				then
-					self.boostTriggered = true;
-					vessel.speed = vessel.speed + math.floor(math.random(4) * self.playerGoldScalar);
-					self.transmission.message = (math.random() < 0.5 and "Oh crap" or "O kurwa")
-						.. ", they overloaded their reactor to boost the engines!!!";
+		if self.distance <= 0 then
+			self.attackLaunched = true;
+			self.runLaunched = false;
+			self.attackTimer = Timer();
+			self.attackTimer:SetSimTimeLimitS(0);
 
-					if vessel.speed <= activity.playerVessel.speed then
-						self.abortChase = true;
-					end
-				end
-			end
+			--Deploy turrets
+			activity.vessel:deployTurrets(activity);
 
-			-- Stop chasing if it's too long
-			if not self.fightSelected then
-				if
-					(self.runTimer:IsPastSimTimeLimit() and self.distance > 150)
-					or self.distance > self.triggerDistance + 100
-					or self.abortChase
-				then
-					activity.reportData = {};
-					activity.reportData[#activity.reportData + 1] = "They stopped chasing us. Lucky we are.";
-					activity.missionBoard.saveMissionReport(activity, activity.reportData);
-
-					self.encounterConcluded = true;
-				end
-			end
-
-			if self.distance <= 0 then
-				self.attackLaunched = true;
-				self.runLaunched = false;
-				self.attackTimer = Timer();
-				self.attackTimer:SetSimTimeLimitS(0);
-
-				--Deploy turrets
-				activity.vessel:deployTurrets(activity);
-
-				-- Disable consoles
-				activity.vessel.itemStorageEnabled = false;
-				activity.vessel.beamEnabled = false;
-			end
+			--Disable consoles
+			activity.vessel.itemStorageEnabled = false;
+			activity.vessel.beamEnabled = false;
 		end
 	end
 
@@ -235,171 +223,168 @@ function encounter:update(activity)
 		if vessel.onboard > 0 and activity.sceneTimer.ElapsedSimTimeS % 10 < 1 then
 			activity.drawing.showScreenText("Remaining Reavers: " .. vessel.onboard);
 		end
+
 		local centerGates = self.gates:GetCenterPoint();
+
 		if self.attackTimer:IsPastSimTimeLimit() then
 			self.attackTimer:SetSimTimeLimitS(self.reaversInterval);
 			self.attackTimer:Reset();
 
-			-- Create assault bot
 			if vessel.onboard > 0 then
-				local rocket = CreateACRocket("Reaver Rocklet");
-				if rocket then
-					rocket.HFlipped = rocket.randomEncounterDir == 1;
-					rocket.Pos = Vector(
-						SceneMan.SceneWidth + 1,
-						centerGates.Y + math.random(rocket.Radius * RangeRand(-1, 1))
-					);
-					rocket.Vel = Vector(-math.random(8, 16), 0);
-					rocket.RotAngle = math.pi * 0.49;
+				local rocket = CreateACRocket("Reaver Rocklet", "MirandaZoneReavers.rte");
 
-					rocket.Team = Activity.TEAM_2;
-					rocket.AIMode = Actor.AIMODE_DELIVER;
-					rocket.Health = math.random(33, 66);
+				rocket.Pos = Vector(
+					SceneMan.SceneWidth + 1,
+					centerGates.Y + math.random(rocket.Radius * RangeRand(-1, 1))
+				);
+				rocket.Vel = Vector(-math.random(8, 16), 0);
+				rocket.RotAngle = math.pi * 0.49;
+				rocket.Team = Activity.TEAM_2;
+				rocket.AIMode = Actor.AIMODE_DELIVER;
+				rocket.Health = math.random(33, 66);
 
-					for i = 1, 2 do
-						if vessel.onboard > 0 then
-							local r1 = math.random(#self.reaversAct);
-							local r2 = math.random(#self.reaversLight);
-							local r3 = math.random(#self.reaversHeavy);
-							local r4 = math.random(#self.reaversThrown);
+				local passengers = math.max(1, math.min(2, vessel.onboard - 1));
+				self.rocketHasPilot = vessel.onboard > passengers;
+				vessel.onboard = vessel.onboard - passengers - (self.rocketHasPilot and 1 or 0);
 
-							local actor = CreateAHuman(
-								self.reaversAct[r1],
-								self.reaversActMod[r1]
-							);
-							if actor then
-								actor.Team = Activity.TEAM_2;
-								actor.RotAngle = rocket.RotAngle;
-								actor.HFlipped = rocket.HFlipped;
-								actor.Jetpack.JetTimeTotal = actor.Jetpack.JetTimeTotal * 3;
+				for i = 1, passengers do
+					local r1 = math.random(#self.reaversAct);
+					local presetName = self.reaversAct[r1];
+					local moduleName = self.reaversActMod[r1];
+					local actor = CreateAHuman(presetName, moduleName);
 
-								if math.random() < 0.3 then
-									if math.random() < 0.5 then
-										local arm = CreateArm("Base.rte/Brainbot Arm FG");
-										if actor.FGArm then
-											arm.ParentOffset = actor.FGArm.ParentOffset;
-										end
-										arm:AddScript("VoidWanderers.rte/Devices/Prosthetics/Salvage.lua");
-										arm:SetStringValue("SalvageDevice", "VoidWanderers.rte/Prosthetic Arm");
-										actor.FGArm = arm;
-									else
-										local arm = CreateArm("Base.rte/Brainbot Arm BG");
-										if actor.BGArm then
-											arm.ParentOffset = actor.BGArm.ParentOffset;
-										end
-										arm:AddScript("VoidWanderers.rte/Devices/Prosthetics/Salvage.lua");
-										arm:SetStringValue("SalvageDevice", "VoidWanderers.rte/Prosthetic Arm");
-										actor.BGArm = arm;
-									end
-								end
-								if math.random() < 0.3 then
-									if math.random() < 0.5 then
-										local leg = CreateLeg("Base.rte/Brainbot Leg FG");
-										if actor.FGLeg then
-											leg.ParentOffset = actor.FGLeg.ParentOffset;
-										end
-										leg:AddScript("VoidWanderers.rte/Devices/Prosthetics/Salvage.lua");
-										leg:SetStringValue("SalvageDevice", "VoidWanderers.rte/Prosthetic Leg");
-										actor.FGLeg = leg;
-									else
-										local leg = CreateLeg("Base.rte/Brainbot Leg BG");
-										if actor.BGLeg then
-											leg.ParentOffset = actor.BGLeg.ParentOffset;
-										end
-										leg:AddScript("VoidWanderers.rte/Devices/Prosthetics/Salvage.lua");
-										leg:SetStringValue("SalvageDevice", "VoidWanderers.rte/Prosthetic Leg");
-										actor.BGLeg = leg;
-									end
-								end
+					actor.Team = Activity.TEAM_2;
+					actor.RotAngle = rocket.RotAngle;
+					actor.HFlipped = rocket.HFlipped;
+					actor.Jetpack.JetTimeTotal = actor.Jetpack.JetTimeTotal * 3;
 
-								local itm;
+					if math.random() < 0.3 then
+						if math.random() < 0.5 then
+							local arm = CreateArm("Brainbot Arm FG", "Base.rte");
 
-								if math.random() < 0.01 then
-									itm = CreateHDFirearm(
-										math.random() < 0.3 and "Lazor Rifle" or "YAK-4700",
-										activity.ModuleName
-									);
-								else
-									itm = CreateHDFirearm(
-										self.reaversHeavy[r3],
-										self.reaversHeavyMod[r3]
-									);
-								end
-								if itm then
-									actor:AddInventoryItem(itm);
-								end
-
-								itm = CreateHDFirearm(
-									self.reaversLight[r2],
-									self.reaversLightMod[r2]
-								);
-								if itm then
-									actor:AddInventoryItem(itm);
-								end
-								itm = math.random() < 0.1 and CreateTDExplosive("Timed Explosive", "Coalition.rte")
-									or CreateTDExplosive(
-										self.reaversThrown[r4],
-										self.reaversThrownMod[r4]
-									);
-								if itm then
-									actor:AddInventoryItem(itm);
-								end
-
-								rocket:AddInventoryItem(actor);
-								vessel.onboard = vessel.onboard - 1;
+							if actor.FGArm then
+								arm.ParentOffset = actor.FGArm.ParentOffset;
 							end
+
+							arm:AddScript("VoidWanderers.rte/Devices/Prosthetics/Salvage.lua");
+							arm:SetStringValue("SalvageDevice", "VoidWanderers.rte/Prosthetic Arm");
+							actor.FGArm = arm;
+						else
+							local arm = CreateArm("Brainbot Arm BG", "Base.rte");
+
+							if actor.BGArm then
+								arm.ParentOffset = actor.BGArm.ParentOffset;
+							end
+							
+							arm:AddScript("VoidWanderers.rte/Devices/Prosthetics/Salvage.lua");
+							arm:SetStringValue("SalvageDevice", "VoidWanderers.rte/Prosthetic Arm");
+							actor.BGArm = arm;
 						end
 					end
 
-					MovableMan:AddActor(rocket);
+					if math.random() < 0.3 then
+						if math.random() < 0.5 then
+							local leg = CreateLeg("Brainbot Leg FG", "Base.rte");
 
-					-- Shoot rockets at doors
-					if self.shotCount > 0 then
-						local startPos = rocket.Pos + Vector(0, rocket.Radius * (math.random() < 0.5 and -1 or 1));
-						local findMO = MovableMan:GetMOFromID(
-							SceneMan:CastMORay(
-								startPos,
-								Vector(-(50 + self.gateDistance), 0),
-								rocket.ID,
-								Activity.TEAM_2,
-								rte.grassID,
-								true,
-								5
-							)
-						);
+							if actor.FGLeg then
+								leg.ParentOffset = actor.FGLeg.ParentOffset;
+							end
 
-						if findMO and findMO:GetRootParent().ClassName == "ADoor" then
-							local expl = CreateAEmitter("Reaver RPG");
-							expl.Team = Activity.TEAM_2;
-							expl.IgnoresTeamHits = true;
-							expl.Pos = startPos;
-							expl.LifeTime = self.gateDistance;
-							expl.Vel.X = -math.random(40, 45);
-							expl.RotAngle = expl.Vel.AbsRadAngle;
-							MovableMan:AddParticle(expl);
-							self.shotCount = self.shotCount - 1;
+							leg:AddScript("VoidWanderers.rte/Devices/Prosthetics/Salvage.lua");
+							leg:SetStringValue("SalvageDevice", "VoidWanderers.rte/Prosthetic Leg");
+							actor.FGLeg = leg;
+						else
+							local leg = CreateLeg("Brainbot Leg BG", "Base.rte");
+
+							if actor.BGLeg then
+								leg.ParentOffset = actor.BGLeg.ParentOffset;
+							end
+
+							leg:AddScript("VoidWanderers.rte/Devices/Prosthetics/Salvage.lua");
+							leg:SetStringValue("SalvageDevice", "VoidWanderers.rte/Prosthetic Leg");
+							actor.BGLeg = leg;
 						end
 					end
 
-					self.Rocket = MOHandle(rocket);
+					if math.random() < 0.99 then
+						local r3 = math.random(#self.reaversHeavy);
+						local presetName = self.reaversHeavy[r3];
+						local moduleName = self.reaversHeavyMod[r3];
+						actor:AddInventoryItem(CreateHDFirearm(presetName, moduleName));
+					else
+						local presetName = math.random() < 0.7 and "YAK-4700" or "Lazor Rifle";
+						local moduleName = "VoidWanderers.rte";
+						actor:AddInventoryItem(CreateHDFirearm(presetName, moduleName));
+					end
+
+					local r2 = math.random(#self.reaversLight);
+					local presetName = self.reaversLight[r2];
+					local moduleName = self.reaversLightMod[r2];
+					actor:AddInventoryItem(CreateHDFirearm(presetName, moduleName));
+
+					if math.random() < 0.1 then
+						local presetName = "Timed Explosive";
+						local moduleName = "Coalition.rte";
+						actor:AddInventoryItem(CreateTDExplosive(presetName, moduleName));
+					else
+						local r4 = math.random(#self.reaversThrown);
+						local presetName = self.reaversThrown[r4];
+						local moduleName = self.reaversThrownMod[r4];
+						actor:AddInventoryItem(CreateTDExplosive(presetName, moduleName));
+					end
+
+					rocket:AddInventoryItem(actor);
+				end
+
+				MovableMan:AddActor(rocket);
+				self.rocket = MOHandle(rocket);
+
+				-- Shoot rockets at doors
+				if self.shotCount > 0 then
+					local startPos = rocket.Pos + Vector(0, rocket.Radius * (math.random() < 0.5 and -1 or 1));
+					local findMO = MovableMan:GetMOFromID(
+						SceneMan:CastMORay(
+							startPos,
+							Vector(-(50 + self.gateDistance), 0),
+							rocket.ID,
+							Activity.TEAM_2,
+							rte.grassID,
+							true,
+							5
+						)
+					);
+
+					if findMO and findMO:GetRootParent().ClassName == "ADoor" then
+						local expl = CreateAEmitter("Reaver RPG");
+						expl.Team = Activity.TEAM_2;
+						expl.IgnoresTeamHits = true;
+						expl.Pos = startPos;
+						expl.LifeTime = self.gateDistance;
+						expl.Vel.X = -math.random(40, 45);
+						expl.RotAngle = expl.Vel.AbsRadAngle;
+						MovableMan:AddParticle(expl);
+						self.shotCount = self.shotCount - 1;
+					end
 				end
 			end
 		end
 
-		if self.Rocket then
-			local rocket = self.Rocket:actor();
+		if self.rocket then
+			local rocket = self.rocket:actor();
 
 			if rocket then
 				local empty = rocket:IsInventoryEmpty();
 				local boundsDist = self.gateDistance * 0.8 - 150;
+
 				if
-					(
+					not empty and (
 						activity.vessel.base:IsInside(rocket.Pos)
 						or not (rocket.Pos.X > SceneMan.SceneWidth - boundsDist or rocket.Pos.X < boundsDist)
-					) and not empty
+					)
 				then
 					rocket:OpenHatch();
 				end
+
 				--if rocket.MainEngine then rocket.MainEngine:EnableEmission(true) end
 				local cont = rocket:GetController();
 
@@ -408,6 +393,7 @@ function encounter:update(activity)
 				cont:SetState(Controller.MOVE_RIGHT, false);
 
 				local healthFactor = 1 - math.max(rocket.Health / rocket.MaxHealth, 0) * 0.5;
+				
 				if empty then
 					cont:SetState(Controller.MOVE_LEFT, true);
 				else
@@ -418,22 +404,25 @@ function encounter:update(activity)
 				end
 
 				local futurePos = rocket.Pos + rocket.Vel * rte.PxTravelledPerFrame;
+				
 				if self.gates and self.gates:IsInside(rocket.Pos) then
 					rocket.Health = rocket.Health - 1;
 				elseif not SceneMan:IsWithinBounds(futurePos.X, futurePos.Y, 100) and math.random() > healthFactor then
-					-- The rocket made it to safety, add an extra Reaver
-					vessel.onboard = vessel.onboard + 1;
+					if self.rocketHasPilot then
+						vessel.onboard = vessel.onboard + 1;
+					end
+
 					rocket.ToDelete = true;
 				end
 			else
-				self.Rocket = nil;
+				self.rocket = nil;
 			end
 		end
 
 		-- Check winning conditions
 		if
 			vessel.onboard <= 0
-			and self.Rocket == nil
+			and self.rocket == nil
 			and activity.units.countActors(Activity.TEAM_2) == 0
 		then
 			activity.reportData = {};
@@ -441,30 +430,35 @@ function encounter:update(activity)
 
 			activity.experienceHandler:GiveRandomExperienceReward(self.difficulty);
 			
-
 			-- Finish encounter
 			self.encounterConcluded = true;
 			activity.missionBoard.saveMissionReport(activity, activity.reportData);
 		else
 			for actor in MovableMan.Actors do
 				local boundsDist = self.gateDistance - actor.IndividualRadius;
+
 				--Reavers in danger of flying out of bounds
 				if actor.Team == Activity.TEAM_2 and IsAHuman(actor) and not activity.vessel.base:IsInside(actor.Pos) then --(actor.Pos.X > SceneMan.SceneWidth - boundsDist or actor.Pos.X < boundsDist) then
 					local active = actor.Status < Actor.INACTIVE;
+
 					if active then
 						actor.Status = Actor.UNSTABLE;
 					end
+
 					if active and actor.Age < 6000 then
 						actor.Status = Actor.UNSTABLE;
 						actor.HFlipped = true;
 						actor.AngularVel = actor.AngularVel
 							+ math.sin(actor.RotAngle - math.pi * 0.5 * actor.FlipFactor)
 								/ (1 + math.abs(actor.AngularVel));
+						
 						if (actor.Vel.X + actor.PrevVel.X) * actor.FlipFactor < 5 then
 							actor:GetController():SetState(Controller.BODY_JUMP, true);
 							actor.Vel.Y = actor.Vel.Y + (centerGates.Y - actor.Pos.Y) / (250 + actor.Vel.Magnitude * 25);
 						end
+
 						boundsDist = boundsDist * 0.5;
+
 						if
 							(
 								actor.Pos.X > SceneMan.SceneWidth - boundsDist

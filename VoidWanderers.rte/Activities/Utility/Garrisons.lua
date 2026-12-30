@@ -103,9 +103,11 @@ function Garrisons.density(missionPreset, difficulty)
 	return missionPreset.GarrisonDensityPerDifficulty * difficulty;
 end
 
+--How many units a garrison has, and how many it would have in full.
 function Garrisons.unitCount(activity, rooms, posts, density)
 	local wanted = math.max(activity.constants.MinGarrisonUnits, rooms * density);
-	return math.floor(activity.scaling.approach(wanted, math.min(posts, activity.constants.MaxGarrisonUnits)) + 0.5);
+	local full = math.min(posts, activity.constants.MaxGarrisonUnits);
+	return math.floor(activity.scaling.approach(wanted, full) + 0.5), full;
 end
 
 return Garrisons;

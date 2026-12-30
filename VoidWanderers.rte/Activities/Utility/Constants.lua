@@ -44,11 +44,11 @@ Constants.QuantumSplitterEffectiveness = 1 / 6;
 Constants.NanohealBasePrice = Constants.QuantumCapacityPerLevel;
 Constants.NanohealPricePerMass = 0.36;
 
-Constants.SecurityIncrementPerMission = 5;
-Constants.SecurityIncrementPerDeployment = 2;
+Constants.AlertPerContract = 5;
+Constants.AlertPerDeployment = 2;
 
--- How much of each makes a contract or an ambush harder by one.
-Constants.SecurityPerDifficulty = 20;
+-- How much of each makes a mission or an ambush harder by one.
+Constants.AlertPerDifficulty = 20;
 Constants.ReputationPerDifficulty = 2000;
 
 -- How much liking or loathing makes a faction's units a rank more veteran.
@@ -116,15 +116,10 @@ Constants.VesselClasses = { "scout", "corvette", "frigate", "destroyer", "cruise
 -- The radius that should be free around where a unit appears.
 Constants.UnitClearance = 25;
 
-Constants.LocationDifficultyTexts = {};
-Constants.LocationDifficultyTexts[1] = "minimum";
-Constants.LocationDifficultyTexts[2] = "low";
-Constants.LocationDifficultyTexts[3] = "moderate";
-Constants.LocationDifficultyTexts[4] = "high";
-Constants.LocationDifficultyTexts[5] = "extreme";
-Constants.LocationDifficultyTexts[6] = "maximum";
+-- From a sixth of a garrison's posts being manned to all of them.
+Constants.SecurityTexts = { "minimum", "low", "moderate", "high", "extreme", "maximum" };
 
--- Difficulty has no highest. This is where maximum security is, and where a faction fields all it has.
+-- Difficulty has no highest. This is where a faction fields all it has.
 Constants.HighDifficulty = 6;
 
 Constants.MaxSaveGames = 16;

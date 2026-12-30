@@ -3,7 +3,6 @@ Location {
 	{ Kind = "Site" },
 	{ Planet = "CC-23R" },
 	{ Position = Vector(40, -7) },
-	{ Security = 10 },
 	{ AddMission = "Assault" },
 	{ AddMission = "Assassinate" },
 	{ AddMission = "Dropships" },

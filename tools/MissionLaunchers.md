@@ -28,7 +28,7 @@ These are the missions offered on the ship's mission board. `Alezer Canyon Bunke
 Kill every enemy on the scene.
 
 ```lua
-local m,l,d="Assault","Alezer Canyon Bunker",6;local a,f=VoidWanderers,{};local p=a.registry.presets;for _,i in ipairs(p.Faction) do if i.Playable then table.insert(f,math.random(#f+1),i.id) end end;a:startCampaign(f,a.Difficulty,a:GetTeamAISkill(0),a:GetTeamAISkill(1));a.contracts={{contractor=1,target=2,mission=m,location=l,difficulty=1}};a.locationSecurity[l]=d*10;a.location,a.planet,a.isOnMission=l,p.Location[l].Planet or a.planet,true;a.deployedActors={};for _,u in ipairs(a.arrivals.clones) do table.insert(a.deployedActors,a.storage.makeClone(a,u)) end;a.arrivals,a.offSceneHolder,a.sceneToLaunch,a.modeToLaunch=nil,nil,l,"Tactics"
+local m,l,d="Assault","Alezer Canyon Bunker",6;local a,f=VoidWanderers,{};local p=a.registry.presets;for _,i in ipairs(p.Faction) do if i.Playable then table.insert(f,math.random(#f+1),i.id) end end;a:startCampaign(f,a.Difficulty,a:GetTeamAISkill(0),a:GetTeamAISkill(1));a.contracts={{contractor=1,target=2,mission=m,location=l,difficulty=d}};a.location,a.planet,a.isOnMission=l,p.Location[l].Planet or a.planet,true;a.deployedActors={};for _,u in ipairs(a.arrivals.clones) do table.insert(a.deployedActors,a.storage.makeClone(a,u)) end;a.arrivals,a.offSceneHolder,a.sceneToLaunch,a.modeToLaunch=nil,nil,l,"Tactics"
 ```
 
 ### Assassinate
@@ -36,7 +36,7 @@ local m,l,d="Assault","Alezer Canyon Bunker",6;local a,f=VoidWanderers,{};local 
 Kill the enemy commander before it escapes to orbit.
 
 ```lua
-local m,l,d="Assassinate","Alezer Canyon Bunker",6;local a,f=VoidWanderers,{};local p=a.registry.presets;for _,i in ipairs(p.Faction) do if i.Playable then table.insert(f,math.random(#f+1),i.id) end end;a:startCampaign(f,a.Difficulty,a:GetTeamAISkill(0),a:GetTeamAISkill(1));a.contracts={{contractor=1,target=2,mission=m,location=l,difficulty=1}};a.locationSecurity[l]=d*10;a.location,a.planet,a.isOnMission=l,p.Location[l].Planet or a.planet,true;a.deployedActors={};for _,u in ipairs(a.arrivals.clones) do table.insert(a.deployedActors,a.storage.makeClone(a,u)) end;a.arrivals,a.offSceneHolder,a.sceneToLaunch,a.modeToLaunch=nil,nil,l,"Tactics"
+local m,l,d="Assassinate","Alezer Canyon Bunker",6;local a,f=VoidWanderers,{};local p=a.registry.presets;for _,i in ipairs(p.Faction) do if i.Playable then table.insert(f,math.random(#f+1),i.id) end end;a:startCampaign(f,a.Difficulty,a:GetTeamAISkill(0),a:GetTeamAISkill(1));a.contracts={{contractor=1,target=2,mission=m,location=l,difficulty=d}};a.location,a.planet,a.isOnMission=l,p.Location[l].Planet or a.planet,true;a.deployedActors={};for _,u in ipairs(a.arrivals.clones) do table.insert(a.deployedActors,a.storage.makeClone(a,u)) end;a.arrivals,a.offSceneHolder,a.sceneToLaunch,a.modeToLaunch=nil,nil,l,"Tactics"
 ```
 
 ### Establish Mining (`Mine`)
@@ -44,7 +44,7 @@ local m,l,d="Assassinate","Alezer Canyon Bunker",6;local a,f=VoidWanderers,{};lo
 Keep enough allied miners alive until the time is up.
 
 ```lua
-local m,l,d="Mine","Alezer Canyon Bunker",6;local a,f=VoidWanderers,{};local p=a.registry.presets;for _,i in ipairs(p.Faction) do if i.Playable then table.insert(f,math.random(#f+1),i.id) end end;a:startCampaign(f,a.Difficulty,a:GetTeamAISkill(0),a:GetTeamAISkill(1));a.contracts={{contractor=1,target=2,mission=m,location=l,difficulty=1}};a.locationSecurity[l]=d*10;a.location,a.planet,a.isOnMission=l,p.Location[l].Planet or a.planet,true;a.deployedActors={};for _,u in ipairs(a.arrivals.clones) do table.insert(a.deployedActors,a.storage.makeClone(a,u)) end;a.arrivals,a.offSceneHolder,a.sceneToLaunch,a.modeToLaunch=nil,nil,l,"Tactics"
+local m,l,d="Mine","Alezer Canyon Bunker",6;local a,f=VoidWanderers,{};local p=a.registry.presets;for _,i in ipairs(p.Faction) do if i.Playable then table.insert(f,math.random(#f+1),i.id) end end;a:startCampaign(f,a.Difficulty,a:GetTeamAISkill(0),a:GetTeamAISkill(1));a.contracts={{contractor=1,target=2,mission=m,location=l,difficulty=d}};a.location,a.planet,a.isOnMission=l,p.Location[l].Planet or a.planet,true;a.deployedActors={};for _,u in ipairs(a.arrivals.clones) do table.insert(a.deployedActors,a.storage.makeClone(a,u)) end;a.arrivals,a.offSceneHolder,a.sceneToLaunch,a.modeToLaunch=nil,nil,l,"Tactics"
 ```
 
 ### Disrupt Mining (`Dropships`)
@@ -52,7 +52,7 @@ local m,l,d="Mine","Alezer Canyon Bunker",6;local a,f=VoidWanderers,{};local p=a
 Destroy the enemy's miners and dropships before they gather enough gold.
 
 ```lua
-local m,l,d="Dropships","Alezer Canyon Bunker",6;local a,f=VoidWanderers,{};local p=a.registry.presets;for _,i in ipairs(p.Faction) do if i.Playable then table.insert(f,math.random(#f+1),i.id) end end;a:startCampaign(f,a.Difficulty,a:GetTeamAISkill(0),a:GetTeamAISkill(1));a.contracts={{contractor=1,target=2,mission=m,location=l,difficulty=1}};a.locationSecurity[l]=d*10;a.location,a.planet,a.isOnMission=l,p.Location[l].Planet or a.planet,true;a.deployedActors={};for _,u in ipairs(a.arrivals.clones) do table.insert(a.deployedActors,a.storage.makeClone(a,u)) end;a.arrivals,a.offSceneHolder,a.sceneToLaunch,a.modeToLaunch=nil,nil,l,"Tactics"
+local m,l,d="Dropships","Alezer Canyon Bunker",6;local a,f=VoidWanderers,{};local p=a.registry.presets;for _,i in ipairs(p.Faction) do if i.Playable then table.insert(f,math.random(#f+1),i.id) end end;a:startCampaign(f,a.Difficulty,a:GetTeamAISkill(0),a:GetTeamAISkill(1));a.contracts={{contractor=1,target=2,mission=m,location=l,difficulty=d}};a.location,a.planet,a.isOnMission=l,p.Location[l].Planet or a.planet,true;a.deployedActors={};for _,u in ipairs(a.arrivals.clones) do table.insert(a.deployedActors,a.storage.makeClone(a,u)) end;a.arrivals,a.offSceneHolder,a.sceneToLaunch,a.modeToLaunch=nil,nil,l,"Tactics"
 ```
 
 ### Zombie onslaught (`Zombies`)
@@ -60,7 +60,7 @@ local m,l,d="Dropships","Alezer Canyon Bunker",6;local a,f=VoidWanderers,{};loca
 Destroy the zombie generators.
 
 ```lua
-local m,l,d="Zombies","Alezer Canyon Bunker",6;local a,f=VoidWanderers,{};local p=a.registry.presets;for _,i in ipairs(p.Faction) do if i.Playable then table.insert(f,math.random(#f+1),i.id) end end;a:startCampaign(f,a.Difficulty,a:GetTeamAISkill(0),a:GetTeamAISkill(1));a.contracts={{contractor=1,target=2,mission=m,location=l,difficulty=1}};a.locationSecurity[l]=d*10;a.location,a.planet,a.isOnMission=l,p.Location[l].Planet or a.planet,true;a.deployedActors={};for _,u in ipairs(a.arrivals.clones) do table.insert(a.deployedActors,a.storage.makeClone(a,u)) end;a.arrivals,a.offSceneHolder,a.sceneToLaunch,a.modeToLaunch=nil,nil,l,"Tactics"
+local m,l,d="Zombies","Alezer Canyon Bunker",6;local a,f=VoidWanderers,{};local p=a.registry.presets;for _,i in ipairs(p.Faction) do if i.Playable then table.insert(f,math.random(#f+1),i.id) end end;a:startCampaign(f,a.Difficulty,a:GetTeamAISkill(0),a:GetTeamAISkill(1));a.contracts={{contractor=1,target=2,mission=m,location=l,difficulty=d}};a.location,a.planet,a.isOnMission=l,p.Location[l].Planet or a.planet,true;a.deployedActors={};for _,u in ipairs(a.arrivals.clones) do table.insert(a.deployedActors,a.storage.makeClone(a,u)) end;a.arrivals,a.offSceneHolder,a.sceneToLaunch,a.modeToLaunch=nil,nil,l,"Tactics"
 ```
 
 ### Hold position (`Defend`)
@@ -68,7 +68,7 @@ local m,l,d="Zombies","Alezer Canyon Bunker",6;local a,f=VoidWanderers,{};local 
 Hold the base alongside its allied garrison until the attack is spent.
 
 ```lua
-local m,l,d="Defend","Alezer Canyon Bunker",6;local a,f=VoidWanderers,{};local p=a.registry.presets;for _,i in ipairs(p.Faction) do if i.Playable then table.insert(f,math.random(#f+1),i.id) end end;a:startCampaign(f,a.Difficulty,a:GetTeamAISkill(0),a:GetTeamAISkill(1));a.contracts={{contractor=1,target=2,mission=m,location=l,difficulty=1}};a.locationSecurity[l]=d*10;a.location,a.planet,a.isOnMission=l,p.Location[l].Planet or a.planet,true;a.deployedActors={};for _,u in ipairs(a.arrivals.clones) do table.insert(a.deployedActors,a.storage.makeClone(a,u)) end;a.arrivals,a.offSceneHolder,a.sceneToLaunch,a.modeToLaunch=nil,nil,l,"Tactics"
+local m,l,d="Defend","Alezer Canyon Bunker",6;local a,f=VoidWanderers,{};local p=a.registry.presets;for _,i in ipairs(p.Faction) do if i.Playable then table.insert(f,math.random(#f+1),i.id) end end;a:startCampaign(f,a.Difficulty,a:GetTeamAISkill(0),a:GetTeamAISkill(1));a.contracts={{contractor=1,target=2,mission=m,location=l,difficulty=d}};a.location,a.planet,a.isOnMission=l,p.Location[l].Planet or a.planet,true;a.deployedActors={};for _,u in ipairs(a.arrivals.clones) do table.insert(a.deployedActors,a.storage.makeClone(a,u)) end;a.arrivals,a.offSceneHolder,a.sceneToLaunch,a.modeToLaunch=nil,nil,l,"Tactics"
 ```
 
 ### Destroy
@@ -76,7 +76,7 @@ local m,l,d="Defend","Alezer Canyon Bunker",6;local a,f=VoidWanderers,{};local p
 Destroy the data relays.
 
 ```lua
-local m,l,d="Destroy","Alezer Canyon Bunker",6;local a,f=VoidWanderers,{};local p=a.registry.presets;for _,i in ipairs(p.Faction) do if i.Playable then table.insert(f,math.random(#f+1),i.id) end end;a:startCampaign(f,a.Difficulty,a:GetTeamAISkill(0),a:GetTeamAISkill(1));a.contracts={{contractor=1,target=2,mission=m,location=l,difficulty=1}};a.locationSecurity[l]=d*10;a.location,a.planet,a.isOnMission=l,p.Location[l].Planet or a.planet,true;a.deployedActors={};for _,u in ipairs(a.arrivals.clones) do table.insert(a.deployedActors,a.storage.makeClone(a,u)) end;a.arrivals,a.offSceneHolder,a.sceneToLaunch,a.modeToLaunch=nil,nil,l,"Tactics"
+local m,l,d="Destroy","Alezer Canyon Bunker",6;local a,f=VoidWanderers,{};local p=a.registry.presets;for _,i in ipairs(p.Faction) do if i.Playable then table.insert(f,math.random(#f+1),i.id) end end;a:startCampaign(f,a.Difficulty,a:GetTeamAISkill(0),a:GetTeamAISkill(1));a.contracts={{contractor=1,target=2,mission=m,location=l,difficulty=d}};a.location,a.planet,a.isOnMission=l,p.Location[l].Planet or a.planet,true;a.deployedActors={};for _,u in ipairs(a.arrivals.clones) do table.insert(a.deployedActors,a.storage.makeClone(a,u)) end;a.arrivals,a.offSceneHolder,a.sceneToLaunch,a.modeToLaunch=nil,nil,l,"Tactics"
 ```
 
 ### Wipe squad (`Squad`)
@@ -84,7 +84,7 @@ local m,l,d="Destroy","Alezer Canyon Bunker",6;local a,f=VoidWanderers,{};local 
 Kill the enemy squad's commander.
 
 ```lua
-local m,l,d="Squad","Alezer Canyon Bunker",6;local a,f=VoidWanderers,{};local p=a.registry.presets;for _,i in ipairs(p.Faction) do if i.Playable then table.insert(f,math.random(#f+1),i.id) end end;a:startCampaign(f,a.Difficulty,a:GetTeamAISkill(0),a:GetTeamAISkill(1));a.contracts={{contractor=1,target=2,mission=m,location=l,difficulty=1}};a.locationSecurity[l]=d*10;a.location,a.planet,a.isOnMission=l,p.Location[l].Planet or a.planet,true;a.deployedActors={};for _,u in ipairs(a.arrivals.clones) do table.insert(a.deployedActors,a.storage.makeClone(a,u)) end;a.arrivals,a.offSceneHolder,a.sceneToLaunch,a.modeToLaunch=nil,nil,l,"Tactics"
+local m,l,d="Squad","Alezer Canyon Bunker",6;local a,f=VoidWanderers,{};local p=a.registry.presets;for _,i in ipairs(p.Faction) do if i.Playable then table.insert(f,math.random(#f+1),i.id) end end;a:startCampaign(f,a.Difficulty,a:GetTeamAISkill(0),a:GetTeamAISkill(1));a.contracts={{contractor=1,target=2,mission=m,location=l,difficulty=d}};a.location,a.planet,a.isOnMission=l,p.Location[l].Planet or a.planet,true;a.deployedActors={};for _,u in ipairs(a.arrivals.clones) do table.insert(a.deployedActors,a.storage.makeClone(a,u)) end;a.arrivals,a.offSceneHolder,a.sceneToLaunch,a.modeToLaunch=nil,nil,l,"Tactics"
 ```
 
 ### Evacuate
@@ -92,7 +92,7 @@ local m,l,d="Squad","Alezer Canyon Bunker",6;local a,f=VoidWanderers,{};local p=
 Get the allied commander into orbit alive.
 
 ```lua
-local m,l,d="Evacuate","Alezer Canyon Bunker",6;local a,f=VoidWanderers,{};local p=a.registry.presets;for _,i in ipairs(p.Faction) do if i.Playable then table.insert(f,math.random(#f+1),i.id) end end;a:startCampaign(f,a.Difficulty,a:GetTeamAISkill(0),a:GetTeamAISkill(1));a.contracts={{contractor=1,target=2,mission=m,location=l,difficulty=1}};a.locationSecurity[l]=d*10;a.location,a.planet,a.isOnMission=l,p.Location[l].Planet or a.planet,true;a.deployedActors={};for _,u in ipairs(a.arrivals.clones) do table.insert(a.deployedActors,a.storage.makeClone(a,u)) end;a.arrivals,a.offSceneHolder,a.sceneToLaunch,a.modeToLaunch=nil,nil,l,"Tactics"
+local m,l,d="Evacuate","Alezer Canyon Bunker",6;local a,f=VoidWanderers,{};local p=a.registry.presets;for _,i in ipairs(p.Faction) do if i.Playable then table.insert(f,math.random(#f+1),i.id) end end;a:startCampaign(f,a.Difficulty,a:GetTeamAISkill(0),a:GetTeamAISkill(1));a.contracts={{contractor=1,target=2,mission=m,location=l,difficulty=d}};a.location,a.planet,a.isOnMission=l,p.Location[l].Planet or a.planet,true;a.deployedActors={};for _,u in ipairs(a.arrivals.clones) do table.insert(a.deployedActors,a.storage.makeClone(a,u)) end;a.arrivals,a.offSceneHolder,a.sceneToLaunch,a.modeToLaunch=nil,nil,l,"Tactics"
 ```
 
 ## Missions without a contract
@@ -104,7 +104,7 @@ These run because of where you deploy, not because of a contract. The command al
 What a site runs when no contract is taken there: roaming factions and periodic dropships, with no objective.
 
 ```lua
-local m,l,d="Skirmish","Alezer Canyon Bunker",6;local a,f=VoidWanderers,{};local p=a.registry.presets;for _,i in ipairs(p.Faction) do if i.Playable then table.insert(f,math.random(#f+1),i.id) end end;a:startCampaign(f,a.Difficulty,a:GetTeamAISkill(0),a:GetTeamAISkill(1));a.contracts,p.Location[l].Missions,a.locationSecurity[l]={},{m},d*10;a.location,a.planet,a.isOnMission=l,p.Location[l].Planet or a.planet,true;a.deployedActors={};for _,u in ipairs(a.arrivals.clones) do table.insert(a.deployedActors,a.storage.makeClone(a,u)) end;a.arrivals,a.offSceneHolder,a.sceneToLaunch,a.modeToLaunch=nil,nil,l,"Tactics"
+local m,l,d="Skirmish","Alezer Canyon Bunker",6;local a,f=VoidWanderers,{};local p=a.registry.presets;for _,i in ipairs(p.Faction) do if i.Playable then table.insert(f,math.random(#f+1),i.id) end end;a:startCampaign(f,a.Difficulty,a:GetTeamAISkill(0),a:GetTeamAISkill(1));a.contracts,p.Location[l].Missions,a.locationAlert[l]={},{m},d*20;a.location,a.planet,a.isOnMission=l,p.Location[l].Planet or a.planet,true;a.deployedActors={};for _,u in ipairs(a.arrivals.clones) do table.insert(a.deployedActors,a.storage.makeClone(a,u)) end;a.arrivals,a.offSceneHolder,a.sceneToLaunch,a.modeToLaunch=nil,nil,l,"Tactics"
 ```
 
 ### Boarding

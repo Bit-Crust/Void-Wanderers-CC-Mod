@@ -285,7 +285,7 @@ function SaveSalvage.salvage(activity, old)
 		areBrainsOnMission = false,
 		contractDifficultyBonus = tonumber(old["MissionDifficultyBonus"]) or 0,
 		participants = {},
-		locationSecurity = {},
+		locationAlert = {},
 		missionReport = {},
 		pirateFees = {},
 		blackMarkets = {},
@@ -307,14 +307,6 @@ function SaveSalvage.salvage(activity, old)
 		end
 	else
 		salvaged.planet = presets.Planet[1].id;
-	end
-
-	for key, value in pairs(old) do
-		local location = key:match("^Security_(.+)$");
-
-		if location then
-			salvaged.locationSecurity[activity.legacyCF.renamedLocations[location] or location] = tonumber(value);
-		end
 	end
 
 	for _, band in ipairs(presets.PirateBand) do

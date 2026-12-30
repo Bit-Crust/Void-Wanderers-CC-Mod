@@ -80,14 +80,13 @@ Classes.classes = {
 			Planet = "Planet",
 			Position = "Vector",
 			Description = "string",
-			Security = "number",
 			Playable = "boolean",
 			Bombable = "boolean",
 			AddMission = "Mission",
 			AddGarrison = "Garrison",
 			SceneScriptPath = "FilePath",
 		},
-		defaults = { Kind = "Site", Description = "", Security = 0, Playable = true, Bombable = true },
+		defaults = { Kind = "Site", Description = "", Playable = true, Bombable = true },
 	},
 	Vessel = {
 		properties = { FriendlyName = "string", Scene = "string", Price = "number" },
@@ -245,12 +244,11 @@ function Classes.finish.Location(location, registry)
 		end
 	end
 
-	--What is adrift has no gravity to drop bombs by, and is nowhere that anyone contests.
+	--What is adrift has no gravity to drop bombs by.
 	if kind.Adrift then
 		location.Planet = nil;
 		location.Position = Vector();
 		location.Bombable = false;
-		location.Security = nil;
 	end
 
 	if kind.Classed then

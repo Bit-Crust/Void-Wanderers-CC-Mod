@@ -53,7 +53,6 @@ local function fieldsOfKind(form, activity, kind)
 		Planet = not adrift and (registry.presets.Planet["CC-11Y"] and "CC-11Y" or registry.presets.Planet[1].id) or nil,
 		Position = not adrift and Vector(math.max(-radius, math.min(math.floor(sceneLocation.X + 0.5), radius)), math.max(-radius, math.min(math.floor(sceneLocation.Y + 0.5), radius))) or Vector(),
 		Bombable = not adrift,
-		Security = not adrift and 0 or nil,
 		Class = registry.presets.LocationKind[kind].Classed and activity.constants.VesselClasses[1] or nil,
 		Missions = {},
 	};
@@ -132,16 +131,6 @@ local function kindOnClick(element, form, activity)
 	showLocation(form, activity);
 end
 
-local function securityOnClick(element, form, activity)
-	local security = math.max(0, math.min(form.location.Security + element.Metadata.data, 100));
-
-	if security ~= form.location.Security then
-		form.history:change(form.location);
-		form.location.Security = security;
-		showLocation(form, activity);
-	end
-end
-
 local function bombingOnClick(element, form, activity)
 	form.history:change(form.location);
 	form.location.Bombable = not form.location.Bombable;
@@ -211,14 +200,9 @@ showLocation = function(form, activity)
 		row = row - height;
 	end
 
-	--Only a place on a planet can be contested or bombed.
+	--Only a place on a planet can be bombed.
 	if not kind.Adrift then
 		addField("Bombing: " .. (location.Bombable and "yes" or "no"), bombingOnClick, "Whether a team here can call in its ship's bombs.");
-
-		addButton(document, activity, "-", Vector(left - width / 2 + 10, row), 20, height, securityOnClick, -5);
-		addLabel(document, activity, "Security: " .. location.Security, Vector(left, row), width - 40, height, true);
-		addButton(document, activity, "+", Vector(left + width / 2 - 10, row), 20, height, securityOnClick, 5);
-		row = row - height;
 
 		local planet = registry.presets.Planet[location.Planet];
 		addField("Planet: " .. (planet and planet.FriendlyName or "none"), planetOnClick, "Ships in orbit of this planet can fly here. A module's index file can declare planets of its own.");
@@ -389,7 +373,7 @@ function LocationEditorForm:Load(document, activity)
 	--A scene can be of any kind that some mission is for. The others are stations, which have no scene.
 	self.sceneKinds = {};
 	self.chosenByKind = {};
-	self.kindFields = { "Planet", "Position", "Bombable", "Security", "Class", "Missions" };
+	self.kindFields = { "Planet", "Position", "Bombable", "Class", "Missions" };
 
 	for _, kind in ipairs(registry.presets.LocationKind) do
 		for _, mission in ipairs(registry.presets.Mission) do

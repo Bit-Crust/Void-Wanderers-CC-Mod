@@ -5,10 +5,15 @@ function Scaling.approach(value, limit)
 	return limit > 0 and limit * math.tanh(value / limit) or 0;
 end
 
---Past the last of its names, difficulty is counted.
-function Scaling.securityText(activity, difficulty)
-	local texts = activity.constants.LocationDifficultyTexts;
-	return difficulty <= #texts and texts[difficulty] or texts[#texts] .. " +" .. difficulty - #texts;
+--How security is put into words: by the nearest of as many equal parts of a full garrison as there are words.
+function Scaling.securityText(activity, occupancy)
+	local texts = activity.constants.SecurityTexts;
+	return texts[math.max(1, math.floor(occupancy * #texts + 0.5))];
+end
+
+--The security of a place whose defenders aren't a garrison, as the part of one that would be there at a difficulty.
+function Scaling.typicalOccupancy(activity, difficulty)
+	return Scaling.approach(difficulty / activity.constants.HighDifficulty, 1);
 end
 
 --The class of vessel sent at a difficulty, of which none is larger than the last.

@@ -58,7 +58,7 @@ function VoidWanderers:StartActivity(isNewGame)
 		"playerSkill", "cpuSkill", "fogOfWarEnabled", "hardcoreId",
 		"playerGold", "playerFaction", "deadPlayers", "lostBrains",
 		"planet", "location", "destination",
-		"locationDifficulty", "locationInhabitants", "locationSecurity",
+		"locationDifficulty", "locationInhabitants", "locationAlert",
 		"isOnMission", "areBrainsOnMission", "deployedTroops",
 		"participants", "contracts", "contractDifficultyBonus", "missionReport",
 		"pirateFees", "blackMarkets", "unlocks",
@@ -90,6 +90,7 @@ function VoidWanderers:StartActivity(isNewGame)
 			self[name] = value;
 		end
 
+		self.locationAlert = self.locationAlert or {};
 		self.offSceneHolderInScene = true;
 		self.magazineCapacitiesToRestore = true;
 		self.goldCarriedToRestore = true;
@@ -764,7 +765,7 @@ function VoidWanderers:startCampaign(factions, difficulty, playerSkill, cpuSkill
 	self.lostBrains = {};
 	self.location = locations[self.constants.StartLocation] and self.constants.StartLocation or locations[1].id;
 	self.planet = locations[self.location].Planet;
-	self.locationSecurity = {};
+	self.locationAlert = {};
 	self.isOnMission = false;
 	self.areBrainsOnMission = false;
 	self.missionReport = {};

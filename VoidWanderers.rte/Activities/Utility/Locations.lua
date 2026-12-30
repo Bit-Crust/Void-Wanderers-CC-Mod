@@ -57,27 +57,24 @@ function Locations.deployableOfKind(activity, kind)
 	return locations;
 end
 
-function Locations.getLocationSecurity(activity, locationId)
-	local securityLevel = 0;
+function Locations.isAdrift(activity, locationId)
+	local location = activity.registry.presets.Location[locationId];
+	return location ~= nil and activity.registry.presets.LocationKind[location.Kind].Adrift;
+end
 
-	if locationId then
-		local location = activity.registry.presets.Location[locationId];
-		securityLevel = activity.locationSecurity[locationId] or location and location.Security or 0;
+--How much harder the deployments made to a location have left it.
+function Locations.alertDifficulty(activity, locationId)
+	return (activity.locationAlert[locationId] or 0) / activity.constants.AlertPerDifficulty;
+end
+
+--How hard a visit without a contract is: by the anger of the angriest faction, or for what is adrift, by the encounter that leads to it.
+function Locations.difficultyAt(activity, locationId)
+	if Locations.isAdrift(activity, locationId) then
+		return activity.missionBoard.normalizeDifficulty(activity.locationDifficulty or 1);
 	end
 
-	return securityLevel;
-end
-
---What is adrift has no security of its own. The encounter that leads to it decides how hard it is.
-function Locations.difficultyAt(activity, locationId)
-	local location = activity.registry.presets.Location[locationId];
-	local adrift = location and activity.registry.presets.LocationKind[location.Kind].Adrift;
-
-	return activity.missionBoard.normalizeDifficulty(adrift and activity.locationDifficulty or not adrift and Locations.getLocationSecurity(activity, locationId) / activity.constants.SecurityPerDifficulty or 1);
-end
-
-function Locations.setLocationSecurity(activity, location, securityLevel)
-	activity.locationSecurity[location] = securityLevel;
+	local _, reputation = activity.factions.getAngriestPlayer(activity);
+	return activity.missionBoard.normalizeDifficulty(-reputation / activity.constants.ReputationPerDifficulty + Locations.alertDifficulty(activity, locationId));
 end
 
 --A location is a scene, and its id is what the scene is loaded by: its preset name, qualified only if another module's scene of that name is found first.
@@ -109,10 +106,6 @@ function Locations.properties(activity, presetName, location)
 
 	if location.Description ~= "" then
 		table.insert(properties, { Description = location.Description });
-	end
-
-	if location.Security and location.Security ~= 0 then
-		table.insert(properties, { Security = location.Security });
 	end
 
 	if location.Playable == false then

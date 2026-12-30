@@ -153,6 +153,7 @@
 	- added buskur field hq, croco's maw, eleann maze fortress, forest fortress, kyndal gold extractors and niylar communications array, and epicentre for those with zendzone.rte
 	- missions are now only offered where they make sense, such as assaults only where there is a base
 	- the number of defenders now depends on the size of a base
+	- places no longer start out more or less secure than others; each still gets harder the more you deploy there, and going without a contract is as hard as the angriest faction is angry
 	- there is an enemy commander for each player
 	- reinforcements in assassinate missions sweep the area instead of standing around
 	- abandoned vessels use their own wrecked scenes again
@@ -169,5 +170,5 @@
 	for modders
 	- old faction files still work
 	- a module supports void wanderers with one index file, Support/VoidWanderers/Index.lua, which defines factions, catalogs, locations, missions, vessels, encounters, music and more much as ini does; see SUPPORT.md at https://github.com/Bit-Crust/Void-Wanderers-CC-Mod
-	- the void wanderers scene editor activity works again, and makes any scene a location, with its planet, position, security, missions and mission points, each with undo and redo
+	- the void wanderers scene editor activity works again, and makes any scene a location, with its planet, position, missions and mission points, each with undo and redo
 	- mission points are now areas on the scene, in sets which any mission needing that kind can use

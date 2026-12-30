@@ -4,7 +4,6 @@ Location {
 	{ Planet = "CC-11Y" },
 	{ Position = Vector(-25, -44) },
 	{ Description = "This peculiar-looking cave has been turned into a small base. Be wary, the main entrance to this gaping maw is heavily guarded." },
-	{ Security = 40 },
 	{ AddMission = "Assassinate" },
 	{ AddMission = "Assault" },
 	{ AddMission = "Evacuate" },

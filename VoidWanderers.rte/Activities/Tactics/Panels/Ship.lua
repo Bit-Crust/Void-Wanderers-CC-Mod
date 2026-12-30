@@ -328,13 +328,13 @@ function ShipPanel:Update()
 
 					local msn = activity.missionBoard.contractAt(activity, selectedLocation);
 					local msntype;
-					local msndiff;
+					local msnoccupancy;
 					local msntgt;
 					local msncon;
 
 					if msn then
 						msntype = msn.mission;
-						msndiff = activity.missionBoard.getFullMissionDifficulty(activity, msn);
+						msnoccupancy = activity.missionBoard.occupancyOf(activity, msn);
 						msntgt = msn.target;
 						msncon = msn.contractor;
 					end
@@ -352,7 +352,7 @@ function ShipPanel:Update()
 
 					end
 
-					local diff;
+					local occupancy;
 
 					if msn then
 						local text;
@@ -364,15 +364,15 @@ function ShipPanel:Update()
 						text = "MISSION: " .. activity.registry.presets.Mission[msntype].FriendlyName;
 						offset = offset - activity.drawing.drawString(text, pos + offset, 136, 33, nil, nil, nil, 2, nil, screen);
 
-						diff = msndiff;
+						occupancy = msnoccupancy;
 					else
-						diff = activity.locations.difficultyAt(activity, selectedLocation);
+						occupancy = activity.scaling.typicalOccupancy(activity, activity.locations.difficultyAt(activity, selectedLocation));
 					end
 
 					local playable = not (selected and not selected.Playable);
 
 					if playable then
-						local text = "SECURITY: " .. string.upper(activity.scaling.securityText(activity, diff));
+						local text = "SECURITY: " .. string.upper(activity.scaling.securityText(activity, occupancy));
 						activity.drawing.drawString(text, pos + Vector(70, topOfPage), 136, 11, nil, nil, 1, nil, nil, screen);
 					else
 						if activity.locations.isOfKind(activity, selectedLocation, "Trade Star") then
@@ -526,6 +526,7 @@ function ShipPanel:Update()
 						mission.SourcePlayer = contract.contractor;
 						mission.TargetPlayer = contract.target;
 						mission.Difficulty = activity.missionBoard.getFullMissionDifficulty(activity, contract);
+						mission.Occupancy = activity.missionBoard.occupancyOf(activity, contract);
 						mission.Location = contract.location;
 						mission.Type = contract.mission;
 
@@ -609,7 +610,7 @@ function ShipPanel:Update()
 						lineOffset = lineOffset + 11;
 						activity.drawing.drawString("AT: " .. mission.Location, pos + Vector(3, lineOffset), 135, 11, nil, nil, nil, nil, nil, screen);
 						lineOffset = lineOffset + 11;
-						activity.drawing.drawString("SECURITY: " .. activity.scaling.securityText(activity, mission.Difficulty), pos + Vector(3, lineOffset), 135, 11, nil, nil, nil, nil, nil, screen);
+						activity.drawing.drawString("SECURITY: " .. activity.scaling.securityText(activity, mission.Occupancy), pos + Vector(3, lineOffset), 135, 11, nil, nil, nil, nil, nil, screen);
 						lineOffset = lineOffset + 11;
 
 						activity.drawing.drawString("GOLD: " .. mission.GoldReward .. " oz", pos + Vector(3, lineOffset), 135, 11, nil, nil, nil, nil, nil, screen);

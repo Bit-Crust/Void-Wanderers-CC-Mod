@@ -4,7 +4,6 @@ Location {
 	{ Planet = "CC-11Y" },
 	{ Position = Vector(15, -3) },
 	{ Description = "This looks like a nice, nostalgia-rich area with a small mining outpost." },
-	{ Security = 30 },
 	{ AddMission = "Assault" },
 	{ AddMission = "Assassinate" },
 	{ AddMission = "Dropships" },

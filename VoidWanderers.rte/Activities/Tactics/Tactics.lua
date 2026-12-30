@@ -603,10 +603,10 @@ function tactics.start(self, isNewScene)
 				mission.pointSets[kind] = kind == "Deployment" and self.missionDeploySet or isContracted and contract.garrison or self.missionPoints.getRandomMissionPointsSet(self.pts, kind, requirement.PointTypes);
 			end
 
-			local securityIncrement = self.constants.SecurityIncrementPerDeployment;
+			local alertIncrement = self.constants.AlertPerDeployment;
 
 			if contract then
-				securityIncrement = securityIncrement + self.constants.SecurityIncrementPerMission;
+				alertIncrement = alertIncrement + self.constants.AlertPerContract;
 
 				mission.difficulty = self.missionBoard.getFullMissionDifficulty(self, contract);
 				mission.goldReward = self.missionBoard.goldRewardOf(self, contract);
@@ -625,11 +625,8 @@ function tactics.start(self, isNewScene)
 
 			mission.garrisonDensity = self.garrisons.density(missionPreset, mission.difficulty);
 
-			local isLocationSecurityTracking = self.registry.presets.Location[self.location].Security ~= nil;
-			local security = self.locations.getLocationSecurity(self, self.location);
-			
-			if isLocationSecurityTracking then
-				self.locations.setLocationSecurity(self, self.location, security + securityIncrement);
+			if not self.locations.isAdrift(self, self.location) then
+				self.locationAlert[self.location] = (self.locationAlert[self.location] or 0) + alertIncrement;
 			end
 
 			local location = self.registry.presets.Location[self.location];

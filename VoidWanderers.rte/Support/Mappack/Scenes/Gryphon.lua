@@ -4,7 +4,6 @@ Location {
 	{ Planet = "Earth" },
 	{ Position = Vector(25, 9) },
 	{ Description = "Gryphon" },
-	{ Security = 30 },
 	{ AddMission = "Assault" },
 	{ AddMission = "Assassinate" },
 	{ AddMission = "Dropships" },

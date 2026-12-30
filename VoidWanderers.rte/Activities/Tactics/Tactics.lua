@@ -435,6 +435,8 @@ function tactics.start(self, isNewScene)
 	self.command:Initialize(self);
 	self.pursuit = dofile("VoidWanderers.rte/Activities/Tactics/Handlers/Pursuit.lua");
 	self.pursuit:Initialize(self);
+	self.naming = dofile("VoidWanderers.rte/Activities/Tactics/Handlers/Naming.lua");
+	self.naming:Initialize(self);
 
 	self.panels = {};
 
@@ -821,77 +823,6 @@ function tactics.start(self, isNewScene)
 		{ path = "VoidWanderers.rte/GUIs/Icons/Medic.png", names = { "Medikit", "Medical Dart Gun", "First Aid Kit", "Medical Healer Mk3" } },
 	};
 
-	self.namingActor = nil;
-	self.namingPlayer = nil;
-	self.keyString = {
-		[9] = "\n",
-		[32] = " ",
-		[33] = "!",
-		[34] = '"',
-		[35] = "#",
-		[36] = "$",
-		[37] = "%",
-		[38] = "&",
-		[39] = "'",
-		[40] = "(",
-		[41] = ")",
-		[42] = "*",
-		[43] = "+",
-		[44] = ",",
-		[45] = "-",
-		[46] = ".",
-		[47] = "/",
-		[48] = "0",
-		[49] = "1",
-		[50] = "2",
-		[51] = "3",
-		[52] = "4",
-		[53] = "5",
-		[54] = "6",
-		[55] = "7",
-		[56] = "8",
-		[57] = "9",
-		[58] = ":",
-		[59] = "",
-		[60] = "<",
-		[61] = "=",
-		[62] = ">",
-		[63] = "?",
-		[64] = "@",
-		[91] = "[",
-		[92] = "\\",
-		[93] = "]",
-		[94] = "^",
-		[95] = "_",
-		[96] = "`",
-		[97] = "a",
-		[98] = "b",
-		[99] = "c",
-		[100] = "d",
-		[101] = "e",
-		[102] = "f",
-		[103] = "g",
-		[104] = "h",
-		[105] = "i",
-		[106] = "j",
-		[107] = "k",
-		[108] = "l",
-		[109] = "m",
-		[110] = "n",
-		[111] = "o",
-		[112] = "p",
-		[113] = "q",
-		[114] = "r",
-		[115] = "s",
-		[116] = "t",
-		[117] = "u",
-		[118] = "v",
-		[119] = "w",
-		[120] = "x",
-		[121] = "y",
-		[122] = "z",
-	};
-	self.nameString = {};
 	self.actorList = {};
 	self.killClaimRange = 50 + (FrameMan.PlayerScreenWidth + FrameMan.PlayerScreenHeight) * 0.3;
 end
@@ -956,8 +887,6 @@ function tactics.update(self)
 
 		self.actorList[i] = nil;
 	end
-
-	local namingActor = self.namingActor and self.namingActor:actor();
 
 	for actor in MovableMan.Actors do
 		local actorTeam = actor.Team;
@@ -1042,7 +971,7 @@ function tactics.update(self)
 				local name = actor:GetStringValue("VW_Name");
 				local velOffset = actor.Vel * rte.PxTravelledPerFrame;
 				local offsetY = (actor:IsPlayerControlled() and actor.ItemInReach) and -8 or -1;
-				local nameToDisplay = (name and name ~= "") or (namingActor and namingActor.UniqueID == actor.UniqueID);
+				local nameToDisplay = (name and name ~= "") or self.naming:IsNaming(actor);
 				local badgeToDisplay = not self.units.isBrain(actor) and (actor.Team == Activity.TEAM_1 or veterancy > 0 or prestige > 0);
 
 				local iconColumnDrawn = false;
@@ -1159,8 +1088,7 @@ function tactics.update(self)
 			local cont = actor:GetController();
 
 			if cont:IsMouseControlled() or cont:IsKeyboardOnlyControlled() then
-				self.namingActor = MOHandle(actor);
-				self.namingPlayer = cont.Player;
+				self.naming:Begin(actor, cont.Player);
 			end
 		end
 	end
@@ -1378,65 +1306,7 @@ function tactics.update(self)
 	end
 	
 	self.missionHandler:Update();
-	
-	namingActor = self.namingActor and self.namingActor:actor();
-	local namingPlayer = self.namingPlayer;
-	if namingActor and namingPlayer then
-		local screen = self:ScreenOfPlayer(namingPlayer);
-		CameraMan:SetScrollTarget(
-			namingActor.AboveHUDPos + namingActor.Vel * rte.PxTravelledPerFrame + Vector(1, 22),
-			1,
-			screen
-		);
-		local controlledActor = self:GetControlledActor(namingPlayer);
-
-		if controlledActor then
-			local controller = controlledActor:GetController();
-
-			for i = 0, Controller.CONTROLSTATECOUNT - 1 do
-				controller:SetState(i, false);
-			end
-		end
-
-		if not controlledActor or controlledActor.UniqueID ~= namingActor.UniqueID then
-			self:SwitchToActor(namingActor, namingPlayer, namingActor.Team);
-		else
-			if UInputMan:AnyPress() then
-				for i = 1, #self.keyString do
-					if (i == Key.DELETE) and UInputMan:KeyPressed(i) then
-						self.nameString = {};
-					elseif (i == Key.BACKSPACE) and UInputMan:KeyPressed(i) then
-						self.nameString[#self.nameString] = nil;
-					elseif (i == Key.RETURN) and UInputMan:KeyPressed(i) then
-						if
-							self.nameString == nil
-							or #self.nameString == 0
-							or self.nameString[#self.nameString] == ""
-						then
-							namingActor:RemoveStringValue("VW_Name");
-						else
-							namingActor:SetStringValue("VW_Name", self.nameString[#self.nameString]);
-						end
-
-						namingActor:FlashWhite(100);
-						self.namingActor = nil;
-						self.nameString = {};
-					elseif self.keyString[i] and UInputMan:KeyPressed(i) then
-						self.nameString[#self.nameString + 1] = (self.nameString[#self.nameString] or "")
-							.. (UInputMan.FlagShiftState and string.upper(self.keyString[i]) or self.keyString[i]);
-					end
-				end
-			end
-		end
-
-		local nameString = #self.nameString ~= 0 and self.nameString[#self.nameString] or "";
-		FrameMan:ClearScreenText(screen);
-		FrameMan:SetScreenText("> NAME YOUR UNIT <\n" .. nameString, screen, 0, 1, true);
-	else
-		self.namingActor = nil;
-		self.nameString = {};
-	end
-
+	self.naming:Update();
 	self:YSortObjectivePoints();
 
 	tracy.ZoneBeginN("Per set set up");

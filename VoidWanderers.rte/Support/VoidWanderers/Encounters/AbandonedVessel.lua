@@ -26,7 +26,7 @@ function encounter:create(activity)
 	activity.panels.ship:Transmit(self, message, options);
 	activity.panels.ship:CallToBridge();
 	activity.location = self.location;
-	activity.locationDifficulty = math.random(activity.constants.MaxDifficulty);
+	activity.locationDifficulty = math.random(activity.constants.HighDifficulty);
 end
 
 function encounter:update(activity)

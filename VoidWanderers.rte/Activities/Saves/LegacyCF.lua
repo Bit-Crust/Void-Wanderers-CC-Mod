@@ -6,6 +6,7 @@ LegacyCF.renamedKeys = {
 	Crafts = "CraftPresets",
 	LocationAmbientScript = "LocationSceneScript",
 	AssaultDifficultyTexts = "VesselClasses",
+	MaxDifficulty = "HighDifficulty",
 };
 
 LegacyCF.renamedSaveKeys = {

@@ -5,7 +5,7 @@ local mission = {};
 --				any other enemy brain. There is a commander for each player, all weaker
 --				than the first; the rest are of its squad until one has to succeed it.
 --	Points:		Squad<n>: Commander, Trooper; troopers cycle through the points.
---	Events:		3-8 troopers escort the commander; stragglers brainhunt after 25 seconds.
+--	Events:		3-16 troopers escort the commander; stragglers brainhunt after 25 seconds.
 --				With the player near, the commander holds and its squad brainhunts after 25
 --				seconds, or with no squad left brainhunts itself. Without a brain every
 --				enemy brainhunts.
@@ -48,7 +48,7 @@ function mission:create(activity)
 		presetTypes.SHOTGUN,
 	};
 
-	for i = 1, 2 + difficulty do
+	for i = 1, math.ceil(activity.scaling.approach(2 + difficulty, 16)) do
 		local trooper = activity.missionHandler:SpawnViaTable{
 			Preset = trooperPresets[math.random(#trooperPresets)],
 			Team = Activity.TEAM_2,

@@ -27,7 +27,7 @@ function mission:create(activity)
 
 	self.commanderHandles = activity.missionHandler:SpawnCommanders(activity.locationInhabitants, commanderPosts, math.floor((difficulty + math.random()) * 10), Actor.AIMODE_SENTRY);
 
-	local brainHasIntel = math.random(activity.constants.MaxDifficulty) <= difficulty;
+	local brainHasIntel = math.random(activity.constants.HighDifficulty) <= difficulty;
 
 	if brainHasIntel then
 		self.commanderHandles[1]():AddInventoryItem(activity.spawning.createBluePrint(activity, activity.locationInhabitants));
@@ -40,7 +40,7 @@ function mission:create(activity)
 	self.reinforcementsRemaining = math.floor(1 + 2.5 * difficulty);
 
 	self.counterAttackTimer = Timer();
-	self.counterAttackTimer:SetSimTimeLimitS(34 - 4 * difficulty);
+	self.counterAttackTimer:SetSimTimeLimitS(34 - activity.scaling.approach(5 * difficulty, 30));
 	self.counterAttackEnacted = false;
 
 	self.evidenceDestroyed = false;
@@ -153,7 +153,7 @@ function mission:objective(activity)
 	end
 
 	if self.livingCommanders == 0 then
-		local reward = activity.missionBoard.calculateReward(activity, activity.constants.ReputationPerDifficulty * 0.5, self.difficulty);
+		local reward = activity.missionBoard.calculateReward(activity, activity.constants.ReputationPerDifficulty * 0.25, self.difficulty);
 		reward = math.floor(reward * (0.9 + 0.2 * math.random()));
 		self.experienceReward = math.floor(reward / 8);
 

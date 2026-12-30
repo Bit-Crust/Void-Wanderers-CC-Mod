@@ -48,8 +48,8 @@ function mission:create(activity)
 	self.commanderHandle = MOHandle(commander);
 
 	self.enemyTimer = Timer();
-	self.enemyTimer:SetSimTimeLimitS(52 - 4 * difficulty);
-	self.enemyLimit = 6 + 2 * difficulty;
+	self.enemyTimer:SetSimTimeLimitS(52 - activity.scaling.approach(4 * difficulty, 40));
+	self.enemyLimit = activity.scaling.approach(6 + 2 * difficulty, 40);
 
 	self.evacuationCraftTimer = Timer();
 	self.evacuationCraftTimer:SetSimTimeLimitS(10);

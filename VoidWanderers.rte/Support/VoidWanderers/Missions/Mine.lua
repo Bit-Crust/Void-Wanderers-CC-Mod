@@ -1,7 +1,7 @@
 local mission = {};
 
 -----------------------------------------------------------------------
---	Objective:	Have 2-5 allied diggers alive once 120-240 seconds have passed since the
+--	Objective:	Have 2-7 allied diggers alive once 120 seconds or more have passed since the
 --				start. Fails if allied dropships run out short of that.
 --	Points:		Mining<n>: Miner for the first allied engineers, Miner LZ.
 --	Events:		While short of diggers, up to 5-6 allied dropships of 1-2 diggers land at
@@ -15,7 +15,7 @@ function mission:create(activity)
 	local miningIndex = self.pointSets["Mining"];
 
 	local minerPosts = activity.missionPoints.getPointsArray(activity.pts, "Mining", miningIndex, "Miner");
-	minerPosts = activity.selection.randomSampleOfList(minerPosts, math.max(1, math.floor(difficulty / 2)));
+	minerPosts = activity.selection.randomSampleOfList(minerPosts, math.ceil(activity.scaling.approach(difficulty / 2, #minerPosts)));
 
 	for _, post in ipairs(minerPosts) do
 		activity.missionHandler:SpawnViaTable{
@@ -34,20 +34,20 @@ function mission:create(activity)
 		self.landingZones = minerPosts;
 	end
 
-	self.minersNeeded = 2 + math.floor(difficulty / 2);
+	self.minersNeeded = 2 + math.floor(activity.scaling.approach(0.6 * difficulty, 6));
 	self.holdTimer = Timer();
 	self.holdTimer:SetSimTimeLimitS(96 + 24 * difficulty);
 
-	self.enemyInterval = 37 - 2 * difficulty;
+	self.enemyInterval = 37 - activity.scaling.approach(2 * difficulty, 29);
 	self.enemyTimer = Timer();
 	self.enemyTimer:SetSimTimeLimitS(self.enemyInterval);
-	self.enemyDropshipsReady = 1 + math.floor(difficulty / 4);
-	self.enemyDropshipCapacity = 2 + math.floor(difficulty / 5);
+	self.enemyDropshipsReady = 1 + math.floor(activity.scaling.approach(difficulty / 3.5, 4));
+	self.enemyDropshipCapacity = 2 + math.floor(activity.scaling.approach(difficulty / 4, 3));
 
 	self.allyInterval = math.ceil(self.enemyInterval * 0.5);
 	self.allyTimer = Timer();
 	self.allyTimer:SetSimTimeLimitS(self.allyInterval);
-	self.allyDropshipsRemaining = 6 - math.floor(difficulty / 5);
+	self.allyDropshipsRemaining = 6 - math.floor(activity.scaling.approach(difficulty / 5, 2));
 	self.allyWarningTimer = nil;
 
 	activity:SetTeamFunds(0, Activity.TEAM_2);

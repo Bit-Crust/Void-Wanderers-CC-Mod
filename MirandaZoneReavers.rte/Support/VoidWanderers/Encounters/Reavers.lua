@@ -42,7 +42,7 @@ function encounter:create(activity)
 
 	self.distance = math.random(300, 400);
 	self.triggerDistance = math.random(400, 500);
-	self.difficulty = math.min(activity.constants.MaxDifficulty, math.max(0, math.floor(vessel.onboard * 0.2)));
+	self.difficulty = math.floor(vessel.onboard * 0.2);
 	
 	local message = "";
 	if self.playerGoldScalar > 25 then

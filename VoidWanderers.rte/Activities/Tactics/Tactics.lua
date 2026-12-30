@@ -594,7 +594,13 @@ function tactics.start(self, isNewScene)
 
 			for _, requirement in ipairs(missionPreset.Requirements) do
 				local kind = requirement.PointSetKind;
-				mission.pointSets[kind] = kind == "Deployment" and self.missionDeploySet or self.missionPoints.getRandomMissionPointsSet(self.pts, kind, requirement.PointTypes);
+				local isContracted = false;
+
+				for _, set in ipairs(kind == "Garrison" and contract and self.missionPoints.completeSets(self.pts, kind, requirement.PointTypes) or {}) do
+					isContracted = isContracted or set == contract.garrison;
+				end
+
+				mission.pointSets[kind] = kind == "Deployment" and self.missionDeploySet or isContracted and contract.garrison or self.missionPoints.getRandomMissionPointsSet(self.pts, kind, requirement.PointTypes);
 			end
 
 			local securityIncrement = self.constants.SecurityIncrementPerDeployment;
@@ -603,7 +609,7 @@ function tactics.start(self, isNewScene)
 				securityIncrement = securityIncrement + self.constants.SecurityIncrementPerMission;
 
 				mission.difficulty = self.missionBoard.getFullMissionDifficulty(self, contract);
-				mission.goldReward = self.missionBoard.calculateReward(self, missionPreset.GoldRewardPerDifficulty, mission.difficulty);
+				mission.goldReward = self.missionBoard.goldRewardOf(self, contract);
 				mission.reputationReward = self.missionBoard.calculateReward(self, missionPreset.ReputationRewardPerDifficulty, mission.difficulty);
 
 				mission.missionContractor = contract.contractor;
@@ -616,6 +622,8 @@ function tactics.start(self, isNewScene)
 				local targetTech = self.factions.getTechLevelFromDifficulty(self, targetFaction, mission.difficulty);
 				self.spawning.createAIUnitPresets(self, mission.missionTarget, targetTech);
 			end
+
+			mission.garrisonDensity = self.garrisons.density(missionPreset, mission.difficulty);
 
 			local isLocationSecurityTracking = self.registry.presets.Location[self.location].Security ~= nil;
 			local security = self.locations.getLocationSecurity(self, self.location);

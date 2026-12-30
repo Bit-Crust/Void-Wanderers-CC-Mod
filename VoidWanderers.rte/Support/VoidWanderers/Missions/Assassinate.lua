@@ -23,7 +23,7 @@ function mission:create(activity)
 
 	local garrisonIndex = self.pointSets["Garrison"];
 
-	activity.missionHandler:DeployGenericMissionEnemies(garrisonIndex, "Garrison", self.missionTarget, Activity.TEAM_2, 0.2 + difficulty * 0.1);
+	activity.missionHandler:DeployGenericMissionEnemies(garrisonIndex, "Garrison", self.missionTarget, Activity.TEAM_2, self.garrisonDensity);
 	
 	self.landingZones = activity.missionPoints.getPointsArray(activity.pts, "Garrison", garrisonIndex, "LZ");
 	
@@ -35,18 +35,18 @@ function mission:create(activity)
 	self.retaliationInitiated = false;
 
 	self.reinforcementsTimer = Timer();
-	self.reinforcementsTimer:SetSimTimeLimitS(96 - 12 * difficulty);
+	self.reinforcementsTimer:SetSimTimeLimitS(96 - activity.scaling.approach(16 * difficulty, 84));
 	self.reinforcementsRemaining = difficulty;
 
 	self.counterAttackTimer = Timer();
-	self.counterAttackTimer:SetSimTimeLimitS(480 - 60 * difficulty);
+	self.counterAttackTimer:SetSimTimeLimitS(480 - activity.scaling.approach(80 * difficulty, 440));
 	self.counterAttackEnacted = false;
 
 	self.evacuationTriggered = false;
 	self.evacuationCraftHandle = nil;
 	self.evacuationAccomplished = false;
 
-	local brainHasIntel = math.random(activity.constants.MaxDifficulty) < difficulty;
+	local brainHasIntel = math.random(activity.constants.HighDifficulty) < difficulty;
 
 	if brainHasIntel then
 		local intelIsOurs = math.random(0, 1) == 0;

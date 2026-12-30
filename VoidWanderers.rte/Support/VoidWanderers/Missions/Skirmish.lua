@@ -107,7 +107,7 @@ function mission:update(activity)
 			self.reinforcementsTimer:SetSimTimeLimitS(activity.constants.AmbientReinforcementsInterval + math.random(15));
 			self.reinforcementsTimer:Reset();
 
-			local count = math.random(math.ceil(self.difficulty / 2));
+			local count = math.random(math.ceil(activity.scaling.approach(self.difficulty / 2, 5)));
 			local landingZone = self.landingZones[math.random(#self.landingZones)];
 			local faction = activity.factions.getPlayerFaction(activity, self.teamParticipants[team]);
 			local craftEntry = activity.registry.presets.Faction[faction].Craft;

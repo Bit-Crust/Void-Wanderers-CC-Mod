@@ -218,9 +218,19 @@ local function gatherAreas(form, activity)
 end
 
 local function saveOnClick(element, form, activity)
-	activity.sceneAreas.writeFile(form.supportPath, gatherAreas(form, activity));
+	local areas = gatherAreas(form, activity);
+	local scene = SceneMan.Scene;
+	local locationPath = activity.locations.supportPath(activity, scene.ModuleName, scene.PresetName);
+	activity.sceneAreas.writeFile(form.supportPath, areas);
 	form.history:markSaved();
 	form.savedPaths = { form.supportPath };
+
+	--The location has the measure of its garrisons, which go by the points.
+	if form.location and LuaMan:FileExists(locationPath) then
+		form.location.Garrisons = activity.garrisons.measure(activity, areas, form.missionPoints.readPtsData(activity, areas));
+		activity.locations.writeFile(locationPath, activity.locations.properties(activity, scene.PresetName, form.location));
+		table.insert(form.savedPaths, locationPath);
+	end
 end
 
 local function backButtonOnClick(element, form, activity)

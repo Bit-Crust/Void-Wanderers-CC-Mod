@@ -73,7 +73,7 @@ function Locations.difficultyAt(activity, locationId)
 	local location = activity.registry.presets.Location[locationId];
 	local adrift = location and activity.registry.presets.LocationKind[location.Kind].Adrift;
 
-	return activity.missionBoard.normalizeDifficulty(activity, adrift and activity.locationDifficulty or not adrift and Locations.getLocationSecurity(activity, locationId) / 10 or 1);
+	return activity.missionBoard.normalizeDifficulty(adrift and activity.locationDifficulty or not adrift and Locations.getLocationSecurity(activity, locationId) / activity.constants.SecurityPerDifficulty or 1);
 end
 
 function Locations.setLocationSecurity(activity, location, securityLevel)
@@ -131,6 +131,10 @@ function Locations.properties(activity, presetName, location)
 		table.insert(properties, { AddMission = mission });
 	end
 
+	for _, garrison in ipairs(location.Garrisons or {}) do
+		table.insert(properties, { AddGarrison = garrison });
+	end
+
 	return properties;
 end
 
@@ -139,6 +143,8 @@ function Locations.formatValue(value)
 		return (("%q"):format(value):gsub("\\\n", "\\n"));
 	elseif type(value) == "userdata" then
 		return "Vector(" .. value.X .. ", " .. value.Y .. ")";
+	elseif type(value) == "table" then
+		return ("Garrison { { Set = %d }, { Rooms = %g }, { Posts = %d } }"):format(value.Set, value.Rooms, value.Posts);
 	end
 
 	return tostring(value);

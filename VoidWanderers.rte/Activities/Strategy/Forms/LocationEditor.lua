@@ -292,6 +292,7 @@ local function saveOnClick(element, form, activity)
 
 	if not form.history:isSaved() then
 		if form.location then
+			form.location.Garrisons = activity.garrisons.measure(activity, form.areas, form.points);
 			local properties = activity.locations.properties(activity, SceneMan.Scene.PresetName, form.location);
 			activity.locations.writeFile(form.locationPath, properties);
 			table.insert(form.savedPaths, form.locationPath);
@@ -382,7 +383,8 @@ function LocationEditorForm:Load(document, activity)
 	self.history = dofile("VoidWanderers.rte/Activities/Strategy/EditHistory.lua").new(self.copyLocation);
 
 	--The points as a mission reads them, which are the scene's own areas before those saved for it.
-	self.points = self.missionPoints.readPtsData(activity, activity.sceneAreas.read(activity, SceneMan.Scene, SceneMan.Scene.ModuleName));
+	self.areas = activity.sceneAreas.read(activity, SceneMan.Scene, SceneMan.Scene.ModuleName);
+	self.points = self.missionPoints.readPtsData(activity, self.areas);
 
 	--A scene can be of any kind that some mission is for. The others are stations, which have no scene.
 	self.sceneKinds = {};

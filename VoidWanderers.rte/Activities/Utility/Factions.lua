@@ -13,7 +13,7 @@ function Factions.getTechLevelFromDifficulty(activity, faction, difficulty)
 		end
 	end
 
-	return math.floor(maxpoints / activity.constants.MaxDifficulty * difficulty);
+	return math.floor(maxpoints / activity.constants.HighDifficulty * difficulty);
 end
 
 function Factions.makeListOfMostPowerfulWeapons(activity, faction, weaponType, maxTech)

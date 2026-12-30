@@ -372,7 +372,7 @@ function ShipPanel:Update()
 					local playable = not (selected and not selected.Playable);
 
 					if playable then
-						local text = "SECURITY: " .. string.upper(activity.constants.LocationDifficultyTexts[diff]);
+						local text = "SECURITY: " .. string.upper(activity.scaling.securityText(activity, diff));
 						activity.drawing.drawString(text, pos + Vector(70, topOfPage), 136, 11, nil, nil, 1, nil, nil, screen);
 					else
 						if activity.locations.isOfKind(activity, selectedLocation, "Trade Star") then
@@ -540,7 +540,7 @@ function ShipPanel:Update()
 						mission.TargetFaction = activity.registry.presets.Faction[activity.factions.getPlayerFaction(activity, mission.TargetPlayer)].FriendlyName;
 
 						mission.Description = activity.registry.presets.Mission[mission.Type].Briefing;
-						mission.GoldReward = activity.missionBoard.calculateReward(activity, activity.registry.presets.Mission[mission.Type].GoldRewardPerDifficulty, mission.Difficulty);
+						mission.GoldReward = activity.missionBoard.goldRewardOf(activity, contract);
 						mission.RepReward = activity.missionBoard.calculateReward(activity, activity.registry.presets.Mission[mission.Type].ReputationRewardPerDifficulty, mission.Difficulty);
 						table.insert(missions, mission);
 					end
@@ -609,7 +609,7 @@ function ShipPanel:Update()
 						lineOffset = lineOffset + 11;
 						activity.drawing.drawString("AT: " .. mission.Location, pos + Vector(3, lineOffset), 135, 11, nil, nil, nil, nil, nil, screen);
 						lineOffset = lineOffset + 11;
-						activity.drawing.drawString("SECURITY: " .. activity.constants.LocationDifficultyTexts[mission.Difficulty], pos + Vector(3, lineOffset), 135, 11, nil, nil, nil, nil, nil, screen);
+						activity.drawing.drawString("SECURITY: " .. activity.scaling.securityText(activity, mission.Difficulty), pos + Vector(3, lineOffset), 135, 11, nil, nil, nil, nil, nil, screen);
 						lineOffset = lineOffset + 11;
 
 						activity.drawing.drawString("GOLD: " .. mission.GoldReward .. " oz", pos + Vector(3, lineOffset), 135, 11, nil, nil, nil, nil, nil, screen);
@@ -669,10 +669,9 @@ function ShipPanel:Update()
 						activity.drawing.drawString(text, pos + Vector(138, lineOffset), 270, 11, nil, nil, 2, nil, nil, screen);
 
 						if faction.Reputation < activity.constants.ReputationHuntThreshold then
-							local diff = math.floor(math.abs(faction.Reputation / activity.constants.ReputationPerDifficulty));
-							diff = math.max(1, math.min(activity.constants.MaxDifficulty, diff));
+							local diff = activity.missionBoard.normalizeDifficulty(-faction.Reputation / activity.constants.ReputationPerDifficulty);
 
-							local text = "Sent " .. activity.constants.VesselClasses[diff] .. "s!";
+							local text = "Sent " .. activity.scaling.vesselClass(activity, diff) .. "s!";
 							activity.drawing.drawString(text, pos + Vector(33, lineOffset + 6), 270, 11, true, nil, 0, 1, nil, screen);
 						end
 

@@ -11,4 +11,5 @@ Location {
 	{ AddMission = "Mine" },
 	{ AddMission = "Squad" },
 	{ AddMission = "Skirmish" },
+	{ AddGarrison = Garrison { { Set = 1 }, { Rooms = 11 }, { Posts = 14 } } },
 };

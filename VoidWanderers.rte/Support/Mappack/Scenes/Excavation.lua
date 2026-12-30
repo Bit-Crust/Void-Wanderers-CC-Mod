@@ -12,4 +12,8 @@ Location {
 	{ AddMission = "Destroy" },
 	{ AddMission = "Evacuate" },
 	{ AddMission = "Skirmish" },
+	{ AddGarrison = Garrison { { Set = 1 }, { Rooms = 7.3 }, { Posts = 27 } } },
+	{ AddGarrison = Garrison { { Set = 2 }, { Rooms = 7.5 }, { Posts = 20 } } },
+	{ AddGarrison = Garrison { { Set = 3 }, { Rooms = 6.1 }, { Posts = 24 } } },
+	{ AddGarrison = Garrison { { Set = 4 }, { Rooms = 10.1 }, { Posts = 22 } } },
 };

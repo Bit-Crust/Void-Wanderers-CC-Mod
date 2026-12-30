@@ -496,7 +496,7 @@ function Spawning.makeUnitWithPreset(activity, participant, preset)
 		local veterancy = 0;
 		if reputation then
 			reputation = math.abs(reputation);
-			veterancy = math.min(#activity.units.veterancyThresholds, math.random(0, math.floor(#activity.units.veterancyThresholds * reputation / (#activity.units.veterancyThresholds * activity.constants.ReputationPerDifficulty))));
+			veterancy = math.min(#activity.units.veterancyThresholds, math.random(0, math.floor(#activity.units.veterancyThresholds * reputation / (#activity.units.veterancyThresholds * activity.constants.ReputationPerVeterancy))));
 		end
 
 		local entry = activity.registry.factionOffers[unitPreset.actor.Faction].Actor[unitPreset.actor.Actor];

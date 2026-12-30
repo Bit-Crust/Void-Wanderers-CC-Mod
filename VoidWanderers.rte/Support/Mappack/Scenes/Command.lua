@@ -12,4 +12,6 @@ Location {
 	{ AddMission = "Destroy" },
 	{ AddMission = "Squad" },
 	{ AddMission = "Skirmish" },
+	{ AddGarrison = Garrison { { Set = 1 }, { Rooms = 15.3 }, { Posts = 46 } } },
+	{ AddGarrison = Garrison { { Set = 2 }, { Rooms = 19.2 }, { Posts = 59 } } },
 };

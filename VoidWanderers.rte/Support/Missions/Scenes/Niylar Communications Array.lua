@@ -10,4 +10,5 @@ Location {
 	{ AddMission = "Defend" },
 	{ AddMission = "Evacuate" },
 	{ AddMission = "Squad" },
+	{ AddGarrison = Garrison { { Set = 1 }, { Rooms = 46 }, { Posts = 151 } } },
 };

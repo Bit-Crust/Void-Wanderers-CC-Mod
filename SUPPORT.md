@@ -211,8 +211,9 @@ An index can define locations too. A scene's own file is read after it, so what 
 | `Planet` | the planet it is on; a vessel has none | none |
 | `Position` | its place on the planet's map | `Vector()` |
 | `Description` | its description | none |
-| `Security` | how contested it is to begin with, from 0 to 100, which sets how hard its missions are. A vessel has none: the encounter that leads to it decides | `0` |
+| `Security` | how contested it is to begin with, from 0 to 100, which sets how hard its missions are: one harder for every 20. It rises each time a team deploys there, without end. A vessel has none: the encounter that leads to it decides | `0` |
 | `AddMission` | a mission that can happen there, which must be for its kind; the scene should have the points it requires | none |
+| `AddGarrison` | the size of one of its garrisons, as `Garrison { { Set = 1 }, { Rooms = 40.7 }, { Posts = 56 } }`: the set's number, how much is built there in small rooms, and how many units have somewhere to stand. The editor measures it on saving. A contract whose enemies are a garrison pays by it, or without it pays the plain reward | none |
 | `Playable` | whether a team can be deployed there | `true` |
 | `Bombable` | whether a team there can call in bombs; never, for a vessel | `true` |
 | `Class` | a vessel's class, which it must have: `"scout"`, `"corvette"`, `"frigate"`, `"destroyer"`, `"cruiser"` or `"battleship"` | none |
@@ -257,7 +258,7 @@ LocationKind {
 | `AddRequirement` | a `Requirement` that every location of the kind has, as a mission does | none |
 | `SceneScriptPath` | a script run alongside any mission at its locations | none |
 
-- **A vessel's class** is its size. There is a class for each difficulty of an ambush, and the ship to board afterwards is of the smallest class that is up to it, or else of the largest there is.
+- **A vessel's class** is its size. There is a class for each difficulty of an ambush up to the sixth, and the ship to board afterwards is of the smallest class that is up to it, or else of the largest there is.
 - **A vessel's `Interior`** is also where boarders appear, at any spot free of terrain and of other objects. In a wreck, so do skeletons, smoke and explosions, and its holorecord is at an `Explore` point.
 - **A vessel with no missions** is never boarded. That suits one only the player can own, such as the Mule.
 
@@ -309,7 +310,10 @@ Mission {
 | `MinReputation` | the reputation a contractor needs to offer it | `0` |
 | `Briefing` | its briefing | none |
 | `GoldRewardPerDifficulty`, `ReputationRewardPerDifficulty` | its rewards | `0` |
+| `GarrisonDensityPerDifficulty` | for a mission whose enemies are a garrison, how many there are to a small room for each difficulty, which its script passes on as `self.garrisonDensity`. Half its gold is then for how many there are | `0` |
 | `AddRequirement` | a `Requirement`: a `PointSetKind` it uses, and an `AddPointType` for each type of point a set must have to be picked. With none, any set of the kind will do | none |
+
+A mission's difficulty is a whole number from 1, in `self.difficulty`, and **has no highest**. Maximum security is 6. What can't grow forever, such as how short an interval is or how many units there is room for, should go through `activity.scaling.approach(value, limit)`, which follows a small value closely and never reaches the limit.
 
 The mission's script finds the sets picked in `self.pointSets`, which maps the name of each kind to its set's number. A mission requiring a kind of set or a type of point that doesn't exist is left out.
 

@@ -12,4 +12,8 @@ Location {
 	{ AddMission = "Defend" },
 	{ AddMission = "Destroy" },
 	{ AddMission = "Evacuate" },
+	{ AddGarrison = Garrison { { Set = 1 }, { Rooms = 4.7 }, { Posts = 14 } } },
+	{ AddGarrison = Garrison { { Set = 2 }, { Rooms = 12.3 }, { Posts = 15 } } },
+	{ AddGarrison = Garrison { { Set = 3 }, { Rooms = 2.9 }, { Posts = 18 } } },
+	{ AddGarrison = Garrison { { Set = 4 }, { Rooms = 7.8 }, { Posts = 28 } } },
 };

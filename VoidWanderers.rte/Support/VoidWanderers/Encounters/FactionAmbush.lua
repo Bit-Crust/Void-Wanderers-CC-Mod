@@ -36,7 +36,7 @@ function encounter:create(activity)
 		local rep = activity.participants[i].reputation;
 		if rep <= activity.constants.ReputationHuntThreshold then
 			angry[#angry + 1] = i;
-			anger[#anger + 1] = math.min(activity.constants.MaxDifficulty, math.max(1, math.floor(-rep / activity.constants.ReputationPerDifficulty)));
+			anger[#anger + 1] = activity.missionBoard.normalizeDifficulty(-rep / activity.constants.ReputationPerDifficulty);
 		end
 	end
 
@@ -71,17 +71,17 @@ function encounter:create(activity)
 	self.counterattackLocation = locations[math.random(#locations)];
 
 	local message = activity.factions.getPlayerFaction(activity, self.ambushAssailant) .. " "
-		.. activity.constants.VesselClasses[difficulty] .. " approaching."
+		.. activity.scaling.vesselClass(activity, difficulty) .. " approaching."
 		.. "\n" .. "BATTLE STATIONS!";
 	activity.panels.ship:Transmit(self, message, {});
 	activity.panels.ship:CallToBridge();
 	activity.soundHandler:StartMusic(activity.constants.MusicTypes.SHIP_INTENSE);
 
-	self.enemiesToSpawn = activity.constants.AssaultDifficultyUnitCount[difficulty];
+	self.enemiesToSpawn = math.ceil(activity.scaling.approach(4.5 * difficulty, 90));
 	self.spawnTimer = Timer();
 	self.spawnTimer:SetSimTimeLimitS(self.assaultTimer:GetSimTimeLimitS());
 	self.nextSpawnPos = activity.spawning.findFreePoint(activity.vessel.base, activity.constants.UnitClearance);
-	self.ambushWarningPeriod = 5 - math.floor(difficulty * 0.5 + 0.5);
+	self.ambushWarningPeriod = 5 - activity.scaling.approach(difficulty / 2, 4);
 
 	local factionAttacking = activity.factions.getPlayerFaction(activity, self.ambushAssailant);
 	local techLevel = activity.factions.getTechLevelFromDifficulty(activity, factionAttacking, difficulty);
@@ -99,7 +99,7 @@ function encounter:update(activity)
 		activity.soundHandler:MakeAlertSound(1 / math.max(timeLeft / 3, 1));
 
 		self.transmission.message = activity.factions.getPlayerFaction(activity, self.ambushAssailant) .. " "
-			.. activity.constants.VesselClasses[difficulty] .. " approaching in T-" .. timeLeft .. "."
+			.. activity.scaling.vesselClass(activity, difficulty) .. " approaching in T-" .. timeLeft .. "."
 			.. "\n" .. "BATTLE STATIONS!";
 		activity.drawing.showScreenText(self.transmission.message);
 	end
@@ -127,9 +127,9 @@ function encounter:update(activity)
 	end
 
 	if unitsRemaining and self.spawnTimer:IsPastSimTimeLimit() then
-		self.spawnTimer:SetSimTimeLimitS(activity.constants.AssaultDifficultySpawnInterval[difficulty]);
+		self.spawnTimer:SetSimTimeLimitS(9 - activity.scaling.approach(difficulty / 3, 5));
 		self.spawnTimer:Reset();
-		local defaultCount = activity.constants.AssaultDifficultySpawnBurst[difficulty];
+		local defaultCount = math.ceil(activity.scaling.approach(difficulty / 2, 6));
 		local cnt = math.random(math.ceil(defaultCount * 0.5), defaultCount);
 		local engineer = false;
 

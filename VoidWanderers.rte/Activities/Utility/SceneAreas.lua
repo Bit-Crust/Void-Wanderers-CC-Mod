@@ -91,6 +91,48 @@ function SceneAreas.centers(areas, name)
 	return centers;
 end
 
+function SceneAreas.boxArea(boxes)
+	local area = 0;
+
+	for _, box in ipairs(boxes) do
+		area = area + box.width * box.height;
+	end
+
+	return area;
+end
+
+--The area of the boxes' modules that have both open air and something built in them, which leaves out ground, caves and sky.
+--TODO: For the next release, Lua should be able to read the terrain's background, which is what tells a room from the open.
+function SceneAreas.builtArea(boxes, constants)
+	local spacing = constants.ModuleSize / 8;
+	local area = 0;
+
+	for _, box in ipairs(boxes) do
+		for left = box.x, box.x + box.width - 1, constants.ModuleSize do
+			for top = box.y, box.y + box.height - 1, constants.ModuleSize do
+				local right = math.min(left + constants.ModuleSize, box.x + box.width);
+				local bottom = math.min(top + constants.ModuleSize, box.y + box.height);
+				local hasAir = false;
+				local hasBuilding = false;
+
+				for x = left + spacing / 2, right - 1, spacing do
+					for y = top + spacing / 2, bottom - 1, spacing do
+						local material = SceneMan:GetTerrMatter(x, y);
+						hasAir = hasAir or material == rte.airID;
+						hasBuilding = hasBuilding or material >= constants.FirstBuildingMaterial and material <= constants.LastBuildingMaterial;
+					end
+				end
+
+				if hasAir and hasBuilding then
+					area = area + (right - left) * (bottom - top);
+				end
+			end
+		end
+	end
+
+	return area;
+end
+
 function SceneAreas.corners(areas, name)
 	local corners = {};
 

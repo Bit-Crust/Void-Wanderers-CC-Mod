@@ -219,6 +219,27 @@ function Storage.getItemShopArray(activity, makefilters)
 		end
 	end
 
+	for index, device in ipairs(activity.registry.marketOffers[activity.constants.MarketTypes.TRADE_STAR].Device) do
+		local isDuplicate = false;
+
+		for _, listed in ipairs(arr) do
+			isDuplicate = isDuplicate or device.preset == listed.Preset and device.module == listed.Module;
+		end
+
+		if not isDuplicate then
+			table.insert(arr, {
+				Preset = device.preset,
+				Module = device.module,
+				Class = device.class,
+				Faction = "",
+				Index = index,
+				Description = device.Description,
+				Price = device.Price,
+				Type = device.Type,
+			});
+		end
+	end
+
 	for i = 1, #arr do
 		for j = 1, #arr - 1 do
 			if arr[j]["Preset"] > arr[j + 1]["Preset"] then

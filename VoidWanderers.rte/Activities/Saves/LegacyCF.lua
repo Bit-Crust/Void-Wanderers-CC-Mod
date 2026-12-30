@@ -20,6 +20,11 @@ LegacyCF.renamedLocations = {
 	["Hostile Vessel Titan"] = "Vessel Titan",
 };
 
+LegacyCF.renamedItems = {
+	["Imperatus Arm"] = "Prosthetic Arm",
+	["Imperatus Leg"] = "Prosthetic Leg",
+};
+
 LegacyCF.renamedPlanets = {
 	["MapPack-City"] = "Chrysorrhoas",
 	["MapPack-Earth"] = "Earth",

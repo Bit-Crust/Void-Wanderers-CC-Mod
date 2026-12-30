@@ -235,7 +235,7 @@ Constants.MarketTypes = { TRADE_STAR = 0, BLACK_MARKET = 1, QUANTUM = 2, ARTIFAC
 
 -- What each market can be offered.
 Constants.MarketKinds = {
-	[Constants.MarketTypes.TRADE_STAR] = { Bomb = true },
+	[Constants.MarketTypes.TRADE_STAR] = { Device = true, Bomb = true },
 	[Constants.MarketTypes.BLACK_MARKET] = { Device = true },
 	[Constants.MarketTypes.QUANTUM] = { Device = true },
 	[Constants.MarketTypes.ARTIFACTS] = { Actor = true, Device = true },

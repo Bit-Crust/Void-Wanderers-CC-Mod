@@ -270,6 +270,12 @@ end
 
 --Reads a release's .dat save into the properties of the activity that would play it on. What it had that is not loaded is left out.
 function SaveSalvage.salvage(activity, old)
+	for key, value in pairs(old) do
+		if key:find("Preset$") then
+			old[key] = activity.legacyCF.renamedItems[value] or value;
+		end
+	end
+
 	local presets = activity.registry.presets;
 	local salvaged = {
 		playTime = tonumber(old["Time"]) or 0,

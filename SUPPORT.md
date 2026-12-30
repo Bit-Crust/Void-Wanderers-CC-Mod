@@ -109,7 +109,7 @@ Catalog {
 
 | Market | What it is | It can be offered |
 |---|---|---|
-| `TRADE_STAR` | bombs that anyone sells | `Bomb` |
+| `TRADE_STAR` | devices and bombs that anyone sells | `Device`, `Bomb` |
 | `BLACK_MARKET` | the black market's own stock | `Device` |
 | `QUANTUM` | what a brain can make with its quantum storage, at a `Price` in quanta | `Device` |
 | `ARTIFACTS` | what is found in crates and cases, and now and then on the black market | `Actor`, `Device` |

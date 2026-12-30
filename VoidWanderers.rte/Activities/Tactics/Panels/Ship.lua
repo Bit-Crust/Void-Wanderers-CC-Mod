@@ -1100,7 +1100,7 @@ function ShipPanel:Update()
 
 							activity.sceneToLaunch = activity.playerVessel:sceneName(activity);
 							activity.modeToLaunch = "Tactics";
-							activity.actorsToLeaveAboard = actors;
+							activity.actorsToDeploy = actors;
 						end
 					end
 

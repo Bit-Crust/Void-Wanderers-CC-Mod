@@ -124,7 +124,6 @@ function encounter:update(activity)
 		for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
 			if actor.Team == Activity.TEAM_2 then
 				enemyCount = enemyCount + 1;
-				actor.AIMode = Actor.AIMODE_BRAINHUNT;
 			end
 		end end
 
@@ -230,7 +229,7 @@ function encounter:update(activity)
 						actor.HFlipped = cnt == 1 and math.random() < 0.5 or i % 2 == 0;
 						actor.Pos = self.attackNextSpawnPos + Vector(math.random(-4, 4), math.random(-2, 2));
 						actor.Team = Activity.TEAM_2;
-						actor.AIMode = Actor.AIMODE_BRAINHUNT;
+						activity.pursuit:Hunt(actor, Activity.TEAM_1);
 						MovableMan:AddActor(actor);
 
 						actor:FlashWhite(math.random(200, 300));

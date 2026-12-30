@@ -16,6 +16,11 @@ Classes.classes = {
 		properties = { PointSetKind = "PointSetKind", AddPointType = "string" },
 		required = { "PointSetKind" },
 	},
+	Garrison = {
+		isPart = true,
+		properties = { Set = "number", Rooms = "number", Posts = "number" },
+		required = { "Set", "Rooms", "Posts" },
+	},
 	Offer = {
 		isPart = true,
 		isOptional = true,
@@ -57,9 +62,10 @@ Classes.classes = {
 			Briefing = "string",
 			GoldRewardPerDifficulty = "number",
 			ReputationRewardPerDifficulty = "number",
+			GarrisonDensityPerDifficulty = "number",
 			AddRequirement = "Requirement",
 		},
-		defaults = { LocationKind = "Site", Contract = true, MinReputation = 0, Briefing = "", GoldRewardPerDifficulty = 0, ReputationRewardPerDifficulty = 0 },
+		defaults = { LocationKind = "Site", Contract = true, MinReputation = 0, Briefing = "", GoldRewardPerDifficulty = 0, ReputationRewardPerDifficulty = 0, GarrisonDensityPerDifficulty = 0 },
 		required = { "ScriptPath" },
 	},
 	Planet = {
@@ -74,13 +80,13 @@ Classes.classes = {
 			Planet = "Planet",
 			Position = "Vector",
 			Description = "string",
-			Security = "number",
 			Playable = "boolean",
 			Bombable = "boolean",
 			AddMission = "Mission",
+			AddGarrison = "Garrison",
 			SceneScriptPath = "FilePath",
 		},
-		defaults = { Kind = "Site", Description = "", Security = 0, Playable = true, Bombable = true },
+		defaults = { Kind = "Site", Description = "", Playable = true, Bombable = true },
 	},
 	Vessel = {
 		properties = { FriendlyName = "string", Scene = "string", Price = "number" },
@@ -238,12 +244,11 @@ function Classes.finish.Location(location, registry)
 		end
 	end
 
-	--What is adrift has no gravity to drop bombs by, and is nowhere that anyone contests.
+	--What is adrift has no gravity to drop bombs by.
 	if kind.Adrift then
 		location.Planet = nil;
 		location.Position = Vector();
 		location.Bombable = false;
-		location.Security = nil;
 	end
 
 	if kind.Classed then

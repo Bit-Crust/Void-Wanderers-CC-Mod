@@ -4,7 +4,6 @@ Location {
 	{ Planet = "CC-11Y" },
 	{ Position = Vector(-19, -25) },
 	{ Description = "This small tower hides rooms full of terminals and screens that monitor the surrounding plains. Assaulting such a valuable position might result in... complications." },
-	{ Security = 30 },
 	{ AddMission = "Assassinate" },
 	{ AddMission = "Squad" },
 	{ AddMission = "Zombies" },
@@ -12,4 +11,5 @@ Location {
 	{ AddMission = "Defend" },
 	{ AddMission = "Assault" },
 	{ AddMission = "Evacuate" },
+	{ AddGarrison = Garrison { { Set = 1 }, { Rooms = 39 }, { Posts = 177 } } },
 };

@@ -53,7 +53,6 @@ local function fieldsOfKind(form, activity, kind)
 		Planet = not adrift and (registry.presets.Planet["CC-11Y"] and "CC-11Y" or registry.presets.Planet[1].id) or nil,
 		Position = not adrift and Vector(math.max(-radius, math.min(math.floor(sceneLocation.X + 0.5), radius)), math.max(-radius, math.min(math.floor(sceneLocation.Y + 0.5), radius))) or Vector(),
 		Bombable = not adrift,
-		Security = not adrift and 0 or nil,
 		Class = registry.presets.LocationKind[kind].Classed and activity.constants.VesselClasses[1] or nil,
 		Missions = {},
 	};
@@ -132,16 +131,6 @@ local function kindOnClick(element, form, activity)
 	showLocation(form, activity);
 end
 
-local function securityOnClick(element, form, activity)
-	local security = math.max(0, math.min(form.location.Security + element.Metadata.data, 100));
-
-	if security ~= form.location.Security then
-		form.history:change(form.location);
-		form.location.Security = security;
-		showLocation(form, activity);
-	end
-end
-
 local function bombingOnClick(element, form, activity)
 	form.history:change(form.location);
 	form.location.Bombable = not form.location.Bombable;
@@ -188,8 +177,8 @@ showLocation = function(form, activity)
 	local left = -document.resolution.X / 2 + margin + width / 2;
 	local bottom = -height / 2;
 
-	local declareText = not location and "MAKE THIS SCENE A LOCATION" or form.isDefinedElsewhere and "LOCATION SET BY INDEX FILE" or "REMOVE THIS LOCATION";
-	addButton(document, activity, declareText, Vector(left, bottom), width, height, declareOnClick, nil, location and drawing.menuDangerPalette);
+	local declareText = not location and "MAKE THIS SCENE A LOCATION" or form.isDefinedElsewhere and "DEFINED IN AN INDEX FILE" or "REMOVE THIS LOCATION";
+	addButton(document, activity, declareText, Vector(left, bottom), width, height, declareOnClick, nil, location and not form.isDefinedElsewhere and drawing.menuDangerPalette or nil);
 
 	if not location then
 		return;
@@ -211,14 +200,9 @@ showLocation = function(form, activity)
 		row = row - height;
 	end
 
-	--Only a place on a planet can be contested or bombed.
+	--Only a place on a planet can be bombed.
 	if not kind.Adrift then
 		addField("Bombing: " .. (location.Bombable and "yes" or "no"), bombingOnClick, "Whether a team here can call in its ship's bombs.");
-
-		addButton(document, activity, "-", Vector(left - width / 2 + 10, row), 20, height, securityOnClick, -5);
-		addLabel(document, activity, "Security: " .. location.Security, Vector(left, row), width - 40, height, true);
-		addButton(document, activity, "+", Vector(left + width / 2 - 10, row), 20, height, securityOnClick, 5);
-		row = row - height;
 
 		local planet = registry.presets.Planet[location.Planet];
 		addField("Planet: " .. (planet and planet.FriendlyName or "none"), planetOnClick, "Ships in orbit of this planet can fly here. A module's index file can declare planets of its own.");
@@ -262,7 +246,7 @@ showLocation = function(form, activity)
 		local palettes = offered and (#unmet > 0 and drawing.menuWarningPalette or drawing.menuHighlightPalette) or nil;
 		addButton(document, activity, mission.FriendlyName .. (mission.Contract and "" or " (no contract)") .. (#unmet > 0 and " needs " .. table.concat(groups, ", ") or ""), Vector(right, bottom - (#missions - i) * height), missionWidth, height, missionOnClick, mission.id, palettes);
 		local element = document.ui[#document.ui];
-		element.Hint = (mission.Contract and "Contract: " or "Without a contract: ") .. mission.Briefing .. "\n" .. mission.FriendlyName .. (offered and " can happen here" or " can't happen here") .. (#unmet > 0 and ". The scene still needs points for " .. table.concat(unmet, "; ") .. "." or ". The scene has all the points it needs.");
+		element.Hint = (mission.Contract and "Contract: " or "Without a contract: ") .. mission.Briefing .. "\n" .. mission.FriendlyName .. (offered and " is enabled here" or " is not enabled here") .. (#unmet > 0 and ". The scene still needs points for " .. table.concat(unmet, "; ") .. "." or ". The scene has all the points it needs.");
 	end
 
 	if location.Planet then
@@ -288,13 +272,14 @@ end
 local function saveOnClick(element, form, activity)
 	local registry = activity.registry;
 	form.typing = nil;
-	form.savedPaths = {};
+	form.saveMessages = {};
 
 	if not form.history:isSaved() then
 		if form.location then
+			form.location.Garrisons = activity.garrisons.measure(activity, form.areas, form.points);
 			local properties = activity.locations.properties(activity, SceneMan.Scene.PresetName, form.location);
 			activity.locations.writeFile(form.locationPath, properties);
-			table.insert(form.savedPaths, form.locationPath);
+			table.insert(form.saveMessages, "Saved to " .. form.locationPath);
 
 			local saved = registry:read("Location", properties, SceneMan.Scene.ModuleName, form.locationPath);
 			registry:identify(saved);
@@ -302,7 +287,7 @@ local function saveOnClick(element, form, activity)
 		else
 			if LuaMan:FileExists(form.locationPath) then
 				LuaMan:FileRemove(form.locationPath);
-				table.insert(form.savedPaths, form.locationPath .. " (removed)");
+				table.insert(form.saveMessages, "Removed " .. form.locationPath);
 			end
 
 			local removed = registry.presets.Location[form.locationId];
@@ -352,7 +337,7 @@ function LocationEditorForm:Load(document, activity)
 	self.textPadding = 8;
 	self.rowHeight = 20;
 	self.markerColors = { yellow = 120, blue = 5 };
-	self.savedPaths = {};
+	self.saveMessages = {};
 	self.menuShown = true;
 	self.missionPoints = dofile("VoidWanderers.rte/Activities/Utility/MissionPoints.lua");
 	self.backspaceTimer = Timer();
@@ -382,12 +367,13 @@ function LocationEditorForm:Load(document, activity)
 	self.history = dofile("VoidWanderers.rte/Activities/Strategy/EditHistory.lua").new(self.copyLocation);
 
 	--The points as a mission reads them, which are the scene's own areas before those saved for it.
-	self.points = self.missionPoints.readPtsData(activity, activity.sceneAreas.read(activity, SceneMan.Scene, SceneMan.Scene.ModuleName));
+	self.areas = activity.sceneAreas.read(activity, SceneMan.Scene, SceneMan.Scene.ModuleName);
+	self.points = self.missionPoints.readPtsData(activity, self.areas);
 
 	--A scene can be of any kind that some mission is for. The others are stations, which have no scene.
 	self.sceneKinds = {};
 	self.chosenByKind = {};
-	self.kindFields = { "Planet", "Position", "Bombable", "Security", "Class", "Missions" };
+	self.kindFields = { "Planet", "Position", "Bombable", "Class", "Missions" };
 
 	for _, kind in ipairs(registry.presets.LocationKind) do
 		for _, mission in ipairs(registry.presets.Mission) do
@@ -540,8 +526,8 @@ end
 function LocationEditorForm:Draw(document, activity)
 	local status = SceneMan.Scene.PresetName .. "\n";
 
-	for _, path in ipairs(self.savedPaths) do
-		status = status .. "Saved to " .. path .. "\n";
+	for _, message in ipairs(self.saveMessages) do
+		status = status .. message .. "\n";
 	end
 
 	self:ShowStatus(document, activity, status .. (self.typing and "Type, then press Enter to finish" or activity.locations.describeAccess(activity, self.location)));

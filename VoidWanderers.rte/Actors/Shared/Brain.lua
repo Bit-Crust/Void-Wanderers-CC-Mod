@@ -139,13 +139,15 @@ local function makeTelekineticPower(name, level, cost, targetType, use)
 	return {
 		describe = function(self, targets)
 			if self.telekinesisLevel < level then
-				return name .. " (level " .. level .. ")", false;
+				return name .. " (needs Telekinesis " .. level .. ")", false;
 			end
 
-			local target = targets[targetType];
+			local isArea = targetType == "foes";
+			local target = targets[isArea and "foe" or targetType];
+			local targetName = target and (isArea and #targets.foes .. (#targets.foes > 1 and " foes" or " foe") or target.PresetName);
 			local ready = self.energy >= cost and self.telekineticCoolDownTimer:IsPastSimMS(self.telekeneticCoolDown);
 
-			return name .. (target and " " .. target.PresetName or "") .. ", " .. cost .. "%", target ~= nil and ready;
+			return name .. (targetName and " " .. targetName or "") .. ", " .. cost .. "% psychic", target ~= nil and ready;
 		end,
 		use = function(self, targets)
 			use(self, targets);
@@ -190,7 +192,7 @@ local function makePowers()
 		["Shield"] = {
 			describe = function(self)
 				if self.shieldLevel < 1 then
-					return "Shield (level 1)", false;
+					return "Shield (needs Force field skill)", false;
 				end
 
 				return "Shield " .. (self.shieldEnabled and "ON" or "OFF"), true;
@@ -203,7 +205,7 @@ local function makePowers()
 		["Scanner"] = {
 			describe = function(self)
 				if self.scannerLevel < 1 then
-					return "Scanner (level 1)", false;
+					return "Scanner (needs Scanning skill)", false;
 				end
 
 				return "Scanner " .. (self.scannerEnabled and "ON" or "OFF"), true;
@@ -218,7 +220,7 @@ local function makePowers()
 			self.aimDistortSwarm = SwarmCreate(self, targets.foe);
 			self.aimDistortTargetID = targets.foe.UniqueID;
 		end),
-		["Push"] = makeTelekineticPower("Push", 2, 25, "foe", function(self, targets)
+		["Push"] = makeTelekineticPower("Push", 2, 25, "foes", function(self, targets)
 			for _, foe in ipairs(targets.foes) do
 				local pow = 600 * self.telekinesisLevel;
 				local angle = SceneMan:ShortestDistance(self.Pos, foe.Pos, true).AbsRadAngle;
@@ -281,7 +283,7 @@ local function makePowers()
 		["Nanoheal"] = {
 			describe = function(self, targets)
 				if self.nanomedicineLevel < 1 then
-					return "Nanoheal (level 1)", false;
+					return "Nanoheal (needs Nanomedicine skill)", false;
 				end
 
 				if self.nanohealPatientID then
@@ -291,7 +293,7 @@ local function makePowers()
 				local patient = targets.patient;
 
 				if not patient then
-					return "Nanoheal, no one hurt near", false;
+					return "Nanoheal, nobody nearby is hurt", false;
 				end
 
 				local price = getNanohealPrice(self, patient);
@@ -306,7 +308,7 @@ local function makePowers()
 		["Repair"] = {
 			describe = function(self)
 				if self.repairLevel < 1 then
-					return "Repair item (level 1)", false;
+					return "Repair item (needs Engineering skill)", false;
 				end
 
 				local item = self.EquippedItem;
@@ -350,7 +352,7 @@ local function makePowers()
 				local item = getLastSynthesis(self);
 
 				if not item then
-					return "Nothing made yet", false;
+					return "Nothing synthesized yet", false;
 				end
 
 				return "Make " .. item.preset .. ", " .. item.Price .. " q", self.quantumStorage >= item.Price;

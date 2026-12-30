@@ -15,7 +15,7 @@ function mission:create(activity)
 
 	local set = self.pointSets.Firefight;
 	
-	self.difficulty = activity.missionBoard.normalizeDifficulty(activity, math.random(1, 3) + 3);
+	self.difficulty = activity.missionBoard.normalizeDifficulty(math.random(1, 3) + 3);
 
 	local participant1 = math.random(#activity.participants);
 	local participant2 = math.random(#activity.participants - 1);
@@ -51,12 +51,12 @@ function mission:create(activity)
 	end
 
 	for group = 1, 2 do
-		local groupHasBrain = math.random() <= self.difficulty / activity.constants.MaxDifficulty / 2;
+		local groupHasBrain = math.random() <= self.difficulty / activity.constants.HighDifficulty / 2;
 		local team = self.allyPlayer[group] and Activity.TEAM_1 or group;
 		local unitCount = 0;
 
 		local groupUnitSpawns = activity.missionPoints.getPointsArray(activity.pts, "Firefight", set, "Team " .. group);
-		groupUnitSpawns = activity.selection.randomSampleOfList(groupUnitSpawns, #groupUnitSpawns * self.difficulty / activity.constants.MaxDifficulty);
+		groupUnitSpawns = activity.selection.randomSampleOfList(groupUnitSpawns, #groupUnitSpawns * self.difficulty / activity.constants.HighDifficulty);
 
 		local waypoints = activity.missionPoints.getPointsArray(activity.pts, "Firefight", set, "Waypoint " .. group);
 

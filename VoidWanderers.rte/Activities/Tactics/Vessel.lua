@@ -1,16 +1,16 @@
 local vessel = {};
 
---What an upgrade can raise, by the name the presets' Start and Max of it end with.
+--What an upgrade can raise, by the name the presets' Start and Max of it end with and the constant that prices one of it.
 vessel.stats = {
-	storageCapacity = "StorageCapacity",
-	clonesCapacity = "ClonesCapacity",
-	lifeSupport = "LifeSupport",
-	communication = "Communication",
-	speed = "Speed",
-	turrets = "Turrets",
-	turretStorage = "TurretStorage",
-	bombBays = "BombBays",
-	bombStorage = "BombStorage",
+	{ key = "clonesCapacity", preset = "ClonesCapacity", price = "ClonePrice" },
+	{ key = "storageCapacity", preset = "StorageCapacity", price = "StoragePrice" },
+	{ key = "lifeSupport", preset = "LifeSupport", price = "LifeSupportPrice" },
+	{ key = "communication", preset = "Communication", price = "CommunicationPrice" },
+	{ key = "speed", preset = "Speed", price = "EnginePrice" },
+	{ key = "turrets", preset = "Turrets", price = "TurretPrice" },
+	{ key = "turretStorage", preset = "TurretStorage", price = "TurretStoragePrice" },
+	{ key = "bombBays", preset = "BombBays", price = "BombBayPrice" },
+	{ key = "bombStorage", preset = "BombStorage", price = "BombStoragePrice" },
 };
 
 --The scene of the player's own vessel, wherever it is.
@@ -63,11 +63,12 @@ end
 function vessel:update(activity)
 	if self.team == Activity.TEAM_1 then
 		self:updatePanels(activity);
+		self:updateShops(activity);
 	end
 
 	self:updateEngines(activity);
 	self:updateLifeSupport(activity);
-	self:updateGravity(activity);
+	self:updateGravity();
 end
 
 function vessel:updatePanels(activity)
@@ -87,6 +88,31 @@ function vessel:updatePanels(activity)
 		end
 
 		system.panel:Update();
+	end
+end
+
+--The shops are only there while the vessel is docked at one.
+function vessel:updateShops(activity)
+	local panels = activity.panels;
+	local isAtShop = activity.locations.isOfKind(activity, activity.location, "Trade Star") or activity.locations.isOfKind(activity, activity.location, "Black Market");
+
+	if isAtShop and not activity.atShop then
+		panels.itemShop:Create();
+		panels.cloneShop:Create();
+		activity.soundHandler:StartMusic(activity.constants.MusicTypes.COMMERCE);
+	elseif activity.atShop and not isAtShop then
+		panels.itemShop:Close();
+		panels.cloneShop:Close();
+		activity.soundHandler:StartMusic(activity.constants.MusicTypes.SHIP_CALM);
+	end
+
+	activity.atShop = isAtShop;
+
+	if isAtShop then
+		panels.itemShop:Open();
+		panels.itemShop:Update();
+		panels.cloneShop:Open();
+		panels.cloneShop:Update();
 	end
 end
 
@@ -177,6 +203,92 @@ function vessel:beamDown(activity, survey)
 
 	activity.sceneToLaunch = activity.location;
 	activity.modeToLaunch = "Tactics";
+end
+
+--Puts a new campaign's crew, clones and items where the vessel keeps them.
+function vessel:boardArrivals(activity)
+	for _, unit in ipairs(activity.arrivals.crew) do
+		local actor = activity.storage.makeClone(activity, unit);
+
+		if actor then
+			actor:RemoveNumberValue("VW_PreEquippedItemsPending");
+			activity.missionHandler:AddPreEquippedItemsToRemovalQueue(actor);
+			actor.Pos = unit.Position or activity.spawning.findFreePoint(self.beamArea, activity.constants.UnitClearance);
+			activity:putIntoScene(actor);
+		end
+	end
+
+	for _, clone in ipairs(activity.arrivals.clones) do
+		activity.storage.storeClone(activity, activity.storage.makeClone(activity, clone));
+	end
+
+	for _, item in ipairs(activity.arrivals.items) do
+		for _ = 1, item.Count do
+			activity.storage.storeItem(activity, activity.spawning.makeItem(item.Class, item.Preset, item.Module));
+		end
+	end
+end
+
+--Those who stayed aboard are put back where they stood, and those who come back from a scene onto the landing deck.
+function vessel:boardCrew(activity)
+	local function isUnit(object)
+		return (object.ClassName == "AHuman" or object.ClassName == "ACrab") and not object:NumberValueExists("VW_Absent");
+	end
+
+	local unit = activity:takeFromOffScene(isUnit);
+
+	while unit do
+		if unit:NumberValueExists("VW_AboardX") then
+			unit.Pos = Vector(unit:GetNumberValue("VW_AboardX"), unit:GetNumberValue("VW_AboardY"));
+			unit:RemoveNumberValue("VW_AboardX");
+			unit:RemoveNumberValue("VW_AboardY");
+		else
+			unit.Pos = activity.spawning.findFreePoint(self.beamArea, activity.constants.UnitClearance);
+		end
+
+		activity:putIntoScene(unit);
+		unit = activity:takeFromOffScene(isUnit);
+	end
+
+	for _, actor in ipairs(activity.deployedActors or {}) do
+		actor.Pos = activity.spawning.findFreePoint(self.beamArea, activity.constants.UnitClearance);
+		activity:putIntoScene(actor);
+	end
+
+	activity.deployedActors = nil;
+end
+
+--What becoming another vessel would cost, and the stats it would then have: upgrades are carried over at a fee as far as the other
+--has room for them, and the rest are sold with the vessel.
+function vessel:quoteTrade(activity, presetId)
+	local constants = activity.constants;
+	local old = activity.registry.presets.Vessel[self.presetId];
+	local new = activity.registry.presets.Vessel[presetId];
+	local quote = { stats = {}, price = new.Price - old.Price * constants.ShipSellCoeff };
+
+	for _, stat in ipairs(self.stats) do
+		local start = new["Start" .. stat.preset];
+		local bought = math.max(0, self[stat.key] - old["Start" .. stat.preset]);
+		local kept = math.max(0, math.min(bought, new["Max" .. stat.preset] - start));
+
+		quote.stats[stat.key] = math.min(start + bought, new["Max" .. stat.preset]);
+		quote.price = quote.price + (kept * constants.ShipDevInstallCoeff - (bought - kept) * constants.ShipSellCoeff) * constants[stat.price];
+	end
+
+	return quote;
+end
+
+--Its turrets are left without a place, as theirs were in the other scene.
+function vessel:refit(presetId, stats)
+	self.presetId = presetId;
+
+	for key, value in pairs(stats) do
+		self[key] = value;
+	end
+
+	for _, mount in pairs(self.mounts) do
+		mount.position = nil;
+	end
 end
 
 function vessel:turretMount(mount)
@@ -283,11 +395,34 @@ function vessel:stowTurrets()
 	end
 end
 
+function vessel:isUnderWay(activity)
+	return self.team == Activity.TEAM_1 and activity.destination ~= nil and not self.flightDisabled;
+end
+
+--Returns whether the vessel is at its destination, which is then its location.
+function vessel:arrive(activity)
+	local destination = activity.locations.positionOf(activity, activity.destination);
+	local hasArrived = SceneMan:ShortestDistance(self.position, destination, true).Magnitude <= 0.5;
+
+	if hasArrived then
+		activity.location = activity.destination;
+		activity.destination = nil;
+		self.position = Vector(destination.X, destination.Y);
+	end
+
+	return hasArrived;
+end
+
+function vessel:advance(activity)
+	local destination = activity.locations.positionOf(activity, activity.destination);
+	local distance = SceneMan:ShortestDistance(self.position, destination, true).Magnitude;
+
+	self.position = self.position + (destination - self.position) / distance * (self.speed / activity.constants.KmPerPixel);
+end
+
 --How fast the vessel is going, which is nothing unless the player's ship is on its way somewhere.
 function vessel:currentSpeed(activity)
-	local underWay = self.team == Activity.TEAM_1 and activity.destination ~= nil and not self.flightDisabled;
-
-	return underWay and self.speed or 0;
+	return self:isUnderWay(activity) and self.speed or 0;
 end
 
 function vessel:updateEngines(activity)
@@ -340,8 +475,50 @@ function vessel:updateLifeSupport(activity)
 	end
 end
 
-function vessel:updateGravity(activity)
-	local speed = self:currentSpeed(activity);
+--Away from any brain, the units past what the vessel can keep in touch with do now and then the opposite of what they are told.
+function vessel:updateConnection(activity)
+	local isBreakingUp = activity.sceneTimer.ElapsedSimTimeS % 4 < 1;
+	local count = 0;
+
+	for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
+		if actor.Team == Activity.TEAM_1 and activity.units.isCommonUnit(actor) and not activity.units.isAlly(actor) then
+			count = count + 1;
+
+			if isBreakingUp and count > self.communication and actor:GetNumberValue("VW_Prestige") == 0 then
+				local controller = actor:GetController();
+
+				if controller:IsState(Controller.BODY_JUMP) then
+					controller:SetState(Controller.BODY_JUMP, false);
+					controller:SetState(Controller.BODY_JUMPSTART, false);
+					controller:SetState(Controller.BODY_CROUCH, true);
+				elseif controller:IsState(Controller.BODY_CROUCH) then
+					controller:SetState(Controller.BODY_JUMP, true);
+					controller:SetState(Controller.BODY_CROUCH, false);
+				end
+
+				if controller:IsState(Controller.MOVE_LEFT) then
+					controller:SetState(Controller.MOVE_LEFT, false);
+					controller:SetState(Controller.MOVE_RIGHT, true);
+				elseif controller:IsState(Controller.MOVE_RIGHT) then
+					controller:SetState(Controller.MOVE_RIGHT, false);
+					controller:SetState(Controller.MOVE_LEFT, true);
+				end
+
+				if controller:IsState(Controller.WEAPON_PICKUP) then
+					controller:SetState(Controller.WEAPON_PICKUP, false);
+					controller:SetState(Controller.WEAPON_DROP, true);
+				elseif controller:IsState(Controller.WEAPON_DROP) then
+					controller:SetState(Controller.WEAPON_DROP, false);
+					controller:SetState(Controller.WEAPON_PICKUP, true);
+				end
+
+				activity:AddObjectivePoint("CONNECTION LOST", actor.AboveHUDPos, Activity.TEAM_1, GameActivity.ARROWUP);
+			end
+		end
+	end end
+end
+
+function vessel:updateGravity()
 	local coll = { MovableMan.Actors, MovableMan.Items };
 
 	for i = 1, #coll do
@@ -356,113 +533,6 @@ function vessel:updateGravity(activity)
 						mo.Vel = mo.Vel + artGrav;
 					elseif onDeck then
 						mo.Vel = mo.Vel + artGrav / 2;
-					end
-				end
-
-				if speed > 0 then
-					if false and IsAHuman(mo) then
-						local actor = ToAHuman(mo);
-						local stillness = 1 / (1 + (actor.Vel.Magnitude + math.abs(actor.AngularVel) * 0.1) * 0.1);
-						if actor.Team ~= Activity.TEAM_1 then
-							if actor.Status == Actor.STABLE then
-								actor.Vel = actor.Vel + Vector(0, 0.1 * stillness);
-							end
-						elseif actor.Status < Actor.INACTIVE and actor.Radius < 1000 and actor.Mass > 0 then
-							local controller = actor:GetController();
-							local aimAngle = actor:GetAimAngle(false);
-							local playerControlled = actor:IsPlayerControlled();
-							actor.Status = Actor.UNSTABLE;
-
-							local targetAngle = 0;
-							local moveSpeed = 0.001;
-
-							if playerControlled then
-								if actor.FGArm then
-									local moID = SceneMan:CastMORay(
-										actor.FGArm.Pos,
-										Vector(
-											(1 + actor.IndividualRadius * 0.5 + actor.FGArm.MaxLength)
-												* actor.FlipFactor
-												* math.random(),
-											0
-										):RadRotate(aimAngle + RangeRand(-0.5, 0.5)),
-										actor.ID,
-										Activity.NOTEAM,
-										rte.grassID,
-										true,
-										3
-									);
-									if moID == rte.NoMOID then
-										moID = actor.HitWhatMOID;
-									end
-									if moID ~= rte.NoMOID then
-										local item = MovableMan:GetMOFromID(moID);
-										if item and IsMOSRotating(item) then
-											item = ToMOSRotating(item):GetRootParent();
-											if IsHeldDevice(item) then
-												actor.ItemInReach = ToHeldDevice(item);
-											end
-										end
-									end
-								end
-								local limbs = { actor.FGArm, actor.BGArm, actor.FGFoot, actor.BGFoot };
-								for _, limb in pairs(limbs) do
-									if limb then
-										local checkPos = limb.HandPos or limb.Pos;
-										if checkPos then
-											checkPos = checkPos
-												+ Vector(0, 1)
-												+ SceneMan
-													:ShortestDistance(actor.Pos, checkPos, true)
-													:SetMagnitude(1);
-											local terrCheck = SceneMan:GetTerrMatter(checkPos.X, checkPos.Y);
-											if terrCheck ~= rte.airID then
-												moveSpeed = math.min(
-													SceneMan:GetMaterialFromID(terrCheck).Friction * 0.1,
-													1
-												);
-												break;
-											end
-										end
-									end
-								end
-								moveSpeed = moveSpeed * stillness;
-
-								if actor.Status == Actor.UNSTABLE then
-									targetAngle = math.pi * 0.5;
-								end
-
-								if controller:IsState(Controller.BODY_JUMP) then
-									actor.Vel = actor.Vel
-										+ Vector(0, -moveSpeed * 0.5)
-										+ Vector(moveSpeed * 0.5, 0):RadRotate(actor:GetAimAngle(true));
-								elseif controller:IsState(Controller.BODY_CROUCH) then
-									actor.Vel = actor.Vel
-										+ Vector(0, moveSpeed * 0.5)
-										- Vector(moveSpeed * 0.5, 0):RadRotate(actor:GetAimAngle(true));
-								elseif
-									controller:IsState(Controller.AIM_UP) or controller:IsState(Controller.AIM_DOWN)
-								then
-									actor.Vel = actor.Vel + Vector(0, -moveSpeed * math.sin(aimAngle));
-								else
-									if controller:IsState(Controller.MOVE_RIGHT) then
-										actor.Vel = actor.Vel
-											+ Vector(moveSpeed * 0.5, 0)
-											+ Vector(moveSpeed * 0.5, 0):RadRotate(actor:GetAimAngle(true));
-									end
-									if controller:IsState(Controller.MOVE_LEFT) then
-										actor.Vel = actor.Vel
-											+ Vector(-moveSpeed * 0.5, 0)
-											+ Vector(moveSpeed * 0.5, 0):RadRotate(actor:GetAimAngle(true));
-									end
-								end
-							end
-							actor.AngularVel = actor.AngularVel * (1 - stillness)
-								- (actor.RotAngle - (aimAngle - targetAngle) * actor.FlipFactor)
-									/ (1 + actor.TravelImpulse.Magnitude / actor.Mass)
-									* 4
-									* stillness;
-						end
 					end
 				end
 			end

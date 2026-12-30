@@ -176,8 +176,8 @@ function SaveSalvage.readVessel(activity, old, location)
 	local x, y = tonumber(old["ShipX"]), tonumber(old["ShipY"]);
 	local vessel = activity:makePlayerVessel(presetId, x and y and Vector(x, y) or activity.locations.positionOf(activity, location).Floored);
 
-	for property, stat in pairs(vessel.stats) do
-		vessel[property] = tonumber(old["Player0Vessel" .. stat]) or vessel[property];
+	for _, stat in ipairs(vessel.stats) do
+		vessel[stat.key] = tonumber(old["Player0Vessel" .. stat.preset]) or vessel[stat.key];
 	end
 
 	--A release saved its turret panel's choice to remove a turret as if it were a stored turret.
@@ -270,6 +270,12 @@ end
 
 --Reads a release's .dat save into the properties of the activity that would play it on. What it had that is not loaded is left out.
 function SaveSalvage.salvage(activity, old)
+	for key, value in pairs(old) do
+		if key:find("Preset$") then
+			old[key] = activity.legacyCF.renamedItems[value] or value;
+		end
+	end
+
 	local presets = activity.registry.presets;
 	local salvaged = {
 		playTime = tonumber(old["Time"]) or 0,
@@ -285,7 +291,7 @@ function SaveSalvage.salvage(activity, old)
 		areBrainsOnMission = false,
 		contractDifficultyBonus = tonumber(old["MissionDifficultyBonus"]) or 0,
 		participants = {},
-		locationSecurity = {},
+		locationAlert = {},
 		missionReport = {},
 		pirateFees = {},
 		blackMarkets = {},
@@ -307,14 +313,6 @@ function SaveSalvage.salvage(activity, old)
 		end
 	else
 		salvaged.planet = presets.Planet[1].id;
-	end
-
-	for key, value in pairs(old) do
-		local location = key:match("^Security_(.+)$");
-
-		if location then
-			salvaged.locationSecurity[activity.legacyCF.renamedLocations[location] or location] = tonumber(value);
-		end
 	end
 
 	for _, band in ipairs(presets.PirateBand) do

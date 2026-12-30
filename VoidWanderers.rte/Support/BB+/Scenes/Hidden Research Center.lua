@@ -3,7 +3,6 @@ Location {
 	{ Kind = "Site" },
 	{ Planet = "Miranda" },
 	{ Position = Vector(12, 14) },
-	{ Security = 35 },
 	{ AddMission = "Assault" },
 	{ AddMission = "Assassinate" },
 	{ AddMission = "Dropships" },
@@ -13,4 +12,5 @@ Location {
 	{ AddMission = "Destroy" },
 	{ AddMission = "Squad" },
 	{ AddMission = "Evacuate" },
+	{ AddGarrison = Garrison { { Set = 1 }, { Rooms = 21.4 }, { Posts = 58 } } },
 };

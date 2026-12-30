@@ -20,7 +20,7 @@ function mission:create(activity)
 	self.weaponLists = {};
 
 	if PresetMan:GetModuleID("4Z.rte") ~= -1 then
-		if difficulty < activity.constants.MaxDifficulty * 0.5 then
+		if difficulty < activity.constants.HighDifficulty * 0.5 then
 			self.zombiePresetNames = { "4Zombie", "4Zombie", "4Zombie", "4Zombie Spitter", "4Zombie Bloater" };
 		else
 			self.zombiePresetNames = { "4Zombie", "4Zombie Spitter", "4Zombie Bloater", "4Zombie Mantis" };
@@ -44,7 +44,7 @@ function mission:create(activity)
 	self.blackprintPlaced = false;
 
 	local zombiePosts = activity.missionPoints.getPointsArray(activity.pts, "Deployment", self.pointSets["Deployment"], "Ambient Enemy");
-	zombiePosts = activity.selection.randomSampleOfList(zombiePosts, math.ceil(#zombiePosts / (8 - difficulty)));
+	zombiePosts = activity.selection.randomSampleOfList(zombiePosts, math.ceil(#zombiePosts * activity.scaling.approach(difficulty / 10, 1)));
 
 	for _, post in ipairs(zombiePosts) do
 		self:spawnZombie(activity, post);
@@ -52,7 +52,7 @@ function mission:create(activity)
 
 	self.cloneSpawn = activity.vessel:systemCenters(activity, "Clones Deploy")[1];
 
-	self.zombieInterval = 9 - difficulty;
+	self.zombieInterval = 9 - activity.scaling.approach(1.25 * difficulty, 8);
 	self.zombieTimer = Timer();
 	self.zombieTimer:SetSimTimeLimitS(0);
 	self.zombiesRemaining = math.random(15, 20) + difficulty;

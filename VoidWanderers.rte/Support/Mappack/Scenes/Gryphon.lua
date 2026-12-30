@@ -4,7 +4,6 @@ Location {
 	{ Planet = "Earth" },
 	{ Position = Vector(25, 9) },
 	{ Description = "Gryphon" },
-	{ Security = 30 },
 	{ AddMission = "Assault" },
 	{ AddMission = "Assassinate" },
 	{ AddMission = "Dropships" },
@@ -15,4 +14,6 @@ Location {
 	{ AddMission = "Squad" },
 	{ AddMission = "Evacuate" },
 	{ AddMission = "Skirmish" },
+	{ AddGarrison = Garrison { { Set = 1 }, { Rooms = 9.3 }, { Posts = 25 } } },
+	{ AddGarrison = Garrison { { Set = 2 }, { Rooms = 22.5 }, { Posts = 31 } } },
 };

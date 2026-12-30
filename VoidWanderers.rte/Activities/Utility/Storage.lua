@@ -219,6 +219,27 @@ function Storage.getItemShopArray(activity, makefilters)
 		end
 	end
 
+	for index, device in ipairs(activity.registry.marketOffers[activity.constants.MarketTypes.TRADE_STAR].Device) do
+		local isDuplicate = false;
+
+		for _, listed in ipairs(arr) do
+			isDuplicate = isDuplicate or device.preset == listed.Preset and device.module == listed.Module;
+		end
+
+		if not isDuplicate then
+			table.insert(arr, {
+				Preset = device.preset,
+				Module = device.module,
+				Class = device.class,
+				Faction = "",
+				Index = index,
+				Description = device.Description,
+				Price = device.Price,
+				Type = device.Type,
+			});
+		end
+	end
+
 	for i = 1, #arr do
 		for j = 1, #arr - 1 do
 			if arr[j]["Preset"] > arr[j + 1]["Preset"] then
@@ -298,6 +319,7 @@ function Storage.getCloneShopArray(activity, makefilters)
 				local ii = #clones + 1;
 				clones[ii] = {};
 				clones[ii].Preset = actor.preset;
+				clones[ii].Module = actor.module;
 				clones[ii].Class = actor.class;
 
 				clones[ii].Faction = faction;
@@ -917,6 +939,21 @@ function Storage.takeCloneItem(activity, uniqueID, preset, module)
 	end
 
 	return item;
+end
+
+-----------------------------------------------------------------------
+--	Lists what a stored clone can be refitted with, or returns nil if nobody here sells its kind.
+-----------------------------------------------------------------------
+function Storage.getCloneRefits(activity, uniqueID)
+	local clone = Storage.findClone(activity, uniqueID);
+
+	for _, sold in ipairs(Storage.getCloneShopArray(activity)) do
+		if sold.Preset == clone.PresetName and sold.Module == clone.ModuleName and sold.Class == clone.ClassName then
+			return activity.refits.getRefits(clone, sold.Price);
+		end
+	end
+
+	return nil;
 end
 
 function Storage.countUsedClonesInArray(arr)

@@ -39,11 +39,14 @@ function VoidWanderers:StartActivity(isNewGame)
 	self.saveSalvage = dofile("VoidWanderers.rte/Activities/Saves/SaveSalvage.lua");
 	self.saveSlots = dofile("VoidWanderers.rte/Activities/Saves/SaveSlots.lua");
 	self.units = dofile("VoidWanderers.rte/Activities/Utility/Units.lua");
+	self.refits = dofile("VoidWanderers.rte/Activities/Utility/Refits.lua");
 	self.factions = dofile("VoidWanderers.rte/Activities/Utility/Factions.lua");
 	self.spawning = dofile("VoidWanderers.rte/Activities/Utility/Spawning.lua");
 	self.economy = dofile("VoidWanderers.rte/Activities/Utility/Economy.lua");
 	self.storage = dofile("VoidWanderers.rte/Activities/Utility/Storage.lua");
 	self.locations = dofile("VoidWanderers.rte/Activities/Utility/Locations.lua");
+	self.scaling = dofile("VoidWanderers.rte/Activities/Utility/Scaling.lua");
+	self.garrisons = dofile("VoidWanderers.rte/Activities/Utility/Garrisons.lua");
 	self.missionBoard = dofile("VoidWanderers.rte/Activities/Utility/MissionBoard.lua");
 
 	self.legacyCF = dofile("VoidWanderers.rte/Activities/Saves/LegacyCF.lua");
@@ -56,7 +59,7 @@ function VoidWanderers:StartActivity(isNewGame)
 		"playerSkill", "cpuSkill", "fogOfWarEnabled", "hardcoreId",
 		"playerGold", "playerFaction", "deadPlayers", "lostBrains",
 		"planet", "location", "destination",
-		"locationDifficulty", "locationInhabitants", "locationSecurity",
+		"locationDifficulty", "locationInhabitants", "locationAlert",
 		"isOnMission", "areBrainsOnMission", "deployedTroops",
 		"participants", "contracts", "contractDifficultyBonus", "missionReport",
 		"pirateFees", "blackMarkets", "unlocks",
@@ -81,6 +84,7 @@ function VoidWanderers:StartActivity(isNewGame)
 			self[name] = value;
 		end
 
+		self.locationAlert = self.locationAlert or {};
 		self.offSceneHolderInScene = true;
 		self.magazineCapacitiesToRestore = true;
 		self.goldCarriedToRestore = true;
@@ -169,6 +173,67 @@ function VoidWanderers:UpdateActivity()
 		end
 	end
 
+	if self.sceneToLaunch then
+		self:requestLaunch();
+		return;
+	end
+
+	if self.modeToResume then
+		self:launchMode(self.modeToResume, false);
+		self.modeToResume = nil;
+	end
+
+	if self.formToLoad then
+		self.mode.openForm(self, self.formToLoad);
+		self.formToLoad = nil;
+	end
+
+	self.mode.update(self);
+
+	local saveSlotChoice = self.saveSlotChoice;
+
+	if saveSlotChoice then
+		self.saveSlotChoice = nil;
+
+		if saveSlotChoice.slot then
+			self.saveSlots.writeSlot(self, saveSlotChoice.slot);
+		end
+
+		self.saveSlots.remove(self.saveSlots.pendingName);
+	end
+
+	self:requestLoad();
+end
+
+function VoidWanderers:requestLaunch()
+	--Loading a scene deletes the old one's pathfinders without waiting for the requests still being worked on, which go on using
+	--them. Requests are started in order, so once this one is answered, all those before it have been started, and resetting the
+	--pathfinding waits for the started ones to finish. It must be answered in the update it is made in, before the actors make
+	--more, or else another is made. Clearing the areas has the scene, which updates in between, wait for those being worked on.
+	--TODO: For the next release, loading a scene should wait for the background threads, as starting an activity does.
+	local request = {};
+	self.launchRequest = request;
+
+	SceneMan.Scene:CalculatePathAsync(function()
+		if self.launchRequest ~= request then
+			return;
+		end
+
+		self.launchRequest = nil;
+		SceneMan.Scene:ResetPathFinding();
+
+		--An error out of a pathing callback is not caught by the engine, and ends the game.
+		local launched, result = pcall(self.launch, self);
+
+		if not launched then
+			ConsoleMan:PrintString("ERROR: " .. tostring(result));
+		end
+	end, Vector(), Vector(), GetPathFindingFlyingJumpHeight(), 0);
+
+	SceneMan.Scene:ClearNavigableAreas("");
+end
+
+function VoidWanderers:launch()
 	local function canLeaveScene(actor)
 		return MovableMan:ValidMO(actor) and actor.Team == Activity.TEAM_1 and (actor.ClassName == "AHuman" or actor.ClassName == "ACrab");
 	end
@@ -197,40 +262,16 @@ function VoidWanderers:UpdateActivity()
 		self.actorsToLeaveAboard = nil;
 	end
 
-	if self.sceneToLaunch then
-		self:launchScene(self.sceneToLaunch);
-		self.sceneToLaunch = nil;
-	end
+	self:launchScene(self.sceneToLaunch);
+	self.sceneToLaunch = nil;
 
 	if self.modeToLaunch then
 		self:launchMode(self.modeToLaunch, true);
 		self.modeToLaunch = nil;
 	end
+end
 
-	if self.modeToResume then
-		self:launchMode(self.modeToResume, false);
-		self.modeToResume = nil;
-	end
-
-	if self.formToLoad then
-		self.mode.openForm(self, self.formToLoad);
-		self.formToLoad = nil;
-	end
-
-	self.mode.update(self);
-
-	local saveSlotChoice = self.saveSlotChoice;
-
-	if saveSlotChoice then
-		self.saveSlotChoice = nil;
-
-		if saveSlotChoice.slot then
-			self.saveSlots.writeSlot(self, saveSlotChoice.slot);
-		end
-
-		self.saveSlots.remove(self.saveSlots.pendingName);
-	end
-
+function VoidWanderers:requestLoad()
 	--Loading a game starts its activity at once, deleting this one while the engine is still calling into its script, after which
 	--it reads that script's path, now freed, to time it (LuaStateWrapper::RunScriptFunctionObject); every hook of an activity,
 	--global script or object is called so. A pathing request's callback is called by MovableMan's update, holding nothing of the
@@ -335,8 +376,11 @@ function VoidWanderers:savedActors()
 	local actors = {};
 	local unvisited = {};
 
-	for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
-		table.insert(unvisited, actor);
+	--The dead are among the particles, and are saved from there as actors.
+	for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors, MovableMan.Particles, MovableMan.AddedParticles } do for object in set do
+		if IsActor(object) then
+			table.insert(unvisited, ToActor(object));
+		end
 	end end
 
 	while #unvisited > 0 do
@@ -422,8 +466,6 @@ function VoidWanderers:loadObject(name)
 end
 -----------------------------------------------------------------------
 -- Scene is case sensitive!
--- TODO: For the next release, loading a scene should wait for the pathing requests still being worked on, which go on using the
--- old scene's pathfinders after they are deleted. Lua can see only the requests of the engine's own, by IsWaitingOnNewMovePath.
 -----------------------------------------------------------------------
 function VoidWanderers:launchScene(scene)
 	print("VoidWanderers:launchScene: " .. scene);
@@ -598,8 +640,8 @@ function VoidWanderers:makePlayerVessel(presetId, position)
 		storedBombs = {},
 	});
 
-	for property, stat in pairs(vessel.stats) do
-		vessel[property] = self.registry.presets.Vessel[presetId]["Start" .. stat];
+	for _, stat in ipairs(vessel.stats) do
+		vessel[stat.key] = self.registry.presets.Vessel[presetId]["Start" .. stat.preset];
 	end
 
 	return vessel;
@@ -644,7 +686,7 @@ function VoidWanderers:startCampaign(factions, difficulty, playerSkill, cpuSkill
 	self.lostBrains = {};
 	self.location = locations[self.constants.StartLocation] and self.constants.StartLocation or locations[1].id;
 	self.planet = locations[self.location].Planet;
-	self.locationSecurity = {};
+	self.locationAlert = {};
 	self.isOnMission = false;
 	self.areBrainsOnMission = false;
 	self.missionReport = {};

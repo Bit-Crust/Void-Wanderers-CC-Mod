@@ -8,7 +8,7 @@ local mission = {};
 --				has fewer than 5 active units. From difficulty 2, if any participant is hostile,
 --				periodically a dropship of 3 units of the angriest lands as team 2, which may
 --				carry prints.
---				After 90 seconds each team's active units go after the nearest units of
+--				After 90 seconds each team's active units hunt those of
 --				another: 2 after 1, 3 after 4, 4 after 3, falling back to lower teams.
 -----------------------------------------------------------------------
 function mission:create(activity)
@@ -70,14 +70,10 @@ end
 function mission:update(activity)
 	local totalUnits = {};
 	local activeUnits = {};
-	local sentryUnits = {};
-	local miningUnits = {};
 
 	for team = Activity.NOTEAM, Activity.MAXTEAMCOUNT - 1 do
 		totalUnits[team] = 0;
 		activeUnits[team] = {};
-		sentryUnits[team] = {};
-		miningUnits[team] = {};
 	end
 
 	for actor in MovableMan.Actors do
@@ -88,11 +84,7 @@ function mission:update(activity)
 				if actor.Team ~= Activity.TEAM_1 then
 					actor.AIMode = Actor.AIMODE_GOLDDIG;
 				end
-
-				table.insert(miningUnits[actor.Team], actor);
-			elseif actor.AIMode == Actor.AIMODE_SENTRY then
-				table.insert(sentryUnits[actor.Team], actor);
-			else
+			elseif actor.AIMode ~= Actor.AIMODE_SENTRY or activity.pursuit:IsHunting(actor) then
 				table.insert(activeUnits[actor.Team], actor);
 			end
 		elseif actor.Team ~= Activity.TEAM_1 and actor.ClassName == "ACDropShip" then
@@ -107,7 +99,7 @@ function mission:update(activity)
 			self.reinforcementsTimer:SetSimTimeLimitS(activity.constants.AmbientReinforcementsInterval + math.random(15));
 			self.reinforcementsTimer:Reset();
 
-			local count = math.random(math.ceil(self.difficulty / 2));
+			local count = math.random(math.ceil(activity.scaling.approach(self.difficulty / 2, 5)));
 			local landingZone = self.landingZones[math.random(#self.landingZones)];
 			local faction = activity.factions.getPlayerFaction(activity, self.teamParticipants[team]);
 			local craftEntry = activity.registry.presets.Faction[faction].Craft;
@@ -179,14 +171,6 @@ function mission:update(activity)
 		end
 
 		for team, enemyTeam in pairs(enemyTeams) do
-			local targets = sentryUnits[enemyTeam];
-
-			if #activeUnits[enemyTeam] > 0 then
-				targets = activeUnits[enemyTeam];
-			elseif #miningUnits[enemyTeam] > 0 then
-				targets = miningUnits[enemyTeam];
-			end
-
 			local faction = activity.factions.getPlayerFaction(activity, self.teamParticipants[team]);
 			local isUnassignable = {};
 
@@ -195,24 +179,8 @@ function mission:update(activity)
 			end
 
 			for _, actor in ipairs(activeUnits[team]) do
-				if not isUnassignable[actor.PresetName] then
-					local closestTarget;
-					local closestDistance = 1750;
-
-					for _, target in ipairs(targets) do
-						local distance = SceneMan:ShortestDistance(actor.Pos, target.Pos, SceneMan.SceneWrapsX).Magnitude;
-
-						if distance < closestDistance then
-							closestTarget = target;
-							closestDistance = distance;
-						end
-					end
-
-					if closestTarget and closestDistance > 150 then
-						actor.AIMode = Actor.AIMODE_GOTO;
-						actor:ClearAIWaypoints();
-						actor:AddAISceneWaypoint(closestTarget.Pos);
-					end
+				if enemyTeam >= Activity.TEAM_1 and not isUnassignable[actor.PresetName] then
+					activity.pursuit:Hunt(actor, enemyTeam);
 				end
 			end
 		end

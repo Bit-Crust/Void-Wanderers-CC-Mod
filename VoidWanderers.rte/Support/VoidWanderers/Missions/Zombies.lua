@@ -1,10 +1,10 @@
 local mission = {};
 
 -----------------------------------------------------------------------
---	Objective:	Destroy 3-8 zombie generators.
---	Points:		Devices<n>: Device, doubling up if there are too few.
---	Events:		Generators emit while there are fewer than 3-5 unteamed AHumans per live
---				generator; every newborn unarmed one gets a contractor weapon.
+--	Objective:	Destroy 3 or more zombie generators.
+--	Points:		Devices<n>: Device for the generators, of which there are never more.
+--	Events:		Generators emit while there are fewer than so many unteamed AHumans per live
+--				generator, up to 40 in all; every newborn unarmed one gets a contractor weapon.
 -----------------------------------------------------------------------
 function mission:create(activity)
 	print("ZOMBIES CREATE");
@@ -14,10 +14,10 @@ function mission:create(activity)
 	activity.missionHandler:WreckDoors(0.5);
 
 	local vatPosts = activity.missionPoints.getPointsArray(activity.pts, "Devices", self.pointSets["Devices"], "Device");
-	vatPosts = activity.selection.randomSampleOfList(vatPosts, 2 + difficulty);
+	vatPosts = activity.selection.randomSampleOfList(vatPosts, math.ceil(activity.scaling.approach(2 + difficulty, #vatPosts)));
 
 	self.vatHandles = {};
-	self.maxZombiesPerVat = math.ceil(5.5 - difficulty / 2);
+	self.maxZombiesPerVat = math.ceil(activity.scaling.approach(13 + 2 * difficulty, 40) / #vatPosts);
 
 	for _, post in ipairs(vatPosts) do
 		local vat = CreateAEmitter("Zombie Generator");

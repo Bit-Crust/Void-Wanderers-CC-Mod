@@ -63,7 +63,7 @@ function LZPanel:UpdateReturn(player, state, pos, survey)
 	end
 
 	if survey.canReturn then
-		table.insert(lines, state.returnTimer and "RETURN IN T-" .. math.ceil(state.returnTimer:LeftTillSimTimeLimitS()) or "HOLD FIRE TO RETURN");
+		table.insert(lines, state.returnTimer and "RETURN IN T-" .. math.ceil(state.returnTimer:LeftTillSimTimeLimitS()) or "HOLD DOWN FIRE TO RETURN");
 	end
 
 	if #survey.unsafeUnits > 0 and not survey.isSafe then

@@ -19,18 +19,18 @@ function mission:create(activity)
 
 	local garrisonIndex = self.pointSets["Garrison"];
 
-	activity.missionHandler:DeployGenericMissionEnemies(garrisonIndex, "Garrison", self.missionTarget, Activity.TEAM_2, 0.22 + difficulty * 0.13);
+	activity.missionHandler:DeployGenericMissionEnemies(garrisonIndex, "Garrison", self.missionTarget, Activity.TEAM_2, self.garrisonDensity);
 	
 	self.landingZones = activity.missionPoints.getPointsArray(activity.pts, "Garrison", garrisonIndex, "LZ");
 	
 	self.retaliationInitiated = false;
 
 	self.reinforcementsTimer = Timer();
-	self.reinforcementsTimer:SetSimTimeLimitS(108 - 12 * difficulty);
+	self.reinforcementsTimer:SetSimTimeLimitS(108 - activity.scaling.approach(16 * difficulty, 96));
 	self.reinforcementsRemaining = difficulty;
 
 	self.counterAttackTimer = Timer();
-	self.counterAttackTimer:SetSimTimeLimitS(540 - 60 * difficulty);
+	self.counterAttackTimer:SetSimTimeLimitS(540 - activity.scaling.approach(80 * difficulty, 500));
 	self.counterAttackEnacted = false;
 
 	-- tragically, again, the base boxes are generally not generous enough to enclose the doors
@@ -127,8 +127,8 @@ function mission:update(activity)
 
 			for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
 				if actor.Team == Activity.TEAM_2 and activity.units.isCommonUnit(actor) then
-					if math.random(0, 1) == 1 then
-						activity.units.huntForActors(actor, Activity.TEAM_1);
+					if math.random(0, 1) == 1 and activity.pursuit:IsIdle(actor) then
+						activity.pursuit:Hunt(actor, Activity.TEAM_1);
 					end
 				end
 			end end

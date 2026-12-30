@@ -67,52 +67,35 @@ function MissionHandler:SpawnViaTable(nm)
 	return actor;
 end
 
-function MissionHandler:DeployGenericMissionEnemies(setnumber, setname, plr, team, spawnrate)
-	local deployments = {};
+--Units are dealt out to the kinds of post in turn. There are always fewer than there are posts, so none shares its own.
+function MissionHandler:DeployGenericMissionEnemies(setnumber, setname, plr, team, density)
+	local activity = self.activity;
+	local deployments, posts = activity.garrisons.posts(activity, activity.pts, setname, setnumber);
+	local remaining = math.min(posts, activity.garrisons.unitCount(activity, activity.garrisons.rooms(activity, activity.sceneData, setname, setnumber), posts, density));
 
-	table.insert(deployments, { PointName = "Turret", Presets = { self.activity.constants.PresetTypes.TURRET } });
-	table.insert(deployments, { PointName = "Sniper", Presets = { self.activity.constants.PresetTypes.SNIPER } });
-	table.insert(deployments, { PointName = "Heavy", Presets = { self.activity.constants.PresetTypes.HEAVY1, self.activity.constants.PresetTypes.HEAVY2 } });
-	table.insert(deployments, { PointName = "Shotgun", Presets = { self.activity.constants.PresetTypes.SHOTGUN } });
-	table.insert(deployments, { PointName = "Armor", Presets = { self.activity.constants.PresetTypes.ARMOR1, self.activity.constants.PresetTypes.ARMOR2 } });
-	table.insert(deployments, { PointName = "Rifle", Presets = { self.activity.constants.PresetTypes.INFANTRY1, self.activity.constants.PresetTypes.INFANTRY2 } });
-	table.insert(deployments, { PointName = "Any", Presets = nil });
+	deployments = activity.selection.randomSampleOfList(deployments, #deployments);
 
-	local baseEffectiveArea = 0;
-	local baseBoxes = self.activity.sceneData[self.activity.sceneAreas.pointAreaName(setname, setnumber, "Base")] or {};
-	local deckBoxes = self.activity.sceneData[self.activity.sceneAreas.pointAreaName(setname, setnumber, "Deck")] or {};
-
-	for _, box in ipairs(baseBoxes) do
-		baseEffectiveArea = baseEffectiveArea + box.width * box.height;
+	for _, deployment in ipairs(deployments) do
+		deployment.Points = activity.selection.randomSampleOfList(deployment.Points, #deployment.Points);
+		deployment.Beside = activity.selection.randomSampleOfList(deployment.Beside, #deployment.Beside);
 	end
 
-	for _, box in ipairs(deckBoxes) do
-		baseEffectiveArea = baseEffectiveArea + box.width * box.height / 2;
-	end
+	while remaining > 0 do
+		for _, deployment in ipairs(deployments) do
+			local post = remaining > 0 and (table.remove(deployment.Points) or table.remove(deployment.Beside));
 
-	-- At maximum spawn rate, one actor for every small room.
-	local moduleArea = self.activity.constants.ModuleSize ^ 2;
-	local totalUnits = baseEffectiveArea / moduleArea / 4;
-	local unitsPerSpecialization = totalUnits / #deployments;
+			if post then
+				remaining = remaining - 1;
 
-	for i = 1, #deployments do
-		local deployment = deployments[i];
-
-		local usablePositions = self.activity.missionPoints.getPointsArray(self.activity.pts, setname, setnumber, deployment.PointName);
-		local count = math.max(1, math.floor(unitsPerSpecialization * spawnrate));
-		local positions = self.activity.selection.randomSampleOfList(usablePositions, count);
-
-		for j = 1, #positions do
-			local newUnit = {};
-
-			newUnit.Preset = deployment.Presets and deployment.Presets[math.random(#deployment.Presets)] or math.random(self.activity.constants.PresetTypes.ARMOR2);
-			newUnit.Team = team;
-			newUnit.Player = plr;
-			newUnit.Pos = positions[j];
-			newUnit.Ally = team == Activity.TEAM_1;
-			newUnit.AIMode = (not SceneMan:CastStrengthRay(positions[j] + Vector(-50, 0), Vector(100, 0), 40, Vector(), 10, rte.grassID, true)) and Actor.AIMODE_PATROL or Actor.AIMODE_SENTRY;
-
-			self:SpawnViaTable(newUnit);
+				self:SpawnViaTable{
+					Preset = deployment.Presets and deployment.Presets[math.random(#deployment.Presets)] or math.random(activity.constants.PresetTypes.ARMOR2),
+					Team = team,
+					Player = plr,
+					Pos = post,
+					Ally = team == Activity.TEAM_1,
+					AIMode = (not SceneMan:CastStrengthRay(post + Vector(-50, 0), Vector(100, 0), 40, Vector(), 10, rte.grassID, true)) and Actor.AIMODE_PATROL or Actor.AIMODE_SENTRY,
+				};
+			end
 		end
 	end
 end
@@ -163,6 +146,74 @@ function MissionHandler:DeployInfantryMines(team, rate)
 	end
 end
 
+function MissionHandler:ScatterCrates()
+	local activity = self.activity;
+	local points = activity.missionPoints.getPointsArray(activity.pts, "Deployment", activity.missionDeploySet, "Crate");
+	local amount = math.min(math.ceil(activity.constants.CratesRate * #points), #points);
+	local positions = activity.selection.randomSampleOfList(points, amount);
+
+	for i = 1, #positions do
+		local cachePreset = math.random() < activity.constants.ActorCratesRate and "Crate" or "Case";
+		local cacheClass = (cachePreset == "Case" and math.random() < 0.01) and "AHuman" or "Attachable";
+		local cache = nil;
+
+		if cacheClass == "AHuman" then
+			cache = CreateAHuman(cachePreset, activity.ModuleName);
+		else
+			cache = CreateAttachable(cachePreset, activity.ModuleName);
+		end
+
+		if cache then
+			cache.Pos = positions[i] + Vector(math.random(-10, 10), math.random(-3, 3));
+			cache.RotAngle = math.random() * 0.6 - 0.3;
+
+			if math.random() < activity.constants.CrateRandomLocationsRate then
+				local materialThreshold = 100;
+				local airPenalty = 50;
+				local surroundingStrength = 0;
+				local paddingX = SceneMan.SceneWrapsX and 0 or 50;
+				local paddingY = SceneMan.SceneWrapsY and 0 or 50;
+				local potentialX = math.random(paddingX, SceneMan.SceneWidth - paddingX);
+				local potentialY = math.random(paddingY, SceneMan.SceneHeight - paddingY);
+				local terrCheck = SceneMan:GetTerrMatter(potentialX, potentialY);
+
+				if terrCheck == rte.airID then
+					potentialY = potentialY + SceneMan:FindAltitude(Vector(potentialX, potentialY), 0, 0);
+					potentialY = math.random(potentialY, SceneMan.SceneHeight - 50);
+					terrCheck = SceneMan:GetTerrMatter(potentialX, potentialY);
+				end
+
+				if terrCheck ~= rte.airID then
+					surroundingStrength = surroundingStrength + SceneMan:GetMaterialFromID(terrCheck).StructuralIntegrity;
+					local radius = cache.Radius;
+					local dots = 5;
+
+					for i = 1, dots do
+						local theta = (math.pi * 2) * (i / dots);
+						local checkX = potentialX + radius * math.cos(theta);
+						local checkY = potentialY + radius * math.sin(theta);
+						terrCheck = SceneMan:GetTerrMatter(checkX, checkY);
+						surroundingStrength = surroundingStrength + SceneMan:GetMaterialFromID(terrCheck).StructuralIntegrity;
+
+						if terrCheck == rte.airID then
+							surroundingStrength = surroundingStrength + airPenalty;
+						end
+					end
+
+					if surroundingStrength < materialThreshold * (1 + dots) then
+						cache.Pos = Vector(potentialX, potentialY);
+						cache.RotAngle = math.random() * math.pi * 2;
+					end
+				end
+			end
+
+			cache.PinStrength = cache.GibImpulseLimit * 0.1;
+
+			MovableMan:AddMO(cache);
+		end
+	end
+end
+
 function MissionHandler:GiveMissionRewards()
 	local activity = self.activity;
 	local mission = activity.mission;
@@ -197,7 +248,7 @@ function MissionHandler:GiveMissionRewards()
 		levelUp = activity.experienceHandler:AwardBrainExperience(exppts);
 
 		for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-			local brain = activity.playerBrains[player + 1] and activity.playerBrains[player + 1]:actor();
+			local brain = activity.brains.handles[player + 1] and activity.brains.handles[player + 1]:actor();
 
 			if brain then
 				local effect = activity.spawning.createTextEffect("+" .. exppts .. " exp" .. (levelUp and "\nLEVEL UP!" or ""));

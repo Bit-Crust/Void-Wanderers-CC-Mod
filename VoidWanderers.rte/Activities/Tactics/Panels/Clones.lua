@@ -11,7 +11,8 @@ function ClonesPanel:Create()
 		SELL = 0,
 		CLONES = 1,
 		INVENTORY = 2,
-		STORAGE = 3
+		STORAGE = 3,
+		REFIT = 4
 	};
 	self.mode = self.modes.CLONES;
 
@@ -24,6 +25,7 @@ function ClonesPanel:Create()
 	self.selectedClone = 1;
 	self.inventorySelectedItem = 1;
 	self.storageSelectedItem = 1;
+	self.selectedRefit = 1;
 
 	self.linesPerPage = 10;
 	self.modeTexts = {};
@@ -34,6 +36,7 @@ function ClonesPanel:Create()
 	texts[self.modes.CLONES] = "CLONES";
 	texts[self.modes.INVENTORY] = "INVENTORY";
 	texts[self.modes.STORAGE] = "STORAGE";
+	texts[self.modes.REFIT] = "REFIT";
 	self.modeTexts = texts;
 
 	local texts = {};
@@ -41,6 +44,7 @@ function ClonesPanel:Create()
 	texts[self.modes.CLONES] = "L/R/U/D - Select, FIRE - Deploy, P/N - Inventory";
 	texts[self.modes.INVENTORY] = "L/R/U/D - Select, FIRE - Deposit";
 	texts[self.modes.STORAGE] = "L/R/U/D - Select, FIRE - Withdraw";
+	texts[self.modes.REFIT] = "L/R/U/D - Select, FIRE - Buy and fit";
 	self.modeHelpTexts = texts;
 
 	activity.clones = activity.storage.getClonesArray(activity);
@@ -120,7 +124,10 @@ function ClonesPanel:Update()
 			end
 
 			local leftBound = self.modes.SELL;
-			local rightBound = self.modes.STORAGE;
+			local isBlackMarket = activity.locations.isOfKind(activity, activity.location, "Black Market");
+			local isTradeStar = activity.locations.isOfKind(activity, activity.location, "Trade Star");
+			local isSelling = isTradeStar or isBlackMarket;
+			local rightBound = isTradeStar and self.modes.REFIT or self.modes.STORAGE;
 
 			if #activity.clones <= 0 then
 				rightBound = self.modes.CLONES;
@@ -159,10 +166,7 @@ function ClonesPanel:Update()
 			local isBrowsingClones = mode == self.modes.CLONES;
 			local isBrowsingInventory = mode == self.modes.INVENTORY;
 			local isBrowsingStorage = mode == self.modes.STORAGE;
-
-			local isBlackMarket = activity.locations.isOfKind(activity, activity.location, "Black Market");
-			local isTradeStar = activity.locations.isOfKind(activity, activity.location, "Trade Star");
-			local isSelling = isTradeStar or isBlackMarket;
+			local isBrowsingRefits = mode == self.modes.REFIT;
 
 			if isDiscarding then
 				menuPalette = activity.drawing.menuDangerIdle;
@@ -782,6 +786,82 @@ function ClonesPanel:Update()
 				end
 
 				self.storageSelectedItem = itemSelected;
+			elseif isBrowsingRefits then
+				local clone = activity.clones[self.selectedClone];
+				local refitSelected = self.selectedRefit;
+
+				if self.refitCloneID ~= clone.UniqueID then
+					self.refits = activity.storage.getCloneRefits(activity, clone.UniqueID);
+					self.refitCloneID = clone.UniqueID;
+				end
+
+				local refits = self.refits or {};
+
+				if up then
+					refitSelected = refitSelected - 1;
+				end
+
+				if down then
+					refitSelected = refitSelected + 1;
+				end
+
+				if refitSelected < 1 then
+					refitSelected = math.max(1, #refits);
+				end
+
+				if refitSelected > #refits then
+					refitSelected = 1;
+				end
+
+				local refit = refits[refitSelected];
+
+				if refit and activity.firePressState[player] == activity.pressStates.FRESH then
+					if refit.price <= activity.economy.getPlayerGold(activity, 0) then
+						activity.refits.fit(activity, activity.storage.findClone(activity, clone.UniqueID), refit);
+						activity.economy.changePlayerGold(activity, -refit.price);
+						activity.clones = activity.storage.getClonesArray(activity);
+						table.remove(refits, refitSelected);
+						refitSelected = math.max(1, math.min(#refits, refitSelected));
+						refit = refits[refitSelected];
+					else
+						self.messageText = "Insufficient funds for purchase.";
+						self.messageTimer:Reset();
+					end
+				end
+
+				local lineOffset = topOfPage;
+				local name = clone.Name ~= "" and clone.Name or clone.Preset;
+				activity.drawing.drawString(name, pos + Vector(-138, lineOffset), 135, 11, nil, nil, nil, nil, nil, screen);
+				lineOffset = lineOffset + 22;
+
+				local itemsPerPage = self.linesPerPage;
+				local listStart = refitSelected - (refitSelected - 1) % itemsPerPage;
+
+				for i = listStart, listStart + itemsPerPage - 1 do
+					local listed = refits[i];
+
+					if listed then
+						local prefix = i == refitSelected and "> " or "";
+						activity.drawing.drawString(prefix .. listed.name, pos + Vector(-138, lineOffset), 100, 11, not listed.slot, nil, nil, nil, nil, screen);
+						activity.drawing.drawString("\198 " .. listed.price .. " oz", pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2, nil, nil, screen);
+						lineOffset = lineOffset + 11;
+					end
+				end
+
+				if refit then
+					PrimitiveMan:DrawBitmapPrimitive(screen, pos + Vector(70, -35), refit.part, 0, 0, false, false);
+					local text = refit.part.PresetName .. "\n" .. (refit.replaced and "Replaces " .. refit.replaced or "Missing");
+					activity.drawing.drawString(activity.drawing.splitStringToFitWidth(text, 130, false), pos + Vector(70, 10), 135, 66, nil, nil, 1, nil, nil, screen);
+				else
+					local text = self.refits and "-- NOTHING TO REFIT --" or "-- NO PARTS SOLD HERE --";
+					activity.drawing.drawString(text, pos + Vector(70, 0), 135, 11, true, nil, 1, 1, nil, screen);
+				end
+
+				self.selectedRefit = refitSelected;
+			end
+
+			if not isBrowsingRefits then
+				self.refitCloneID = nil;
 			end
 
 			if self.messageText and not self.messageTimer:IsPastSimTimeLimit() then
@@ -800,6 +880,10 @@ function ClonesPanel:Update()
 
 			self.mode = mode;
 		end
+	end
+
+	if showIdle then
+		self.refitCloneID = nil;
 	end
 
 	if

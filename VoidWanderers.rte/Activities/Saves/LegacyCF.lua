@@ -6,6 +6,8 @@ LegacyCF.renamedKeys = {
 	Crafts = "CraftPresets",
 	LocationAmbientScript = "LocationSceneScript",
 	AssaultDifficultyTexts = "VesselClasses",
+	LocationDifficultyTexts = "SecurityTexts",
+	MaxDifficulty = "HighDifficulty",
 };
 
 LegacyCF.renamedSaveKeys = {
@@ -16,6 +18,11 @@ LegacyCF.renamedLocations = {
 	["Hostile Vessel Lynx"] = "Vessel Lynx",
 	["Hostile Vessel Gryphon"] = "Vessel Gryphon",
 	["Hostile Vessel Titan"] = "Vessel Titan",
+};
+
+LegacyCF.renamedItems = {
+	["Imperatus Arm"] = "Prosthetic Arm",
+	["Imperatus Leg"] = "Prosthetic Leg",
 };
 
 LegacyCF.renamedPlanets = {
@@ -664,7 +671,6 @@ function LegacyCF.define(activity)
 				Planet = store.LocationPlanet[id] ~= "" and store.LocationPlanet[id] or nil,
 				Position = store.LocationPos[id],
 				Description = store.LocationDescription[id],
-				Security = store.LocationSecurity[id],
 				Playable = store.LocationPlayable[id],
 				Class = class,
 				Bombable = not has.NOBOMBS,
@@ -1035,7 +1041,7 @@ function LegacyCF.project(activity)
 		store.LocationName[id] = location.FriendlyName;
 		store.LocationPos[id] = location.Position;
 		store.LocationDescription[id] = location.Description;
-		store.LocationSecurity[id] = location.Security or 0;
+		store.LocationSecurity[id] = 0;
 		store.LocationScenes[id] = { id };
 		store.LocationPlanet[id] = location.Planet or "";
 		store.LocationScript[id] = #scripts > 0 and scripts or nil;

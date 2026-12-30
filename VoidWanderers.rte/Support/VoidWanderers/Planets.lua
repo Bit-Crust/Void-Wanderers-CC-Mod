@@ -48,7 +48,6 @@ Location {
 	{ Kind = "Trade Star" },
 	{ Planet = "TradeStar" },
 	{ Position = Vector(25, 20) },
-	{ Security = 60 },
 	{ Playable = false },
 };
 
@@ -57,7 +56,6 @@ Location {
 	{ Kind = "Trade Star" },
 	{ Planet = "TradeStar" },
 	{ Position = Vector(-25, 20) },
-	{ Security = 60 },
 	{ Playable = false },
 };
 
@@ -66,7 +64,6 @@ Location {
 	{ Kind = "Trade Star" },
 	{ Planet = "TradeStar" },
 	{ Position = Vector(-1, 19) },
-	{ Security = 60 },
 	{ Playable = false },
 };
 
@@ -75,7 +72,6 @@ Location {
 	{ Kind = "Black Market" },
 	{ Planet = "CC-11Y" },
 	{ Position = Vector(52, 50) },
-	{ Security = 60 },
 	{ Playable = false },
 };
 
@@ -84,6 +80,5 @@ Location {
 	{ Kind = "Shipyard" },
 	{ Planet = "CC-11Y" },
 	{ Position = Vector(-32, -50) },
-	{ Security = 60 },
 	{ Playable = false },
 };

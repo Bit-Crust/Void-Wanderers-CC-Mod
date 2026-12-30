@@ -1,11 +1,11 @@
 local mission = {};
 
 -----------------------------------------------------------------------
---	Objective:	Destroy 3-8 data relays.
+--	Objective:	Destroy 3 or more data relays.
 --	Points:		Deployment<n>: Ambient Enemy for the target's units, Enemy LZ.
---				Devices<n>: Device for the relays, doubling up if there are too few.
+--				Devices<n>: Device for the relays, of which there are never more.
 --	Events:		A damaged relay sends enemies within 450 hunting the player and, from
---				difficulty 4, starts 1-3 dropships of 3 units to Enemy LZs. With one relay
+--				difficulty 4, starts dropships of 3 units to Enemy LZs. With one relay
 --				left every enemy hunts.
 -----------------------------------------------------------------------
 function mission:create(activity)
@@ -15,7 +15,7 @@ function mission:create(activity)
 	local deploymentIndex = self.pointSets["Deployment"];
 
 	local enemyPosts = activity.missionPoints.getPointsArray(activity.pts, "Deployment", deploymentIndex, "Ambient Enemy");
-	enemyPosts = activity.selection.randomSampleOfList(enemyPosts, math.floor((4 + difficulty) / 10 * #enemyPosts));
+	enemyPosts = activity.selection.randomSampleOfList(enemyPosts, math.floor(activity.scaling.approach((3 + 2 * difficulty) / 10, 1) * #enemyPosts));
 
 	for _, post in ipairs(enemyPosts) do
 		activity.missionHandler:SpawnViaTable{
@@ -28,7 +28,7 @@ function mission:create(activity)
 	end
 
 	local relayPosts = activity.missionPoints.getPointsArray(activity.pts, "Devices", self.pointSets["Devices"], "Device");
-	relayPosts = activity.selection.randomSampleOfList(relayPosts, 2 + difficulty);
+	relayPosts = activity.selection.randomSampleOfList(relayPosts, math.ceil(activity.scaling.approach(2 + difficulty, #relayPosts)));
 
 	self.relays = {};
 
@@ -79,8 +79,8 @@ function mission:update(activity)
 				if actor.Team == Activity.TEAM_2 and (IsAHuman(actor) or IsACrab(actor)) then
 					local distance = SceneMan:ShortestDistance(device.Pos, actor.Pos, SceneMan.SceneWrapsX);
 
-					if distance:MagnitudeIsLessThan(self.alarmRange) then
-						activity.units.huntForActors(actor, Activity.TEAM_1);
+					if distance:MagnitudeIsLessThan(self.alarmRange) and activity.pursuit:IsIdle(actor) then
+						activity.pursuit:Hunt(actor, Activity.TEAM_1);
 					end
 				end
 			end
@@ -91,8 +91,8 @@ function mission:update(activity)
 		self.lastStandEnacted = true;
 
 		for actor in MovableMan.Actors do
-			if actor.Team == Activity.TEAM_2 and (IsAHuman(actor) or IsACrab(actor)) then
-				activity.units.huntForActors(actor);
+			if actor.Team == Activity.TEAM_2 and (IsAHuman(actor) or IsACrab(actor)) and activity.pursuit:IsIdle(actor) then
+				activity.pursuit:Hunt(actor, Activity.NOTEAM);
 			end
 		end
 	end

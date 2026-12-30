@@ -3,7 +3,6 @@ Location {
 	{ Kind = "Site" },
 	{ Planet = "CC-23R" },
 	{ Position = Vector(21, 31) },
-	{ Security = 10 },
 	{ AddMission = "Assault" },
 	{ AddMission = "Assassinate" },
 	{ AddMission = "Dropships" },
@@ -14,4 +13,5 @@ Location {
 	{ AddMission = "Squad" },
 	{ AddMission = "Evacuate" },
 	{ AddMission = "Skirmish" },
+	{ AddGarrison = Garrison { { Set = 1 }, { Rooms = 23 }, { Posts = 64 } } },
 };

@@ -72,16 +72,14 @@ Catalog {
 };
 
 Catalog {
-	{ PresetName = "Imperatus Prosthetics" },
-	{ Faction = "Imperatus.rte/Imperatus" },
+	{ PresetName = "Trade Star Prosthetics" },
+	{ Market = "TRADE_STAR" },
 	{ AddOffer = Offer {
-		{ Device = "VoidWanderers.rte/Imperatus Arm" },
-		{ MinReputation = 300 },
-		{ Power = 0 },
+		{ Device = "VoidWanderers.rte/Prosthetic Arm" },
+		{ Price = 150 },
 	} },
 	{ AddOffer = Offer {
-		{ Device = "VoidWanderers.rte/Imperatus Leg" },
-		{ MinReputation = 300 },
-		{ Power = 0 },
+		{ Device = "VoidWanderers.rte/Prosthetic Leg" },
+		{ Price = 150 },
 	} },
 };

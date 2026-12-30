@@ -1,7 +1,7 @@
 local mission = {};
 
 -----------------------------------------------------------------------
---	Objective:	Keep a team 1 actor inside the Base boxes until the enemy's 2-4 dropships
+--	Objective:	Keep a team 1 actor inside the Base boxes until the enemy's 2 or more dropships
 --				are spent and its units are dead. Fails if the boxes are emptied after
 --				being entered.
 --	Points:		Garrison<n>: unit points for the contractor's allied garrison, Base, LZ.
@@ -15,7 +15,7 @@ function mission:create(activity)
 	local difficulty = self.difficulty;
 	local garrisonIndex = self.pointSets["Garrison"];
 
-	activity.missionHandler:DeployGenericMissionEnemies(garrisonIndex, "Garrison", self.missionContractor, Activity.TEAM_1, 0.42 - difficulty * 0.02);
+	activity.missionHandler:DeployGenericMissionEnemies(garrisonIndex, "Garrison", self.missionContractor, Activity.TEAM_1, 0.42 - activity.scaling.approach(0.02 * difficulty, 0.3));
 
 	self.landingZones = activity.missionPoints.getPointsArray(activity.pts, "Garrison", garrisonIndex, "LZ");
 	self.base = activity.sceneAreas.area(activity.sceneData, activity.sceneAreas.pointAreaName("Garrison", garrisonIndex, "Base"));
@@ -25,8 +25,8 @@ function mission:create(activity)
 
 	self.dropshipsTimer = Timer();
 	self.dropshipsRemaining = 2 + math.floor(difficulty / 3);
-	self.dropshipsInterval = 29 - 1.5 * difficulty;
-	self.dropshipCapacity = 2 + math.floor(difficulty / 4);
+	self.dropshipsInterval = 29 - activity.scaling.approach(1.5 * difficulty, 22);
+	self.dropshipCapacity = 2 + math.floor(activity.scaling.approach(difficulty / 3.5, 3));
 
 	for actor in MovableMan.AddedActors do
 		if actor.ClassName == "ADoor" then
@@ -45,7 +45,10 @@ function mission:update(activity)
 				defenderCount = defenderCount + 1;
 			elseif actor.Team == Activity.TEAM_2 then
 				enemyCount = enemyCount + 1;
-				activity.units.huntForActors(actor, Activity.TEAM_1);
+
+				if activity.pursuit:IsIdle(actor) then
+					activity.pursuit:Hunt(actor, Activity.TEAM_1);
+				end
 			end
 		end
 	end end

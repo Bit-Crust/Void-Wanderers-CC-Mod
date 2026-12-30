@@ -3,7 +3,6 @@ Location {
 	{ Kind = "Site" },
 	{ Planet = "CC-11Y I" },
 	{ Position = Vector(25, 3) },
-	{ Security = 10 },
 	{ AddMission = "Assault" },
 	{ AddMission = "Assassinate" },
 	{ AddMission = "Zombies" },
@@ -12,4 +11,5 @@ Location {
 	{ AddMission = "Squad" },
 	{ AddMission = "Evacuate" },
 	{ AddMission = "Skirmish" },
+	{ AddGarrison = Garrison { { Set = 1 }, { Rooms = 65.2 }, { Posts = 62 } } },
 };

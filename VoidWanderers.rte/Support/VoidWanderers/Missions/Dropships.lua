@@ -1,8 +1,8 @@
 local mission = {};
 
 -----------------------------------------------------------------------
---	Objective:	Once the target's 2-6 dropships are spent, kill its every digger-carrying
---				unit and craft. Fails if the target's funds reach 5000-7500.
+--	Objective:	Once the target's 2 or more dropships are spent, kill its every digger-carrying
+--				unit and craft. Fails if the target's funds reach 4000 more than they start with.
 --	Points:		Mining<m>: Miner, Miner Sentry, Miner LZ.
 --				Garrison<n>: Sniper, where m and n are drawn independently.
 --	Events:		While fewer than 3 diggers remain, a dropship of 1-2 units bought from the
@@ -14,7 +14,7 @@ function mission:create(activity)
 	local difficulty = self.difficulty;
 	local miningIndex = self.pointSets["Mining"];
 	local garrisonIndex = self.pointSets["Garrison"];
-	local spawnRate = math.min(1, difficulty / 5);
+	local spawnRate = activity.scaling.approach(difficulty / 5, 1);
 
 	local minerPosts = activity.missionPoints.getPointsArray(activity.pts, "Mining", miningIndex, "Miner");
 	minerPosts = activity.selection.randomSampleOfList(minerPosts, math.max(1, math.ceil(#minerPosts * spawnRate * 2)));
@@ -58,7 +58,7 @@ function mission:create(activity)
 	self.landingZones = activity.missionPoints.getPointsArray(activity.pts, "Mining", miningIndex, "Miner LZ");
 
 	self.dropshipsTimer = Timer();
-	self.dropshipsTimer:SetSimTimeLimitS(28 - difficulty);
+	self.dropshipsTimer:SetSimTimeLimitS(28 - activity.scaling.approach(difficulty, 18));
 	self.dropshipsRemaining = 1 + math.ceil(0.8 * difficulty);
 
 	self.startingFunds = 500 + 500 * difficulty;

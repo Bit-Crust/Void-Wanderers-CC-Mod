@@ -9,11 +9,55 @@ function MissionBoard.saveMissionReport(activity, rep)
 end
 
 function MissionBoard.calculateReward(activity, base, diff)
-	return math.floor(base * (1 + (diff - 1) / (activity.constants.MaxDifficulty - 1) * 2));
+	return math.floor(base * (1 + (diff - 1) / (activity.constants.HighDifficulty - 1) * 2));
 end
 
-function MissionBoard.normalizeDifficulty(activity, difficulty)
-	return math.floor(math.min(activity.constants.MaxDifficulty, math.max(1, difficulty)));
+function MissionBoard.normalizeDifficulty(difficulty)
+	return math.floor(math.max(1, difficulty));
+end
+
+--The garrison that is a contract's enemy, if that is known.
+function MissionBoard.garrisonOf(activity, contract)
+	for _, garrison in ipairs(contract.garrison and activity.registry.presets.Location[contract.location].Garrisons or {}) do
+		if garrison.Set == contract.garrison then
+			return garrison;
+		end
+	end
+
+	return nil;
+end
+
+--The part of the garrison that is present when a team deploys.
+function MissionBoard.occupancyOf(activity, contract)
+	local difficulty = MissionBoard.getFullMissionDifficulty(activity, contract);
+	local garrison = MissionBoard.garrisonOf(activity, contract);
+
+	if not garrison then
+		return activity.scaling.typicalOccupancy(activity, difficulty);
+	end
+
+	local density = activity.garrisons.density(activity.registry.presets.Mission[contract.mission], difficulty);
+	local units, full = activity.garrisons.unitCount(activity, garrison.Rooms, garrison.Posts, density);
+	return units / full;
+end
+
+--A mission whose enemies are a garrison pays for how many of them there are, against how many a typical one has at the same difficulty.
+function MissionBoard.goldRewardOf(activity, contract)
+	local missionPreset = activity.registry.presets.Mission[contract.mission];
+	local difficulty = MissionBoard.getFullMissionDifficulty(activity, contract);
+	local reward = MissionBoard.calculateReward(activity, missionPreset.GoldRewardPerDifficulty, difficulty);
+
+	local garrison = MissionBoard.garrisonOf(activity, contract);
+
+	if not garrison then
+		return reward;
+	end
+
+	local density = activity.garrisons.density(missionPreset, difficulty);
+	local typical = activity.constants.TypicalGarrison;
+	local units = activity.garrisons.unitCount(activity, garrison.Rooms, garrison.Posts, density);
+	local typicalUnits = activity.garrisons.unitCount(activity, typical.Rooms, typical.Posts, density);
+	return math.floor(reward * (1 + units / typicalUnits) / 2);
 end
 
 function MissionBoard.contractAt(activity, location)
@@ -27,8 +71,7 @@ function MissionBoard.contractAt(activity, location)
 end
 
 function MissionBoard.getFullMissionDifficulty(activity, contract)
-	local locationDifficulty = activity.locations.getLocationSecurity(activity, contract.location) / 10;
-	return MissionBoard.normalizeDifficulty(activity, locationDifficulty + contract.difficulty - 1);
+	return MissionBoard.normalizeDifficulty(contract.difficulty + activity.locations.alertDifficulty(activity, contract.location));
 end
 
 function MissionBoard.generateRandomMissions(activity)
@@ -130,12 +173,15 @@ function MissionBoard.generateRandomMissions(activity)
 		local typeScenes = randomMissionType.Scenes;
 		local randomMissionScene = typeScenes[math.random(#typeScenes)];
 
+		local garrisons = activity.registry.presets.Mission[randomMissionType.MissionID].GarrisonDensityPerDifficulty > 0 and activity.registry.presets.Location[randomMissionScene].Garrisons or {};
+
 		table.insert(contracts, {
 			contractor = contractor,
 			target = target,
 			mission = randomMissionType.MissionID,
 			location = randomMissionScene,
-			difficulty = activity.contractDifficultyBonus + math.random(-1, 1) + math.max(math.abs(reputation), math.abs(illReputation)) / activity.constants.ReputationPerDifficulty,
+			garrison = #garrisons > 0 and garrisons[math.random(#garrisons)].Set or nil,
+			difficulty = 0.5 + 0.75 * activity.contractDifficultyBonus + math.random(-1, 1) + math.max(math.abs(reputation), math.abs(illReputation)) / activity.constants.ReputationPerDifficulty,
 		});
 		table.insert(usedLocations, randomMissionScene);
 	end

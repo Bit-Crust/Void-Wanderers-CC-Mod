@@ -16,6 +16,18 @@ function ShipPanel:Create()
 		SHIPYARD = 7,
 	};
 
+	self.statDescriptions = {
+		clonesCapacity = { label = "Cryo", name = "Cryo-chambers", text = "How many bodies you can store." },
+		storageCapacity = { label = "Storage", name = "Storage", text = "How many items you can store.", bundle = 5 },
+		lifeSupport = { label = "Life support", name = "Life support", text = "How many bodies can be active on ship simultaneously." },
+		communication = { label = "Communication", name = "Communication", text = "How many bodies you can control on planet surface." },
+		speed = { label = "Engine", name = "Engine", text = "Speed of the vessel. Faster ships are harder to intercept." },
+		turrets = { label = "Turrets", name = "Turret systems", text = "How many turrets can be deployed inside the ship." },
+		turretStorage = { label = "Turret storage", name = "Turret storage", text = "How many turrets can be stored in the ship." },
+		bombBays = { label = "Bomb bays", name = "Bomb bays", text = "How many bombs can be launched simultaneously." },
+		bombStorage = { label = "Bomb storage", name = "Bomb storage", text = "How many bombs can be stored in the ship." },
+	};
+
 	self.mode = self.modes.LOCATION;
 	self.dialogDefaultTime = 15000;
 
@@ -328,13 +340,13 @@ function ShipPanel:Update()
 
 					local msn = activity.missionBoard.contractAt(activity, selectedLocation);
 					local msntype;
-					local msndiff;
+					local msnoccupancy;
 					local msntgt;
 					local msncon;
 
 					if msn then
 						msntype = msn.mission;
-						msndiff = activity.missionBoard.getFullMissionDifficulty(activity, msn);
+						msnoccupancy = activity.missionBoard.occupancyOf(activity, msn);
 						msntgt = msn.target;
 						msncon = msn.contractor;
 					end
@@ -352,7 +364,7 @@ function ShipPanel:Update()
 
 					end
 
-					local diff;
+					local occupancy;
 
 					if msn then
 						local text;
@@ -364,15 +376,15 @@ function ShipPanel:Update()
 						text = "MISSION: " .. activity.registry.presets.Mission[msntype].FriendlyName;
 						offset = offset - activity.drawing.drawString(text, pos + offset, 136, 33, nil, nil, nil, 2, nil, screen);
 
-						diff = msndiff;
+						occupancy = msnoccupancy;
 					else
-						diff = activity.locations.difficultyAt(activity, selectedLocation);
+						occupancy = activity.scaling.typicalOccupancy(activity, activity.locations.difficultyAt(activity, selectedLocation));
 					end
 
 					local playable = not (selected and not selected.Playable);
 
 					if playable then
-						local text = "SECURITY: " .. string.upper(activity.constants.LocationDifficultyTexts[diff]);
+						local text = "SECURITY: " .. string.upper(activity.scaling.securityText(activity, occupancy));
 						activity.drawing.drawString(text, pos + Vector(70, topOfPage), 136, 11, nil, nil, 1, nil, nil, screen);
 					else
 						if activity.locations.isOfKind(activity, selectedLocation, "Trade Star") then
@@ -526,6 +538,7 @@ function ShipPanel:Update()
 						mission.SourcePlayer = contract.contractor;
 						mission.TargetPlayer = contract.target;
 						mission.Difficulty = activity.missionBoard.getFullMissionDifficulty(activity, contract);
+						mission.Occupancy = activity.missionBoard.occupancyOf(activity, contract);
 						mission.Location = contract.location;
 						mission.Type = contract.mission;
 
@@ -540,7 +553,7 @@ function ShipPanel:Update()
 						mission.TargetFaction = activity.registry.presets.Faction[activity.factions.getPlayerFaction(activity, mission.TargetPlayer)].FriendlyName;
 
 						mission.Description = activity.registry.presets.Mission[mission.Type].Briefing;
-						mission.GoldReward = activity.missionBoard.calculateReward(activity, activity.registry.presets.Mission[mission.Type].GoldRewardPerDifficulty, mission.Difficulty);
+						mission.GoldReward = activity.missionBoard.goldRewardOf(activity, contract);
 						mission.RepReward = activity.missionBoard.calculateReward(activity, activity.registry.presets.Mission[mission.Type].ReputationRewardPerDifficulty, mission.Difficulty);
 						table.insert(missions, mission);
 					end
@@ -609,7 +622,7 @@ function ShipPanel:Update()
 						lineOffset = lineOffset + 11;
 						activity.drawing.drawString("AT: " .. mission.Location, pos + Vector(3, lineOffset), 135, 11, nil, nil, nil, nil, nil, screen);
 						lineOffset = lineOffset + 11;
-						activity.drawing.drawString("SECURITY: " .. activity.constants.LocationDifficultyTexts[mission.Difficulty], pos + Vector(3, lineOffset), 135, 11, nil, nil, nil, nil, nil, screen);
+						activity.drawing.drawString("SECURITY: " .. activity.scaling.securityText(activity, mission.Occupancy), pos + Vector(3, lineOffset), 135, 11, nil, nil, nil, nil, nil, screen);
 						lineOffset = lineOffset + 11;
 
 						activity.drawing.drawString("GOLD: " .. mission.GoldReward .. " oz", pos + Vector(3, lineOffset), 135, 11, nil, nil, nil, nil, nil, screen);
@@ -669,10 +682,9 @@ function ShipPanel:Update()
 						activity.drawing.drawString(text, pos + Vector(138, lineOffset), 270, 11, nil, nil, 2, nil, nil, screen);
 
 						if faction.Reputation < activity.constants.ReputationHuntThreshold then
-							local diff = math.floor(math.abs(faction.Reputation / activity.constants.ReputationPerDifficulty));
-							diff = math.max(1, math.min(activity.constants.MaxDifficulty, diff));
+							local diff = activity.missionBoard.normalizeDifficulty(-faction.Reputation / activity.constants.ReputationPerDifficulty);
 
-							local text = "Sent " .. activity.constants.VesselClasses[diff] .. "s!";
+							local text = "Sent " .. activity.scaling.vesselClass(activity, diff) .. "s!";
 							activity.drawing.drawString(text, pos + Vector(33, lineOffset + 6), 270, 11, true, nil, 0, 1, nil, screen);
 						end
 
@@ -695,56 +707,56 @@ function ShipPanel:Update()
 						skill = {};
 						skill.Name = "Toughness";
 						skill.Variable = "VW_ToughSkill";
-						skill.Description = "Body and limbs withstand 20% more wounds and impacts per level, aim further, and fly a little longer.";
+						skill.Description = "Body and limbs take 20% more punishment per level. Also improves aim distance and jetpack.";
 						skill.Price = (brain:GetNumberValue(skill.Variable) + 1) * 2;
 						table.insert(skills, skill);
 
 						skill = {};
 						skill.Name = "Force field";
 						skill.Variable = "VW_ShieldSkill";
-						skill.Description = "Turns enemy projectiles aside, toggled from the PDA. Levels widen it, and it holds and recovers better.";
+						skill.Description = "Deflects enemy projectiles. Toggled from the PDA. Each level makes it larger, stronger and quicker to recover.";
 						skill.Price = brain:GetNumberValue(skill.Variable) + 1;
 						table.insert(skills, skill);
 
 						skill = {};
 						skill.Name = "Telekinesis";
 						skill.Variable = "VW_TelekinesisSkill";
-						skill.Description = "A PDA power per level: Distort, Push, Teleport, Disarm, Kill. Levels also add range, strength and recharge.";
+						skill.Description = "Each level unlocks a PDA power: Distort, Push, Teleport, Disarm, Kill. Also improves range, strength and recharge.";
 						skill.Price = brain:GetNumberValue(skill.Variable) + 1;
 						table.insert(skills, skill);
 
 						skill = {};
 						skill.Name = "Scanning";
 						skill.Variable = "VW_ScannerSkill";
-						skill.Description = "Points out units all around, through walls, toggled from the PDA. Levels extend its range.";
+						skill.Description = "Shows nearby units through walls. Toggled from the PDA. Each level adds range.";
 						skill.Price = brain:GetNumberValue(skill.Variable) + 1;
 						table.insert(skills, skill);
 
 						skill = {};
 						skill.Name = "Morale";
 						skill.Variable = "VW_HealSkill";
-						skill.Description = "You and, faster, the units around you regenerate for free. Levels add speed and range.";
+						skill.Description = "Slowly heals you and nearby units for free. Others heal faster than you. Each level adds speed and range.";
 						skill.Price = brain:GetNumberValue(skill.Variable) + 1;
 						table.insert(skills, skill);
 
 						skill = {};
 						skill.Name = "Nanomedicine";
 						skill.Variable = "VW_SelfHealSkill";
-						skill.Description = "Quickly heals all wounds and health of yourself or a nearby unit, for matter; more for heavy bodies. Levels cut the price.";
+						skill.Description = "Fully heals you or a nearby unit, using matter. Heavier bodies cost more. Each level lowers the cost.";
 						skill.Price = brain:GetNumberValue(skill.Variable) + 1;
 						table.insert(skills, skill);
 
 						skill = {};
 						skill.Name = "Engineering";
 						skill.Variable = "VW_RepairSkill";
-						skill.Description = "Repairs the held item for matter by the wound, as far as you can afford. Levels cut the price.";
+						skill.Description = "Repairs the held item, using matter. Costs more the more damaged it is. Each level lowers the cost.";
 						skill.Price = brain:GetNumberValue(skill.Variable) + 1;
 						table.insert(skills, skill);
 
 						skill = {};
 						skill.Name = "Quantum Splitter";
 						skill.Variable = "VW_SplitterSkill";
-						skill.Description = "Nanolyzes held items into matter, and makes items of it. Matter also feeds medicine and repairs. Levels raise the yield.";
+						skill.Description = "Breaks held items down into matter, and makes new items from it. Healing and repairs also use matter. Each level yields more.";
 						skill.Price = brain:GetNumberValue(skill.Variable) + 1;
 						table.insert(skills, skill);
 					end
@@ -753,7 +765,7 @@ function ShipPanel:Update()
 						local skill = {};
 						skill.Name = "Quantum Storage";
 						skill.Variable = "VW_QuantumSkill";
-						skill.Description = "Holds 50 q more matter per level.";
+						skill.Description = "Stores 50 more matter per level.";
 						skill.Price = brain:GetNumberValue(skill.Variable) + 1;
 						table.insert(skills, skill);
 					end
@@ -840,90 +852,18 @@ function ShipPanel:Update()
 					local upgrades = {};
 					local selectedUpgrade = self.selectedUpgrade;
 
-					do
-						local vessel = activity.registry.presets.Vessel[activity.playerVessel.presetId];
-						local upgrade;
+					local vessel = activity.registry.presets.Vessel[activity.playerVessel.presetId];
 
-						upgrade = {};
-						upgrade.Name = "Cryo-chambers";
-						upgrade.Variable = "clonesCapacity";
-						upgrade.Max = vessel.MaxClonesCapacity;
-						upgrade.Description = "How many bodies you can store.";
-						upgrade.Price = activity.constants.ClonePrice;
-						upgrade.Bundle = 1;
-						table.insert(upgrades, upgrade);
-
-						upgrade = {};
-						upgrade.Name = "Storage";
-						upgrade.Variable = "storageCapacity";
-						upgrade.Max = vessel.MaxStorageCapacity;
-						upgrade.Description = "How many items you can store.";
-						upgrade.Price = activity.constants.StoragePrice;
-						upgrade.Bundle = 5;
-						table.insert(upgrades, upgrade);
-
-						upgrade = {};
-						upgrade.Name = "Life support";
-						upgrade.Variable = "lifeSupport";
-						upgrade.Max = vessel.MaxLifeSupport;
-						upgrade.Description = "How many bodies can be active on ship simultaneously.";
-						upgrade.Price = activity.constants.LifeSupportPrice;
-						upgrade.Bundle = 1;
-						table.insert(upgrades, upgrade);
-
-						upgrade = {};
-						upgrade.Name = "Communication";
-						upgrade.Variable = "communication";
-						upgrade.Max = vessel.MaxCommunication;
-						upgrade.Description = "How many bodies you can control on planet surface.";
-						upgrade.Price = activity.constants.CommunicationPrice;
-						upgrade.Bundle = 1;
-						table.insert(upgrades, upgrade);
-
-						upgrade = {};
-						upgrade.Name = "Engine";
-						upgrade.Variable = "speed";
-						upgrade.Max = vessel.MaxSpeed;
-						upgrade.Description = "Speed of the vessel. Faster ships are harder to intercept.";
-						upgrade.Price = activity.constants.EnginePrice;
-						upgrade.Bundle = 1;
-						table.insert(upgrades, upgrade);
-
-						upgrade = {};
-						upgrade.Name = "Turret systems";
-						upgrade.Variable = "turrets";
-						upgrade.Max = vessel.MaxTurrets;
-						upgrade.Description = "How many turrets can be deployed inside the ship.";
-						upgrade.Price = activity.constants.TurretPrice;
-						upgrade.Bundle = 1;
-						table.insert(upgrades, upgrade);
-
-						upgrade = {};
-						upgrade.Name = "Turret storage";
-						upgrade.Variable = "turretStorage";
-						upgrade.Max = vessel.MaxTurretStorage;
-						upgrade.Description = "How many turrets can be stored in the ship.";
-						upgrade.Price = activity.constants.TurretStoragePrice;
-						upgrade.Bundle = 1;
-						table.insert(upgrades, upgrade);
-
-						upgrade = {};
-						upgrade.Name = "Bomb bays";
-						upgrade.Variable = "bombBays";
-						upgrade.Max = vessel.MaxBombBays;
-						upgrade.Description = "How many bombs can be launched simultaneously.";
-						upgrade.Price = activity.constants.BombBayPrice;
-						upgrade.Bundle = 1;
-						table.insert(upgrades, upgrade);
-
-						upgrade = {};
-						upgrade.Name = "Bomb storage";
-						upgrade.Variable = "bombStorage";
-						upgrade.Max = vessel.MaxBombStorage;
-						upgrade.Description = "How many bombs can be stored in the ship.";
-						upgrade.Price = activity.constants.BombStoragePrice;
-						upgrade.Bundle = 1;
-						table.insert(upgrades, upgrade);
+					for _, stat in ipairs(activity.playerVessel.stats) do
+						local description = self.statDescriptions[stat.key];
+						table.insert(upgrades, {
+							Name = description.name,
+							Variable = stat.key,
+							Max = vessel["Max" .. stat.preset],
+							Description = description.text,
+							Price = activity.constants[stat.price],
+							Bundle = description.bundle or 1,
+						});
 					end
 
 					if up then
@@ -1021,74 +961,32 @@ function ShipPanel:Update()
 
 					local id = vessels[vesselSelected];
 					local vessel = activity.registry.presets.Vessel[id];
-					local playerVessel = activity.registry.presets.Vessel[activity.playerVessel.presetId];
-					local price = vessel.Price;
-					local tradeInDeduction = playerVessel.Price * activity.constants.ShipSellCoeff;
-					local installFee = 0;
-					local specLines = {};
-					local newUnits = {};
-					local upgrades = {
-						{ stat = "ClonesCapacity", key = "clonesCapacity", price = "ClonePrice", label = "Cryo" },
-						{ stat = "StorageCapacity", key = "storageCapacity", price = "StoragePrice", label = "Storage" },
-						{ stat = "LifeSupport", key = "lifeSupport", price = "LifeSupportPrice", label = "Life support" },
-						{ stat = "Communication", key = "communication", price = "CommunicationPrice", label = "Communication" },
-						{ stat = "Speed", key = "speed", price = "EnginePrice", label = "Engine" },
-						{ stat = "Turrets", key = "turrets", price = "TurretPrice", label = "Turrets" },
-						{ stat = "TurretStorage", key = "turretStorage", price = "TurretStoragePrice", label = "Turret storage" },
-						{ stat = "BombBays", key = "bombBays", price = "BombBayPrice", label = "Bomb bays" },
-						{ stat = "BombStorage", key = "bombStorage", price = "BombStoragePrice", label = "Bomb storage" },
-					};
-
-					for _, upgrade in ipairs(upgrades) do
-						local unitPrice = activity.constants[upgrade.price];
-						local boughtUnits = math.max(0, activity.playerVessel[upgrade.key] - playerVessel["Start" .. upgrade.stat]);
-						local maximumUnits = vessel["Max" .. upgrade.stat];
-						local actualUnits = math.min(vessel["Start" .. upgrade.stat] + boughtUnits, maximumUnits);
-						local transferredUnits = math.max(0, actualUnits - vessel["Start" .. upgrade.stat]);
-						local extraUnits = boughtUnits - transferredUnits;
-
-						tradeInDeduction = tradeInDeduction + extraUnits * unitPrice * activity.constants.ShipSellCoeff;
-						installFee = installFee + transferredUnits * unitPrice * activity.constants.ShipDevInstallCoeff;
-
-						newUnits[upgrade.key] = actualUnits;
-						table.insert(specLines, actualUnits .. " / " .. maximumUnits);
-					end
-
-					local total = price + installFee - tradeInDeduction;
+					local quote = activity.playerVessel:quoteTrade(activity, id);
 
 					if activity.firePressState[player] == activity.pressStates.FRESH then
 						local ok = true;
 
-						if activity.storage.countUsedClonesInArray(activity.clones) > newUnits.clonesCapacity then
+						if activity.storage.countUsedClonesInArray(activity.clones) > quote.stats.clonesCapacity then
 							self.messageTimer:Reset();
 							self.messageText = "Not enough storage to transfer clones";
 							ok = false;
 						end
 
-						if activity.storage.countUsedStorageInArray(activity.storageItems) > newUnits.storageCapacity then
+						if activity.storage.countUsedStorageInArray(activity.storageItems) > quote.stats.storageCapacity then
 							self.messageTimer:Reset();
 							self.messageText = "Not enough storage to transfer items";
 							ok = false;
 						end
 
-						if activity.economy.getPlayerGold(activity, 0) < total then
+						if activity.economy.getPlayerGold(activity, 0) < quote.price then
 							self.messageTimer:Reset();
 							self.messageText = "Not enough gold";
 							ok = false;
 						end
 
 						if ok then
-							activity.economy.changePlayerGold(activity, -total);
-
-							for _, mount in pairs(activity.playerVessel.mounts) do
-								mount.position = nil;
-							end
-
-							activity.playerVessel.presetId = id;
-
-							for key, units in pairs(newUnits) do
-								activity.playerVessel[key] = units;
-							end
+							activity.economy.changePlayerGold(activity, -quote.price);
+							activity.playerVessel:refit(id, quote.stats);
 
 							local actors = {};
 
@@ -1100,7 +998,7 @@ function ShipPanel:Update()
 
 							activity.sceneToLaunch = activity.playerVessel:sceneName(activity);
 							activity.modeToLaunch = "Tactics";
-							activity.actorsToLeaveAboard = actors;
+							activity.actorsToDeploy = actors;
 						end
 					end
 
@@ -1121,11 +1019,11 @@ function ShipPanel:Update()
 					
 					local lineOffset = -topOfPage;
 					activity.drawing.drawString("BASE PRICE: ", pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0, 2, nil, screen);
-					activity.drawing.drawString(tostring(price) .. " oz", pos + Vector(-3, lineOffset), 135, 11, nil, nil, 2, 2, nil, screen);
+					activity.drawing.drawString(tostring(vessel.Price) .. " oz", pos + Vector(-3, lineOffset), 135, 11, nil, nil, 2, 2, nil, screen);
 					lineOffset = lineOffset - 11;
 
 					activity.drawing.drawString("YOUR PRICE: ", pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0, 2, nil, screen);
-					activity.drawing.drawString(tostring(total) .. " oz", pos + Vector(-3, lineOffset), 135, 11, nil, nil, 2, 2, nil, screen);
+					activity.drawing.drawString(tostring(quote.price) .. " oz", pos + Vector(-3, lineOffset), 135, 11, nil, nil, 2, 2, nil, screen);
 					lineOffset = lineOffset - 11;
 
 					activity.drawing.drawString("FUNDS: ", pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0, 2, nil, screen);
@@ -1135,9 +1033,9 @@ function ShipPanel:Update()
 					local lineOffset = topOfPage;
 					activity.drawing.drawString("SPECIFICATIONS:", pos + Vector(70, lineOffset), 135, 11, nil, nil, 1, nil, nil, screen);
 					lineOffset = lineOffset + 17;
-					for i = 1, #specLines do
-						activity.drawing.drawString(upgrades[i].label .. ": ", pos + Vector(9, lineOffset), 123, 11, nil, nil, 0, nil, nil, screen);
-						activity.drawing.drawString(specLines[i], pos + Vector(132, lineOffset), 123, 11, nil, nil, 2, nil, nil, screen);
+					for _, stat in ipairs(activity.playerVessel.stats) do
+						activity.drawing.drawString(self.statDescriptions[stat.key].label .. ": ", pos + Vector(9, lineOffset), 123, 11, nil, nil, 0, nil, nil, screen);
+						activity.drawing.drawString(quote.stats[stat.key] .. " / " .. vessel["Max" .. stat.preset], pos + Vector(132, lineOffset), 123, 11, nil, nil, 2, nil, nil, screen);
 						lineOffset = lineOffset + 11;
 					end
 

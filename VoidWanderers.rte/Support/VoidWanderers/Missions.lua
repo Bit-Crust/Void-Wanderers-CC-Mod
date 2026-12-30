@@ -5,6 +5,7 @@ Mission {
 	{ Briefing = "Attack the enemy installation and wipe out any enemy forces." },
 	{ GoldRewardPerDifficulty = 200 },
 	{ ReputationRewardPerDifficulty = 100 },
+	{ GarrisonDensityPerDifficulty = 0.25 },
 	{ AddRequirement = Requirement { { PointSetKind = "Deployment" }, { AddPointType = "Beam Target" } } },
 	{ AddRequirement = Requirement { { PointSetKind = "Garrison" }, { AddPointType = "Base" }, { AddPointType = "LZ" } } },
 };
@@ -16,6 +17,7 @@ Mission {
 	{ Briefing = "Locate and assassinate enemy commander." },
 	{ GoldRewardPerDifficulty = 600 },
 	{ ReputationRewardPerDifficulty = 70 },
+	{ GarrisonDensityPerDifficulty = 0.23 },
 	{ AddRequirement = Requirement { { PointSetKind = "Deployment" }, { AddPointType = "Beam Target" } } },
 	{ AddRequirement = Requirement { { PointSetKind = "Garrison" }, { AddPointType = "Commander" }, { AddPointType = "Base" }, { AddPointType = "LZ" } } },
 };

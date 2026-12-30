@@ -4,7 +4,6 @@ Location {
 	{ Planet = "CC-11Y" },
 	{ Position = Vector(-5, -60) },
 	{ Description = "Extremely hostile and dangerous environment. The rewards are high if you can penetrate the tough ice layer. However, the top layer of fresh snow is thick and very flimsy, making it easy for heavier units to become slowed or even stuck. The area is named after the Rayvord Tundra found on Komosk 9, the planet home to humanity's first intergalactic trading hub." },
-	{ Security = 10 },
 	{ AddMission = "Assault" },
 	{ AddMission = "Dropships" },
 	{ AddMission = "Mine" },
@@ -12,4 +11,5 @@ Location {
 	{ AddMission = "Skirmish" },
 	{ AddMission = "Assassinate" },
 	{ AddMission = "Evacuate" },
+	{ AddGarrison = Garrison { { Set = 1 }, { Rooms = 10.6 }, { Posts = 8 } } },
 };

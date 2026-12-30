@@ -44,10 +44,15 @@ Constants.QuantumSplitterEffectiveness = 1 / 6;
 Constants.NanohealBasePrice = Constants.QuantumCapacityPerLevel;
 Constants.NanohealPricePerMass = 0.36;
 
-Constants.SecurityIncrementPerMission = 5;
-Constants.SecurityIncrementPerDeployment = 2;
+Constants.AlertPerContract = 5;
+Constants.AlertPerDeployment = 2;
 
-Constants.ReputationPerDifficulty = 1000;
+-- How much of each makes a mission or an ambush harder by one.
+Constants.AlertPerDifficulty = 20;
+Constants.ReputationPerDifficulty = 2000;
+
+-- How much liking or loathing makes a faction's units a rank more veteran.
+Constants.ReputationPerVeterancy = 1000;
 
 -- When reputation is below this level, the enemy starts attacking the player
 Constants.ReputationHuntThreshold = -500;
@@ -76,6 +81,20 @@ Constants.AmbientReinforcementsInterval = 80;
 
 Constants.ModuleSize = 96; -- pixels across one bunker module
 
+-- The base game's materials from Rubber to Sandbag, which bunkers are made of and the ground isn't.
+Constants.FirstBuildingMaterial = 176;
+Constants.LastBuildingMaterial = 196;
+
+-- The fewest units a garrison has however small it is, if there is somewhere for each to stand, and what it never reaches however large.
+Constants.MinGarrisonUnits = 5;
+Constants.MaxGarrisonUnits = 80;
+
+-- How many units can stand in a row on either side of a point.
+Constants.PostsBesidePoint = 4;
+
+-- The garrison that a contract's plain gold reward is for. Half the reward is for the contract and half for how many units there are.
+Constants.TypicalGarrison = { Rooms = 18, Posts = 45 };
+
 Constants.MaxMissionReportLines = 10;
 
 Constants.ClonePrice = 1500;
@@ -91,45 +110,17 @@ Constants.BombStoragePrice = 200;
 Constants.ShipSellCoeff = 0.25;
 Constants.ShipDevInstallCoeff = 0.1;
 
--- From the smallest to the largest, one to each difficulty of an ambush.
+-- From the smallest to the largest, one to each difficulty of an ambush up to the last.
 Constants.VesselClasses = { "scout", "corvette", "frigate", "destroyer", "cruiser", "battleship" };
 
 -- The radius that should be free around where a unit appears.
 Constants.UnitClearance = 25;
 
-Constants.LocationDifficultyTexts = {};
-Constants.LocationDifficultyTexts[1] = "minimum";
-Constants.LocationDifficultyTexts[2] = "low";
-Constants.LocationDifficultyTexts[3] = "moderate";
-Constants.LocationDifficultyTexts[4] = "high";
-Constants.LocationDifficultyTexts[5] = "extreme";
-Constants.LocationDifficultyTexts[6] = "maximum";
+-- From a sixth of a garrison's posts being manned to all of them.
+Constants.SecurityTexts = { "minimum", "low", "moderate", "high", "extreme", "maximum" };
 
-Constants.AssaultDifficultyUnitCount = {};
-Constants.AssaultDifficultyUnitCount[1] = 4;
-Constants.AssaultDifficultyUnitCount[2] = 8;
-Constants.AssaultDifficultyUnitCount[3] = 12;
-Constants.AssaultDifficultyUnitCount[4] = 16;
-Constants.AssaultDifficultyUnitCount[5] = 22;
-Constants.AssaultDifficultyUnitCount[6] = 30;
-
-Constants.AssaultDifficultySpawnInterval = {};
-Constants.AssaultDifficultySpawnInterval[1] = 9;
-Constants.AssaultDifficultySpawnInterval[2] = 9;
-Constants.AssaultDifficultySpawnInterval[3] = 8;
-Constants.AssaultDifficultySpawnInterval[4] = 8;
-Constants.AssaultDifficultySpawnInterval[5] = 8;
-Constants.AssaultDifficultySpawnInterval[6] = 7;
-
-Constants.AssaultDifficultySpawnBurst = {};
-Constants.AssaultDifficultySpawnBurst[1] = 1;
-Constants.AssaultDifficultySpawnBurst[2] = 2;
-Constants.AssaultDifficultySpawnBurst[3] = 2;
-Constants.AssaultDifficultySpawnBurst[4] = 2;
-Constants.AssaultDifficultySpawnBurst[5] = 3;
-Constants.AssaultDifficultySpawnBurst[6] = 3;
-
-Constants.MaxDifficulty = 6;
+-- Difficulty has no highest. This is where a faction fields all it has.
+Constants.HighDifficulty = 6;
 
 Constants.MaxSaveGames = 16;
 Constants.MaxStoredActorInventory = 32;
@@ -150,6 +141,10 @@ Constants.RandomEncountersEnabled = true;
 Constants.RandomEncounterProbability = 0.0015;
 
 Constants.FogOfWarResolution = 4;
+
+Constants.PursuitInterval = 0.5;
+Constants.PursuitLostTime = 1.5;
+Constants.PursuitTravelTime = 90;
 
 Constants.PresetNames = {
 	"Infantry 1",
@@ -244,7 +239,7 @@ Constants.MarketTypes = { TRADE_STAR = 0, BLACK_MARKET = 1, QUANTUM = 2, ARTIFAC
 
 -- What each market can be offered.
 Constants.MarketKinds = {
-	[Constants.MarketTypes.TRADE_STAR] = { Bomb = true },
+	[Constants.MarketTypes.TRADE_STAR] = { Device = true, Bomb = true },
 	[Constants.MarketTypes.BLACK_MARKET] = { Device = true },
 	[Constants.MarketTypes.QUANTUM] = { Device = true },
 	[Constants.MarketTypes.ARTIFACTS] = { Actor = true, Device = true },

@@ -218,9 +218,19 @@ local function gatherAreas(form, activity)
 end
 
 local function saveOnClick(element, form, activity)
-	activity.sceneAreas.writeFile(form.supportPath, gatherAreas(form, activity));
+	local areas = gatherAreas(form, activity);
+	local scene = SceneMan.Scene;
+	local locationPath = activity.locations.supportPath(activity, scene.ModuleName, scene.PresetName);
+	activity.sceneAreas.writeFile(form.supportPath, areas);
 	form.history:markSaved();
 	form.savedPaths = { form.supportPath };
+
+	--The location has the measure of its garrisons, which go by the points.
+	if form.location and LuaMan:FileExists(locationPath) then
+		form.location.Garrisons = activity.garrisons.measure(activity, areas, form.missionPoints.readPtsData(activity, areas));
+		activity.locations.writeFile(locationPath, activity.locations.properties(activity, scene.PresetName, form.location));
+		table.insert(form.savedPaths, locationPath);
+	end
 end
 
 local function backButtonOnClick(element, form, activity)
@@ -637,12 +647,12 @@ function SceneEditorForm:Draw(document, activity)
 	end
 
 	if self.selectedGroup then
-		status = status .. (#self.requiredBy[self.selectedGroup] > 0 and "Required by: " .. table.concat(self.requiredBy[self.selectedGroup], ", ") or "Optional here") .. "\n";
+		status = status .. "Required by: " .. table.concat(self.requiredBy[self.selectedGroup], ", ") .. "\n";
 		status = status .. self.selectedGroup .. " - Set " .. self.selectedSet;
 	end
 
 	if #self.shownGroups == 0 then
-		status = status .. "Neither the kind of this scene nor its missions need any points";
+		status = status .. "This scene doesn't need any points";
 	end
 
 	if self.selectedPointType then
@@ -654,7 +664,7 @@ function SceneEditorForm:Draw(document, activity)
 		elseif requiredData.IsBox then
 			status = status .. (requiredData.IsSingle and "Drag to draw it, or a corner to resize it" or "Drag to draw a box, or a corner to resize one") .. ". Middle click to remove";
 		elseif requiredData.IsOrdered then
-			status = status .. "Click to add after " .. (self.selectedPoint == 0 and "none" or "#" .. self.selectedPoint) .. ", wheel to change that. Drag to move, middle click to remove";
+			status = status .. "Click to add a point " .. (self.selectedPoint == 0 and "at the start" or "after #" .. self.selectedPoint) .. ", mouse wheel to change where. Drag to move, middle click to remove";
 		else
 			status = status .. (requiredData.IsSingle and "Click to place it" or "Click to add one") .. ". Drag to move, middle click to remove";
 		end

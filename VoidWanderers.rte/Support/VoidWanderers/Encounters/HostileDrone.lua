@@ -30,7 +30,7 @@ function encounter:create(activity)
 	self.scanTime = math.random(math.min(activity.units.countActors(Activity.TEAM_1) * 5 + 10, self.scanTimeMax - 1), self.scanTimeMax);
 
 	local message = "We have detected a pre-historic assault drone is floating nearby. We don't know if it is dead or not.";
-	local options = {"Initiate evasive maneuvers!", "Cut the engines and drift past.", "Full speed ahead, straight through!"};
+	local options = {"Initiate evasive maneuvers!", "Cut the engines, maybe it won't notice us.", "Just ignore the damn thing."};
 	activity.panels.ship:Transmit(self, message, options);
 	activity.panels.ship:CallToBridge();
 end
@@ -43,7 +43,7 @@ function encounter:update(activity)
 
 	if variant == 1 then
 		if self.droneAlive then
-			local message = "It's awake and taking aim! We're rolling the ship to throw it off, but it'll take us twice as long to get clear. Hang on to something!";
+			local message = "It's awake! We'll try to dodge, but that'll slow us down. Move units deeper inside the ship!";
 			activity.panels.ship:Transmit(self, message, {});
 
 			self.droneAlerted = true;
@@ -54,12 +54,12 @@ function encounter:update(activity)
 			self.escapeRate = 0.5;
 		else
 			concludeEncounter = true;
-			conclusionMessage = "All that rolling for nothing. Looks like it was dead after all.";
+			conclusionMessage = "Looks like it was dead after all.";
 		end
 	end
 
 	if variant == 2 then
-		activity.panels.ship:Transmit(self, "Engines cut, lights out. If that thing is alive, it's scanning us...", {});
+		activity.panels.ship:Transmit(self, "Engines are off. If that thing is alive, it's scanning us...", {});
 		activity.vessel.flightDisabled = true;
 
 		self.scanLaunched = true;
@@ -78,7 +78,7 @@ function encounter:update(activity)
 			self.escapeRate = 1;
 		else
 			concludeEncounter = true;
-			conclusionMessage = "We flew right past it. Looks like it was dead after all.";
+			conclusionMessage = "Looks like it was dead after all.";
 		end
 	end
 

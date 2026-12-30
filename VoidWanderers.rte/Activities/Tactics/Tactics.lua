@@ -373,47 +373,8 @@ function tactics.update(self)
 	tracy.ZoneEnd();
 
 	tracy.ZoneBeginN("Connection Glitches");
-	if self.isOnMission then
-		local count = 0;
-
-		for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
-			if actor.Team == Activity.TEAM_1 and not self.units.isAlly(actor) then
-				if self.units.isCommonUnit(actor) then
-					count = count + 1;
-
-					if not self.areBrainsOnMission and actor:GetNumberValue("VW_Prestige") == 0 and count > self.playerVessel.communication and self.sceneTimer.ElapsedSimTimeS % 4 < 1 then
-						local cont = actor:GetController();
-
-						if cont:IsState(Controller.BODY_JUMP) then
-							cont:SetState(Controller.BODY_JUMP, false);
-							cont:SetState(Controller.BODY_JUMPSTART, false);
-							cont:SetState(Controller.BODY_CROUCH, true);
-						elseif cont:IsState(Controller.BODY_CROUCH) then
-							cont:SetState(Controller.BODY_JUMP, true);
-							cont:SetState(Controller.BODY_CROUCH, false);
-						end
-
-						if cont:IsState(Controller.MOVE_LEFT) then
-							cont:SetState(Controller.MOVE_LEFT, false);
-							cont:SetState(Controller.MOVE_RIGHT, true);
-						elseif cont:IsState(Controller.MOVE_RIGHT) then
-							cont:SetState(Controller.MOVE_RIGHT, false);
-							cont:SetState(Controller.MOVE_LEFT, true);
-						end
-
-						if cont:IsState(Controller.WEAPON_PICKUP) then
-							cont:SetState(Controller.WEAPON_PICKUP, false);
-							cont:SetState(Controller.WEAPON_DROP, true);
-						elseif cont:IsState(Controller.WEAPON_DROP) then
-							cont:SetState(Controller.WEAPON_DROP, false);
-							cont:SetState(Controller.WEAPON_PICKUP, true);
-						end
-
-						self:AddObjectivePoint("CONNECTION LOST", actor.AboveHUDPos, Activity.TEAM_1, GameActivity.ARROWUP);
-					end
-				end
-			end
-		end end
+	if self.isOnMission and not self.areBrainsOnMission then
+		self.playerVessel:updateConnection(self);
 	end
 	tracy.ZoneEnd();
 
@@ -439,65 +400,30 @@ function tactics.update(self)
 	if self.vessel then
 		self.vessel:update(self);
 
-		local isTradeStar = self.locations.isOfKind(self, self.location, "Trade Star");
-		local isBlackMarket = self.locations.isOfKind(self, self.location, "Black Market");
-		local isShopLocation = isTradeStar or isBlackMarket;
+		if self.vessel:isUnderWay(self) and not self.encounter and not self.vessel:arrive(self) then
+			if self.constants.RandomEncountersEnabled then
+				local potentialEncounters = {};
 
-		if isShopLocation then
-			if not self.atShop then
-				self.atShop = true;
-				self.panels.itemShop:Create();
-				self.panels.cloneShop:Create();
-				self.soundHandler:StartMusic(self.constants.MusicTypes.COMMERCE);
-			end
-
-			self.panels.itemShop:Open();
-			self.panels.itemShop:Update();
-			self.panels.cloneShop:Open();
-			self.panels.cloneShop:Update();
-		else
-			if self.atShop then
-				self.atShop = false;
-				self.panels.itemShop:Close();
-				self.panels.cloneShop:Close();
-				self.soundHandler:StartMusic(self.constants.MusicTypes.SHIP_CALM);
-			end
-		end
-
-		if self.vessel.team == Activity.TEAM_1 and self.destination ~= nil and not self.encounter and not self.vessel.flightDisabled then
-			local position = self.playerVessel.position;
-			local destination = self.locations.positionOf(self, self.destination);
-			local distance = SceneMan:ShortestDistance(position, destination, true).Magnitude;
-
-			if distance <= 0.5 then
-				self.location = self.destination;
-				self.destination = nil;
-				self.playerVessel.position = Vector(destination.X, destination.Y);
-			else
-				if self.constants.RandomEncountersEnabled then
-					local potentialEncounters = {};
-
-					for _, preset in ipairs(self.registry.presets.Encounter) do
-						if not preset.isEligible or preset.isEligible(self) == true then
-							table.insert(potentialEncounters, preset.id);
-						end
-					end
-
-					if next(potentialEncounters) and math.random() < self.constants.RandomEncounterProbability then
-						local name = potentialEncounters[math.random(#potentialEncounters)];
-						local encounter = {};
-						encounter.encounterName = name;
-						encounter.scriptPath = self.registry.presets.Encounter[name].ScriptPath;
-						encounter.encounterConcluded = false;
-
-						self.encounter = setmetatable(encounter, { __index = dofile(encounter.scriptPath) });
-						self.encounter:create(self);
+				for _, preset in ipairs(self.registry.presets.Encounter) do
+					if not preset.isEligible or preset.isEligible(self) == true then
+						table.insert(potentialEncounters, preset.id);
 					end
 				end
 
-				if not self.encounter then
-					self.playerVessel.position = position + (destination - position) / distance * (self.playerVessel.speed / self.constants.KmPerPixel);
+				if next(potentialEncounters) and math.random() < self.constants.RandomEncounterProbability then
+					local name = potentialEncounters[math.random(#potentialEncounters)];
+					local encounter = {};
+					encounter.encounterName = name;
+					encounter.scriptPath = self.registry.presets.Encounter[name].ScriptPath;
+					encounter.encounterConcluded = false;
+
+					self.encounter = setmetatable(encounter, { __index = dofile(encounter.scriptPath) });
+					self.encounter:create(self);
 				end
+			end
+
+			if not self.encounter then
+				self.vessel:advance(self);
 			end
 		end
 	end

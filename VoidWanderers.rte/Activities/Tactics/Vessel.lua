@@ -1,16 +1,16 @@
 local vessel = {};
 
---What an upgrade can raise, by the name the presets' Start and Max of it end with.
+--What an upgrade can raise, by the name the presets' Start and Max of it end with and the constant that prices one of it.
 vessel.stats = {
-	storageCapacity = "StorageCapacity",
-	clonesCapacity = "ClonesCapacity",
-	lifeSupport = "LifeSupport",
-	communication = "Communication",
-	speed = "Speed",
-	turrets = "Turrets",
-	turretStorage = "TurretStorage",
-	bombBays = "BombBays",
-	bombStorage = "BombStorage",
+	{ key = "clonesCapacity", preset = "ClonesCapacity", price = "ClonePrice" },
+	{ key = "storageCapacity", preset = "StorageCapacity", price = "StoragePrice" },
+	{ key = "lifeSupport", preset = "LifeSupport", price = "LifeSupportPrice" },
+	{ key = "communication", preset = "Communication", price = "CommunicationPrice" },
+	{ key = "speed", preset = "Speed", price = "EnginePrice" },
+	{ key = "turrets", preset = "Turrets", price = "TurretPrice" },
+	{ key = "turretStorage", preset = "TurretStorage", price = "TurretStoragePrice" },
+	{ key = "bombBays", preset = "BombBays", price = "BombBayPrice" },
+	{ key = "bombStorage", preset = "BombStorage", price = "BombStoragePrice" },
 };
 
 --The scene of the player's own vessel, wherever it is.
@@ -63,6 +63,7 @@ end
 function vessel:update(activity)
 	if self.team == Activity.TEAM_1 then
 		self:updatePanels(activity);
+		self:updateShops(activity);
 	end
 
 	self:updateEngines(activity);
@@ -87,6 +88,31 @@ function vessel:updatePanels(activity)
 		end
 
 		system.panel:Update();
+	end
+end
+
+--The shops are only there while the vessel is docked at one.
+function vessel:updateShops(activity)
+	local panels = activity.panels;
+	local isAtShop = activity.locations.isOfKind(activity, activity.location, "Trade Star") or activity.locations.isOfKind(activity, activity.location, "Black Market");
+
+	if isAtShop and not activity.atShop then
+		panels.itemShop:Create();
+		panels.cloneShop:Create();
+		activity.soundHandler:StartMusic(activity.constants.MusicTypes.COMMERCE);
+	elseif activity.atShop and not isAtShop then
+		panels.itemShop:Close();
+		panels.cloneShop:Close();
+		activity.soundHandler:StartMusic(activity.constants.MusicTypes.SHIP_CALM);
+	end
+
+	activity.atShop = isAtShop;
+
+	if isAtShop then
+		panels.itemShop:Open();
+		panels.itemShop:Update();
+		panels.cloneShop:Open();
+		panels.cloneShop:Update();
 	end
 end
 
@@ -232,6 +258,39 @@ function vessel:boardCrew(activity)
 	activity.deployedActors = nil;
 end
 
+--What becoming another vessel would cost, and the stats it would then have: upgrades are carried over at a fee as far as the other
+--has room for them, and the rest are sold with the vessel.
+function vessel:quoteTrade(activity, presetId)
+	local constants = activity.constants;
+	local old = activity.registry.presets.Vessel[self.presetId];
+	local new = activity.registry.presets.Vessel[presetId];
+	local quote = { stats = {}, price = new.Price - old.Price * constants.ShipSellCoeff };
+
+	for _, stat in ipairs(self.stats) do
+		local start = new["Start" .. stat.preset];
+		local bought = math.max(0, self[stat.key] - old["Start" .. stat.preset]);
+		local kept = math.max(0, math.min(bought, new["Max" .. stat.preset] - start));
+
+		quote.stats[stat.key] = math.min(start + bought, new["Max" .. stat.preset]);
+		quote.price = quote.price + (kept * constants.ShipDevInstallCoeff - (bought - kept) * constants.ShipSellCoeff) * constants[stat.price];
+	end
+
+	return quote;
+end
+
+--Its turrets are left without a place, as theirs were in the other scene.
+function vessel:refit(presetId, stats)
+	self.presetId = presetId;
+
+	for key, value in pairs(stats) do
+		self[key] = value;
+	end
+
+	for _, mount in pairs(self.mounts) do
+		mount.position = nil;
+	end
+end
+
 function vessel:turretMount(mount)
 	self.mounts[mount] = self.mounts[mount] or {};
 
@@ -336,11 +395,34 @@ function vessel:stowTurrets()
 	end
 end
 
+function vessel:isUnderWay(activity)
+	return self.team == Activity.TEAM_1 and activity.destination ~= nil and not self.flightDisabled;
+end
+
+--Returns whether the vessel is at its destination, which is then its location.
+function vessel:arrive(activity)
+	local destination = activity.locations.positionOf(activity, activity.destination);
+	local hasArrived = SceneMan:ShortestDistance(self.position, destination, true).Magnitude <= 0.5;
+
+	if hasArrived then
+		activity.location = activity.destination;
+		activity.destination = nil;
+		self.position = Vector(destination.X, destination.Y);
+	end
+
+	return hasArrived;
+end
+
+function vessel:advance(activity)
+	local destination = activity.locations.positionOf(activity, activity.destination);
+	local distance = SceneMan:ShortestDistance(self.position, destination, true).Magnitude;
+
+	self.position = self.position + (destination - self.position) / distance * (self.speed / activity.constants.KmPerPixel);
+end
+
 --How fast the vessel is going, which is nothing unless the player's ship is on its way somewhere.
 function vessel:currentSpeed(activity)
-	local underWay = self.team == Activity.TEAM_1 and activity.destination ~= nil and not self.flightDisabled;
-
-	return underWay and self.speed or 0;
+	return self:isUnderWay(activity) and self.speed or 0;
 end
 
 function vessel:updateEngines(activity)
@@ -391,6 +473,49 @@ function vessel:updateLifeSupport(activity)
 			end
 		end
 	end
+end
+
+--Away from any brain, the units past what the vessel can keep in touch with do now and then the opposite of what they are told.
+function vessel:updateConnection(activity)
+	local isBreakingUp = activity.sceneTimer.ElapsedSimTimeS % 4 < 1;
+	local count = 0;
+
+	for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
+		if actor.Team == Activity.TEAM_1 and activity.units.isCommonUnit(actor) and not activity.units.isAlly(actor) then
+			count = count + 1;
+
+			if isBreakingUp and count > self.communication and actor:GetNumberValue("VW_Prestige") == 0 then
+				local controller = actor:GetController();
+
+				if controller:IsState(Controller.BODY_JUMP) then
+					controller:SetState(Controller.BODY_JUMP, false);
+					controller:SetState(Controller.BODY_JUMPSTART, false);
+					controller:SetState(Controller.BODY_CROUCH, true);
+				elseif controller:IsState(Controller.BODY_CROUCH) then
+					controller:SetState(Controller.BODY_JUMP, true);
+					controller:SetState(Controller.BODY_CROUCH, false);
+				end
+
+				if controller:IsState(Controller.MOVE_LEFT) then
+					controller:SetState(Controller.MOVE_LEFT, false);
+					controller:SetState(Controller.MOVE_RIGHT, true);
+				elseif controller:IsState(Controller.MOVE_RIGHT) then
+					controller:SetState(Controller.MOVE_RIGHT, false);
+					controller:SetState(Controller.MOVE_LEFT, true);
+				end
+
+				if controller:IsState(Controller.WEAPON_PICKUP) then
+					controller:SetState(Controller.WEAPON_PICKUP, false);
+					controller:SetState(Controller.WEAPON_DROP, true);
+				elseif controller:IsState(Controller.WEAPON_DROP) then
+					controller:SetState(Controller.WEAPON_DROP, false);
+					controller:SetState(Controller.WEAPON_PICKUP, true);
+				end
+
+				activity:AddObjectivePoint("CONNECTION LOST", actor.AboveHUDPos, Activity.TEAM_1, GameActivity.ARROWUP);
+			end
+		end
+	end end
 end
 
 function vessel:updateGravity()

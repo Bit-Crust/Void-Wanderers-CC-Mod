@@ -723,8 +723,8 @@ function VoidWanderers:makePlayerVessel(presetId, position)
 		storedBombs = {},
 	});
 
-	for property, stat in pairs(vessel.stats) do
-		vessel[property] = self.registry.presets.Vessel[presetId]["Start" .. stat];
+	for _, stat in ipairs(vessel.stats) do
+		vessel[stat.key] = self.registry.presets.Vessel[presetId]["Start" .. stat.preset];
 	end
 
 	return vessel;

@@ -176,8 +176,8 @@ function SaveSalvage.readVessel(activity, old, location)
 	local x, y = tonumber(old["ShipX"]), tonumber(old["ShipY"]);
 	local vessel = activity:makePlayerVessel(presetId, x and y and Vector(x, y) or activity.locations.positionOf(activity, location).Floored);
 
-	for property, stat in pairs(vessel.stats) do
-		vessel[property] = tonumber(old["Player0Vessel" .. stat]) or vessel[property];
+	for _, stat in ipairs(vessel.stats) do
+		vessel[stat.key] = tonumber(old["Player0Vessel" .. stat.preset]) or vessel[stat.key];
 	end
 
 	--A release saved its turret panel's choice to remove a turret as if it were a stored turret.

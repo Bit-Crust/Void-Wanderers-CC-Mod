@@ -16,6 +16,18 @@ function ShipPanel:Create()
 		SHIPYARD = 7,
 	};
 
+	self.statDescriptions = {
+		clonesCapacity = { label = "Cryo", name = "Cryo-chambers", text = "How many bodies you can store." },
+		storageCapacity = { label = "Storage", name = "Storage", text = "How many items you can store.", bundle = 5 },
+		lifeSupport = { label = "Life support", name = "Life support", text = "How many bodies can be active on ship simultaneously." },
+		communication = { label = "Communication", name = "Communication", text = "How many bodies you can control on planet surface." },
+		speed = { label = "Engine", name = "Engine", text = "Speed of the vessel. Faster ships are harder to intercept." },
+		turrets = { label = "Turrets", name = "Turret systems", text = "How many turrets can be deployed inside the ship." },
+		turretStorage = { label = "Turret storage", name = "Turret storage", text = "How many turrets can be stored in the ship." },
+		bombBays = { label = "Bomb bays", name = "Bomb bays", text = "How many bombs can be launched simultaneously." },
+		bombStorage = { label = "Bomb storage", name = "Bomb storage", text = "How many bombs can be stored in the ship." },
+	};
+
 	self.mode = self.modes.LOCATION;
 	self.dialogDefaultTime = 15000;
 
@@ -840,90 +852,18 @@ function ShipPanel:Update()
 					local upgrades = {};
 					local selectedUpgrade = self.selectedUpgrade;
 
-					do
-						local vessel = activity.registry.presets.Vessel[activity.playerVessel.presetId];
-						local upgrade;
+					local vessel = activity.registry.presets.Vessel[activity.playerVessel.presetId];
 
-						upgrade = {};
-						upgrade.Name = "Cryo-chambers";
-						upgrade.Variable = "clonesCapacity";
-						upgrade.Max = vessel.MaxClonesCapacity;
-						upgrade.Description = "How many bodies you can store.";
-						upgrade.Price = activity.constants.ClonePrice;
-						upgrade.Bundle = 1;
-						table.insert(upgrades, upgrade);
-
-						upgrade = {};
-						upgrade.Name = "Storage";
-						upgrade.Variable = "storageCapacity";
-						upgrade.Max = vessel.MaxStorageCapacity;
-						upgrade.Description = "How many items you can store.";
-						upgrade.Price = activity.constants.StoragePrice;
-						upgrade.Bundle = 5;
-						table.insert(upgrades, upgrade);
-
-						upgrade = {};
-						upgrade.Name = "Life support";
-						upgrade.Variable = "lifeSupport";
-						upgrade.Max = vessel.MaxLifeSupport;
-						upgrade.Description = "How many bodies can be active on ship simultaneously.";
-						upgrade.Price = activity.constants.LifeSupportPrice;
-						upgrade.Bundle = 1;
-						table.insert(upgrades, upgrade);
-
-						upgrade = {};
-						upgrade.Name = "Communication";
-						upgrade.Variable = "communication";
-						upgrade.Max = vessel.MaxCommunication;
-						upgrade.Description = "How many bodies you can control on planet surface.";
-						upgrade.Price = activity.constants.CommunicationPrice;
-						upgrade.Bundle = 1;
-						table.insert(upgrades, upgrade);
-
-						upgrade = {};
-						upgrade.Name = "Engine";
-						upgrade.Variable = "speed";
-						upgrade.Max = vessel.MaxSpeed;
-						upgrade.Description = "Speed of the vessel. Faster ships are harder to intercept.";
-						upgrade.Price = activity.constants.EnginePrice;
-						upgrade.Bundle = 1;
-						table.insert(upgrades, upgrade);
-
-						upgrade = {};
-						upgrade.Name = "Turret systems";
-						upgrade.Variable = "turrets";
-						upgrade.Max = vessel.MaxTurrets;
-						upgrade.Description = "How many turrets can be deployed inside the ship.";
-						upgrade.Price = activity.constants.TurretPrice;
-						upgrade.Bundle = 1;
-						table.insert(upgrades, upgrade);
-
-						upgrade = {};
-						upgrade.Name = "Turret storage";
-						upgrade.Variable = "turretStorage";
-						upgrade.Max = vessel.MaxTurretStorage;
-						upgrade.Description = "How many turrets can be stored in the ship.";
-						upgrade.Price = activity.constants.TurretStoragePrice;
-						upgrade.Bundle = 1;
-						table.insert(upgrades, upgrade);
-
-						upgrade = {};
-						upgrade.Name = "Bomb bays";
-						upgrade.Variable = "bombBays";
-						upgrade.Max = vessel.MaxBombBays;
-						upgrade.Description = "How many bombs can be launched simultaneously.";
-						upgrade.Price = activity.constants.BombBayPrice;
-						upgrade.Bundle = 1;
-						table.insert(upgrades, upgrade);
-
-						upgrade = {};
-						upgrade.Name = "Bomb storage";
-						upgrade.Variable = "bombStorage";
-						upgrade.Max = vessel.MaxBombStorage;
-						upgrade.Description = "How many bombs can be stored in the ship.";
-						upgrade.Price = activity.constants.BombStoragePrice;
-						upgrade.Bundle = 1;
-						table.insert(upgrades, upgrade);
+					for _, stat in ipairs(activity.playerVessel.stats) do
+						local description = self.statDescriptions[stat.key];
+						table.insert(upgrades, {
+							Name = description.name,
+							Variable = stat.key,
+							Max = vessel["Max" .. stat.preset],
+							Description = description.text,
+							Price = activity.constants[stat.price],
+							Bundle = description.bundle or 1,
+						});
 					end
 
 					if up then
@@ -1021,74 +961,32 @@ function ShipPanel:Update()
 
 					local id = vessels[vesselSelected];
 					local vessel = activity.registry.presets.Vessel[id];
-					local playerVessel = activity.registry.presets.Vessel[activity.playerVessel.presetId];
-					local price = vessel.Price;
-					local tradeInDeduction = playerVessel.Price * activity.constants.ShipSellCoeff;
-					local installFee = 0;
-					local specLines = {};
-					local newUnits = {};
-					local upgrades = {
-						{ stat = "ClonesCapacity", key = "clonesCapacity", price = "ClonePrice", label = "Cryo" },
-						{ stat = "StorageCapacity", key = "storageCapacity", price = "StoragePrice", label = "Storage" },
-						{ stat = "LifeSupport", key = "lifeSupport", price = "LifeSupportPrice", label = "Life support" },
-						{ stat = "Communication", key = "communication", price = "CommunicationPrice", label = "Communication" },
-						{ stat = "Speed", key = "speed", price = "EnginePrice", label = "Engine" },
-						{ stat = "Turrets", key = "turrets", price = "TurretPrice", label = "Turrets" },
-						{ stat = "TurretStorage", key = "turretStorage", price = "TurretStoragePrice", label = "Turret storage" },
-						{ stat = "BombBays", key = "bombBays", price = "BombBayPrice", label = "Bomb bays" },
-						{ stat = "BombStorage", key = "bombStorage", price = "BombStoragePrice", label = "Bomb storage" },
-					};
-
-					for _, upgrade in ipairs(upgrades) do
-						local unitPrice = activity.constants[upgrade.price];
-						local boughtUnits = math.max(0, activity.playerVessel[upgrade.key] - playerVessel["Start" .. upgrade.stat]);
-						local maximumUnits = vessel["Max" .. upgrade.stat];
-						local actualUnits = math.min(vessel["Start" .. upgrade.stat] + boughtUnits, maximumUnits);
-						local transferredUnits = math.max(0, actualUnits - vessel["Start" .. upgrade.stat]);
-						local extraUnits = boughtUnits - transferredUnits;
-
-						tradeInDeduction = tradeInDeduction + extraUnits * unitPrice * activity.constants.ShipSellCoeff;
-						installFee = installFee + transferredUnits * unitPrice * activity.constants.ShipDevInstallCoeff;
-
-						newUnits[upgrade.key] = actualUnits;
-						table.insert(specLines, actualUnits .. " / " .. maximumUnits);
-					end
-
-					local total = price + installFee - tradeInDeduction;
+					local quote = activity.playerVessel:quoteTrade(activity, id);
 
 					if activity.firePressState[player] == activity.pressStates.FRESH then
 						local ok = true;
 
-						if activity.storage.countUsedClonesInArray(activity.clones) > newUnits.clonesCapacity then
+						if activity.storage.countUsedClonesInArray(activity.clones) > quote.stats.clonesCapacity then
 							self.messageTimer:Reset();
 							self.messageText = "Not enough storage to transfer clones";
 							ok = false;
 						end
 
-						if activity.storage.countUsedStorageInArray(activity.storageItems) > newUnits.storageCapacity then
+						if activity.storage.countUsedStorageInArray(activity.storageItems) > quote.stats.storageCapacity then
 							self.messageTimer:Reset();
 							self.messageText = "Not enough storage to transfer items";
 							ok = false;
 						end
 
-						if activity.economy.getPlayerGold(activity, 0) < total then
+						if activity.economy.getPlayerGold(activity, 0) < quote.price then
 							self.messageTimer:Reset();
 							self.messageText = "Not enough gold";
 							ok = false;
 						end
 
 						if ok then
-							activity.economy.changePlayerGold(activity, -total);
-
-							for _, mount in pairs(activity.playerVessel.mounts) do
-								mount.position = nil;
-							end
-
-							activity.playerVessel.presetId = id;
-
-							for key, units in pairs(newUnits) do
-								activity.playerVessel[key] = units;
-							end
+							activity.economy.changePlayerGold(activity, -quote.price);
+							activity.playerVessel:refit(id, quote.stats);
 
 							local actors = {};
 
@@ -1121,11 +1019,11 @@ function ShipPanel:Update()
 					
 					local lineOffset = -topOfPage;
 					activity.drawing.drawString("BASE PRICE: ", pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0, 2, nil, screen);
-					activity.drawing.drawString(tostring(price) .. " oz", pos + Vector(-3, lineOffset), 135, 11, nil, nil, 2, 2, nil, screen);
+					activity.drawing.drawString(tostring(vessel.Price) .. " oz", pos + Vector(-3, lineOffset), 135, 11, nil, nil, 2, 2, nil, screen);
 					lineOffset = lineOffset - 11;
 
 					activity.drawing.drawString("YOUR PRICE: ", pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0, 2, nil, screen);
-					activity.drawing.drawString(tostring(total) .. " oz", pos + Vector(-3, lineOffset), 135, 11, nil, nil, 2, 2, nil, screen);
+					activity.drawing.drawString(tostring(quote.price) .. " oz", pos + Vector(-3, lineOffset), 135, 11, nil, nil, 2, 2, nil, screen);
 					lineOffset = lineOffset - 11;
 
 					activity.drawing.drawString("FUNDS: ", pos + Vector(-138, lineOffset), 135, 11, nil, nil, 0, 2, nil, screen);
@@ -1135,9 +1033,9 @@ function ShipPanel:Update()
 					local lineOffset = topOfPage;
 					activity.drawing.drawString("SPECIFICATIONS:", pos + Vector(70, lineOffset), 135, 11, nil, nil, 1, nil, nil, screen);
 					lineOffset = lineOffset + 17;
-					for i = 1, #specLines do
-						activity.drawing.drawString(upgrades[i].label .. ": ", pos + Vector(9, lineOffset), 123, 11, nil, nil, 0, nil, nil, screen);
-						activity.drawing.drawString(specLines[i], pos + Vector(132, lineOffset), 123, 11, nil, nil, 2, nil, nil, screen);
+					for _, stat in ipairs(activity.playerVessel.stats) do
+						activity.drawing.drawString(self.statDescriptions[stat.key].label .. ": ", pos + Vector(9, lineOffset), 123, 11, nil, nil, 0, nil, nil, screen);
+						activity.drawing.drawString(quote.stats[stat.key] .. " / " .. vessel["Max" .. stat.preset], pos + Vector(132, lineOffset), 123, 11, nil, nil, 2, nil, nil, screen);
 						lineOffset = lineOffset + 11;
 					end
 

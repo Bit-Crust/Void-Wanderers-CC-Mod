@@ -469,7 +469,7 @@ end
 
 --A brain left aboard is out of the scene, where no handle finds it. One whose player has left the game is kept there too.
 function Units.getPlayerBrain(activity, player)
-	local handle = activity.playerBrains[player + 1];
+	local handle = activity.brains.handles[player + 1];
 	local brain = handle and handle();
 
 	if brain then

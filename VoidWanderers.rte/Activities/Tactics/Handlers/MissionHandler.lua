@@ -180,7 +180,7 @@ function MissionHandler:GiveMissionRewards()
 		levelUp = activity.experienceHandler:AwardBrainExperience(exppts);
 
 		for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
-			local brain = activity.playerBrains[player + 1] and activity.playerBrains[player + 1]:actor();
+			local brain = activity.brains.handles[player + 1] and activity.brains.handles[player + 1]:actor();
 
 			if brain then
 				local effect = activity.spawning.createTextEffect("+" .. exppts .. " exp" .. (levelUp and "\nLEVEL UP!" or ""));

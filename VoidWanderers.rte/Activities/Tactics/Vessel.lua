@@ -179,6 +179,59 @@ function vessel:beamDown(activity, survey)
 	activity.modeToLaunch = "Tactics";
 end
 
+--Puts a new campaign's crew, clones and items where the vessel keeps them.
+function vessel:boardArrivals(activity)
+	for _, unit in ipairs(activity.arrivals.crew) do
+		local actor = activity.storage.makeClone(activity, unit);
+
+		if actor then
+			actor:RemoveNumberValue("VW_PreEquippedItemsPending");
+			activity.missionHandler:AddPreEquippedItemsToRemovalQueue(actor);
+			actor.Pos = unit.Position or activity.spawning.findFreePoint(self.beamArea, activity.constants.UnitClearance);
+			activity:putIntoScene(actor);
+		end
+	end
+
+	for _, clone in ipairs(activity.arrivals.clones) do
+		activity.storage.storeClone(activity, activity.storage.makeClone(activity, clone));
+	end
+
+	for _, item in ipairs(activity.arrivals.items) do
+		for _ = 1, item.Count do
+			activity.storage.storeItem(activity, activity.spawning.makeItem(item.Class, item.Preset, item.Module));
+		end
+	end
+end
+
+--Those who stayed aboard are put back where they stood, and those who come back from a scene onto the landing deck.
+function vessel:boardCrew(activity)
+	local function isUnit(object)
+		return (object.ClassName == "AHuman" or object.ClassName == "ACrab") and not object:NumberValueExists("VW_Absent");
+	end
+
+	local unit = activity:takeFromOffScene(isUnit);
+
+	while unit do
+		if unit:NumberValueExists("VW_AboardX") then
+			unit.Pos = Vector(unit:GetNumberValue("VW_AboardX"), unit:GetNumberValue("VW_AboardY"));
+			unit:RemoveNumberValue("VW_AboardX");
+			unit:RemoveNumberValue("VW_AboardY");
+		else
+			unit.Pos = activity.spawning.findFreePoint(self.beamArea, activity.constants.UnitClearance);
+		end
+
+		activity:putIntoScene(unit);
+		unit = activity:takeFromOffScene(isUnit);
+	end
+
+	for _, actor in ipairs(activity.deployedActors or {}) do
+		actor.Pos = activity.spawning.findFreePoint(self.beamArea, activity.constants.UnitClearance);
+		activity:putIntoScene(actor);
+	end
+
+	activity.deployedActors = nil;
+end
+
 function vessel:turretMount(mount)
 	self.mounts[mount] = self.mounts[mount] or {};
 

@@ -458,8 +458,11 @@ function VoidWanderers:savedActors()
 	local actors = {};
 	local unvisited = {};
 
-	for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
-		table.insert(unvisited, actor);
+	--The dead are among the particles, and are saved from there as actors.
+	for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors, MovableMan.Particles, MovableMan.AddedParticles } do for object in set do
+		if IsActor(object) then
+			table.insert(unvisited, ToActor(object));
+		end
 	end end
 
 	while #unvisited > 0 do

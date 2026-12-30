@@ -695,56 +695,56 @@ function ShipPanel:Update()
 						skill = {};
 						skill.Name = "Toughness";
 						skill.Variable = "VW_ToughSkill";
-						skill.Description = "Body and limbs withstand 20% more wounds and impacts per level, aim further, and fly a little longer.";
+						skill.Description = "Body and limbs take 20% more punishment per level. Also improves aim distance and jetpack.";
 						skill.Price = (brain:GetNumberValue(skill.Variable) + 1) * 2;
 						table.insert(skills, skill);
 
 						skill = {};
 						skill.Name = "Force field";
 						skill.Variable = "VW_ShieldSkill";
-						skill.Description = "Turns enemy projectiles aside, toggled from the PDA. Levels widen it, and it holds and recovers better.";
+						skill.Description = "Deflects enemy projectiles. Toggled from the PDA. Each level makes it larger, stronger and quicker to recover.";
 						skill.Price = brain:GetNumberValue(skill.Variable) + 1;
 						table.insert(skills, skill);
 
 						skill = {};
 						skill.Name = "Telekinesis";
 						skill.Variable = "VW_TelekinesisSkill";
-						skill.Description = "A PDA power per level: Distort, Push, Teleport, Disarm, Kill. Levels also add range, strength and recharge.";
+						skill.Description = "Each level unlocks a PDA power: Distort, Push, Teleport, Disarm, Kill. Also improves range, strength and recharge.";
 						skill.Price = brain:GetNumberValue(skill.Variable) + 1;
 						table.insert(skills, skill);
 
 						skill = {};
 						skill.Name = "Scanning";
 						skill.Variable = "VW_ScannerSkill";
-						skill.Description = "Points out units all around, through walls, toggled from the PDA. Levels extend its range.";
+						skill.Description = "Shows nearby units through walls. Toggled from the PDA. Each level adds range.";
 						skill.Price = brain:GetNumberValue(skill.Variable) + 1;
 						table.insert(skills, skill);
 
 						skill = {};
 						skill.Name = "Morale";
 						skill.Variable = "VW_HealSkill";
-						skill.Description = "You and, faster, the units around you regenerate for free. Levels add speed and range.";
+						skill.Description = "Slowly heals you and nearby units for free. Others heal faster than you. Each level adds speed and range.";
 						skill.Price = brain:GetNumberValue(skill.Variable) + 1;
 						table.insert(skills, skill);
 
 						skill = {};
 						skill.Name = "Nanomedicine";
 						skill.Variable = "VW_SelfHealSkill";
-						skill.Description = "Quickly heals all wounds and health of yourself or a nearby unit, for matter; more for heavy bodies. Levels cut the price.";
+						skill.Description = "Fully heals you or a nearby unit, using matter. Heavier bodies cost more. Each level lowers the cost.";
 						skill.Price = brain:GetNumberValue(skill.Variable) + 1;
 						table.insert(skills, skill);
 
 						skill = {};
 						skill.Name = "Engineering";
 						skill.Variable = "VW_RepairSkill";
-						skill.Description = "Repairs the held item for matter by the wound, as far as you can afford. Levels cut the price.";
+						skill.Description = "Repairs the held item, using matter. Costs more the more damaged it is. Each level lowers the cost.";
 						skill.Price = brain:GetNumberValue(skill.Variable) + 1;
 						table.insert(skills, skill);
 
 						skill = {};
 						skill.Name = "Quantum Splitter";
 						skill.Variable = "VW_SplitterSkill";
-						skill.Description = "Nanolyzes held items into matter, and makes items of it. Matter also feeds medicine and repairs. Levels raise the yield.";
+						skill.Description = "Breaks held items down into matter, and makes new items from it. Healing and repairs also use matter. Each level yields more.";
 						skill.Price = brain:GetNumberValue(skill.Variable) + 1;
 						table.insert(skills, skill);
 					end
@@ -753,7 +753,7 @@ function ShipPanel:Update()
 						local skill = {};
 						skill.Name = "Quantum Storage";
 						skill.Variable = "VW_QuantumSkill";
-						skill.Description = "Holds 50 q more matter per level.";
+						skill.Description = "Stores 50 more matter per level.";
 						skill.Price = brain:GetNumberValue(skill.Variable) + 1;
 						table.insert(skills, skill);
 					end

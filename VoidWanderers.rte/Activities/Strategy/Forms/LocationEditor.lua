@@ -177,8 +177,8 @@ showLocation = function(form, activity)
 	local left = -document.resolution.X / 2 + margin + width / 2;
 	local bottom = -height / 2;
 
-	local declareText = not location and "MAKE THIS SCENE A LOCATION" or form.isDefinedElsewhere and "LOCATION SET BY INDEX FILE" or "REMOVE THIS LOCATION";
-	addButton(document, activity, declareText, Vector(left, bottom), width, height, declareOnClick, nil, location and drawing.menuDangerPalette);
+	local declareText = not location and "MAKE THIS SCENE A LOCATION" or form.isDefinedElsewhere and "DEFINED IN AN INDEX FILE" or "REMOVE THIS LOCATION";
+	addButton(document, activity, declareText, Vector(left, bottom), width, height, declareOnClick, nil, location and not form.isDefinedElsewhere and drawing.menuDangerPalette or nil);
 
 	if not location then
 		return;
@@ -246,7 +246,7 @@ showLocation = function(form, activity)
 		local palettes = offered and (#unmet > 0 and drawing.menuWarningPalette or drawing.menuHighlightPalette) or nil;
 		addButton(document, activity, mission.FriendlyName .. (mission.Contract and "" or " (no contract)") .. (#unmet > 0 and " needs " .. table.concat(groups, ", ") or ""), Vector(right, bottom - (#missions - i) * height), missionWidth, height, missionOnClick, mission.id, palettes);
 		local element = document.ui[#document.ui];
-		element.Hint = (mission.Contract and "Contract: " or "Without a contract: ") .. mission.Briefing .. "\n" .. mission.FriendlyName .. (offered and " can happen here" or " can't happen here") .. (#unmet > 0 and ". The scene still needs points for " .. table.concat(unmet, "; ") .. "." or ". The scene has all the points it needs.");
+		element.Hint = (mission.Contract and "Contract: " or "Without a contract: ") .. mission.Briefing .. "\n" .. mission.FriendlyName .. (offered and " is enabled here" or " is not enabled here") .. (#unmet > 0 and ". The scene still needs points for " .. table.concat(unmet, "; ") .. "." or ". The scene has all the points it needs.");
 	end
 
 	if location.Planet then
@@ -272,14 +272,14 @@ end
 local function saveOnClick(element, form, activity)
 	local registry = activity.registry;
 	form.typing = nil;
-	form.savedPaths = {};
+	form.saveMessages = {};
 
 	if not form.history:isSaved() then
 		if form.location then
 			form.location.Garrisons = activity.garrisons.measure(activity, form.areas, form.points);
 			local properties = activity.locations.properties(activity, SceneMan.Scene.PresetName, form.location);
 			activity.locations.writeFile(form.locationPath, properties);
-			table.insert(form.savedPaths, form.locationPath);
+			table.insert(form.saveMessages, "Saved to " .. form.locationPath);
 
 			local saved = registry:read("Location", properties, SceneMan.Scene.ModuleName, form.locationPath);
 			registry:identify(saved);
@@ -287,7 +287,7 @@ local function saveOnClick(element, form, activity)
 		else
 			if LuaMan:FileExists(form.locationPath) then
 				LuaMan:FileRemove(form.locationPath);
-				table.insert(form.savedPaths, form.locationPath .. " (removed)");
+				table.insert(form.saveMessages, "Removed " .. form.locationPath);
 			end
 
 			local removed = registry.presets.Location[form.locationId];
@@ -337,7 +337,7 @@ function LocationEditorForm:Load(document, activity)
 	self.textPadding = 8;
 	self.rowHeight = 20;
 	self.markerColors = { yellow = 120, blue = 5 };
-	self.savedPaths = {};
+	self.saveMessages = {};
 	self.menuShown = true;
 	self.missionPoints = dofile("VoidWanderers.rte/Activities/Utility/MissionPoints.lua");
 	self.backspaceTimer = Timer();
@@ -526,8 +526,8 @@ end
 function LocationEditorForm:Draw(document, activity)
 	local status = SceneMan.Scene.PresetName .. "\n";
 
-	for _, path in ipairs(self.savedPaths) do
-		status = status .. "Saved to " .. path .. "\n";
+	for _, message in ipairs(self.saveMessages) do
+		status = status .. message .. "\n";
 	end
 
 	self:ShowStatus(document, activity, status .. (self.typing and "Type, then press Enter to finish" or activity.locations.describeAccess(activity, self.location)));

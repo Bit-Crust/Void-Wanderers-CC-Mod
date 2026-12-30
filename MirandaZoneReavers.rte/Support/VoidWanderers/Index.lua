@@ -1,6 +1,6 @@
 Faction {
 	{ PresetName = "Miranda Zone Reavers" },
-	{ Description = "Savages who raid together and answer to nobody. They hold no territory, honor no contracts and have no friends." },
+	{ Description = "Savages who raid any ship they come across." },
 	{ Playable = false },
 };
 

@@ -39,7 +39,7 @@ function Locations.describeAccess(activity, location)
 	elseif activity.registry.presets.LocationKind[location.Kind].Adrift then
 		return "Found only by an encounter";
 	elseif not activity.registry.presets.Planet[location.Planet] then
-		return "Out of reach: it is on no planet that is loaded";
+		return "Unreachable: its planet is not set or not loaded";
 	end
 
 	return #Locations.uncontractedMissions(activity, location) > 0 and "Open at any time" or "Open only while a contract is offered here";

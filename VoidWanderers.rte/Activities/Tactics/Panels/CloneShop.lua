@@ -1,9 +1,9 @@
-local CloneShopPanel = { presetName = "Clone Shop Control Panel" };
+local CloneShopPanel = { name = "Clone Shop Control Panel" };
 
 function CloneShopPanel:Create()
 	local activity = self.activity;
 
-	self.pos = activity.vessel:systemCenters(activity, self.presetName)[1];
+	self.pos = activity.vessel:systemCenters(activity, self.name)[1];
 	self.deployPos = activity.vessel:systemCenters(activity, "Clone Shop Deploy")[1];
 
 	self.itemsPerPage = 10;

@@ -1,9 +1,9 @@
-local StoragePanel = { presetName = "Storage Control Panel" };
+local StoragePanel = { name = "Storage Control Panel" };
 
 function StoragePanel:Create()
 	local activity = self.activity;
 
-	self.pos = activity.vessel:systemCenters(activity, self.presetName)[1];
+	self.pos = activity.vessel:systemCenters(activity, self.name)[1];
 
 	local corners = activity.vessel:systemCorners(activity, "Storage Input");
 	self.inputBox = corners[2] and Box(corners[1], corners[2]) or nil;

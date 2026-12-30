@@ -1,9 +1,9 @@
-local ClonesPanel = { presetName = "Clones Control Panel" };
+local ClonesPanel = { name = "Clones Control Panel" };
 
 function ClonesPanel:Create()
 	local activity = self.activity;
 
-	self.pos = activity.vessel:systemCenters(activity, self.presetName)[1];
+	self.pos = activity.vessel:systemCenters(activity, self.name)[1];
 	self.deployPos = activity.vessel:systemCenters(activity, "Clones Deploy")[1];
 	self.inputPos = activity.vessel:systemCenters(activity, "Clones Input")[1];
 
@@ -924,7 +924,7 @@ function ClonesPanel:Update()
 						moving = false;
 					end
 
-					if not moving and not actor:IsInGroup("Control Panels") and not activity.units.isBrain(actor) then
+					if not moving and not activity.units.isBrain(actor) then
 						if actorDead then
 							actor.Vel = actor.Vel * 0.95 + Vector(0, -0.01) - (actor.Pos - self.inputPos) / 200;
 						end

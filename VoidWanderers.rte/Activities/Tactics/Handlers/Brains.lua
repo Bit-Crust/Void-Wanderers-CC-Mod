@@ -243,7 +243,7 @@ function Brains:Start(isNewScene)
 end
 
 --The engine's update comes before the activity's and tries the whole team for each player it finds without a unit, sounding an
---error for every one already taken, so units are handed out before its first. A panel is for whoever would be left without one.
+--error for every one already taken, so units are handed out before its first. Whoever is left without one watches the landing zone.
 function Brains:AssignUnits()
 	local activity = self.activity;
 	local held = {};
@@ -255,14 +255,13 @@ function Brains:AssignUnits()
 		--What the engine still has as controlled may be of the scene left, its memory since taken by an actor of this one.
 		if MovableMan:IsActor(controlled) and controlled:IsPlayerControlled() and controlled:GetController().Player == player then
 			held[controlled.UniqueID] = true;
-		elseif activity.units.isPlayerAlive(activity, player) then
+		elseif activity.units.isPlayerAlive(activity, player) and not activity.panelAccess:IsBusy(player) then
 			table.insert(unitless, player);
 		end
 	end
 
 	for _, player in ipairs(unitless) do
 		local unit = nil;
-		local panel = nil;
 
 		for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
 			if
@@ -273,19 +272,15 @@ function Brains:AssignUnits()
 				and not held[actor.UniqueID]
 				and not activity:IsOtherPlayerBrain(actor, player)
 			then
-				if actor:IsInGroup("Control Panels") then
-					panel = panel or actor;
-				else
-					unit = unit or actor;
-				end
+				unit = unit or actor;
 			end
 		end end
-
-		unit = unit or panel;
 
 		if unit then
 			activity:SwitchToActor(unit, player, Activity.TEAM_1);
 			held[unit.UniqueID] = true;
+		elseif activity.isOnMission then
+			activity.panels.lz:GiveTo(player);
 		end
 	end
 end
@@ -295,6 +290,7 @@ end
 function Brains:Lose(player, body)
 	local activity = self.activity;
 	self.handles[player + 1] = nil;
+	activity.panelAccess:Forget(player);
 	activity:SetPlayerBrain(nil, player);
 
 	if activity.hardcoreId then
@@ -329,7 +325,7 @@ function Brains:MoveOnFromLosses()
 		local timer = self.lossTimers[player + 1];
 
 		if timer and timer:IsPastSimTimeLimit() then
-			local isWatching = activity:GetViewState(player) == Activity.OBSERVE;
+			local isWatching = activity:GetViewState(player) == Activity.OBSERVE and not activity.panelAccess:IsBusy(player);
 			self.lossTimers[player + 1] = nil;
 
 			if not activity.isOnMission then
@@ -405,7 +401,7 @@ function Brains:Update()
 					if not engineBrain or engineBrain.UniqueID ~= holder.UniqueID then
 						activity:SetPlayerBrain(holder, player);
 
-						if not activity:GetControlledActor(player) then
+						if not activity:GetControlledActor(player) and not activity.panelAccess:IsBusy(player) then
 							activity:SwitchToActor(holder, player, team);
 						end
 					end

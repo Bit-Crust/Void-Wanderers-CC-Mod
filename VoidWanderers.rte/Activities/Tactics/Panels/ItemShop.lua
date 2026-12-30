@@ -1,9 +1,9 @@
-local ItemShopPanel = { presetName = "Item Shop Control Panel" };
+local ItemShopPanel = { name = "Item Shop Control Panel" };
 
 function ItemShopPanel:Create()
 	local activity = self.activity;
 
-	self.pos = activity.vessel:systemCenters(activity, self.presetName)[1];
+	self.pos = activity.vessel:systemCenters(activity, self.name)[1];
 
 	self.itemsPerPage = 10;
 	self.modes = {

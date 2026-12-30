@@ -457,9 +457,6 @@ function tactics.start(self, isNewScene)
 	self.AllowsUserSaving = not self.hardcoreId;
 	self.BuyMenuEnabled = false;
 
-	self.damageExperienceTimer = Timer();
-	self.damageExperienceTimer:SetSimTimeLimitS(self.constants.DamageExperienceInterval);
-
 	self.teleportEffectTimer = Timer();
 
 	self.sceneTimer = Timer();
@@ -822,99 +819,19 @@ function tactics.start(self, isNewScene)
 		{ path = "VoidWanderers.rte/GUIs/Icons/Engineer.png", names = { "Disarmer" } },
 		{ path = "VoidWanderers.rte/GUIs/Icons/Medic.png", names = { "Medikit", "Medical Dart Gun", "First Aid Kit", "Medical Healer Mk3" } },
 	};
-
-	self.actorList = {};
-	self.killClaimRange = 50 + (FrameMan.PlayerScreenWidth + FrameMan.PlayerScreenHeight) * 0.3;
 end
 
 function tactics.update(self)
 	self:ClearObjectivePoints();
 
 	self.economy.changePlayerGold(self, 0);
-	
-	for i = 1, #self.actorList do
-		local hit = self.actorList[i];
-		local victim = hit and MovableMan:FindObjectByUniqueID(hit.VictimID);
-		
-		if hit and not (victim and MovableMan:IsActor(victim)) then
-			local killerCandidates = {};
-			local killerDistances = {};
-
-			for actor in MovableMan.Actors do
-				if actor.Team == Activity.TEAM_1 and (IsAHuman(actor) or IsACrab(actor)) and not self.units.isAlly(actor) then
-					local dist = SceneMan:ShortestDistance(actor.ViewPoint, hit.ViewPoint, true);
-
-					if dist:MagnitudeIsLessThan(self.killClaimRange) then
-						local obstructionTotal = 0;
-
-						if dist:MagnitudeIsGreaterThan(actor.Radius) then
-							local checkPos = { actor.ViewPoint + dist * 0.2, hit.ViewPoint - dist * 0.2 };
-
-							for i = 1, #checkPos do
-								local materialStruck = SceneMan:GetMaterialFromID(SceneMan:GetTerrMatter(checkPos[i].X, checkPos[i].Y));
-								obstructionTotal = obstructionTotal + math.floor(materialStruck.StructuralIntegrity ^ 0.5);
-							end
-						end
-
-						table.insert(killerCandidates, actor);
-						table.insert(killerDistances, dist.Magnitude + obstructionTotal);
-					end
-				end
-			end
-
-			for i, killer in ipairs(killerCandidates) do
-				local distanceProportion = killerDistances[i] / self.killClaimRange;
-				local healthProportion = killer.Health / killer.MaxHealth;
-				local riskFactor = 3 - math.min(healthProportion + distanceProportion, 2);
-				local powerDampingFactor = 10 + math.abs(killer:GetGoldValue(0, 0.2, 0.2));
-				local sharedGain = math.ceil(hit.Value / #killerCandidates / powerDampingFactor * riskFactor);
-				
-				if sharedGain > 0 then
-					if self.units.isPlayerBrain(killer) then
-						local levelUp = self.experienceHandler:AwardBrainExperience(sharedGain, killer:GetNumberValue("VW_BrainOfPlayer") - 1);
-						local effect = self.spawning.createTextEffect("+" .. sharedGain .. " exp" .. (levelUp and "\nLEVEL UP!" or ""));
-
-						if effect then
-							effect.Pos = killer.AboveHUDPos + Vector(math.random(-5, 5), -math.random(5));
-							MovableMan:AddParticle(effect);
-						end
-					elseif not self.units.isBrain(killer) then
-						self.experienceHandler:GiveXP(killer, sharedGain);
-					end
-				end
-			end
-		end
-
-		self.actorList[i] = nil;
-	end
 
 	for actor in MovableMan.Actors do
-		local actorTeam = actor.Team;
-		local isFriendly = actorTeam == Activity.TEAM_1;
+		local isFriendly = actor.Team == Activity.TEAM_1;
 
-		if not isFriendly then
-			if actor.Pos.Y > 0 then
-				local fragValue = 0;
-				
-				if not actor:NumberValueExists("VW_FragValue") then
-					local veterancy = actor:GetNumberValue("VW_Veterancy");
-					local prestige = actor:GetNumberValue("VW_Prestige");
-					fragValue = math.abs(actor:GetGoldValue(0, 1, 1)) * (1 + veterancy / #self.units.veterancyThresholds) * math.sqrt(1 + prestige) / 2;
-
-					actor:SetNumberValue("VW_FragValue", fragValue);
-				else
-					fragValue = actor:GetNumberValue("VW_FragValue");
-				end
-
-				self.actorList[#self.actorList + 1] = {
-					VictimID = actor.UniqueID,
-					Team = actorTeam,
-					Value = fragValue,
-					ViewPoint = actor.ViewPoint,
-				};
-			end
-		elseif
-			actor:IsPlayerControlled()
+		if
+			isFriendly
+			and actor:IsPlayerControlled()
 			and self.units.isCommander(actor)
 			and actor:GetController():IsState(Controller.PRESS_PRIMARY)
 			and IsAHuman(actor)
@@ -1053,42 +970,6 @@ function tactics.update(self)
 						end
 					end
 				end
-			end
-		end
-
-		self.experienceHandler:LevelUp(actor);
-
-		local actorMaxxed = actor:GetNumberValue("VW_Veterancy") >= #self.units.veterancyThresholds;
-		local pie = actor.PieMenu:GetFirstPieSliceByPresetName("Claim Prestige PieSlice");
-
-		if actorMaxxed and not pie then
-			pie = CreatePieSlice("Claim Prestige PieSlice", "VoidWanderers.rte");
-
-			if not actor.PieMenu:AddPieSliceIfPresetNameIsUnique(pie, self) then
-				pie = nil;
-			end
-		end
-
-		if pie then
-			pie.Enabled = actorMaxxed;
-			
-			if not actorMaxxed then
-				actor.PieMenu:RemovePieSlice(pie);
-			end
-		end
-
-		if actorMaxxed and actor:NumberValueExists("VW_AttemptPrestige") then
-			actor:RemoveNumberValue("VW_AttemptPrestige");
-			actor:RemoveWounds(actor.WoundCount);
-			actor.Health = actor.MaxHealth;
-
-			actor:SetNumberValue("VW_XP", 0);
-			self.experienceHandler:SetVeterancy(actor, 0, actor:GetNumberValue("VW_Prestige") + 1);
-
-			local cont = actor:GetController();
-
-			if cont:IsMouseControlled() or cont:IsKeyboardOnlyControlled() then
-				self.naming:Begin(actor, cont.Player);
 			end
 		end
 	end
@@ -1290,21 +1171,7 @@ function tactics.update(self)
 		end
 	end
 
-	if self.damageExperienceTimer:IsPastSimTimeLimit() then
-		self.damageExperienceTimer:Reset();
-
-		for actor in MovableMan.Actors do
-			if self.units.isCommonUnit(actor) and actor.Team == Activity.TEAM_1 then
-				local damage = (actor.PrevHealth - actor.Health) / actor.MaxHealth;
-				local gains = damage * math.sqrt(25 + (actor.Vel + actor.PrevVel).Magnitude);
-
-				if gains >= 1 then
-					self.experienceHandler:GiveXP(actor, gains);
-				end
-			end
-		end
-	end
-	
+	self.experienceHandler:Update();
 	self.missionHandler:Update();
 	self.naming:Update();
 	self:YSortObjectivePoints();

@@ -20,6 +20,8 @@ function tactics.start(self, isNewScene)
 	self.naming:Initialize(self);
 	self.brains = dofile("VoidWanderers.rte/Activities/Tactics/Handlers/Brains.lua");
 	self.brains:Initialize(self);
+	self.unitDisplay = dofile("VoidWanderers.rte/Activities/Tactics/Handlers/UnitDisplay.lua");
+	self.unitDisplay:Initialize(self);
 
 	self.panels = {};
 
@@ -223,70 +225,7 @@ function tactics.start(self, isNewScene)
 				self.sceneScript:create(self);
 			end
 
-			local crts = self.missionPoints.getPointsArray(self.pts, "Deployment", self.missionDeploySet, "Crate");
-			local amount = math.min(math.ceil(self.constants.CratesRate * #crts), #crts);
-			local crtspos = self.selection.randomSampleOfList(crts, amount);
-
-			for i = 1, #crtspos do
-				local cachePreset = math.random() < self.constants.ActorCratesRate and "Crate" or "Case";
-				local cacheClass = (cachePreset == "Case" and math.random() < 0.01) and "AHuman" or "Attachable";
-				local cache = nil;
-
-				if cacheClass == "AHuman" then
-					cache = CreateAHuman(cachePreset, self.ModuleName);
-				else
-					cache = CreateAttachable(cachePreset, self.ModuleName);
-				end
-
-				if cache then
-					cache.Pos = crtspos[i] + Vector(math.random(-10, 10), math.random(-3, 3));
-					cache.RotAngle = math.random() * 0.6 - 0.3;
-
-					if math.random() < self.constants.CrateRandomLocationsRate then
-						local materialThreshold = 100;
-						local airPenalty = 50;
-						local surroundingStrength = 0;
-						local paddingX = SceneMan.SceneWrapsX and 0 or 50;
-						local paddingY = SceneMan.SceneWrapsY and 0 or 50;
-						local potentialX = math.random(paddingX, SceneMan.SceneWidth - paddingX);
-						local potentialY = math.random(paddingY, SceneMan.SceneHeight - paddingY);
-						local terrCheck = SceneMan:GetTerrMatter(potentialX, potentialY);
-
-						if terrCheck == rte.airID then
-							potentialY = potentialY + SceneMan:FindAltitude(Vector(potentialX, potentialY), 0, 0);
-							potentialY = math.random(potentialY, SceneMan.SceneHeight - 50);
-							terrCheck = SceneMan:GetTerrMatter(potentialX, potentialY);
-						end
-
-						if terrCheck ~= rte.airID then
-							surroundingStrength = surroundingStrength + SceneMan:GetMaterialFromID(terrCheck).StructuralIntegrity;
-							local radius = cache.Radius;
-							local dots = 5;
-
-							for i = 1, dots do
-								local theta = (math.pi * 2) * (i / dots);
-								local checkX = potentialX + radius * math.cos(theta);
-								local checkY = potentialY + radius * math.sin(theta);
-								terrCheck = SceneMan:GetTerrMatter(checkX, checkY);
-								surroundingStrength = surroundingStrength + SceneMan:GetMaterialFromID(terrCheck).StructuralIntegrity;
-
-								if terrCheck == rte.airID then
-									surroundingStrength = surroundingStrength + airPenalty;
-								end
-							end
-
-							if surroundingStrength < materialThreshold * (1 + dots) then
-								cache.Pos = Vector(potentialX, potentialY);
-								cache.RotAngle = math.random() * math.pi * 2;
-							end
-						end
-					end
-
-					cache.PinStrength = cache.GibImpulseLimit * 0.1;
-
-					MovableMan:AddMO(cache);
-				end
-			end
+			self.missionHandler:ScatterCrates();
 
 			if self.fogOfWarEnabled then
 				SceneMan:MakeAllUnseen(Vector(self.constants.FogOfWarResolution, self.constants.FogOfWarResolution), Activity.TEAM_1);
@@ -357,20 +296,6 @@ function tactics.start(self, isNewScene)
 	end
 
 	self.brains:AssignUnits();
-
-	self.loadoutIcons = {
-		{ path = "VoidWanderers.rte/GUIs/Icons/Elite.png", groups = { "Artifacts" } },
-		{ path = "VoidWanderers.rte/GUIs/Icons/Breacher.png", groups = { "Tools - Breaching" } },
-		{ path = "VoidWanderers.rte/GUIs/Icons/Digger.png", groups = { "Tools - Diggers" } },
-		{ path = "VoidWanderers.rte/GUIs/Icons/Builder.png", groups = { "Tools - Constructors" } },
-		{ path = "VoidWanderers.rte/GUIs/Icons/Explosives.png", groups = { "Weapons - Explosive" } },
-		{ path = "VoidWanderers.rte/GUIs/Icons/Sniper.png", groups = { "Weapons - Sniper" } },
-		{ path = "VoidWanderers.rte/GUIs/Icons/Melee.png", groups = { "Weapons - Melee" } },
-		{ path = "VoidWanderers.rte/GUIs/Icons/Shield.png", groups = { "Shields" } },
-		{ path = "VoidWanderers.rte/GUIs/Icons/Scanner.png", names = { "Scanner" } },
-		{ path = "VoidWanderers.rte/GUIs/Icons/Engineer.png", names = { "Disarmer" } },
-		{ path = "VoidWanderers.rte/GUIs/Icons/Medic.png", names = { "Medikit", "Medical Dart Gun", "First Aid Kit", "Medical Healer Mk3" } },
-	};
 end
 
 function tactics.update(self)
@@ -378,153 +303,7 @@ function tactics.update(self)
 
 	self.economy.changePlayerGold(self, 0);
 
-	for actor in MovableMan.Actors do
-		local isFriendly = actor.Team == Activity.TEAM_1;
-
-		if
-			isFriendly
-			and actor:IsPlayerControlled()
-			and self.units.isCommander(actor)
-			and actor:GetController():IsState(Controller.PRESS_PRIMARY)
-			and IsAHuman(actor)
-			and ToAHuman(actor).EquippedItem
-			and not ToAHuman(actor).EquippedItem.ToDelete
-			and ToAHuman(actor).EquippedItem.ModuleName == "VoidWanderers.rte"
-		then
-			local human = ToAHuman(actor);
-			
-			local object = human.EquippedItem;
-			local kind = object.PresetName;
-
-			if kind == "Blueprint" or kind == "Blackprint" then
-				local print = object;
-				local text = print:GetStringValue("VW_Text");
-				local class = print:GetStringValue("VW_ClassUnlock");
-				local preset = print:GetStringValue("VW_PresetUnlock");
-				local module = print:GetStringValue("VW_ModuleUnlock");
-				local alreadyUnlocked = self.factions.isEntityUnlocked(self, kind, class, preset, module);
-
-				if text == "" or alreadyUnlocked then
-					text = "Nothing of value was found." .. (alreadyUnlocked and ("\\n" .. preset .. " already unlocked.") or "");
-				else
-					self.factions.unlockEntity(self, kind, class, preset, module);
-					human:FlashWhite(50);
-				end
-
-				local effect = self.spawning.createTextEffect(text);
-				effect.Pos = actor.AboveHUDPos + Vector(0, -8);
-				MovableMan:AddParticle(effect);
-			end
-		end
-
-		local isVisible = not SceneMan:IsUnseen(actor.Pos.X, actor.Pos.Y, Activity.TEAM_1);
-		--The engine hides only other teams' HUDs in the unseen, and allies are of the players' team without revealing it.
-		if not isVisible and actor.HUDVisible then
-			actor.HUDVisible = false;
-			actor:SetNumberValue("VW_HUDUnseen", 1);
-		elseif isVisible and actor:NumberValueExists("VW_HUDUnseen") then
-			actor.HUDVisible = true;
-			actor:RemoveNumberValue("VW_HUDUnseen");
-		end
-
-		if self.constants.EnableIcons then
-			if
-				actor.HUDVisible
-				and (isFriendly or SettingsMan.ShowEnemyHUD)
-				and isVisible
-			then
-				local cont = actor:GetController();
-				local pieMenuOpen = cont:IsState(Controller.PIE_MENU_ACTIVE);
-				local prestige = actor:GetNumberValue("VW_Prestige");
-				local veterancy = actor:GetNumberValue("VW_Veterancy");
-				local name = actor:GetStringValue("VW_Name");
-				local velOffset = actor.Vel * rte.PxTravelledPerFrame;
-				local offsetY = (actor:IsPlayerControlled() and actor.ItemInReach) and -8 or -1;
-				local nameToDisplay = (name and name ~= "") or self.naming:IsNaming(actor);
-				local badgeToDisplay = not self.units.isBrain(actor) and (actor.Team == Activity.TEAM_1 or veterancy > 0 or prestige > 0);
-
-				local iconColumnDrawn = false;
-
-				if isFriendly and not pieMenuOpen then
-					local iconPos = (actor.Pos + velOffset + Vector(-8, -math.ceil(actor.Height * 0.5) + 8)).Floored;
-
-					if self.units.isAlly(actor) or self.units.isBrain(actor) and not self.units.isPlayerBrain(actor) then
-						local path = self.units.isBrain(actor) and "VoidWanderers.rte/GUIs/Icons/Brain.png" or "VoidWanderers.rte/GUIs/Icons/Ally.png";
-						PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, iconPos, path, 0, false, false);
-					else
-						iconPos = iconPos + Vector(-13, 0);
-						local step = Vector(0, nameToDisplay and 13 or -13);
-
-						for _, icon in ipairs(self.loadoutIcons) do
-							local carried = false;
-
-							for _, group in ipairs(icon.groups or {}) do
-								carried = carried or actor:HasObjectInGroup(group);
-							end
-
-							for _, name in ipairs(icon.names or {}) do
-								carried = carried or actor:HasObject(name);
-							end
-
-							if carried then
-								PrimitiveMan:DrawBitmapPrimitive(Activity.PLAYER_NONE, iconPos, icon.path, 0, false, false);
-								iconPos = iconPos + step;
-								iconColumnDrawn = true;
-							end
-						end
-					end
-				end
-
-				if nameToDisplay or badgeToDisplay then
-					local aboveHeadPos = (actor.Pos + velOffset + Vector(iconColumnDrawn and -34 or -20, 8 - actor.Height * 0.5)).Floored;
-					local actorPlayer = actor:GetController().Player;
-
-					if actorPlayer == Activity.PLAYER_NONE then
-						PrimitiveMan:DrawTextPrimitive(actorPlayer, (actor.AboveHUDPos + velOffset + Vector(1, offsetY - 7)).Floored, name, false, 1);
-
-						if badgeToDisplay then
-							self.drawing.drawBadge(actorPlayer, aboveHeadPos, veterancy, prestige);
-						end
-					else
-						for player = Activity.PLAYER_NONE + 1, Activity.MAXPLAYERCOUNT - 1 do
-							local screen = self:ScreenOfPlayer(player);
-
-							if screen >= 0 then
-								if actorPlayer == player then
-									local camOff = CameraMan:GetOffset(screen);
-									local postfix = prestige > 0 and ("+" .. prestige) or "";
-									local pos;
-
-									pos = camOff + Vector(27, self.units.isBrain(actor) and 35 or 24);
-									PrimitiveMan:DrawTextPrimitive(screen, pos, name, false, 0);
-
-									if badgeToDisplay then
-										pos = camOff + Vector(27, 12) + Vector(56, 0);
-										PrimitiveMan:DrawTextPrimitive(screen, pos, postfix, false, 0);
-
-										local capped = self.units.veterancyThresholds[veterancy + 1] == nil;
-										local topLeft = camOff + Vector(27, 16);
-										local bottomRight = camOff + Vector(28, 17) + Vector(50, 6);
-										local progress = capped and 1 or (actor:GetNumberValue("VW_XP") - (self.units.veterancyThresholds[veterancy] or 0)) / (self.units.veterancyThresholds[veterancy + 1] - (self.units.veterancyThresholds[veterancy] or 0));
-										local palette = { 118, 71, 80 };
-
-										self.drawing.drawBadge(screen, camOff + Vector(19, 20), veterancy, prestige);
-										self.drawing.drawProgressBar(screen, topLeft.X, topLeft.Y, bottomRight.X, bottomRight.Y, progress, palette);
-									end
-								else
-									PrimitiveMan:DrawTextPrimitive(screen, (actor.AboveHUDPos + velOffset + Vector(1, offsetY - 7)).Floored, name, false, 1);
-
-									if badgeToDisplay then
-										self.drawing.drawBadge(screen, aboveHeadPos, veterancy, prestige);
-									end
-								end
-							end
-						end
-					end
-				end
-			end
-		end
-	end
+	self.unitDisplay:Update();
 
 	tracy.ZoneBeginN("Encounter");
 	if self.encounter then

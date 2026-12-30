@@ -146,6 +146,74 @@ function MissionHandler:DeployInfantryMines(team, rate)
 	end
 end
 
+function MissionHandler:ScatterCrates()
+	local activity = self.activity;
+	local points = activity.missionPoints.getPointsArray(activity.pts, "Deployment", activity.missionDeploySet, "Crate");
+	local amount = math.min(math.ceil(activity.constants.CratesRate * #points), #points);
+	local positions = activity.selection.randomSampleOfList(points, amount);
+
+	for i = 1, #positions do
+		local cachePreset = math.random() < activity.constants.ActorCratesRate and "Crate" or "Case";
+		local cacheClass = (cachePreset == "Case" and math.random() < 0.01) and "AHuman" or "Attachable";
+		local cache = nil;
+
+		if cacheClass == "AHuman" then
+			cache = CreateAHuman(cachePreset, activity.ModuleName);
+		else
+			cache = CreateAttachable(cachePreset, activity.ModuleName);
+		end
+
+		if cache then
+			cache.Pos = positions[i] + Vector(math.random(-10, 10), math.random(-3, 3));
+			cache.RotAngle = math.random() * 0.6 - 0.3;
+
+			if math.random() < activity.constants.CrateRandomLocationsRate then
+				local materialThreshold = 100;
+				local airPenalty = 50;
+				local surroundingStrength = 0;
+				local paddingX = SceneMan.SceneWrapsX and 0 or 50;
+				local paddingY = SceneMan.SceneWrapsY and 0 or 50;
+				local potentialX = math.random(paddingX, SceneMan.SceneWidth - paddingX);
+				local potentialY = math.random(paddingY, SceneMan.SceneHeight - paddingY);
+				local terrCheck = SceneMan:GetTerrMatter(potentialX, potentialY);
+
+				if terrCheck == rte.airID then
+					potentialY = potentialY + SceneMan:FindAltitude(Vector(potentialX, potentialY), 0, 0);
+					potentialY = math.random(potentialY, SceneMan.SceneHeight - 50);
+					terrCheck = SceneMan:GetTerrMatter(potentialX, potentialY);
+				end
+
+				if terrCheck ~= rte.airID then
+					surroundingStrength = surroundingStrength + SceneMan:GetMaterialFromID(terrCheck).StructuralIntegrity;
+					local radius = cache.Radius;
+					local dots = 5;
+
+					for i = 1, dots do
+						local theta = (math.pi * 2) * (i / dots);
+						local checkX = potentialX + radius * math.cos(theta);
+						local checkY = potentialY + radius * math.sin(theta);
+						terrCheck = SceneMan:GetTerrMatter(checkX, checkY);
+						surroundingStrength = surroundingStrength + SceneMan:GetMaterialFromID(terrCheck).StructuralIntegrity;
+
+						if terrCheck == rte.airID then
+							surroundingStrength = surroundingStrength + airPenalty;
+						end
+					end
+
+					if surroundingStrength < materialThreshold * (1 + dots) then
+						cache.Pos = Vector(potentialX, potentialY);
+						cache.RotAngle = math.random() * math.pi * 2;
+					end
+				end
+			end
+
+			cache.PinStrength = cache.GibImpulseLimit * 0.1;
+
+			MovableMan:AddMO(cache);
+		end
+	end
+end
+
 function MissionHandler:GiveMissionRewards()
 	local activity = self.activity;
 	local mission = activity.mission;

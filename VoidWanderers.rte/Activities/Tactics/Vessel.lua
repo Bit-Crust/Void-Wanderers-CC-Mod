@@ -67,7 +67,7 @@ function vessel:update(activity)
 
 	self:updateEngines(activity);
 	self:updateLifeSupport(activity);
-	self:updateGravity(activity);
+	self:updateGravity();
 end
 
 function vessel:updatePanels(activity)
@@ -340,8 +340,7 @@ function vessel:updateLifeSupport(activity)
 	end
 end
 
-function vessel:updateGravity(activity)
-	local speed = self:currentSpeed(activity);
+function vessel:updateGravity()
 	local coll = { MovableMan.Actors, MovableMan.Items };
 
 	for i = 1, #coll do
@@ -356,113 +355,6 @@ function vessel:updateGravity(activity)
 						mo.Vel = mo.Vel + artGrav;
 					elseif onDeck then
 						mo.Vel = mo.Vel + artGrav / 2;
-					end
-				end
-
-				if speed > 0 then
-					if false and IsAHuman(mo) then
-						local actor = ToAHuman(mo);
-						local stillness = 1 / (1 + (actor.Vel.Magnitude + math.abs(actor.AngularVel) * 0.1) * 0.1);
-						if actor.Team ~= Activity.TEAM_1 then
-							if actor.Status == Actor.STABLE then
-								actor.Vel = actor.Vel + Vector(0, 0.1 * stillness);
-							end
-						elseif actor.Status < Actor.INACTIVE and actor.Radius < 1000 and actor.Mass > 0 then
-							local controller = actor:GetController();
-							local aimAngle = actor:GetAimAngle(false);
-							local playerControlled = actor:IsPlayerControlled();
-							actor.Status = Actor.UNSTABLE;
-
-							local targetAngle = 0;
-							local moveSpeed = 0.001;
-
-							if playerControlled then
-								if actor.FGArm then
-									local moID = SceneMan:CastMORay(
-										actor.FGArm.Pos,
-										Vector(
-											(1 + actor.IndividualRadius * 0.5 + actor.FGArm.MaxLength)
-												* actor.FlipFactor
-												* math.random(),
-											0
-										):RadRotate(aimAngle + RangeRand(-0.5, 0.5)),
-										actor.ID,
-										Activity.NOTEAM,
-										rte.grassID,
-										true,
-										3
-									);
-									if moID == rte.NoMOID then
-										moID = actor.HitWhatMOID;
-									end
-									if moID ~= rte.NoMOID then
-										local item = MovableMan:GetMOFromID(moID);
-										if item and IsMOSRotating(item) then
-											item = ToMOSRotating(item):GetRootParent();
-											if IsHeldDevice(item) then
-												actor.ItemInReach = ToHeldDevice(item);
-											end
-										end
-									end
-								end
-								local limbs = { actor.FGArm, actor.BGArm, actor.FGFoot, actor.BGFoot };
-								for _, limb in pairs(limbs) do
-									if limb then
-										local checkPos = limb.HandPos or limb.Pos;
-										if checkPos then
-											checkPos = checkPos
-												+ Vector(0, 1)
-												+ SceneMan
-													:ShortestDistance(actor.Pos, checkPos, true)
-													:SetMagnitude(1);
-											local terrCheck = SceneMan:GetTerrMatter(checkPos.X, checkPos.Y);
-											if terrCheck ~= rte.airID then
-												moveSpeed = math.min(
-													SceneMan:GetMaterialFromID(terrCheck).Friction * 0.1,
-													1
-												);
-												break;
-											end
-										end
-									end
-								end
-								moveSpeed = moveSpeed * stillness;
-
-								if actor.Status == Actor.UNSTABLE then
-									targetAngle = math.pi * 0.5;
-								end
-
-								if controller:IsState(Controller.BODY_JUMP) then
-									actor.Vel = actor.Vel
-										+ Vector(0, -moveSpeed * 0.5)
-										+ Vector(moveSpeed * 0.5, 0):RadRotate(actor:GetAimAngle(true));
-								elseif controller:IsState(Controller.BODY_CROUCH) then
-									actor.Vel = actor.Vel
-										+ Vector(0, moveSpeed * 0.5)
-										- Vector(moveSpeed * 0.5, 0):RadRotate(actor:GetAimAngle(true));
-								elseif
-									controller:IsState(Controller.AIM_UP) or controller:IsState(Controller.AIM_DOWN)
-								then
-									actor.Vel = actor.Vel + Vector(0, -moveSpeed * math.sin(aimAngle));
-								else
-									if controller:IsState(Controller.MOVE_RIGHT) then
-										actor.Vel = actor.Vel
-											+ Vector(moveSpeed * 0.5, 0)
-											+ Vector(moveSpeed * 0.5, 0):RadRotate(actor:GetAimAngle(true));
-									end
-									if controller:IsState(Controller.MOVE_LEFT) then
-										actor.Vel = actor.Vel
-											+ Vector(-moveSpeed * 0.5, 0)
-											+ Vector(moveSpeed * 0.5, 0):RadRotate(actor:GetAimAngle(true));
-									end
-								end
-							end
-							actor.AngularVel = actor.AngularVel * (1 - stillness)
-								- (actor.RotAngle - (aimAngle - targetAngle) * actor.FlipFactor)
-									/ (1 + actor.TravelImpulse.Magnitude / actor.Mass)
-									* 4
-									* stillness;
-						end
 					end
 				end
 			end

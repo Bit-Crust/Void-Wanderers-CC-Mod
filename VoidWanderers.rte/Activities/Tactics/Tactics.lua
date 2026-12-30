@@ -454,7 +454,6 @@ function tactics.start(self, isNewScene)
 	
 	self.AllowsUserSaving = not self.hardcoreId;
 	self.BuyMenuEnabled = false;
-	self.shopsCreated = false;
 
 	self.damageExperienceTimer = Timer();
 	self.damageExperienceTimer:SetSimTimeLimitS(self.constants.DamageExperienceInterval);
@@ -717,30 +716,6 @@ function tactics.start(self, isNewScene)
 
 						if altitude.Y > 1 then
 							SceneMan:RevealUnseenBox(x - 10, 0, self.constants.FogOfWarResolution + 20, altitude.Y + 10, Activity.TEAM_1);
-
-							if false and math.random(1, 1000) <= 4 then
-								local onScreen = false;
-								local platonicCrab = ToACrab(PresetMan:GetPreset("ACrab", "Crab", "Base.rte"));
-								local platonicMegaCrab = ToACrab(PresetMan:GetPreset("ACrab", "Mega Crab", "Base.rte"));
-								platonicCrab = math.random(1, 100) >= 100 and platonicMegaCrab or platonicCrab;
-
-								for player = Activity.PLAYER_NONE + 1, Activity.MAXPLAYERCOUNT - 1 do
-									onScreen = FrameMan.PlayerScreenWidth / 2 >= platonicCrab.Radius + SceneMan:ShortestDistance(Vector(x, 0), Vector(CameraMan:GetOffset(player).X + FrameMan.PlayerScreenWidth / 2, 0), true).Magnitude;
-									
-									if onScreen then
-										break;
-									end
-								end
-							
-								if not onScreen then
-									local crab = platonicCrab:Clone();
-
-									if crab then
-										crab.Pos = altitude + Vector(0, -128);
-										MovableMan:AddActor(crab);
-									end
-								end
-							end
 						end
 					end
 				end
@@ -1022,7 +997,6 @@ function tactics.update(self)
 			
 			local object = human.EquippedItem;
 			local kind = object.PresetName;
-			local delete = false;
 
 			if kind == "Blueprint" or kind == "Blackprint" then
 				local print = object;
@@ -1042,10 +1016,6 @@ function tactics.update(self)
 				local effect = self.spawning.createTextEffect(text);
 				effect.Pos = actor.AboveHUDPos + Vector(0, -8);
 				MovableMan:AddParticle(effect);
-			end
-
-			if delete then
-				object.ToDelete = true;
 			end
 		end
 

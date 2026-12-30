@@ -79,8 +79,8 @@ function mission:update(activity)
 				if actor.Team == Activity.TEAM_2 and (IsAHuman(actor) or IsACrab(actor)) then
 					local distance = SceneMan:ShortestDistance(device.Pos, actor.Pos, SceneMan.SceneWrapsX);
 
-					if distance:MagnitudeIsLessThan(self.alarmRange) then
-						activity.units.huntForActors(actor, Activity.TEAM_1);
+					if distance:MagnitudeIsLessThan(self.alarmRange) and activity.pursuit:IsIdle(actor) then
+						activity.pursuit:Hunt(actor, Activity.TEAM_1);
 					end
 				end
 			end
@@ -91,8 +91,8 @@ function mission:update(activity)
 		self.lastStandEnacted = true;
 
 		for actor in MovableMan.Actors do
-			if actor.Team == Activity.TEAM_2 and (IsAHuman(actor) or IsACrab(actor)) then
-				activity.units.huntForActors(actor);
+			if actor.Team == Activity.TEAM_2 and (IsAHuman(actor) or IsACrab(actor)) and activity.pursuit:IsIdle(actor) then
+				activity.pursuit:Hunt(actor, Activity.NOTEAM);
 			end
 		end
 	end

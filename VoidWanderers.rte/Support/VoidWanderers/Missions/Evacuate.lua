@@ -8,7 +8,7 @@ local mission = {};
 --	Events:		Given open sky, a contractor craft comes for the commander, and another if it is
 --				lost. The player's commander reaching them hands them over and quickens the
 --				enemy. Dropships of 2-3 of the target's units land at Garrison LZs one per
---				interval, hunting the commander until they are gone, except while enough
+--				interval, hunting the players' side until the commander is gone, except while enough
 --				enemies are alive. On the commander's death allies die, gib or go berserk.
 -----------------------------------------------------------------------
 function mission:create(activity)
@@ -28,7 +28,7 @@ function mission:create(activity)
 	commander.Team = Activity.TEAM_1;
 	activity.units.setAlly(commander, true, self.missionContractor);
 	commander:SetStringValue("VW_Name", activity.units.generateRandomName());
-	--It stays in the engine's "Brains" group, which is what enemies hunting brains look for. The engine gives any such brain of
+	--It stays in the engine's "Brains" group, which is what enemies hunting for them favor. The engine gives any such brain of
 	--a player's team to a player on loading, but tactics.start gives each their own back, and an ally cannot be controlled.
 
 	local pistols = activity.factions.makeListOfMostPowerfulWeapons(activity, faction, activity.constants.WeaponTypes.PISTOL, activity.constants.ReputationPerDifficulty * difficulty);
@@ -106,9 +106,7 @@ function mission:update(activity)
 			if actor.Team == Activity.TEAM_2 and activity.units.isCommonUnit(actor) then
 				enemyCount = enemyCount + 1;
 
-				if actor.AIMode ~= Actor.AIMODE_GOTO then
-					activity.units.hunt(actor, { quarry });
-				end
+				activity.pursuit:Hunt(actor, Activity.TEAM_1);
 			end
 		end
 
@@ -126,8 +124,7 @@ function mission:update(activity)
 					if actor then
 						actor.Team = Activity.TEAM_2;
 
-						actor:AddAISceneWaypoint(quarry.Pos);
-						actor.AIMode = Actor.AIMODE_GOTO;
+						activity.pursuit:Hunt(actor, Activity.TEAM_1);
 
 						if i == 3 and math.random() < 0.5 then
 							actor:AddInventoryItem(CreateTDExplosive("Timed Explosive"));
@@ -202,8 +199,8 @@ function mission:update(activity)
 					else
 						actor.Health = 0;
 					end
-				else
-					activity.units.huntForActors(actor, Activity.NOTEAM);
+				elseif activity.pursuit:IsIdle(actor) then
+					activity.pursuit:Hunt(actor, Activity.NOTEAM);
 				end
 			end
 		end

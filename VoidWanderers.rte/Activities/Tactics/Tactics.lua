@@ -433,6 +433,8 @@ function tactics.start(self, isNewScene)
 	self.soundHandler:Initialize(self);
 	self.command = dofile("VoidWanderers.rte/Activities/Tactics/Handlers/Command.lua");
 	self.command:Initialize(self);
+	self.pursuit = dofile("VoidWanderers.rte/Activities/Tactics/Handlers/Pursuit.lua");
+	self.pursuit:Initialize(self);
 
 	self.panels = {};
 
@@ -706,7 +708,6 @@ function tactics.start(self, isNewScene)
 			end
 
 			if self.fogOfWarEnabled then
-				SceneMan:MakeAllUnseen(Vector(self.constants.FogOfWarResolution, self.constants.FogOfWarResolution), Activity.TEAM_2);
 				SceneMan:MakeAllUnseen(Vector(self.constants.FogOfWarResolution, self.constants.FogOfWarResolution), Activity.TEAM_1);
 
 				if not self.vessel then
@@ -715,7 +716,6 @@ function tactics.start(self, isNewScene)
 						SceneMan:CastTerrainPenetrationRay(Vector(x, 0), Vector(0, SceneMan.Scene.Height), altitude, 50, 0);
 
 						if altitude.Y > 1 then
-							SceneMan:RevealUnseenBox(x - 10, 0, self.constants.FogOfWarResolution + 20, altitude.Y + 10, Activity.TEAM_2);
 							SceneMan:RevealUnseenBox(x - 10, 0, self.constants.FogOfWarResolution + 20, altitude.Y + 10, Activity.TEAM_1);
 
 							if false and math.random(1, 1000) <= 4 then
@@ -746,7 +746,7 @@ function tactics.start(self, isNewScene)
 				end
 
 				for actor in MovableMan.AddedActors do
-					if not IsADoor(actor) and actor.CanRevealUnseen then
+					if actor.Team == Activity.TEAM_1 and not IsADoor(actor) and actor.CanRevealUnseen then
 						for angle = 0, math.pi * 2, 0.05 do
 							SceneMan:CastSeeRay(actor.Team, actor.EyePos, Vector(150 + FrameMan.PlayerScreenWidth * 0.5, 0):RadRotate(angle), Vector(), 25, self.constants.FogOfWarResolution);
 						end
@@ -1256,6 +1256,10 @@ function tactics.update(self)
 			end
 		end
 	end
+	tracy.ZoneEnd();
+
+	tracy.ZoneBeginN("Pursuit");
+	self.pursuit:Update();
 	tracy.ZoneEnd();
 
 	tracy.ZoneBeginN("Connection Glitches");

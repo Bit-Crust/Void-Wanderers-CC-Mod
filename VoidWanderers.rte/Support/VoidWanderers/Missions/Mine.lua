@@ -69,8 +69,8 @@ function mission:update(activity)
 			if not IsACraft(actor) then
 				actor.AIMode = Actor.AIMODE_GOLDDIG;
 			end
-		elseif actor.Team == Activity.TEAM_2 and (IsAHuman(actor) or IsACrab(actor)) then
-			activity.units.huntForActors(actor, Activity.TEAM_1);
+		elseif actor.Team == Activity.TEAM_2 and (IsAHuman(actor) or IsACrab(actor)) and activity.pursuit:IsIdle(actor) then
+			activity.pursuit:Hunt(actor, Activity.TEAM_1);
 		end
 	end
 

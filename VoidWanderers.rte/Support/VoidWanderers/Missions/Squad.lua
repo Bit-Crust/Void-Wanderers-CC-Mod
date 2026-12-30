@@ -5,10 +5,10 @@ local mission = {};
 --				any other enemy brain. There is a commander for each player, all weaker
 --				than the first; the rest are of its squad until one has to succeed it.
 --	Points:		Squad<n>: Commander, Trooper; troopers cycle through the points.
---	Events:		3-16 troopers escort the commander; stragglers brainhunt after 25 seconds.
---				With the player near, the commander holds and its squad brainhunts after 25
---				seconds, or with no squad left brainhunts itself. Without a brain every
---				enemy brainhunts.
+--	Events:		3-16 troopers escort the commander; stragglers hunt after 25 seconds.
+--				With the player near, the commander holds and its squad hunts after 25
+--				seconds, or with no squad left hunts itself. Without a brain every
+--				enemy hunts.
 -----------------------------------------------------------------------
 function mission:create(activity)
 	print("SQUAD CREATE");
@@ -98,7 +98,7 @@ function mission:update(activity)
 
 				if member.handle.tag == self.brainHandle.tag then
 					table.remove(self.squad, i);
-				elseif actor.AIMode == Actor.AIMODE_GOTO then
+				elseif actor.AIMode == Actor.AIMODE_GOTO and not activity.pursuit:IsHunting(actor) then
 					actor:ClearAIWaypoints();
 					actor:AddAIMOWaypoint(brain);
 					member.strayTimer:Reset();
@@ -118,16 +118,16 @@ function mission:update(activity)
 
 	if not brainIsDead and playerIsNear then
 		if #self.squad == 0 then
-			brain.AIMode = Actor.AIMODE_BRAINHUNT;
-		elseif brain.AIMode ~= Actor.AIMODE_SENTRY then
-			brain.AIMode = Actor.AIMODE_SENTRY;
+			activity.pursuit:Hunt(brain, Activity.TEAM_1);
+		elseif activity.pursuit:IsHunting(brain) or brain.AIMode ~= Actor.AIMODE_SENTRY then
+			activity.pursuit:CallOff(brain);
 			self.assaultTimer:SetSimTimeLimitS(25);
 			self.assaultTimer:Reset();
 		end
 
 		if self.assaultTimer:IsPastSimTimeLimit() then
 			for _, member in ipairs(self.squad) do
-				member.handle:actor().AIMode = Actor.AIMODE_BRAINHUNT;
+				activity.pursuit:Hunt(member.handle:actor(), Activity.TEAM_1);
 			end
 		end
 	end
@@ -146,17 +146,21 @@ function mission:update(activity)
 				strayCount = strayCount + 1;
 
 				if member.strayTimer:IsPastSimMS(self.strayLimit * 1000) then
-					actor.AIMode = Actor.AIMODE_BRAINHUNT;
+					activity.pursuit:Hunt(actor, Activity.TEAM_1);
 					table.remove(self.squad, i);
-				elseif actor.AIMode ~= Actor.AIMODE_GOTO then
-					actor.AIMode = Actor.AIMODE_GOTO;
-					actor:ClearAIWaypoints();
+				elseif activity.pursuit:IsHunting(actor) or actor.AIMode ~= Actor.AIMODE_GOTO then
+					activity.pursuit:CallOff(actor);
 					actor:AddAIMOWaypoint(brain);
+					actor.AIMode = Actor.AIMODE_GOTO;
 				end
 			end
 		end
 
-		brain.AIMode = strayCount > 1 and Actor.AIMODE_SENTRY or Actor.AIMODE_BRAINHUNT;
+		if strayCount <= 1 then
+			activity.pursuit:Hunt(brain, Activity.TEAM_1);
+		elseif activity.pursuit:IsHunting(brain) or brain.AIMode ~= Actor.AIMODE_SENTRY then
+			activity.pursuit:CallOff(brain);
+		end
 	end
 
 	if brainIsDead and not self.lastStandEnacted then
@@ -164,7 +168,7 @@ function mission:update(activity)
 
 		for actor in MovableMan.Actors do
 			if actor.Team == Activity.TEAM_2 then
-				actor.AIMode = Actor.AIMODE_BRAINHUNT;
+				activity.pursuit:Hunt(actor, Activity.TEAM_1);
 			end
 		end
 	end

@@ -175,8 +175,8 @@ function mission:update(activity)
 
 			for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
 				if actor.Team == Activity.TEAM_2 and activity.units.isCommonUnit(actor) then
-					if math.random(0, 1) == 1 then
-						activity.units.huntForActors(actor, Activity.TEAM_1);
+					if math.random(0, 1) == 1 and activity.pursuit:IsIdle(actor) then
+						activity.pursuit:Hunt(actor, Activity.TEAM_1);
 					end
 				end
 			end end
@@ -246,8 +246,8 @@ function mission:update(activity)
 					else
 						actor.Health = 0;
 					end
-				else
-					activity.units.huntForActors(actor, Activity.NOTEAM);
+				elseif activity.pursuit:IsIdle(actor) then
+					activity.pursuit:Hunt(actor, Activity.NOTEAM);
 				end
 			end
 		end
@@ -258,7 +258,7 @@ function mission:update(activity)
 			if actor.Team == Activity.TEAM_2 and math.random() < 0.1 then
 				actor:GetController():SetState(Controller.WEAPON_FIRE, true);
 
-				if actor.AIMode == Actor.AIMODE_SENTRY then
+				if actor.AIMode == Actor.AIMODE_SENTRY and not activity.pursuit:IsHunting(actor) then
 					actor.AIMode = Actor.AIMODE_PATROL;
 				end
 			end

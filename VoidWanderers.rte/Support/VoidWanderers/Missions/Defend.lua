@@ -45,7 +45,10 @@ function mission:update(activity)
 				defenderCount = defenderCount + 1;
 			elseif actor.Team == Activity.TEAM_2 then
 				enemyCount = enemyCount + 1;
-				activity.units.huntForActors(actor, Activity.TEAM_1);
+
+				if activity.pursuit:IsIdle(actor) then
+					activity.pursuit:Hunt(actor, Activity.TEAM_1);
+				end
 			end
 		end
 	end end

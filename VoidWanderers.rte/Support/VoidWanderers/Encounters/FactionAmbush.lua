@@ -140,7 +140,7 @@ function encounter:update(activity)
 				if actor then
 					actor.Team = Activity.TEAM_2;
 					actor.Pos = self.nextSpawnPos + Vector(math.random(-4, 4), math.random(-2, 2));
-					actor.AIMode = Actor.AIMODE_BRAINHUNT;
+					activity.pursuit:Hunt(actor, Activity.TEAM_1);
 					actor.HFlipped = cnt == 1 and math.random() < 0.5 or i % 2 == 0;
 					MovableMan:AddActor(actor);
 					actor:FlashWhite(math.random(200, 300));

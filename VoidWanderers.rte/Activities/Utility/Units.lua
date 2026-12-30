@@ -340,81 +340,6 @@ function Units.generateRandomName()
 	end
 end
 
-function Units.huntForActors(hunter, targetTeam)
-	if hunter and MovableMan:IsActor(hunter) and hunter.AIMode == Actor.AIMODE_SENTRY then
-		local enemies = {};
-		local brains = {};
-		local closestActor, closestDistance;
-
-		for target in MovableMan.Actors do
-			if
-				(targetTeam == nil or targetTeam == Activity.NOTEAM or target.Team == targetTeam)
-				and target.ID ~= hunter.ID
-				and (target.ClassName == "AHuman" or target.ClassName == "ACrab")
-			then
-				table.insert(enemies, target);
-				local dist = SceneMan:ShortestDistance(hunter.Pos, target.Pos, true);
-
-				if not closestDistance or dist:MagnitudeIsLessThan(closestDistance) then
-					closestDistance = dist.Magnitude;
-					closestActor = target;
-				end
-
-				if Units.isBrain(target) then
-					table.insert(brains, target);
-				end
-			end
-		end
-
-		local target;
-
-		if #brains > 0 and math.random(3) <= 1 then
-			hunter.AIMode = Actor.AIMODE_GOTO;
-			target = brains[math.random(#brains)];
-			hunter:AddAIMOWaypoint(target);
-		elseif #enemies > 0 then
-			hunter.AIMode = Actor.AIMODE_GOTO;
-			target = math.random() * SceneMan.SceneWidth * 0.3 > closestDistance and closestActor
-				or enemies[math.random(#enemies)];
-
-			if SceneMan:IsUnseen(target.Pos.X, target.Pos.Y, hunter.Team) then
-				hunter:AddAISceneWaypoint(target.Pos);
-			else
-				hunter:AddAIMOWaypoint(target);
-			end
-		else
-			hunter.AIMode = Actor.AIMODE_PATROL;
-		end
-
-		return target;
-	end
-
-	return nil;
-end
-
-function Units.hunt(hunter, targets)
-	if hunter and MovableMan:IsActor(hunter) and #targets > 0 then
-		local target = targets[math.random(#targets)];
-
-		if target then
-			hunter.AIMode = Actor.AIMODE_GOTO;
-			hunter:ClearMovePath();
-
-			if MovableMan:IsActor(target) and not SceneMan:IsUnseen(target.Pos.X, target.Pos.Y, hunter.Team) then
-				hunter:AddAIMOWaypoint(target);
-			elseif IsActor(target) then
-				hunter:AddAISceneWaypoint(target.Pos);
-			end
-
-			hunter:UpdateMovePath();
-			return true;
-		end
-
-		hunter.AIMode = Actor.AIMODE_PATROL;
-	end
-
-	return false;
-end
 -----------------------------------------------------------------------
 -- Get table with inventory of actor, inventory cleared as a result
 -----------------------------------------------------------------------
@@ -506,6 +431,8 @@ end
 --An ally is on the players' side but not of their crew. The employer is the participant who is paid for letting them go, or 0 if
 --nobody is.
 function Units.setAlly(actor, yes, employer)
+	actor:RemoveNumberValue("VW_HuntedTeam");
+
 	if yes then
 		actor:SetNumberValue("VW_Ally", 1);
 

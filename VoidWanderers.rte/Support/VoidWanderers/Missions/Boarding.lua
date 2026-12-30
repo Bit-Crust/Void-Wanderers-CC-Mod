@@ -6,7 +6,7 @@ local mission = {};
 --				Commander points in order, all weaker than the first.
 --	Points:		Garrison<n>: Commander, unit points.
 --				Systems<n>: Clones Deploy for reinforcements, else there are none.
---	Events:		From the start 3-16 brainhunting units arrive 1-2 at a time at Clones Deploy.
+--	Events:		From the start 3-16 hunting units arrive 1-2 at a time at Clones Deploy.
 --				After 10-30 seconds every enemy but the commanders hunts the player. The
 --				first commander may carry a blueprint, destroyed once reinforcements are spent.
 --				On the last one's death enemies die, gib or go berserk. Nobody has contracted
@@ -89,7 +89,7 @@ function mission:update(activity)
 					if actor then
 						actor.Pos = self.cloneSpawn;
 						actor.Team = Activity.TEAM_2;
-						actor.AIMode = Actor.AIMODE_BRAINHUNT;
+						activity.pursuit:Hunt(actor, Activity.TEAM_1);
 						MovableMan:AddActor(actor);
 					end
 				end
@@ -100,8 +100,8 @@ function mission:update(activity)
 			self.counterAttackEnacted = true;
 
 			for actor in MovableMan.Actors do
-				if actor.Team == Activity.TEAM_2 and activity.units.isCommonUnit(actor) then
-					activity.units.huntForActors(actor, Activity.TEAM_1);
+				if actor.Team == Activity.TEAM_2 and activity.units.isCommonUnit(actor) and activity.pursuit:IsIdle(actor) then
+					activity.pursuit:Hunt(actor, Activity.TEAM_1);
 				end
 			end
 		end
@@ -120,15 +120,15 @@ function mission:update(activity)
 					else
 						actor.Health = 0;
 					end
-				else
-					activity.units.huntForActors(actor, Activity.NOTEAM);
+				elseif activity.pursuit:IsIdle(actor) then
+					activity.pursuit:Hunt(actor, Activity.NOTEAM);
 				end
 			end
 		end
 	else
 		for actor in MovableMan.Actors do
 			if actor.Team == Activity.TEAM_2 then
-				if actor.AIMode == Actor.AIMODE_SENTRY then
+				if actor.AIMode == Actor.AIMODE_SENTRY and not activity.pursuit:IsHunting(actor) then
 					actor.AIMode = Actor.AIMODE_PATROL;
 				end
 

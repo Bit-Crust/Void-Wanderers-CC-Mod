@@ -127,8 +127,8 @@ function mission:update(activity)
 
 			for _, set in ipairs{ MovableMan.Actors, MovableMan.AddedActors } do for actor in set do
 				if actor.Team == Activity.TEAM_2 and activity.units.isCommonUnit(actor) then
-					if math.random(0, 1) == 1 then
-						activity.units.huntForActors(actor, Activity.TEAM_1);
+					if math.random(0, 1) == 1 and activity.pursuit:IsIdle(actor) then
+						activity.pursuit:Hunt(actor, Activity.TEAM_1);
 					end
 				end
 			end end

@@ -142,6 +142,10 @@ Constants.RandomEncounterProbability = 0.0015;
 
 Constants.FogOfWarResolution = 20;
 
+Constants.PursuitInterval = 0.5;
+Constants.PursuitLostTime = 1.5;
+Constants.PursuitTravelTime = 90;
+
 Constants.PresetNames = {
 	"Infantry 1",
 	"Infantry 2",

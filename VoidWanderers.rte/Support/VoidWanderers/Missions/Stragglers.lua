@@ -60,15 +60,8 @@ function mission:create(activity)
 		nw.Employer = 0;
 		nw.Player = self.fakePlayer;
 		local rand = math.random();
-		if tm == Activity.TEAM_2 and rand < 0.5 then
-			if rand < 0.1 then
-				nw.AIMode = Actor.AIMODE_BRAINHUNT;
-			else
-				nw.AIMode = Actor.AIMODE_PATROL;
-			end
-		else
-			nw.AIMode = Actor.AIMODE_SENTRY;
-		end
+		local isHunter = tm == Activity.TEAM_2 and rand < 0.1 and i > officerCount;
+		nw.AIMode = tm == Activity.TEAM_2 and rand >= 0.1 and rand < 0.5 and Actor.AIMODE_PATROL or Actor.AIMODE_SENTRY;
 		nw.Pos = enmpos[i];
 
 		if i <= officerCount then
@@ -77,6 +70,10 @@ function mission:create(activity)
 		end
 
 		local actor = activity.missionHandler:SpawnViaTable(nw);
+
+		if isHunter then
+			activity.pursuit:Hunt(actor, Activity.TEAM_1);
+		end
 
 		if i <= officerCount then
 			activity.experienceHandler:SetVeterancy(actor, 0, math.random(3));

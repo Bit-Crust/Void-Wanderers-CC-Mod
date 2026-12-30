@@ -319,6 +319,7 @@ function Storage.getCloneShopArray(activity, makefilters)
 				local ii = #clones + 1;
 				clones[ii] = {};
 				clones[ii].Preset = actor.preset;
+				clones[ii].Module = actor.module;
 				clones[ii].Class = actor.class;
 
 				clones[ii].Faction = faction;
@@ -938,6 +939,21 @@ function Storage.takeCloneItem(activity, uniqueID, preset, module)
 	end
 
 	return item;
+end
+
+-----------------------------------------------------------------------
+--	Lists what a stored clone can be refitted with, or returns nil if nobody here sells its kind.
+-----------------------------------------------------------------------
+function Storage.getCloneRefits(activity, uniqueID)
+	local clone = Storage.findClone(activity, uniqueID);
+
+	for _, sold in ipairs(Storage.getCloneShopArray(activity)) do
+		if sold.Preset == clone.PresetName and sold.Module == clone.ModuleName and sold.Class == clone.ClassName then
+			return activity.refits.getRefits(clone, sold.Price);
+		end
+	end
+
+	return nil;
 end
 
 function Storage.countUsedClonesInArray(arr)

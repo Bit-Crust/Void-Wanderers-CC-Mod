@@ -146,6 +146,22 @@ function Units.replaceLimbs(actor, limbs)
 	return false;
 end
 
+function Units.strengthenPart(part, factor)
+	part.GibImpulseLimit = part.GibImpulseLimit * factor;
+	part.GibWoundLimit = part.GibWoundLimit * factor;
+	part.DamageMultiplier = part.DamageMultiplier / factor;
+	part.JointStrength = part.JointStrength * factor;
+
+	if IsArm(part) then
+		local arm = ToArm(part);
+		arm.GripStrength = arm.GripStrength * factor;
+		arm.ThrowStrength = arm.ThrowStrength * math.sqrt(factor);
+	elseif IsAEJetpack(part) then
+		local jetpack = ToAEJetpack(part);
+		jetpack.JetTimeTotal = jetpack.JetTimeTotal * factor;
+	end
+end
+
 function Units.attemptReplaceLimb(actor, limb)
 	local j = 0;
 	local isArm = string.find(limb.PresetName, " Arm");

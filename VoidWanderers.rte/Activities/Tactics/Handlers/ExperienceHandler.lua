@@ -78,7 +78,6 @@ function ExperienceHandler:SetVeterancy(actor, veterancy, prestige)
 	prestige = prestige or actor:GetNumberValue("VW_Prestige");
 	local strength = self:Strength(veterancy, prestige);
 	local factor = strength / (actor:NumberValueExists("VW_Strength") and actor:GetNumberValue("VW_Strength") or 1);
-	local sqrtFactor = math.sqrt(factor);
 	actor:SetNumberValue("VW_Veterancy", veterancy);
 	actor:SetNumberValue("VW_Prestige", prestige);
 	actor:SetNumberValue("VW_Strength", strength);
@@ -90,38 +89,17 @@ function ExperienceHandler:SetVeterancy(actor, veterancy, prestige)
 	actor.DamageMultiplier = actor.DamageMultiplier / factor;
 
 	for attachable in actor.Attachables do
-		attachable.GibImpulseLimit = attachable.GibImpulseLimit * factor;
-		attachable.GibWoundLimit = attachable.GibWoundLimit * factor;
-		attachable.DamageMultiplier = attachable.DamageMultiplier / factor;
-		attachable.JointStrength = attachable.JointStrength * factor;
+		self.activity.units.strengthenPart(attachable, factor);
 	end
 
-	local human = IsAHuman(actor) and ToAHuman(actor) or nil;
-
-	if human then
-		for _, armName in ipairs{ "FGArm", "BGArm" } do
-			local arm = human[armName];
-
-			if arm then
-				arm.GripStrength = arm.GripStrength * factor;
-				arm.ThrowStrength = arm.ThrowStrength * sqrtFactor;
-			end
-		end
-	end
-
-	local crab = IsACrab(actor) and ToACrab(actor) or nil;
-	local commonActor = human or crab;
+	local commonActor = IsAHuman(actor) and ToAHuman(actor) or IsACrab(actor) and ToACrab(actor) or nil;
 
 	if commonActor then
+		local sqrtFactor = math.sqrt(factor);
 		-- SetLimbPathSpeed writes whichever speed preset the walk path last used rather than the one given, so this only scales normal walking speed if the actor wasn't last sprinting.
 		-- TODO: For the next release, SetLimbPathSpeed should write the preset it is given.
 		commonActor:SetLimbPathSpeed(1, commonActor:GetLimbPathSpeed(1) * sqrtFactor);
 		commonActor.LimbPathPushForce = commonActor.LimbPathPushForce * sqrtFactor;
-		local jetpack = commonActor.Jetpack;
-
-		if jetpack then
-			jetpack.JetTimeTotal = jetpack.JetTimeTotal * factor;
-		end
 	end
 end
 

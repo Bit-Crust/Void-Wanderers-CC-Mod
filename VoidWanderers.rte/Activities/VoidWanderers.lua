@@ -95,6 +95,7 @@ function VoidWanderers:StartActivity(isNewGame)
 		self.offSceneHolderInScene = true;
 		self.magazineCapacitiesToRestore = true;
 		self.goldCarriedToRestore = true;
+		self.strengthToRestore = true;
 		self.modeToResume = "Tactics";
 
 		if seating and not seating.savedStrings then
@@ -208,6 +209,21 @@ function VoidWanderers:UpdateActivity()
 			if actor:NumberValueExists("VW_GoldCarried") then
 				actor.GoldCarried = actor:GetNumberValue("VW_GoldCarried");
 				actor:RemoveNumberValue("VW_GoldCarried");
+			end
+		end
+	end
+
+	if self.strengthToRestore then
+		self.strengthToRestore = nil;
+
+		for _, actor in ipairs(self:savedActors()) do
+			if actor:NumberValueExists("VW_Strength") then
+				local strength = actor:GetNumberValue("VW_Strength");
+				self.units.strengthenUnsaved(actor, strength);
+
+				for attachable in actor.Attachables do
+					self.units.strengthenUnsaved(attachable, strength);
+				end
 			end
 		end
 	end

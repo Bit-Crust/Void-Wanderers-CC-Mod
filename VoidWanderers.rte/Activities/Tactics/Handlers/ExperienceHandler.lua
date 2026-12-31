@@ -213,24 +213,10 @@ function ExperienceHandler:SetVeterancy(actor, veterancy, prestige)
 	actor:SetNumberValue("VW_Prestige", prestige);
 	actor:SetNumberValue("VW_Strength", strength);
 
-	actor.Perceptiveness = actor.Perceptiveness * factor;
-	actor.ImpulseDamageThreshold = actor.ImpulseDamageThreshold * factor;
-	actor.GibImpulseLimit = actor.GibImpulseLimit * factor;
-	actor.GibWoundLimit = actor.GibWoundLimit * factor;
-	actor.DamageMultiplier = actor.DamageMultiplier / factor;
+	self.activity.units.strengthenUnsaved(actor, factor);
 
 	for attachable in actor.Attachables do
 		self.activity.units.strengthenPart(attachable, factor);
-	end
-
-	local commonActor = IsAHuman(actor) and ToAHuman(actor) or IsACrab(actor) and ToACrab(actor) or nil;
-
-	if commonActor then
-		local sqrtFactor = math.sqrt(factor);
-		-- SetLimbPathSpeed writes whichever speed preset the walk path last used rather than the one given, so this only scales normal walking speed if the actor wasn't last sprinting.
-		-- TODO: For the next release, SetLimbPathSpeed should write the preset it is given.
-		commonActor:SetLimbPathSpeed(1, commonActor:GetLimbPathSpeed(1) * sqrtFactor);
-		commonActor.LimbPathPushForce = commonActor.LimbPathPushForce * sqrtFactor;
 	end
 end
 

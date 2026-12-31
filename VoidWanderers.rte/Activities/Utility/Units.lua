@@ -146,17 +146,41 @@ function Units.replaceLimbs(actor, limbs)
 	return false;
 end
 
-function Units.strengthenPart(part, factor)
-	part.GibImpulseLimit = part.GibImpulseLimit * factor;
-	part.GibWoundLimit = part.GibWoundLimit * factor;
-	part.DamageMultiplier = part.DamageMultiplier / factor;
-	part.JointStrength = part.JointStrength * factor;
+-----------------------------------------------------------------------
+--	Strengthens an actor or a part of one in all that the engine doesn't save, which is also to be done again once it is loaded.
+--	TODO: For the next release, Scene::SaveSceneObject should save these.
+-----------------------------------------------------------------------
+function Units.strengthenUnsaved(object, factor)
+	object.GibImpulseLimit = object.GibImpulseLimit * factor;
+	object.GibWoundLimit = object.GibWoundLimit * factor;
+	object.DamageMultiplier = object.DamageMultiplier / factor;
 
-	if IsArm(part) then
-		local arm = ToArm(part);
+	if IsArm(object) then
+		local arm = ToArm(object);
 		arm.GripStrength = arm.GripStrength * factor;
 		arm.ThrowStrength = arm.ThrowStrength * math.sqrt(factor);
-	elseif IsAEJetpack(part) then
+	elseif IsActor(object) then
+		local actor = ToActor(object);
+		actor.Perceptiveness = actor.Perceptiveness * factor;
+		actor.ImpulseDamageThreshold = actor.ImpulseDamageThreshold * factor;
+
+		local commonActor = IsAHuman(actor) and ToAHuman(actor) or IsACrab(actor) and ToACrab(actor) or nil;
+
+		if commonActor then
+			local sqrtFactor = math.sqrt(factor);
+			-- SetLimbPathSpeed writes whichever speed preset the walk path last used rather than the one given, so this only scales normal walking speed if the actor wasn't last sprinting.
+			-- TODO: For the next release, SetLimbPathSpeed should write the preset it is given.
+			commonActor:SetLimbPathSpeed(1, commonActor:GetLimbPathSpeed(1) * sqrtFactor);
+			commonActor.LimbPathPushForce = commonActor.LimbPathPushForce * sqrtFactor;
+		end
+	end
+end
+
+function Units.strengthenPart(part, factor)
+	Units.strengthenUnsaved(part, factor);
+	part.JointStrength = part.JointStrength * factor;
+
+	if IsAEJetpack(part) then
 		local jetpack = ToAEJetpack(part);
 		jetpack.JetTimeTotal = jetpack.JetTimeTotal * factor;
 	end

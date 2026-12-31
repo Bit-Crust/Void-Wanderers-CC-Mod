@@ -842,7 +842,7 @@ function ClonesPanel:Update()
 
 					if listed then
 						local prefix = i == refitSelected and "> " or "";
-						activity.drawing.drawString(prefix .. listed.name, pos + Vector(-138, lineOffset), 100, 11, not listed.slot, nil, nil, nil, nil, screen);
+						activity.drawing.drawString(prefix .. listed.name, pos + Vector(-138, lineOffset), 100, 11, nil, nil, nil, nil, nil, screen);
 						activity.drawing.drawString("\198 " .. listed.price .. " oz", pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2, nil, nil, screen);
 						lineOffset = lineOffset + 11;
 					end

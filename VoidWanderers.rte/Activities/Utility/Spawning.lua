@@ -387,18 +387,6 @@ function Spawning.makeActor(activity, class, preset, module, xp, identity, playe
 	return actor;
 end
 
-function Spawning.createTextEffect(text)
-	local effect = CreateMOPixel("Text Effect", "VoidWanderers.rte");
-	
-	effect:SetStringValue("VW_Text", text);
-
-	local significance = math.max(0.001, math.sqrt(FrameMan:CalculateTextWidth(text, false)));
-
-	effect.Lifetime = effect.Lifetime * significance;
-	effect.Vel = Vector(0, -2) / significance;
-
-	return effect;
-end
 -----------------------------------------------------------------------
 -- Creates a blueprint for given <faction>.
 -- Returns the blueprint, and whether an unlock could be found.

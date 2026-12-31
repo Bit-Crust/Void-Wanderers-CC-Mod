@@ -145,6 +145,7 @@
 	- allied units answer to their officers, and can be paid for and taken into the crew
 	- rank is now veterancy, and sets the hue of a unit's badge; prestige sets its shape, and claiming it no longer makes a unit weaker
 	- conscious units can now be carried if they weigh 100 kg or less with their gear, or if they wear no jetpack, and stay on their own team while held
+	- experience gains and other floating text no longer have a glow behind them
 	the ship
 	- robotic units can be refitted with their own lost arms and legs, and any unit with its lost armor, at the clones panel while docked at a trade star which sells that unit
 	- trade stars sell prosthetic arms and legs, for a lot; the imperatus arm and leg are gone, and become prosthetic ones in older saves

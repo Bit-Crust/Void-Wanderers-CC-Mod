@@ -293,6 +293,35 @@ function Drawing.showScreenText(text, centered)
 	end
 end
 
+Drawing.floatingTextRise = 20;
+
+--The wider the text, the longer it stays and the slower it rises.
+function Drawing.showFloatingText(activity, text, pos)
+	local timer = Timer();
+	timer:SetSimTimeLimitS(math.sqrt(FrameMan:CalculateTextWidth(text, false)) / 2);
+
+	--A vector sent from another Lua state is still that state's, to be collected at any time, so it is copied to be kept.
+	pos = Vector(pos.X, pos.Y);
+	SceneMan:WrapPosition(pos);
+
+	table.insert(activity.floatingTexts, { text = text, pos = pos, timer = timer });
+end
+
+--TODO: For the next release, Lua should be able to draw a glow, which would go behind these. PostProcessMan:RegisterPostEffect is
+--bound but takes a bitmap, which Lua has no way to get; it should take a file path, as DrawBitmapPrimitive does.
+function Drawing.drawFloatingTexts(activity)
+	for i = #activity.floatingTexts, 1, -1 do
+		local floatingText = activity.floatingTexts[i];
+
+		if floatingText.timer:IsPastSimTimeLimit() then
+			table.remove(activity.floatingTexts, i);
+		else
+			local rise = Vector(0, Drawing.floatingTextRise * floatingText.timer.SimTimeLimitProgress);
+			PrimitiveMan:DrawTextPrimitive(Activity.PLAYER_NONE, floatingText.pos - rise, floatingText.text, false, 1);
+		end
+	end
+end
+
 function Drawing.highlightObject(object)
 	local radius = IsActor(object) and object.IndividualRadius or object.Radius;
 	local part = CreateMOSParticle("Tiny Blue Glow", "VoidWanderers.rte");

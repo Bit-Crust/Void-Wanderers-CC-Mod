@@ -114,22 +114,20 @@ function Factions.readPrint(activity, print, reader)
 	local actor = ToActor(reader);
 
 	if activity.units.isCommander(actor) then
-		local text = print:GetStringValue("VW_Text");
+		local text = print:GetStringValue("VW_Text"):gsub("\\n", "\n");
 		local class = print:GetStringValue("VW_ClassUnlock");
 		local preset = print:GetStringValue("VW_PresetUnlock");
 		local module = print:GetStringValue("VW_ModuleUnlock");
 		local isUnlocked = Factions.isEntityUnlocked(activity, print.PresetName, class, preset, module);
 
 		if text == "" or isUnlocked then
-			text = "Nothing of value was found." .. (isUnlocked and ("\\n" .. preset .. " already unlocked.") or "");
+			text = "Nothing of value was found." .. (isUnlocked and ("\n" .. preset .. " already unlocked.") or "");
 		else
 			Factions.unlockEntity(activity, print.PresetName, class, preset, module);
 			actor:FlashWhite(50);
 		end
 
-		local effect = activity.spawning.createTextEffect(text);
-		effect.Pos = actor.AboveHUDPos + Vector(0, -8);
-		MovableMan:AddParticle(effect);
+		activity.drawing.showFloatingText(activity, text, actor.AboveHUDPos + Vector(0, -8));
 	end
 end
 

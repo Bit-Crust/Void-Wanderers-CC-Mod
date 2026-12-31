@@ -34,6 +34,7 @@ function tactics.start(self, isNewScene)
 	end
 
 	self.atShop = false;
+	self.floatingTexts = {};
 
 	self.holdTimer = {};
 
@@ -307,6 +308,7 @@ function tactics.update(self)
 	self.economy.changePlayerGold(self, 0);
 
 	self.unitDisplay:Update();
+	self.drawing.drawFloatingTexts(self);
 
 	tracy.ZoneBeginN("Encounter");
 	if self.encounter then

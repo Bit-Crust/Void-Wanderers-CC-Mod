@@ -816,11 +816,18 @@ function ClonesPanel:Update()
 				local refit = refits[refitSelected];
 
 				if refit and activity.firePressState[player] == activity.pressStates.FRESH then
-					if refit.price <= activity.economy.getPlayerGold(activity, 0) then
-						activity.refits.fit(activity, activity.storage.findClone(activity, clone.UniqueID), refit);
+					local storageFull = activity.storage.countUsedStorageInArray(activity.storageItems) >= activity.playerVessel.storageCapacity;
+
+					if refit.armorID and storageFull then
+						self.messageText = "Item storage full!";
+						self.messageTimer:Reset();
+					elseif refit.price <= activity.economy.getPlayerGold(activity, 0) then
+						activity.storage.storeItem(activity, activity.refits.fit(activity, activity.storage.findClone(activity, clone.UniqueID), refit));
+						activity.storageItems, activity.storageFilters = activity.storage.getStorageArray(activity, true);
 						activity.economy.changePlayerGold(activity, -refit.price);
 						activity.clones = activity.storage.getClonesArray(activity);
-						table.remove(refits, refitSelected);
+						self.refits = activity.storage.getCloneRefits(activity, clone.UniqueID);
+						refits = self.refits or {};
 						refitSelected = math.max(1, math.min(#refits, refitSelected));
 						refit = refits[refitSelected];
 					else
@@ -849,8 +856,17 @@ function ClonesPanel:Update()
 				end
 
 				if refit then
-					PrimitiveMan:DrawBitmapPrimitive(screen, pos + Vector(70, -35), refit.part, 0, 0, false, false);
-					local text = refit.part.PresetName .. "\n" .. (refit.replaced and "Replaces " .. refit.replaced or "Missing");
+					local text = refit.part.PresetName .. "\nMissing";
+					local partPos = pos + Vector(70, -35);
+
+					if refit.replaced then
+						text = refit.part.PresetName .. "\nReplaces " .. refit.replaced.PresetName .. (refit.armorID and ", which is put in storage" or "");
+						partPos = pos + Vector(105, -35);
+						activity.drawing.drawReplaced(screen, pos + Vector(35, -35), refit.replaced);
+						activity.drawing.drawString(">", pos + Vector(70, -35), 20, 11, nil, nil, 1, 1, nil, screen);
+					end
+
+					PrimitiveMan:DrawBitmapPrimitive(screen, partPos, refit.part, 0, 0, false, false);
 					activity.drawing.drawString(activity.drawing.splitStringToFitWidth(text, 130, false), pos + Vector(70, 10), 135, 66, nil, nil, 1, nil, nil, screen);
 				else
 					local text = self.refits and "-- NOTHING TO REFIT --" or "-- NO PARTS SOLD HERE --";

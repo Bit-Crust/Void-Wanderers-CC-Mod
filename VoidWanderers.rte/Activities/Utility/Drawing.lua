@@ -333,6 +333,11 @@ function Drawing.highlightObject(object)
 	end
 end
 
+--Only Transparency weighs the color channels apart. The red is the sprite's own, and the green and blue mostly what is behind it.
+function Drawing.drawReplaced(player, pos, object)
+	PrimitiveMan:DrawPrimitives(DrawBlendMode.Transparency, 0, 80, 80, 0, { BitmapPrimitive(player, pos, ToMOSprite(object), 0, 0, false, false) });
+end
+
 function Drawing.drawMenuBox(player, x1, y1, x2, y2, palette)
 	player = player or Activity.PLAYER_NONE;
 	palette = palette or Drawing.menuNormalIdle;

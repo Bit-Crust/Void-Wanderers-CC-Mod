@@ -942,18 +942,27 @@ function Storage.takeCloneItem(activity, uniqueID, preset, module)
 end
 
 -----------------------------------------------------------------------
---	Lists what a stored clone can be refitted with, or returns nil if nobody here sells its kind.
+--	Lists what a stored clone can be refitted with, or returns nil if nobody here sells its kind or a prosthetic for it.
 -----------------------------------------------------------------------
 function Storage.getCloneRefits(activity, uniqueID)
 	local clone = Storage.findClone(activity, uniqueID);
+	local clonePrice;
+	local prostheticPrices = {};
 
 	for _, sold in ipairs(Storage.getCloneShopArray(activity)) do
 		if sold.Preset == clone.PresetName and sold.Module == clone.ModuleName and sold.Class == clone.ClassName then
-			return activity.refits.getRefits(clone, sold.Price);
+			clonePrice = sold.Price;
 		end
 	end
 
-	return nil;
+	for _, sold in ipairs((Storage.getItemShopArray(activity))) do
+		if sold.Module == "VoidWanderers.rte" then
+			prostheticPrices[sold.Preset] = sold.Price;
+		end
+	end
+
+	local refits = activity.refits.getRefits(clone, clonePrice, prostheticPrices);
+	return (clonePrice or #refits > 0) and refits or nil;
 end
 
 function Storage.countUsedClonesInArray(arr)

@@ -186,16 +186,17 @@ function Units.strengthenPart(part, factor)
 	end
 end
 
-function Units.attemptReplaceLimb(actor, limb)
+--Fits the front limb first if both are missing, unless given the slot to fit.
+function Units.attemptReplaceLimb(actor, limb, slot)
 	local j = 0;
 	local isArm = string.find(limb.PresetName, " Arm");
 	local isLeg = string.find(limb.PresetName, " Leg");
 	local isHead = string.find(limb.PresetName, " Head");
 
 	if isArm then
-		j = not actor.FGArm and 1 or (not actor.BGArm and 2 or j);
+		j = not actor.FGArm and slot ~= "BGArm" and 1 or (not actor.BGArm and 2 or j);
 	elseif isLeg then
-		j = not actor.FGLeg and 3 or (not actor.BGLeg and 4 or j);
+		j = not actor.FGLeg and slot ~= "BGLeg" and 3 or (not actor.BGLeg and 4 or j);
 	elseif isHead and actor.Head == nil and not Units.isBrain(actor) then
 		-- A brain's head is the brain, so losing it is the end. No replacing that.
 		j = 5;

@@ -55,7 +55,7 @@ function Refits.getRefits(host, hostPrice)
 		if part then
 			slotted[part.UniqueID] = true;
 
-			if slot ~= "Head" and not (current and current:GetModuleAndPresetName() == part:GetModuleAndPresetName()) then
+			if not (current and current:GetModuleAndPresetName() == part:GetModuleAndPresetName()) then
 				addRefit(part, slot, current);
 			end
 		end

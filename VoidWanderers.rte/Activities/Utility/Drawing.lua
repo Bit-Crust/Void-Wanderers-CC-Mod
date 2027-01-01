@@ -267,58 +267,21 @@ function Drawing.drawString(str, pos, width, height, smallFont, lineOffset, hali
 
 	return Vector(0, totalY + lineOffset), str:sub(lastIndex + 1, -1);
 end
-Drawing.emptyBlend = { 000, 000, 000, 000 };
 -- There is no additive blend mode; Screen is the nearest. In indexed color only the alpha amount weighs a blend, and 0 is full strength.
 Drawing.menuBlendMode = DrawBlendMode.Screen;
 Drawing.menuBlendAmount = 0;
 
---By veterancy, from green to seasoned. The palette has no violet, so the hues go by way of yellow.
-Drawing.badgeBaseColor = {
-	[0] = {19,66,13},
-	{32,50,6},
-	{72,40,8},
-	{72,40,8},
-	{56,8,8},
-	{49,6,6}
+--A badge's color is its prestige, its shape its veterancy; an experience bar of the same prestige takes its light, middle and dark.
+Drawing.prestigePalettes = {
+	[0] = { 118, 71, 25 },
+	{ 13, 12, 242 },
+	{ 149, 121, 139 },
+	{ 197, 210, 225 },
+	{ 53, 183, 1 },
+	{ 5, 210, 201 },
+	{ 53, 243, 239 },
+	{ 86, 12, 242 }
 };
-
-Drawing.badgeRaisedColor = {
-	[0] = {69,166,49},
-	{175,208,73},
-	{249,243,56},
-	{237,155,25},
-	{237,90,14},
-	{234,21,7}
-};
-
-Drawing.badgeEmbossColor = {
-	[0] = {36,130,17},
-	{88,130,30},
-	{198,133,64},
-	{170,24,8},
-	{124,22,7},
-	{124,22,7}
-};
-
-for _, part in pairs{ Drawing.badgeBaseColor, Drawing.badgeRaisedColor, Drawing.badgeEmbossColor } do
-	for _, palette in pairs(part) do
-		for channel = 1, #palette do
-			palette[channel] = (1 - palette[channel] / 255) * 100;
-		end
-	end
-end
-
-Drawing.badgeShadePath = {};
-Drawing.badgeBasePath = {};
-Drawing.badgeRaisedPath = {};
-Drawing.badgeEmbossedPath = {};
-
-for i = 0, 5 do
-	Drawing.badgeShadePath[i] = "VoidWanderers.rte/GUIs/PieSlices/Prestige/BadgeShade00" .. i .. ".png";
-	Drawing.badgeBasePath[i] = "VoidWanderers.rte/GUIs/PieSlices/Prestige/BadgeBase00" .. i .. ".png";
-	Drawing.badgeRaisedPath[i] = "VoidWanderers.rte/GUIs/PieSlices/Prestige/BadgeRaised00" .. i .. ".png";
-	Drawing.badgeEmbossedPath[i] = "VoidWanderers.rte/GUIs/PieSlices/Prestige/BadgeHigh00" .. i .. ".png";
-end
 
 --For what everyone is to know, drawn over whatever text the screens have. A primitive for no player is drawn on every screen, but
 --text for no screen is ignored.
@@ -327,6 +290,35 @@ function Drawing.showScreenText(text, centered)
 	for screen = 0, Activity.MAXPLAYERCOUNT - 1 do
 		FrameMan:ClearScreenText(screen);
 		FrameMan:SetScreenText(text, screen, 0, 1000, centered ~= false);
+	end
+end
+
+Drawing.floatingTextRise = 20;
+
+--The wider the text, the longer it stays and the slower it rises.
+function Drawing.showFloatingText(activity, text, pos)
+	local timer = Timer();
+	timer:SetSimTimeLimitS(math.sqrt(FrameMan:CalculateTextWidth(text, false)) / 2);
+
+	--A vector sent from another Lua state is still that state's, to be collected at any time, so it is copied to be kept.
+	pos = Vector(pos.X, pos.Y);
+	SceneMan:WrapPosition(pos);
+
+	table.insert(activity.floatingTexts, { text = text, pos = pos, timer = timer });
+end
+
+--TODO: For the next release, Lua should be able to draw a glow, which would go behind these. PostProcessMan:RegisterPostEffect is
+--bound but takes a bitmap, which Lua has no way to get; it should take a file path, as DrawBitmapPrimitive does.
+function Drawing.drawFloatingTexts(activity)
+	for i = #activity.floatingTexts, 1, -1 do
+		local floatingText = activity.floatingTexts[i];
+
+		if floatingText.timer:IsPastSimTimeLimit() then
+			table.remove(activity.floatingTexts, i);
+		else
+			local rise = Vector(0, Drawing.floatingTextRise * floatingText.timer.SimTimeLimitProgress);
+			PrimitiveMan:DrawTextPrimitive(Activity.PLAYER_NONE, floatingText.pos - rise, floatingText.text, false, 1);
+		end
 	end
 end
 
@@ -339,6 +331,11 @@ function Drawing.highlightObject(object)
 	if IsActor(object) and math.floor(object.Age / TimerMan.DeltaTimeMS) % 60 == 0 then
 		object:FlashWhite(50);
 	end
+end
+
+--Only Transparency weighs the color channels apart. The red is the sprite's own, and the green and blue mostly what is behind it.
+function Drawing.drawReplaced(player, pos, object)
+	PrimitiveMan:DrawPrimitives(DrawBlendMode.Transparency, 0, 80, 80, 0, { BitmapPrimitive(player, pos, ToMOSprite(object), 0, 0, false, false) });
 end
 
 function Drawing.drawMenuBox(player, x1, y1, x2, y2, palette)
@@ -357,65 +354,31 @@ function Drawing.drawPanelIcon(player, pos, path, radius)
 	PrimitiveMan:DrawBitmapPrimitive(player, pos, path, 0, false, false);
 end
 
-function Drawing.drawProgressBar(player, left, top, right, bottom, progress, palette, blendMode, blend)
-	player = player or Activity.PLAYER_NONE;
-	blendMode = blendMode or DrawBlendMode.NoBlend;
-	blend = blend or Drawing.emptyBlend;
-
-	local width = right - left + 1;
-	local height = bottom - top - 4;
-	local primitives = {};
-
-	local start, stop;
-	start, stop = Vector(left + 1, bottom), Vector(right, bottom);
-	table.insert(primitives, LinePrimitive(player, start, stop, palette[3]));
-	start, stop = Vector(right, top + 1), Vector(right, bottom - 1);
-	table.insert(primitives, LinePrimitive(player, start, stop, palette[3]));
-
-	start, stop = Vector(left, top), Vector(right - 1, bottom - 1);
-	table.insert(primitives, BoxPrimitive(player, start, stop, palette[1]));
-
-	local n = math.floor(progress * (width / 2 - 2));
-	for i = 1, n do
-		start, stop = Vector(left + i * 2 - 1, top + 1), Vector(left + i * 2, top + 1);
-		table.insert(primitives, LinePrimitive(player, start, stop, palette[3]));
-		start, stop = Vector(left + i * 2 - 1, bottom - 2), Vector(left + i * 2, bottom - 2);
-		table.insert(primitives, LinePrimitive(player, start, stop, palette[3]));
-		start, stop = Vector(left + i * 2 - 1, top + 2), Vector(left + i * 2 - 1, bottom - 3);
-		table.insert(primitives, LinePrimitive(player, start, stop, palette[3]));
-		start, stop = Vector(left + i * 2, top + 2), Vector(left + i * 2, top + 2);
-		table.insert(primitives, LinePrimitive(player, start, stop, palette[2]));
-		start, stop = Vector(left + i * 2, bottom - 3), Vector(left + i * 2, bottom - 3);
-		table.insert(primitives, LinePrimitive(player, start, stop, palette[2]));
-		start, stop = Vector(left + i * 2, top + 3), Vector(left + i * 2, bottom - 4);
-		table.insert(primitives, LinePrimitive(player, start, stop, palette[1]));
-	end
-
-	start, stop = Vector(left + 1 + n * 2, top + 1), Vector(right - 2, bottom - 2);
-	table.insert(primitives, BoxFillPrimitive(player, start, stop, palette[3]));
-	PrimitiveMan:DrawPrimitives(DrawBlendMode.NoBlend, 0, 0, 0, 0, primitives);
+function Drawing.drawBadge(player, pos, veterancy, prestige)
+	local path = "VoidWanderers.rte/GUIs/PieSlices/Prestige/Prestige" .. math.min(prestige, #Drawing.prestigePalettes) .. "Veterancy" .. veterancy .. ".png";
+	PrimitiveMan:DrawBitmapPrimitive(player or Activity.PLAYER_NONE, pos, path, 0, false, false);
 end
 
-function Drawing.drawBadge(player, pos, veterancy, prestige)
-	player = player or Activity.PLAYER_NONE;
-	if veterancy then
-		local badge = math.min(prestige, #Drawing.badgeShadePath);
-		local primitive, pal;
+--Fills evenly up to the last threshold, with a notch where each of the others is reached.
+function Drawing.drawExperienceBar(player, topLeft, bottomRight, experience, thresholds, prestige)
+	local light, middle, dark = unpack(Drawing.prestigePalettes[math.min(prestige, #Drawing.prestigePalettes)]);
+	local start = topLeft + Vector(1, 1);
+	local stop = bottomRight - Vector(1, 1);
+	local width = stop.X - start.X + 1;
+	local mostExperience = thresholds[#thresholds];
+	local filled = math.floor(width * math.min(experience / mostExperience, 1));
 
-		primitive = BitmapPrimitive(player, pos, Drawing.badgeShadePath[badge], 0, false, false);
-		PrimitiveMan:DrawPrimitives(DrawBlendMode.NoBlend, 000, 000, 000, 0, { primitive });
+	PrimitiveMan:DrawBoxFillPrimitive(player, start, bottomRight + Vector(1, 1), dark);
+	PrimitiveMan:DrawBoxFillPrimitive(player, topLeft, bottomRight, middle);
+	PrimitiveMan:DrawBoxFillPrimitive(player, start, stop, dark);
 
-		pal = Drawing.badgeBaseColor;
-		primitive = BitmapPrimitive(player, pos, Drawing.badgeBasePath[badge], 0, false, false);
-		PrimitiveMan:DrawPrimitives(DrawBlendMode.Transparency, pal[veterancy][1], pal[veterancy][2], pal[veterancy][3], 0, { primitive });
-		
-		pal = Drawing.badgeRaisedColor;
-		primitive = BitmapPrimitive(player, pos, Drawing.badgeRaisedPath[badge], 0, false, false);
-		PrimitiveMan:DrawPrimitives(DrawBlendMode.Transparency, pal[veterancy][1], pal[veterancy][2], pal[veterancy][3], 0, { primitive });
-		
-		pal = Drawing.badgeEmbossColor;
-		primitive = BitmapPrimitive(player, pos, Drawing.badgeEmbossedPath[badge], 0, false, false);
-		PrimitiveMan:DrawPrimitives(DrawBlendMode.Transparency, pal[veterancy][1], pal[veterancy][2], pal[veterancy][3], 0, { primitive });
+	if filled > 0 then
+		PrimitiveMan:DrawBoxFillPrimitive(player, start, Vector(start.X + filled - 1, stop.Y), light);
+	end
+
+	for i = 1, #thresholds - 1 do
+		local notch = start.X + math.floor(width * thresholds[i] / mostExperience);
+		PrimitiveMan:DrawLinePrimitive(player, Vector(notch, start.Y), Vector(notch, stop.Y), middle);
 	end
 end
 

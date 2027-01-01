@@ -1,6 +1,5 @@
 function Create(self)
 	self.units = dofile("VoidWanderers.rte/Activities/Utility/Units.lua");
-	self.spawning = dofile("VoidWanderers.rte/Activities/Utility/Spawning.lua");
 	self.attachSound = CreateSoundContainer(self:StringValueExists("AttachSound") and self:GetStringValue("AttachSound") or "Robot Stride");
 	self.errorSound = CreateSoundContainer("Error");
 end
@@ -25,9 +24,7 @@ function Update(self)
 						local human = ToAHuman(rootParent);
 
 						if self.units.isBrain(human) then
-							local effect = self.spawning.createTextEffect("Are you crazy?");
-							effect.Pos = parent.AboveHUDPos + Vector(0, -8);
-							MovableMan:AddParticle(effect);
+							ActivityMan:GetActivity():SendMessage("call_in_activity", { self, { "drawing", "showFloatingText" }, { "Are you crazy?", parent.AboveHUDPos + Vector(0, -8) } });
 						elseif human:IsDead() and human.Head and human.Team ~= parent.Team then
 							human:FlashWhite(50);
 							self.attachSound:Play(human.Pos);

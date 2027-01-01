@@ -117,7 +117,7 @@ function UnitDisplay:DrawOverhead(actor, screen, name, namePos, badgePos)
 	end
 end
 
---Whoever controls a unit sees its name and badge in the corner of their screen, and how far it is to its next rank.
+--Whoever controls a unit sees its name and badge in the corner of their screen, and its experience out of what the highest veterancy takes.
 function UnitDisplay:DrawInCorner(actor, screen, name, hasBadge)
 	local units = self.activity.units;
 	local drawing = self.activity.drawing;
@@ -126,15 +126,11 @@ function UnitDisplay:DrawInCorner(actor, screen, name, hasBadge)
 	PrimitiveMan:DrawTextPrimitive(screen, corner + Vector(27, units.isBrain(actor) and 35 or 24), name, false, 0);
 
 	if hasBadge then
-		local veterancy = actor:GetNumberValue("VW_Veterancy");
 		local prestige = actor:GetNumberValue("VW_Prestige");
-		local reached = units.veterancyThresholds[veterancy] or 0;
-		local needed = units.veterancyThresholds[veterancy + 1];
-		local progress = needed and (actor:GetNumberValue("VW_XP") - reached) / (needed - reached) or 1;
 
 		PrimitiveMan:DrawTextPrimitive(screen, corner + Vector(83, 12), prestige > 0 and "+" .. prestige or "", false, 0);
-		drawing.drawBadge(screen, corner + Vector(19, 20), veterancy, prestige);
-		drawing.drawProgressBar(screen, corner.X + 27, corner.Y + 16, corner.X + 78, corner.Y + 23, progress, { 118, 71, 80 });
+		drawing.drawBadge(screen, corner + Vector(19, 20), actor:GetNumberValue("VW_Veterancy"), prestige);
+		drawing.drawExperienceBar(screen, corner + Vector(27, 16), corner + Vector(78, 23), actor:GetNumberValue("VW_XP"), units.veterancyThresholds, prestige);
 	end
 end
 

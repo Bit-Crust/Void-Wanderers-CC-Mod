@@ -1,4 +1,4 @@
-local BeamPanel = { presetName = "Beam Control Panel" };
+local BeamPanel = { name = "Beam Control Panel" };
 
 function BeamPanel:Create()
 	local vessel = self.activity.vessel;

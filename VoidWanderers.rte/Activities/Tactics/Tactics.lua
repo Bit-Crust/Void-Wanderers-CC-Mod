@@ -23,6 +23,9 @@ function tactics.start(self, isNewScene)
 	self.unitDisplay = dofile("VoidWanderers.rte/Activities/Tactics/Handlers/UnitDisplay.lua");
 	self.unitDisplay:Initialize(self);
 
+	self.panelAccess = dofile("VoidWanderers.rte/Activities/Tactics/Handlers/PanelAccess.lua");
+	self.panelAccess:Initialize(self);
+
 	self.panels = {};
 
 	for key, name in pairs({ ship = "Ship", storage = "Storage", clones = "Clones", itemShop = "ItemShop", cloneShop = "CloneShop", beam = "Beam", turrets = "Turrets", lz = "LZ", bombs = "Bombs" }) do
@@ -31,6 +34,7 @@ function tactics.start(self, isNewScene)
 	end
 
 	self.atShop = false;
+	self.floatingTexts = {};
 
 	self.holdTimer = {};
 
@@ -304,6 +308,7 @@ function tactics.update(self)
 	self.economy.changePlayerGold(self, 0);
 
 	self.unitDisplay:Update();
+	self.drawing.drawFloatingTexts(self);
 
 	tracy.ZoneBeginN("Encounter");
 	if self.encounter then
@@ -430,6 +435,7 @@ function tactics.update(self)
 
 	self.experienceHandler:Update();
 	self.missionHandler:Update();
+	self.panelAccess:Update();
 	self.naming:Update();
 	self:YSortObjectivePoints();
 

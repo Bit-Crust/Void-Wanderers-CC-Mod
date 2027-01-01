@@ -146,37 +146,65 @@ function Units.replaceLimbs(actor, limbs)
 	return false;
 end
 
-function Units.strengthenPart(part, factor)
-	part.GibImpulseLimit = part.GibImpulseLimit * factor;
-	part.GibWoundLimit = part.GibWoundLimit * factor;
-	part.DamageMultiplier = part.DamageMultiplier / factor;
-	part.JointStrength = part.JointStrength * factor;
+-----------------------------------------------------------------------
+--	Strengthens an actor or a part of one in all that the engine doesn't save, which is also to be done again once it is loaded.
+--	TODO: For the next release, Scene::SaveSceneObject should save these.
+-----------------------------------------------------------------------
+function Units.strengthenUnsaved(object, factor)
+	object.GibImpulseLimit = object.GibImpulseLimit * factor;
+	object.GibWoundLimit = object.GibWoundLimit * factor;
+	object.DamageMultiplier = object.DamageMultiplier / factor;
 
-	if IsArm(part) then
-		local arm = ToArm(part);
+	if IsArm(object) then
+		local arm = ToArm(object);
 		arm.GripStrength = arm.GripStrength * factor;
 		arm.ThrowStrength = arm.ThrowStrength * math.sqrt(factor);
-	elseif IsAEJetpack(part) then
-		local jetpack = ToAEJetpack(part);
-		jetpack.JetTimeTotal = jetpack.JetTimeTotal * factor;
-
-		for emission in jetpack.Emissions do
+	elseif IsAEJetpack(object) then
+		for emission in ToAEJetpack(object).Emissions do
 			emission.ParticlesPerMinute = emission.ParticlesPerMinute * math.sqrt(factor);
 			emission.BurstSize = math.floor(emission.BurstSize * math.sqrt(factor) + 0.5);
+		end
+	elseif IsActor(object) then
+		local actor = ToActor(object);
+		actor.Perceptiveness = actor.Perceptiveness * factor;
+		actor.ImpulseDamageThreshold = actor.ImpulseDamageThreshold * factor;
+
+		local commonActor = IsAHuman(actor) and ToAHuman(actor) or IsACrab(actor) and ToACrab(actor) or nil;
+
+		if commonActor then
+			local sqrtFactor = math.sqrt(factor);
+
+			-- AHuman's SetLimbPathTravelSpeed only writes the foreground leg's path.
+			-- TODO: For the next release, AHuman's SetLimbPathTravelSpeed should write the background leg's path too.
+			for _, movementState in ipairs{ Actor.WALK, Actor.RUN } do
+				commonActor:SetLimbPathTravelSpeed(movementState, commonActor:GetLimbPathTravelSpeed(movementState) * sqrtFactor);
+				commonActor:SetLimbPathPushForce(movementState, commonActor:GetLimbPathPushForce(movementState) * sqrtFactor);
+			end
 		end
 	end
 end
 
-function Units.attemptReplaceLimb(actor, limb)
+function Units.strengthenPart(part, factor)
+	Units.strengthenUnsaved(part, factor);
+	part.JointStrength = part.JointStrength * factor;
+
+	if IsAEJetpack(part) then
+		local jetpack = ToAEJetpack(part);
+		jetpack.JetTimeTotal = jetpack.JetTimeTotal * factor;
+	end
+end
+
+--Fits the front limb first if both are missing, unless given the slot to fit.
+function Units.attemptReplaceLimb(actor, limb, slot)
 	local j = 0;
 	local isArm = string.find(limb.PresetName, " Arm");
 	local isLeg = string.find(limb.PresetName, " Leg");
 	local isHead = string.find(limb.PresetName, " Head");
 
 	if isArm then
-		j = not actor.FGArm and 1 or (not actor.BGArm and 2 or j);
+		j = not actor.FGArm and slot ~= "BGArm" and 1 or (not actor.BGArm and 2 or j);
 	elseif isLeg then
-		j = not actor.FGLeg and 3 or (not actor.BGLeg and 4 or j);
+		j = not actor.FGLeg and slot ~= "BGLeg" and 3 or (not actor.BGLeg and 4 or j);
 	elseif isHead and actor.Head == nil and not Units.isBrain(actor) then
 		-- A brain's head is the brain, so losing it is the end. No replacing that.
 		j = 5;

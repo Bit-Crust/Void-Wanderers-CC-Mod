@@ -1,9 +1,9 @@
-local ClonesPanel = { presetName = "Clones Control Panel" };
+local ClonesPanel = { name = "Clones Control Panel" };
 
 function ClonesPanel:Create()
 	local activity = self.activity;
 
-	self.pos = activity.vessel:systemCenters(activity, self.presetName)[1];
+	self.pos = activity.vessel:systemCenters(activity, self.name)[1];
 	self.deployPos = activity.vessel:systemCenters(activity, "Clones Deploy")[1];
 	self.inputPos = activity.vessel:systemCenters(activity, "Clones Input")[1];
 
@@ -816,11 +816,18 @@ function ClonesPanel:Update()
 				local refit = refits[refitSelected];
 
 				if refit and activity.firePressState[player] == activity.pressStates.FRESH then
-					if refit.price <= activity.economy.getPlayerGold(activity, 0) then
-						activity.refits.fit(activity, activity.storage.findClone(activity, clone.UniqueID), refit);
+					local storageFull = activity.storage.countUsedStorageInArray(activity.storageItems) >= activity.playerVessel.storageCapacity;
+
+					if refit.armorID and storageFull then
+						self.messageText = "Item storage full!";
+						self.messageTimer:Reset();
+					elseif refit.price <= activity.economy.getPlayerGold(activity, 0) then
+						activity.storage.storeItem(activity, activity.refits.fit(activity, activity.storage.findClone(activity, clone.UniqueID), refit));
+						activity.storageItems, activity.storageFilters = activity.storage.getStorageArray(activity, true);
 						activity.economy.changePlayerGold(activity, -refit.price);
 						activity.clones = activity.storage.getClonesArray(activity);
-						table.remove(refits, refitSelected);
+						self.refits = activity.storage.getCloneRefits(activity, clone.UniqueID);
+						refits = self.refits or {};
 						refitSelected = math.max(1, math.min(#refits, refitSelected));
 						refit = refits[refitSelected];
 					else
@@ -842,15 +849,24 @@ function ClonesPanel:Update()
 
 					if listed then
 						local prefix = i == refitSelected and "> " or "";
-						activity.drawing.drawString(prefix .. listed.name, pos + Vector(-138, lineOffset), 100, 11, not listed.slot, nil, nil, nil, nil, screen);
+						activity.drawing.drawString(prefix .. listed.name, pos + Vector(-138, lineOffset), 100, 11, nil, nil, nil, nil, nil, screen);
 						activity.drawing.drawString("\198 " .. listed.price .. " oz", pos + Vector(-2, lineOffset), 135, 11, nil, nil, 2, nil, nil, screen);
 						lineOffset = lineOffset + 11;
 					end
 				end
 
 				if refit then
-					PrimitiveMan:DrawBitmapPrimitive(screen, pos + Vector(70, -35), refit.part, 0, 0, false, false);
-					local text = refit.part.PresetName .. "\n" .. (refit.replaced and "Replaces " .. refit.replaced or "Missing");
+					local text = refit.part.PresetName .. "\nMissing";
+					local partPos = pos + Vector(70, -35);
+
+					if refit.replaced then
+						text = refit.part.PresetName .. "\nReplaces " .. refit.replaced.PresetName .. (refit.armorID and ", which is put in storage" or "");
+						partPos = pos + Vector(105, -35);
+						activity.drawing.drawReplaced(screen, pos + Vector(35, -35), refit.replaced);
+						activity.drawing.drawString(">", pos + Vector(70, -35), 20, 11, nil, nil, 1, 1, nil, screen);
+					end
+
+					PrimitiveMan:DrawBitmapPrimitive(screen, partPos, refit.part, 0, 0, false, false);
 					activity.drawing.drawString(activity.drawing.splitStringToFitWidth(text, 130, false), pos + Vector(70, 10), 135, 66, nil, nil, 1, nil, nil, screen);
 				else
 					local text = self.refits and "-- NOTHING TO REFIT --" or "-- NO PARTS SOLD HERE --";
@@ -924,7 +940,7 @@ function ClonesPanel:Update()
 						moving = false;
 					end
 
-					if not moving and not actor:IsInGroup("Control Panels") and not activity.units.isBrain(actor) then
+					if not moving and not activity.units.isBrain(actor) then
 						if actorDead then
 							actor.Vel = actor.Vel * 0.95 + Vector(0, -0.01) - (actor.Pos - self.inputPos) / 200;
 						end

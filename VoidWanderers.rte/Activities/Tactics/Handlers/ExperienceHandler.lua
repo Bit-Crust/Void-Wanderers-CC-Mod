@@ -87,12 +87,8 @@ function ExperienceHandler:CreditKill(foe)
 		if gain > 0 then
 			if units.isPlayerBrain(actor) then
 				local levelUp = self:AwardBrainExperience(gain, actor:GetNumberValue("VW_BrainOfPlayer") - 1);
-				local effect = self.activity.spawning.createTextEffect("+" .. gain .. " exp" .. (levelUp and "\nLEVEL UP!" or ""));
-
-				if effect then
-					effect.Pos = actor.AboveHUDPos + Vector(math.random(-5, 5), -math.random(5));
-					MovableMan:AddParticle(effect);
-				end
+				local pos = actor.AboveHUDPos + Vector(math.random(-5, 5), -math.random(5));
+				self.activity.drawing.showFloatingText(self.activity, "+" .. gain .. " exp" .. (levelUp and "\nLEVEL UP!" or ""), pos);
 			elseif not units.isBrain(actor) then
 				self:GiveXP(actor, gain);
 			end
@@ -155,7 +151,7 @@ function ExperienceHandler:GiveXP(actor, xp)
 			local levelUp = self:LevelUp(actor);
 
 			if not SceneMan:IsUnseen(actor.Pos.X, actor.Pos.Y, Activity.TEAM_1) then
-				local effect = self.activity.spawning.createTextEffect("+" .. xp .. " xp" .. (levelUp and "\nLEVEL UP!" or ""));
+				local pos = actor.AboveHUDPos + Vector(math.random(-5, 5), -math.random(5));
 
 				if
 					actor:IsPlayerControlled()
@@ -165,12 +161,10 @@ function ExperienceHandler:GiveXP(actor, xp)
 							math.min(FrameMan.PlayerScreenWidth, FrameMan.PlayerScreenHeight) * 0.5 - 25
 						)
 				then
-					effect.Pos = actor.ViewPoint + Vector(0, -math.random(5));
-				else
-					effect.Pos = actor.AboveHUDPos + Vector(math.random(-5, 5), -math.random(5));
+					pos = actor.ViewPoint + Vector(0, -math.random(5));
 				end
 
-				MovableMan:AddParticle(effect);
+				self.activity.drawing.showFloatingText(self.activity, "+" .. xp .. " xp" .. (levelUp and "\nLEVEL UP!" or ""), pos);
 			end
 		end
 	end
@@ -219,27 +213,10 @@ function ExperienceHandler:SetVeterancy(actor, veterancy, prestige)
 	actor:SetNumberValue("VW_Prestige", prestige);
 	actor:SetNumberValue("VW_Strength", strength);
 
-	actor.Perceptiveness = actor.Perceptiveness * factor;
-	actor.ImpulseDamageThreshold = actor.ImpulseDamageThreshold * factor;
-	actor.GibImpulseLimit = actor.GibImpulseLimit * factor;
-	actor.GibWoundLimit = actor.GibWoundLimit * factor;
-	actor.DamageMultiplier = actor.DamageMultiplier / factor;
+	self.activity.units.strengthenUnsaved(actor, factor);
 
 	for attachable in actor.Attachables do
 		self.activity.units.strengthenPart(attachable, factor);
-	end
-
-	local commonActor = IsAHuman(actor) and ToAHuman(actor) or IsACrab(actor) and ToACrab(actor) or nil;
-
-	if commonActor then
-		local sqrtFactor = math.sqrt(factor);
-
-		-- AHuman's SetLimbPathTravelSpeed only writes the foreground leg's path.
-		-- TODO: For the next release, AHuman's SetLimbPathTravelSpeed should write the background leg's path too.
-		for _, movementState in ipairs{ Actor.WALK, Actor.RUN } do
-			commonActor:SetLimbPathTravelSpeed(movementState, commonActor:GetLimbPathTravelSpeed(movementState) * sqrtFactor);
-			commonActor:SetLimbPathPushForce(movementState, commonActor:GetLimbPathPushForce(movementState) * sqrtFactor);
-		end
 	end
 end
 

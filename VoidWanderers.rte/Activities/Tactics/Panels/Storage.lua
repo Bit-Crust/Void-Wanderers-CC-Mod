@@ -1,9 +1,9 @@
-local StoragePanel = { presetName = "Storage Control Panel" };
+local StoragePanel = { name = "Storage Control Panel" };
 
 function StoragePanel:Create()
 	local activity = self.activity;
 
-	self.pos = activity.vessel:systemCenters(activity, self.presetName)[1];
+	self.pos = activity.vessel:systemCenters(activity, self.name)[1];
 
 	local corners = activity.vessel:systemCorners(activity, "Storage Input");
 	self.inputBox = corners[2] and Box(corners[1], corners[2]) or nil;
@@ -295,7 +295,8 @@ function StoragePanel:Update()
 						local drawPos = pos + Vector(90, lineOffset);
 						local palette = discarding and activity.drawing.menuDangerMouseOver or activity.drawing.menuHighlightIdle;
 						activity.drawing.drawMenuBox(screen, pos.X + 1, pos.Y - 70, pos.X + 180, pos.Y - 23, palette);
-						PrimitiveMan:DrawBitmapPrimitive(screen, drawPos, displayPreset, 0, 0, false, false);
+						--A preset is found const, and an icon is only drawn of what isn't.
+						PrimitiveMan:DrawIconPrimitive(screen, drawPos, MovableMan:FindObjectByUniqueID(displayPreset.UniqueID));
 
 						if manufacturer ~= nil then
 							local text = "Manufacturer: " .. manufacturer;

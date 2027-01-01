@@ -1,15 +1,8 @@
 --Where bombs are to fall, moved along the ground by whoever asked for them, who may stay to watch.
-local BombsPanel = { presetName = "Bomb Control Panel" };
+local BombsPanel = { name = "Bomb Control Panel" };
 
 function BombsPanel:Create()
 	self.moveStep = 15;
-
-	--A strike is not saved, so one asked for when the game was is called off.
-	local left = self:Find(1);
-
-	if left then
-		left.ToDelete = true;
-	end
 end
 
 function BombsPanel:Aim(player, x)

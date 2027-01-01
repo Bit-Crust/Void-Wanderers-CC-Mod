@@ -1,9 +1,9 @@
-local ItemShopPanel = { presetName = "Item Shop Control Panel" };
+local ItemShopPanel = { name = "Item Shop Control Panel" };
 
 function ItemShopPanel:Create()
 	local activity = self.activity;
 
-	self.pos = activity.vessel:systemCenters(activity, self.presetName)[1];
+	self.pos = activity.vessel:systemCenters(activity, self.name)[1];
 
 	self.itemsPerPage = 10;
 	self.modes = {
@@ -252,7 +252,8 @@ function ItemShopPanel:Update()
 					local drawPos = pos + Vector(90, lineOffset);
 					local palette = discarding and activity.drawing.menuDangerMouseOver or activity.drawing.menuHighlightIdle;
 					activity.drawing.drawMenuBox(screen, pos.X + 1, pos.Y - 70, pos.X + 180, pos.Y - 23, palette);
-					PrimitiveMan:DrawBitmapPrimitive(screen, drawPos, displayPreset, 0, 0, false, false);
+					--A preset is found const, and an icon is only drawn of what isn't.
+					PrimitiveMan:DrawIconPrimitive(screen, drawPos, MovableMan:FindObjectByUniqueID(displayPreset.UniqueID));
 
 					if manufacturer ~= nil then
 						local text = "Manufacturer: " .. manufacturer;

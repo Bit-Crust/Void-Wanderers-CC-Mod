@@ -251,12 +251,8 @@ function MissionHandler:GiveMissionRewards()
 			local brain = activity.brains.handles[player + 1] and activity.brains.handles[player + 1]:actor();
 
 			if brain then
-				local effect = activity.spawning.createTextEffect("+" .. exppts .. " exp" .. (levelUp and "\nLEVEL UP!" or ""));
-
-				if effect then
-					effect.Pos = brain.AboveHUDPos + Vector(math.random(-5, 5), -math.random(5));
-					MovableMan:AddParticle(effect);
-				end
+				local pos = brain.AboveHUDPos + Vector(math.random(-5, 5), -math.random(5));
+				activity.drawing.showFloatingText(activity, "+" .. exppts .. " exp" .. (levelUp and "\nLEVEL UP!" or ""), pos);
 			end
 		end
 

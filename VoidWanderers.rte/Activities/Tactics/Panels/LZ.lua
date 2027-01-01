@@ -1,38 +1,15 @@
-local LZPanel = { presetName = "LZ Control Panel" };
+local LZPanel = { name = "LZ Control Panel", isShared = true };
 
---A team may lose every unit, so each of its players has a panel to be left with, unless they are out of the game by then.
+--Players without a unit are left here, so there is room for them all.
 function LZPanel:Create()
-	local activity = self.activity;
-	local count = activity.hardcoreId and activity.areBrainsOnMission and 1 or activity.units.countLivingPlayers(activity);
-	local spacing = 60;
-
+	self.pos = self.activity.landingZone.center;
 	self.modes = { RETURN = 0, BOMB = 1 };
 	self.linesPerPage = 3;
-	self.positions = {};
 	self.states = {};
-
-	for number = 1, count do
-		local pos = activity.landingZone.center + Vector((number - (count + 1) / 2) * spacing, 0);
-		SceneMan:WrapPosition(pos);
-		self.positions[number] = pos;
-	end
-
-	--A scene resumed by fewer players still has the panels of those who left.
-	for number = count + 1, Activity.MAXPLAYERCOUNT do
-		local panel = self:Find(number);
-
-		if panel then
-			panel.ToDelete = true;
-		end
-	end
 end
 
-function LZPanel:Positions()
-	return self.positions;
-end
-
-function LZPanel:DrawIdle(screen, number)
-	self.activity.drawing.drawPanelIcon(screen, self.positions[number], "VoidWanderers.rte/Actors/ControlPanels/LZ/Icon.png");
+function LZPanel:DrawIdle(screen)
+	self.activity.drawing.drawPanelIcon(screen, self.pos, "VoidWanderers.rte/Actors/ControlPanels/LZ/Icon.png");
 end
 
 function LZPanel:CanBomb()
@@ -131,25 +108,21 @@ end
 --Returns whether the team has left the scene.
 function LZPanel:Update()
 	local activity = self.activity;
+	local pos = self.pos;
 	local survey = nil;
-	local anyHeld = false;
 
-	for number, pos in ipairs(self.positions) do
-		local user = self:User(number);
+	self:DrawIdleToOthers(1);
 
-		self:DrawIdleToOthers(number);
-
-		if self:Holder(number) then
-			anyHeld = true;
-		else
-			self.states[number] = nil;
+	for player = Activity.PLAYER_1, Activity.MAXPLAYERCOUNT - 1 do
+		if not activity.panelAccess:IsHolding(player, self, 1) then
+			self.states[player + 1] = nil;
 		end
 
-		if user then
-			local state = self.states[number] or { mode = self.modes.RETURN, choice = 1 };
-			local controller = activity:GetPlayerController(user);
-			local screen = activity:ScreenOfPlayer(user);
-			self.states[number] = state;
+		if self:IsUsedBy(player, 1) then
+			local state = self.states[player + 1] or { mode = self.modes.RETURN, choice = 1 };
+			local controller = activity:GetPlayerController(player);
+			local screen = activity:ScreenOfPlayer(player);
+			self.states[player + 1] = state;
 
 			if not self:CanBomb() then
 				state.mode = self.modes.RETURN;
@@ -164,21 +137,21 @@ function LZPanel:Update()
 			end
 
 			if state.mode == self.modes.BOMB then
-				self:UpdateBomb(user, state, pos);
+				self:UpdateBomb(player, state, pos);
 			else
 				if not survey then
 					survey = activity.landingZone:Survey();
 					activity.landingZone:Highlight(survey);
 				end
 
-				if self:UpdateReturn(user, state, pos, survey) then
+				if self:UpdateReturn(player, state, pos, survey) then
 					return true;
 				end
 			end
 		end
 	end
 
-	if not anyHeld and not activity.panels.bombs.isOn then
+	if not self:Holder(1) and not activity.panels.bombs.isOn then
 		activity.bombing:Unload();
 	end
 

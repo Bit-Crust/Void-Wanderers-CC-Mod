@@ -1,5 +1,5 @@
 --One for each turret mount of the vessel, moved about until fire is pressed, and then choosing the turret it is to have.
-local TurretsPanel = { presetName = "Turret Control Panel" };
+local TurretsPanel = { name = "Turret Control Panel" };
 
 function TurretsPanel:Create()
 	self.linesPerPage = 4;
@@ -126,7 +126,7 @@ function TurretsPanel:Update()
 		return;
 	end
 
-	for mount = 1, #self.actors do
+	for mount = 1, #self:Positions() do
 		local user = self:User(mount);
 
 		self:DrawIdleToOthers(mount);

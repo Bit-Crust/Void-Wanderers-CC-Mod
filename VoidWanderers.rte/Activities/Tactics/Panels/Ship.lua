@@ -1,9 +1,9 @@
-local ShipPanel = { presetName = "Ship Control Panel" };
+local ShipPanel = { name = "Ship Control Panel" };
 
 function ShipPanel:Create()
 	local activity = self.activity;
 
-	self.pos = activity.vessel:systemCenters(activity, self.presetName)[1];
+	self.pos = activity.vessel:systemCenters(activity, self.name)[1];
 
 	self.modes = {
 		REPORT = 0,
